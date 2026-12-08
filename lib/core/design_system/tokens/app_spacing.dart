@@ -10,4 +10,10 @@ abstract final class AppSpacing {
 
   /// Minimum touch target (Material and CLAUDE.md: 48dp).
   static const double minTouchTarget = 48;
+
+  /// Widest a single-column form grows on tablets (login, edit screens).
+  static const double formMaxWidth = 420;
+
+  /// Size of the app mark on login and splash.
+  static const double appMark = 64;
 }

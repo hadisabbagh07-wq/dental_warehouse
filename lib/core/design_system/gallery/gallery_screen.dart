@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/design_system/components/app_bottom_sheet.dart';
 import 'package:dental_warehouse/core/design_system/components/app_button.dart';
 import 'package:dental_warehouse/core/design_system/components/app_search_field.dart';
+import 'package:dental_warehouse/core/design_system/components/app_text_field.dart';
 import 'package:dental_warehouse/core/design_system/components/bottom_pill_nav.dart';
 import 'package:dental_warehouse/core/design_system/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/design_system/components/empty_state.dart';
@@ -130,6 +131,20 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                 onScan: () {},
               ),
               AppSearchField(onScan: () {}, enabled: false),
+            ]),
+            const _Section('AppTextField', [
+              AppTextField(
+                label: 'البريد الإلكتروني',
+                ltr: true,
+                hintText: 'name@example.com',
+              ),
+              AppTextField(label: 'كلمة المرور', isPassword: true),
+              AppTextField(
+                label: 'رقم الهاتف',
+                ltr: true,
+                errorText: 'أدخل رقم هاتف صحيحًا',
+              ),
+              AppTextField(label: 'الملاحظات', enabled: false),
             ]),
             _Section('ScanButton', [
               Row(

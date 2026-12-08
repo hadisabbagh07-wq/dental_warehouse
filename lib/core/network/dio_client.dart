@@ -14,6 +14,7 @@ Dio createDioClient({
   required TokenStore tokenStore,
   void Function(String line)? log,
   HttpClientAdapter? adapter,
+  void Function()? onUnauthorized,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -25,7 +26,9 @@ Dio createDioClient({
     ),
   );
   if (adapter != null) dio.httpClientAdapter = adapter;
-  dio.interceptors.add(AuthInterceptor(tokenStore));
+  dio.interceptors.add(
+    AuthInterceptor(tokenStore, onUnauthorized: onUnauthorized),
+  );
   if (config.isDev && log != null) {
     dio.interceptors.add(SafeLogInterceptor(log));
   }
