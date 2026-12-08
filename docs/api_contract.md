@@ -39,4 +39,61 @@ repository that calls it. The backend is aligned to this file.
 
 ## Endpoints
 
-None yet. Phase 2 adds authentication and products.
+### Objects
+
+`user`:
+
+```json
+{
+  "id": 12,
+  "name": "سامر الخطيب",
+  "email": "worker@demo.local",
+  "role": "worker",
+  "permissions": ["create_sales_invoice", "manage_customers"]
+}
+```
+
+- `role`: `worker` or `admin`. Any other value is rejected by the app.
+- `permissions`: the server's list wins. Unknown names are ignored, so the
+  server can add permissions before the app knows them. If the list is
+  missing, the app uses the role's defaults (worker:
+  `create_sales_invoice`, `manage_customers`; admin: all).
+- Permission names: `view_wholesale_price`, `manage_products`,
+  `create_sales_invoice`, `create_purchase_invoice`, `manage_customers`,
+  `edit_credit_limit`, `view_debts`, `delete_customer`, `record_payment`,
+  `sell_below_cost`.
+
+### Authentication
+
+#### `POST /auth/login`
+
+No token. Request:
+
+```json
+{ "email": "worker@demo.local", "password": "Worker123!", "device_name": "dental_warehouse_mobile" }
+```
+
+The app checks first that the email is well formed and the password has
+at least 8 characters. There is no password reset in the app: Admin or
+Super Admin resets passwords from the dashboard.
+
+`200`:
+
+```json
+{ "token": "12|plain-text-sanctum-token", "user": { "...": "user" } }
+```
+
+Errors: `422` with `errors.email` for wrong credentials (the message is
+shown to the user as sent), `429` after too many attempts.
+
+#### `GET /auth/me`
+
+Bearer token. `200`: `{ "data": { "...": "user" } }`.
+`401` when the token is expired or revoked: the app deletes its token and
+shows the login screen. Any other failure keeps the token so the user can
+retry.
+
+#### `POST /auth/logout`
+
+Bearer token. Revokes the current token. `204`, no body.
+The app deletes its token whatever the answer is.

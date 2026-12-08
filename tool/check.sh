@@ -34,6 +34,10 @@ if grep -rqsE "^part '.+\.(g|freezed)\.dart';" lib test; then
 fi
 pass "pub get + codegen"
 
+step "Dependencies and package:flutter/material.dart"
+dart run tool/material_import_audit.dart || fail "material import audit"
+pass "material import audit"
+
 step "Format"
 mapfile -t dart_files < <(find lib test tool -name '*.dart' \
   ! -name '*.g.dart' ! -name '*.freezed.dart' \
