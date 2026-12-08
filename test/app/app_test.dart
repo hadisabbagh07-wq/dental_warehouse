@@ -1,5 +1,7 @@
 import 'package:dental_warehouse/app/app.dart';
 import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/app/router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,5 +33,27 @@ void main() {
     await tester.pumpWidget(_app(Flavor.prod));
     await tester.pumpAndSettle();
     expect(find.text('عرض مكتبة المكوّنات'), findsNothing);
+  });
+
+  testWidgets('dev gallery link opens /gallery', (tester) async {
+    await tester.pumpWidget(_app(Flavor.dev));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عرض مكتبة المكوّنات'));
+    // The gallery shows live spinners, so it never settles; pump instead.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('مكتبة المكوّنات'), findsOneWidget);
+  });
+
+  testWidgets('prod has no /gallery route', (tester) async {
+    await tester.pumpWidget(_app(Flavor.prod));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold)),
+    );
+    final router = container.read(routerProvider)..go('/gallery');
+    await tester.pumpAndSettle();
+    expect(find.text('مكتبة المكوّنات'), findsNothing);
+    expect(router.routerDelegate.currentConfiguration.isEmpty, isTrue);
   });
 }

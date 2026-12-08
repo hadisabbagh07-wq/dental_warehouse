@@ -1,9 +1,101 @@
 {
   "@@locale": "ar",
   "appTitle": "مستودع الأسنان",
-  "@appTitle": { "description": "App name shown in the task switcher and app bar." },
+  "@appTitle": {
+    "description": "App name shown in the task switcher and app bar."
+  },
   "homePlaceholder": "الواجهة الرئيسية قيد الإنشاء",
-  "@homePlaceholder": { "description": "Temporary home screen text until Phase 2." },
+  "@homePlaceholder": {
+    "description": "Temporary home screen text until Phase 2."
+  },
   "openGallery": "عرض مكتبة المكوّنات",
-  "@openGallery": { "description": "Dev-only button that opens the component gallery." }
+  "@openGallery": {
+    "description": "Dev-only button that opens the component gallery."
+  },
+  "searchHint": "ابحث باسم المنتج أو الرمز",
+  "@searchHint": {
+    "description": "Placeholder of the product search field."
+  },
+  "scanProduct": "مسح المنتج بالكاميرا",
+  "@scanProduct": {
+    "description": "Accessibility label of the scan button."
+  },
+  "clearSearch": "مسح نص البحث",
+  "@clearSearch": {
+    "description": "Accessibility label of the clear button in search."
+  },
+  "stockIn": "متوفر",
+  "@stockIn": {
+    "description": "Stock badge: enough stock."
+  },
+  "stockLow": "كمية قليلة",
+  "@stockLow": {
+    "description": "Stock badge: few items left."
+  },
+  "stockOut": "نفد من المخزون",
+  "@stockOut": {
+    "description": "Stock badge: no stock."
+  },
+  "originalPrice": "السعر الأصلي {price}",
+  "@originalPrice": {
+    "description": "Accessibility label for a struck-through original price.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "increaseQuantity": "زيادة الكمية",
+  "@increaseQuantity": {
+    "description": "Accessibility label of the + button in the quantity stepper."
+  },
+  "decreaseQuantity": "إنقاص الكمية",
+  "@decreaseQuantity": {
+    "description": "Accessibility label of the - button in the quantity stepper."
+  },
+  "quantityValue": "الكمية {count}",
+  "@quantityValue": {
+    "description": "Accessibility value of the quantity stepper.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "currencySyp": "ليرة",
+  "@currencySyp": {
+    "description": "Currency toggle label for Syrian pounds."
+  },
+  "currencyUsd": "دولار",
+  "@currencyUsd": {
+    "description": "Currency toggle label for US dollars."
+  },
+  "addToInvoice": "إضافة إلى الفاتورة",
+  "@addToInvoice": {
+    "description": "Accessibility label of the add button on a product card."
+  },
+  "createInvoice": "إنشاء فاتورة جديدة",
+  "@createInvoice": {
+    "description": "Accessibility label of the + action in the bottom navigation."
+  },
+  "retry": "إعادة المحاولة",
+  "@retry": {
+    "description": "Button that repeats a failed request."
+  },
+  "offlineTitle": "لا يوجد اتصال بالإنترنت",
+  "@offlineTitle": {
+    "description": "Offline state title."
+  },
+  "offlineMessage": "تحقّق من الشبكة ثم أعد المحاولة. البيانات المحفوظة ما زالت متاحة.",
+  "@offlineMessage": {
+    "description": "Offline state message."
+  },
+  "loading": "جارٍ التحميل",
+  "@loading": {
+    "description": "Accessibility label of loading skeletons."
+  },
+  "closeSheet": "إغلاق",
+  "@closeSheet": {
+    "description": "Accessibility label of the close button of a bottom sheet."
+  }
 }
