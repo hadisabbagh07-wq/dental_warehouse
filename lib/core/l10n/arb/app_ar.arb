@@ -1,0 +1,9 @@
+{
+  "@@locale": "ar",
+  "appTitle": "مستودع الأسنان",
+  "@appTitle": { "description": "App name shown in the task switcher and app bar." },
+  "homePlaceholder": "الواجهة الرئيسية قيد الإنشاء",
+  "@homePlaceholder": { "description": "Temporary home screen text until Phase 2." },
+  "openGallery": "عرض مكتبة المكوّنات",
+  "@openGallery": { "description": "Dev-only button that opens the component gallery." }
+}

@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Generated code (see docs/adr/0003)
+*.g.dart
+*.freezed.dart
+/lib/core/l10n/generated/
