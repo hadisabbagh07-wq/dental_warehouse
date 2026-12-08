@@ -1,27 +1,62 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
-import 'package:dental_warehouse/app/home_placeholder_screen.dart';
+import 'package:dental_warehouse/app/navigation/app_routes.dart';
+import 'package:dental_warehouse/app/navigation/nav_destinations.dart';
+import 'package:dental_warehouse/app/navigation/route_access.dart';
+import 'package:dental_warehouse/app/shell/app_shell.dart';
+import 'package:dental_warehouse/app/shell/home_tab.dart';
 import 'package:dental_warehouse/core/design_system/gallery/gallery_screen.dart';
+import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:dental_warehouse/features/auth/presentation/login/login_screen.dart';
+import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
 import 'package:dental_warehouse/features/auth/presentation/splash/splash_screen.dart';
+import 'package:dental_warehouse/features/customers/presentation/customers_tab.dart';
+import 'package:dental_warehouse/features/invoices/presentation/invoices_tab.dart';
+import 'package:dental_warehouse/features/invoices/presentation/new_sale_screen.dart';
+import 'package:dental_warehouse/features/products/presentation/products_tab.dart';
+import 'package:dental_warehouse/features/purchases/presentation/new_purchase_screen.dart';
+import 'package:dental_warehouse/features/settings/presentation/settings_screen.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'router.g.dart';
 
+/// Maps the session controller's state to what navigation needs.
+SessionView sessionViewOf(AsyncValue<AppUser?> session) {
+  if (session.isLoading && !session.hasValue) return const SessionRestoring();
+  if (session.hasError && !session.hasValue) return const SessionFailed();
+  return switch (session.value) {
+    final user? => SessionSignedIn(user),
+    null => const SessionSignedOut(),
+  };
+}
+
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
   final config = ref.watch(appConfigProvider);
+
+  // Re-run the redirect whenever the session changes (sign in, sign out,
+  // a 401, restore finished).
+  final sessionChanged = ValueNotifier(0);
+  ref
+    ..listen(sessionControllerProvider, (_, _) => sessionChanged.value++)
+    ..onDispose(sessionChanged.dispose);
+
+  Widget tab(NavDestination d) => switch (d) {
+    NavDestination.home => const HomeTab(),
+    NavDestination.products => const ProductsTab(),
+    NavDestination.invoices => const InvoicesTab(),
+    NavDestination.customers => const CustomersTab(),
+  };
+
   final router = GoRouter(
     initialLocation: AppRoutes.home,
-    // Phase 2: send signed-out users to /login and block routes the
-    // user's role cannot open. The server still enforces permissions.
-    redirect: (context, state) => null,
+    refreshListenable: sessionChanged,
+    redirect: (context, state) => resolveRedirect(
+      state.uri,
+      sessionViewOf(ref.read(sessionControllerProvider)),
+    ),
     routes: [
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) =>
-            HomePlaceholderScreen(showGalleryLink: config.isDev),
-      ),
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
@@ -29,6 +64,30 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        // Branch order is NavDestination order.
+        branches: [
+          for (final d in NavDestination.values)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: d.path, builder: (context, state) => tab(d)),
+              ],
+            ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.newSale,
+        builder: (context, state) => const NewSaleScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.newPurchase,
+        builder: (context, state) => const NewPurchaseScreen(),
       ),
       // Dev-only: the component gallery never ships in prod builds.
       if (config.isDev)

@@ -14,6 +14,9 @@ abstract final class AppSpacing {
   /// Widest a single-column form grows on tablets (login, edit screens).
   static const double formMaxWidth = 420;
 
+  /// Space kept free under scrolling content for the floating pill nav.
+  static const double bottomNavClearance = 96;
+
   /// Size of the app mark on login and splash.
   static const double appMark = 64;
 }
