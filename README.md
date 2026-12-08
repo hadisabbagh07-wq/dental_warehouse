@@ -1,3 +1,70 @@
 # dental_warehouse
 
-Arabic-first Flutter app for a medical and dental supplies warehouse. See CLAUDE.md for the project rules.
+Arabic-first (RTL) mobile app for a medical and dental supplies warehouse.
+Workers search products and create sales invoices; admins also manage
+products, prices, purchases and customer debts. The backend is Laravel
+(REST + Sanctum). Project rules live in [CLAUDE.md](CLAUDE.md).
+
+## Requirements
+
+- Flutter 3.50.2 stable (Dart 3.14.2)
+- Android SDK for device builds (iOS is kept buildable)
+
+## Setup
+
+```sh
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # freezed, json, riverpod
+flutter gen-l10n                                            # Arabic/English strings
+```
+
+## Run
+
+```sh
+# Dev, no backend needed (all repositories are in-memory fakes)
+flutter run -t lib/main_dev.dart --dart-define=USE_FAKE_DATA=true
+
+# Dev against a local Laravel server (Android emulator host)
+flutter run -t lib/main_dev.dart --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+
+# Prod (https required)
+flutter run -t lib/main_prod.dart --release --dart-define=API_BASE_URL=https://example.com/api
+```
+
+| `--dart-define` | Meaning |
+| --- | --- |
+| `USE_FAKE_DATA` | `true` swaps every repository for its in-memory fake |
+| `API_BASE_URL` | Laravel API root; required unless `USE_FAKE_DATA=true`; prod requires https |
+
+The dev build adds a `/gallery` route with every design-system component.
+
+## Quality gates
+
+```sh
+tool/check.sh                 # format, analyze, tests (incl. goldens), design grep, domain purity, coverage
+tool/check.sh --skip-goldens  # on macOS/Windows: goldens are generated and checked on Linux (CI)
+flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
+```
+
+CI runs `tool/check.sh` on every pull request (`.github/workflows/check.yml`).
+
+## Architecture
+
+Feature-first Clean Architecture (see CLAUDE.md section 3):
+
+```
+lib/
+  main_dev.dart, main_prod.dart   entrypoints per flavour
+  app/                            App widget, router, bootstrap, config
+  core/                           design system, network, error, money, permissions, l10n, utils
+  features/<feature>/
+    domain/                       entities, repository interfaces, use cases (pure Dart)
+    data/                         DTOs, data sources, repository implementations (fake + API)
+    presentation/                 screens, widgets, controllers
+```
+
+Dependency rule: `presentation -> domain <- data`. `tool/check.sh` fails if a
+`domain/` file imports Flutter, `data/` or `presentation/`.
+
+Decisions are recorded in [docs/adr](docs/adr). The backend contract the app
+expects is in [docs/api_contract.md](docs/api_contract.md).
