@@ -48,6 +48,26 @@ flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
 
 CI runs `tool/check.sh` on every pull request (`.github/workflows/check.yml`).
 
+## Design system
+
+Tokens, themes and components live in `lib/core/design_system/`:
+
+- `tokens/`: the only place with raw colours, sizes and shadows.
+- `theme/`: `AppColors`, `AppTypography`, `AppElevation` ThemeExtensions;
+  `AppTheme.light()` / `.dark()`; theme mode (System / Light / Dark) saved
+  per device. Read tokens with `context.colors`, `context.typo`,
+  `context.elevation`.
+- `components/`: AppButton, AppSearchField, ScanButton, StockBadge,
+  PriceText, ProductThumb, ProductCard, QuantityStepper, SegmentedSwitch,
+  CurrencyToggle, HeroSummaryCard, BottomPillNav, AppBottomSheet,
+  SectionHeader, EmptyState, ErrorState, LoadingSkeleton.
+- `gallery/`: the dev-only `/gallery` screen (every component, every
+  state; switch theme and 130% text from the top bar).
+
+Each component has widget tests (taps, states, 48dp targets, labels,
+contrast, no overflow at 130% text) and golden images in light, dark and
+130% text under `test/core/design_system/components/goldens/`.
+
 ## Architecture
 
 Feature-first Clean Architecture (see CLAUDE.md section 3):

@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/app/home_placeholder_screen.dart';
+import 'package:dental_warehouse/core/design_system/gallery/gallery_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -19,6 +20,12 @@ GoRouter router(Ref ref) {
         builder: (context, state) =>
             HomePlaceholderScreen(showGalleryLink: config.isDev),
       ),
+      // Dev-only: the component gallery never ships in prod builds.
+      if (config.isDev)
+        GoRoute(
+          path: AppRoutes.gallery,
+          builder: (context, state) => const GalleryScreen(),
+        ),
     ],
   );
   ref.onDispose(router.dispose);
