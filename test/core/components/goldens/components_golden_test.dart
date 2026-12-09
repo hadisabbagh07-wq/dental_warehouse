@@ -6,11 +6,14 @@ import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/components/bottom_pill_nav.dart';
+import 'package:dental_warehouse/core/components/choice_chips.dart';
+import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/hero_summary_card.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
+import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/components/product_thumb.dart';
@@ -18,6 +21,7 @@ import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/components/section_header.dart';
 import 'package:dental_warehouse/core/components/segmented_switch.dart';
+import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
@@ -297,6 +301,73 @@ void main() {
         LoadingSkeleton(count: 2),
       ],
     ),
+    'choice_chips': Column(
+      children: [
+        ChoiceChips<int>(
+          label: 'نوع الزبون',
+          options: _customerTypes,
+          selected: 2,
+          onSelected: (_) {},
+        ),
+        gap,
+        ChoiceChips<int>(
+          label: 'نوع الزبون',
+          options: _customerTypes,
+          selected: null,
+          errorText: 'اختر نوع الزبون.',
+          onSelected: (_) {},
+        ),
+      ],
+    ),
+    'money_field': Column(
+      children: [
+        MoneyField(
+          label: 'السقف بالدولار',
+          currency: Currency.usd,
+          controller: TextEditingController(text: '1500.00'),
+        ),
+        gap,
+        const MoneyField(label: 'السقف بالليرة', currency: Currency.syp),
+        gap,
+        MoneyField(
+          label: 'السقف بالليرة',
+          currency: Currency.syp,
+          controller: TextEditingController(text: '12.5'),
+          errorText: 'المبلغ بالليرة بلا كسور.',
+        ),
+      ],
+    ),
+    'status_banner': Column(
+      children: [
+        StatusBanner.offline(onRetry: noop),
+        gap,
+        StatusBanner(
+          message: 'حدث خطأ في الخادم. حاول بعد قليل.',
+          onRetry: noop,
+        ),
+        gap,
+        const StatusBanner(message: 'تعذّر الحفظ. تحقّق من البيانات.'),
+      ],
+    ),
+    'confirm_sheet': const AppBottomSheet(
+      title: 'حذف الزبون؟',
+      actions: [
+        AppButton(
+          label: 'حذف «عيادة الشفاء»',
+          icon: Icons.delete_outline_rounded,
+          variant: AppButtonVariant.dark,
+          onPressed: _noop,
+        ),
+        AppButton(
+          label: 'إلغاء',
+          variant: AppButtonVariant.secondary,
+          onPressed: _noop,
+        ),
+      ],
+      child: ConfirmSheetMessage(
+        message: 'سيُحذف «عيادة الشفاء» وبياناته نهائيًا.',
+      ),
+    ),
   };
 
   for (final MapEntry(key: name, value: widget) in specimens.entries) {
@@ -325,3 +396,10 @@ void main() {
 }
 
 void _noop() {}
+
+const List<ChoiceOption<int>> _customerTypes = [
+  (value: 0, label: 'عيادة'),
+  (value: 1, label: 'طبيب أسنان'),
+  (value: 2, label: 'طالب'),
+  (value: 3, label: 'أخرى'),
+];

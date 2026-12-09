@@ -114,7 +114,7 @@ lib/
     l10n/, utils/
   features/
     auth/                         data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
-    customers/                    data/models, data/requests, web_services, repo/ (CustomersRepo + CustomerAdminRepo), ui/screens
+    customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     home/, products/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```

@@ -163,7 +163,7 @@ void main() {
       DemoAccounts.workerPassword,
     );
     expect(_location(tester), '/customers');
-    expect(find.text('قائمة الزبائن قيد التجهيز'), findsOneWidget);
+    expect(find.text('د. ليلى حداد'), findsOneWidget);
   });
 
   testWidgets('tabs switch, and "+" opens a new sales invoice', (tester) async {

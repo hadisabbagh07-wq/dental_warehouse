@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_shell/app_shell.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_state.dart';
 import 'package:dental_warehouse/core/utils/routes/nav_destinations.dart';
@@ -9,6 +10,8 @@ import 'package:dental_warehouse/core/utils/routes/route_access.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';
 import 'package:dental_warehouse/features/auth/ui/screens/splash_screen.dart';
+import 'package:dental_warehouse/features/customers/ui/screens/customer_details_screen.dart';
+import 'package:dental_warehouse/features/customers/ui/screens/customer_form_screen.dart';
 import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
@@ -72,6 +75,25 @@ final class AppRouter {
               ),
           ],
         ),
+        // Customer pages open over the shell; the list keeps its place.
+        // `new` comes before `:id` so it is never read as an id.
+        GoRoute(
+          path: Routes.customerNew,
+          name: Routes.customerNewName,
+          builder: (context, state) => const CustomerFormScreen(),
+        ),
+        GoRoute(
+          path: Routes.customerDetails,
+          name: Routes.customerDetailsName,
+          builder: (context, state) =>
+              CustomerDetailsScreen(id: _customerId(state)),
+        ),
+        GoRoute(
+          path: Routes.customerEdit,
+          name: Routes.customerEditName,
+          builder: (context, state) =>
+              CustomerFormScreen(id: _customerId(state)),
+        ),
         GoRoute(
           path: Routes.settings,
           name: Routes.settingsName,
@@ -95,6 +117,10 @@ final class AppRouter {
 
   late final GoRouter router;
   final _StreamListenable _sessionChanged;
+
+  /// A malformed id becomes 0, which the repo answers with "not found".
+  static CustomerId _customerId(GoRouterState state) =>
+      CustomerId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
 
   static Widget _tab(NavDestination d) => switch (d) {
     NavDestination.home => const HomeScreen(),

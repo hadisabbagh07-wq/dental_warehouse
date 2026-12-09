@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/constants/design/k_keys.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
@@ -13,6 +14,9 @@ import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo_impl.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/auth/web_services/auth_web_services.dart';
+import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_cubit.dart';
+import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_cubit.dart';
+import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_cubit.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo_impl.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
@@ -113,6 +117,34 @@ void _registerCustomers(AppConfig config) {
     )
     ..registerLazySingleton<CustomerAdminRepo>(
       () => sl<CustomersRepo>() as CustomerAdminRepo,
+    );
+  registerCustomerCubits(sl);
+}
+
+/// Arguments of [CustomerFormCubit]: a null `id` means "add".
+typedef CustomerFormArgs = ({CustomerId? id, bool canEditCreditLimit});
+
+/// Screen cubits of the customers feature (factories). Public so widget
+/// tests register exactly what the app does, over a test repo.
+void registerCustomerCubits(GetIt sl) {
+  sl
+    ..registerFactory<CustomersListCubit>(
+      () => CustomersListCubit(sl<CustomersRepo>()),
+    )
+    ..registerFactoryParam<CustomerDetailsCubit, CustomerId, void>(
+      (id, _) => CustomerDetailsCubit(
+        sl<CustomersRepo>(),
+        sl<CustomerAdminRepo>(),
+        id,
+      ),
+    )
+    ..registerFactoryParam<CustomerFormCubit, CustomerFormArgs, void>(
+      (args, _) => CustomerFormCubit(
+        sl<CustomersRepo>(),
+        sl<CustomerAdminRepo>(),
+        id: args.id,
+        canEditCreditLimit: args.canEditCreditLimit,
+      ),
     );
 }
 

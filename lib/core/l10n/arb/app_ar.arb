@@ -247,14 +247,6 @@
   "@invoicesEmptyMessage": {
     "description": "Invoices tab placeholder."
   },
-  "customersEmptyTitle": "قائمة الزبائن قيد التجهيز",
-  "@customersEmptyTitle": {
-    "description": "Customers tab placeholder."
-  },
-  "customersEmptyMessage": "ستبحث هنا عن الزبائن وتضيفهم وتعدّل بياناتهم. تصل في المرحلة القادمة.",
-  "@customersEmptyMessage": {
-    "description": "Customers tab placeholder."
-  },
   "newSaleComingTitle": "إنشاء فاتورة المبيع قيد التجهيز",
   "@newSaleComingTitle": {
     "description": "New sale placeholder."
@@ -298,5 +290,240 @@
   "back": "رجوع",
   "@back": {
     "description": "Back button tooltip."
+  },
+  "customersSearchHint": "ابحث بالاسم أو الهاتف أو العيادة",
+  "@customersSearchHint": {
+    "description": "Customers search placeholder."
+  },
+  "addCustomer": "إضافة زبون",
+  "@addCustomer": {
+    "description": "Button that opens the add-customer form."
+  },
+  "customersNoneTitle": "لا يوجد زبائن بعد",
+  "@customersNoneTitle": {
+    "description": "Customers list is empty."
+  },
+  "customersNoneMessage": "أضف أول زبون ليظهر هنا، ثم اختره عند إنشاء فاتورة.",
+  "@customersNoneMessage": {
+    "description": "Customers list is empty."
+  },
+  "customersNoResultsTitle": "لا نتائج لـ «{query}»",
+  "@customersNoResultsTitle": {
+    "description": "Search found no customers.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "customersNoResultsMessage": "جرّب جزءاً من الاسم أو رقم الهاتف.",
+  "@customersNoResultsMessage": {
+    "description": "Search found no customers."
+  },
+  "clearSearchAction": "مسح البحث",
+  "@clearSearchAction": {
+    "description": "Button that clears the search text."
+  },
+  "customersLoadError": "تعذّر تحميل الزبائن",
+  "@customersLoadError": {
+    "description": "Customers list failed to load."
+  },
+  "customerTypeClinic": "عيادة",
+  "@customerTypeClinic": {
+    "description": "Customer type."
+  },
+  "customerTypeDentist": "طبيب أسنان",
+  "@customerTypeDentist": {
+    "description": "Customer type."
+  },
+  "customerTypeStudent": "طالب",
+  "@customerTypeStudent": {
+    "description": "Customer type."
+  },
+  "customerTypeOther": "أخرى",
+  "@customerTypeOther": {
+    "description": "Customer type."
+  },
+  "customerDetailsTitle": "تفاصيل الزبون",
+  "@customerDetailsTitle": {
+    "description": "Customer details page title."
+  },
+  "customerNotFoundTitle": "هذا الزبون غير موجود",
+  "@customerNotFoundTitle": {
+    "description": "Customer was deleted or the link is wrong."
+  },
+  "customerNotFoundMessage": "ربما حُذف. ارجع إلى قائمة الزبائن.",
+  "@customerNotFoundMessage": {
+    "description": "Customer was deleted or the link is wrong."
+  },
+  "backToCustomers": "العودة إلى الزبائن",
+  "@backToCustomers": {
+    "description": "Button back to the customers list."
+  },
+  "customerLoadError": "تعذّر تحميل بيانات الزبون",
+  "@customerLoadError": {
+    "description": "Customer details failed to load."
+  },
+  "contactSection": "بيانات التواصل",
+  "@contactSection": {
+    "description": "Section title on customer details."
+  },
+  "phoneLabel": "الهاتف",
+  "@phoneLabel": {
+    "description": "Field label."
+  },
+  "phone2Label": "هاتف آخر",
+  "@phone2Label": {
+    "description": "Field label."
+  },
+  "addressLabel": "المدينة والعنوان",
+  "@addressLabel": {
+    "description": "Field label."
+  },
+  "notesLabel": "ملاحظات",
+  "@notesLabel": {
+    "description": "Field label."
+  },
+  "customerNameLabel": "اسم الزبون",
+  "@customerNameLabel": {
+    "description": "Field label."
+  },
+  "customerTypeLabel": "نوع الزبون",
+  "@customerTypeLabel": {
+    "description": "Field label."
+  },
+  "clinicNameLabel": "اسم العيادة",
+  "@clinicNameLabel": {
+    "description": "Organization label for clinics and dentists."
+  },
+  "universityNameLabel": "اسم الجامعة",
+  "@universityNameLabel": {
+    "description": "Organization label for students."
+  },
+  "organizationLabel": "اسم العيادة أو الجامعة",
+  "@organizationLabel": {
+    "description": "Organization label when no type is chosen or type is other."
+  },
+  "creditLimitSection": "سقف الدين",
+  "@creditLimitSection": {
+    "description": "Section title: how much the customer may owe."
+  },
+  "creditLimitUsdLabel": "السقف بالدولار",
+  "@creditLimitUsdLabel": {
+    "description": "Credit limit field in USD."
+  },
+  "creditLimitSypLabel": "السقف بالليرة السورية",
+  "@creditLimitSypLabel": {
+    "description": "Credit limit field in SYP."
+  },
+  "creditLimitHint": "اترك الحقل فارغاً إذا لم يكن هناك سقف بهذه العملة.",
+  "@creditLimitHint": {
+    "description": "Help under the credit limit fields."
+  },
+  "noCreditLimit": "بدون سقف",
+  "@noCreditLimit": {
+    "description": "Shown when there is no credit limit in a currency."
+  },
+  "debtsSection": "الديون والدفعات",
+  "@debtsSection": {
+    "description": "Section title on customer details (admin)."
+  },
+  "debtsComingSoon": "تظهر هنا ديون الزبون ودفعاته بعد إضافة الفواتير.",
+  "@debtsComingSoon": {
+    "description": "Placeholder for the debts section."
+  },
+  "editCustomer": "تعديل",
+  "@editCustomer": {
+    "description": "Button that opens the edit form."
+  },
+  "deleteCustomer": "حذف الزبون",
+  "@deleteCustomer": {
+    "description": "Button that deletes the customer (admin)."
+  },
+  "deleteCustomerTitle": "حذف الزبون؟",
+  "@deleteCustomerTitle": {
+    "description": "Confirmation sheet title."
+  },
+  "deleteCustomerMessage": "سيُحذف «{name}» من قائمة الزبائن نهائياً. لا يمكن التراجع عن ذلك.",
+  "@deleteCustomerMessage": {
+    "description": "Confirmation sheet message.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCustomerConfirm": "حذف «{name}»",
+  "@deleteCustomerConfirm": {
+    "description": "Confirm button that names the customer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "إلغاء",
+  "@cancel": {
+    "description": "Closes a sheet without doing anything."
+  },
+  "addCustomerTitle": "إضافة زبون",
+  "@addCustomerTitle": {
+    "description": "Add customer page title."
+  },
+  "editCustomerTitle": "تعديل الزبون",
+  "@editCustomerTitle": {
+    "description": "Edit customer page title."
+  },
+  "saveCustomer": "حفظ الزبون",
+  "@saveCustomer": {
+    "description": "Save button when adding."
+  },
+  "saveChanges": "حفظ التعديلات",
+  "@saveChanges": {
+    "description": "Save button when editing."
+  },
+  "discardChangesTitle": "تجاهل التعديلات؟",
+  "@discardChangesTitle": {
+    "description": "Leaving the form with unsaved changes."
+  },
+  "discardChangesMessage": "لم تحفظ التعديلات بعد. إذا خرجت الآن فستضيع.",
+  "@discardChangesMessage": {
+    "description": "Leaving the form with unsaved changes."
+  },
+  "discardChanges": "الخروج دون حفظ",
+  "@discardChanges": {
+    "description": "Leave the form and lose the changes."
+  },
+  "keepEditing": "متابعة التعديل",
+  "@keepEditing": {
+    "description": "Stay on the form."
+  },
+  "nameRequired": "اكتب اسم الزبون.",
+  "@nameRequired": {
+    "description": "Validation."
+  },
+  "typeRequired": "اختر نوع الزبون.",
+  "@typeRequired": {
+    "description": "Validation."
+  },
+  "phoneRequired": "اكتب رقم الهاتف.",
+  "@phoneRequired": {
+    "description": "Validation."
+  },
+  "phoneInvalid": "رقم الهاتف غير صحيح. اكتب من 7 إلى 15 رقماً.",
+  "@phoneInvalid": {
+    "description": "Validation."
+  },
+  "amountInvalid": "المبلغ غير صحيح. اكتب أرقاماً فقط.",
+  "@amountInvalid": {
+    "description": "Validation."
+  },
+  "amountTooManyDecimals": "عدد الخانات بعد الفاصلة أكثر من المسموح.",
+  "@amountTooManyDecimals": {
+    "description": "Validation."
+  },
+  "creditLimitNegative": "لا يمكن أن يكون السقف سالباً.",
+  "@creditLimitNegative": {
+    "description": "Validation."
   }
 }

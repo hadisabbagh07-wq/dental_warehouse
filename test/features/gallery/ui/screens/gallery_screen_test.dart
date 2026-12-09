@@ -26,6 +26,10 @@ const _sections = [
   'EmptyState',
   'ErrorState',
   'LoadingSkeleton',
+  'ChoiceChips',
+  'MoneyField',
+  'StatusBanner',
+  'ConfirmSheet',
 ];
 
 Widget _gallery() => testScope(

@@ -24,6 +24,9 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.enabled = true,
     this.autofocus = false,
+    this.maxLines = 1,
+    this.suffixText,
+    this.tabularFigures = false,
     super.key,
   });
 
@@ -46,6 +49,15 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
   final bool autofocus;
+
+  /// More than 1 for free text such as notes; the field grows up to it.
+  final int maxLines;
+
+  /// A unit shown inside the field (for example a currency).
+  final String? suffixText;
+
+  /// Equal-width digits, for amounts (CLAUDE.md section 6).
+  final bool tabularFigures;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -86,11 +98,17 @@ class _AppTextFieldState extends State<AppTextField> {
       textAlign: widget.ltr || widget.isPassword
           ? TextAlign.end
           : TextAlign.start,
+      minLines: widget.maxLines > 1 ? 1 : null,
+      maxLines: widget.isPassword ? 1 : widget.maxLines,
       style: typo.body.copyWith(
         color: widget.enabled ? colors.ink : colors.muted,
+        fontFeatures: widget.tabularFigures
+            ? const [FontFeature.tabularFigures()]
+            : null,
       ),
       decoration: InputDecoration(
         hintText: widget.hintText,
+        suffixText: widget.suffixText,
         hintTextDirection: widget.ltr ? TextDirection.ltr : null,
         enabledBorder: hasError
             ? outline(colors.danger, 1.5)

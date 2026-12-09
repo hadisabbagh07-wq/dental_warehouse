@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/core/components/app_bottom_sheet.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/components/bottom_pill_nav.dart';
+import 'package:dental_warehouse/core/components/choice_chips.dart';
+import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/hero_summary_card.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
+import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/components/product_thumb.dart';
@@ -15,6 +20,7 @@ import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/components/section_header.dart';
 import 'package:dental_warehouse/core/components/segmented_switch.dart';
+import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
@@ -40,6 +46,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
   int _nav = 0;
   Currency _currency = Currency.syp;
   String _tier = 'retail';
+  int? _choice = 0;
+  final _usd = TextEditingController(text: '1500.00');
+  final _syp = TextEditingController(text: '12.5');
+
+  @override
+  void dispose() {
+    _usd.dispose();
+    _syp.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -342,6 +358,59 @@ class _GalleryScreenState extends State<GalleryScreen> {
             const _Section('LoadingSkeleton', [
               SkeletonLine(widthFactor: 0.6),
               LoadingSkeleton(count: 2),
+            ]),
+            _Section('ChoiceChips', [
+              ChoiceChips<int>(
+                label: 'نوع الزبون',
+                options: const [
+                  (value: 0, label: 'عيادة'),
+                  (value: 1, label: 'طبيب أسنان'),
+                  (value: 2, label: 'طالب'),
+                  (value: 3, label: 'أخرى'),
+                ],
+                selected: _choice,
+                onSelected: (v) => setState(() => _choice = v),
+              ),
+              ChoiceChips<int>(
+                label: 'نوع الزبون',
+                options: const [(value: 0, label: 'عيادة')],
+                selected: null,
+                errorText: 'اختر نوع الزبون.',
+                onSelected: (_) {},
+              ),
+            ]),
+            _Section('MoneyField', [
+              MoneyField(
+                label: 'السقف بالدولار',
+                currency: Currency.usd,
+                controller: _usd,
+              ),
+              MoneyField(
+                label: 'السقف بالليرة',
+                currency: Currency.syp,
+                controller: _syp,
+                errorText: 'المبلغ بالليرة بلا كسور.',
+              ),
+            ]),
+            _Section('StatusBanner', [
+              StatusBanner.offline(onRetry: () {}),
+              const StatusBanner(message: 'حدث خطأ في الخادم. حاول بعد قليل.'),
+            ]),
+            _Section('ConfirmSheet', [
+              AppButton(
+                label: 'حذف «عيادة الشفاء»',
+                variant: AppButtonVariant.secondary,
+                onPressed: () => unawaited(
+                  showConfirmSheet(
+                    context: context,
+                    title: 'حذف الزبون؟',
+                    message: 'سيُحذف «عيادة الشفاء» نهائيًا.',
+                    confirmLabel: 'حذف «عيادة الشفاء»',
+                    cancelLabel: 'إلغاء',
+                    confirmIcon: Icons.delete_outline_rounded,
+                  ),
+                ),
+              ),
             ]),
           ],
         ),
