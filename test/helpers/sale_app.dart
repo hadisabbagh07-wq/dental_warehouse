@@ -7,6 +7,8 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
@@ -50,6 +52,12 @@ typedef SaleApp = ({
   ScriptedRateRepo rate,
   ScriptedProductsRepo products,
   SaleDraftStore drafts,
+
+  /// The fake server: [FakeInvoicesRepo.offline], `serverRate`.
+  FakeInvoicesRepo invoices,
+
+  /// The catalog the server sells from (`takeStock`).
+  FakeProductsRepo catalog,
 });
 
 /// Pumps the app signed in with [token] and opens the new sale over the
@@ -75,9 +83,8 @@ Future<SaleApp> pumpSaleApp(
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     child: const App(),
   );
-  final products = ScriptedProductsRepo(
-    sl<ProductsReader>() as FakeProductsRepo,
-  );
+  final catalog = sl<ProductsReader>() as FakeProductsRepo;
+  final products = ScriptedProductsRepo(catalog);
   sl
     ..registerSingleton<ExchangeRateRepo>(rate)
     ..registerSingleton<ProductsReader>(products)
@@ -91,6 +98,8 @@ Future<SaleApp> pumpSaleApp(
     rate: rate,
     products: products,
     drafts: drafts,
+    invoices: sl<InvoiceCreator>() as FakeInvoicesRepo,
+    catalog: catalog,
   );
   setup?.call(sale);
   await tester.pumpWidget(app);

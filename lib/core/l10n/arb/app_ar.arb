@@ -866,5 +866,235 @@
   "close": "إغلاق",
   "@close": {
     "description": "Tooltip of a close (x) button"
+  },
+  "paymentSheetTitle": "الدفع",
+  "@paymentSheetTitle": {
+    "description": "Sale payment / receipt: Payment"
+  },
+  "paymentTypeLabel": "طريقة الدفع",
+  "@paymentTypeLabel": {
+    "description": "Sale payment / receipt: Payment type"
+  },
+  "paymentCash": "نقدي",
+  "@paymentCash": {
+    "description": "Sale payment / receipt: Cash"
+  },
+  "paymentCredit": "دين",
+  "@paymentCredit": {
+    "description": "Sale payment / receipt: Credit"
+  },
+  "paymentPartial": "جزئي",
+  "@paymentPartial": {
+    "description": "Sale payment / receipt: Partial"
+  },
+  "chooseCustomer": "اختيار زبون",
+  "@chooseCustomer": {
+    "description": "Sale payment / receipt: Choose a customer"
+  },
+  "changeCustomer": "تغيير الزبون",
+  "@changeCustomer": {
+    "description": "Sale payment / receipt: Change customer"
+  },
+  "paidAmountLabel": "المبلغ المدفوع",
+  "@paidAmountLabel": {
+    "description": "Sale payment / receipt: Amount paid"
+  },
+  "paidNowLabel": "المدفوع الآن",
+  "@paidNowLabel": {
+    "description": "Sale payment / receipt: Paid now"
+  },
+  "debtAddedLabel": "يُضاف إلى دين الزبون",
+  "@debtAddedLabel": {
+    "description": "Sale payment / receipt: Added to the customer's debt"
+  },
+  "customerRequiredForDebt": "اختر زبوناً ليُسجَّل الدين عليه.",
+  "@customerRequiredForDebt": {
+    "description": "Sale payment / receipt: Choose a customer to carry the debt."
+  },
+  "paidMustBePositive": "أدخل مبلغاً أكبر من صفر.",
+  "@paidMustBePositive": {
+    "description": "Sale payment / receipt: Enter an amount above zero."
+  },
+  "paidMustBeBelowTotal": "المبلغ يغطي الإجمالي كاملاً. اختر «نقدي».",
+  "@paidMustBeBelowTotal": {
+    "description": "Sale payment / receipt: The amount covers the whole total. Choose Cash."
+  },
+  "creditChecking": "جارٍ التحقق من حد الدين…",
+  "@creditChecking": {
+    "description": "Sale payment / receipt: Checking the credit limit…"
+  },
+  "creditExceeded": "هذه الفاتورة تتجاوز حد الدين المسموح لهذا الزبون. يمكنك الحفظ رغم ذلك.",
+  "@creditExceeded": {
+    "description": "Sale payment / receipt: This invoice goes over the customer's credit limit. You can still save it."
+  },
+  "creditExceededDetails": "الحد {limit} · التجاوز {over}",
+  "@creditExceededDetails": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      }
+    },
+    "description": "Sale payment / receipt: Limit {limit} · over by {over}"
+  },
+  "creditUnavailable": "تعذّر التحقق من حد الدين الآن. يمكنك الحفظ رغم ذلك.",
+  "@creditUnavailable": {
+    "description": "Sale payment / receipt: The credit limit could not be checked now. You can still save."
+  },
+  "confirmCashSale": "حفظ نقداً وطباعة",
+  "@confirmCashSale": {
+    "description": "Sale payment / receipt: Save as cash and print"
+  },
+  "confirmCreditSale": "حفظ كدين وطباعة",
+  "@confirmCreditSale": {
+    "description": "Sale payment / receipt: Save as credit and print"
+  },
+  "confirmPartialSale": "حفظ بدفعة جزئية وطباعة",
+  "@confirmPartialSale": {
+    "description": "Sale payment / receipt: Save with part payment and print"
+  },
+  "saleRateChanged": "تغيّر سعر الصرف منذ بدء الفاتورة، فلم تُحفظ. حدّث الأسعار ثم احفظ.",
+  "@saleRateChanged": {
+    "description": "Sale payment / receipt: The exchange rate changed since this invoice started, so it was not saved. Update the prices, then save."
+  },
+  "refreshSaleRate": "تحديث الأسعار بسعر الصرف الجديد",
+  "@refreshSaleRate": {
+    "description": "Sale payment / receipt: Update prices to the new exchange rate"
+  },
+  "refreshSaleRateFailed": "تعذّر جلب سعر الصرف الجديد. حاول مرة أخرى.",
+  "@refreshSaleRateFailed": {
+    "description": "Sale payment / receipt: The new exchange rate could not be loaded. Try again."
+  },
+  "saleLinesRejected": "لم تُحفظ الفاتورة. عدّل الأصناف المعلَّمة بالأحمر ثم احفظ:",
+  "@saleLinesRejected": {
+    "description": "Sale payment / receipt: The invoice was not saved. Fix the lines marked in red, then save:"
+  },
+  "saleLineRejected": "{name}: {problem}",
+  "@saleLineRejected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "problem": {
+        "type": "String"
+      }
+    },
+    "description": "Sale payment / receipt: {name}: {problem}"
+  },
+  "lineNowOutOfStock": "الكمية أكثر من المتوفر الآن",
+  "@lineNowOutOfStock": {
+    "description": "Sale payment / receipt: More than is in stock now"
+  },
+  "lineProductGone": "هذا الصنف لم يعد موجوداً، احذفه",
+  "@lineProductGone": {
+    "description": "Sale payment / receipt: This product no longer exists; remove it"
+  },
+  "lineInvalidQuantity": "الكمية غير صحيحة",
+  "@lineInvalidQuantity": {
+    "description": "Sale payment / receipt: The quantity is not valid"
+  },
+  "salePaidRejected": "المبلغ المدفوع غير صحيح. يجب أن يكون أكبر من صفر وأقل من الإجمالي.",
+  "@salePaidRejected": {
+    "description": "Sale payment / receipt: The amount paid is not valid. It must be above zero and below the total."
+  },
+  "saleSaveFailed": "تعذّر حفظ الفاتورة. المسودة باقية، وإعادة المحاولة لا تُسجّلها مرتين.",
+  "@saleSaveFailed": {
+    "description": "Sale payment / receipt: The invoice could not be saved. The draft is kept, and trying again never records it twice."
+  },
+  "saleSaveOffline": "لا يوجد اتصال، فلم تُحفظ الفاتورة. المسودة باقية؛ احفظ عند عودة الاتصال.",
+  "@saleSaveOffline": {
+    "description": "Sale payment / receipt: No connection, so the invoice was not saved. The draft is kept; save when you are back online."
+  },
+  "chooseCustomerTitle": "اختيار زبون",
+  "@chooseCustomerTitle": {
+    "description": "Sale payment / receipt: Choose a customer"
+  },
+  "receiptTitle": "الإيصال",
+  "@receiptTitle": {
+    "description": "Sale payment / receipt: Receipt"
+  },
+  "receiptSaved": "حُفظت الفاتورة",
+  "@receiptSaved": {
+    "description": "Sale payment / receipt: Invoice saved"
+  },
+  "receiptNumber": "فاتورة رقم {number}",
+  "@receiptNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "description": "Sale payment / receipt: Invoice {number}"
+  },
+  "receiptSeller": "البائع",
+  "@receiptSeller": {
+    "description": "Sale payment / receipt: Seller"
+  },
+  "receiptEquivalent": "يعادل",
+  "@receiptEquivalent": {
+    "description": "Sale payment / receipt: Equivalent"
+  },
+  "receiptRate": "سعر الصرف",
+  "@receiptRate": {
+    "description": "Sale payment / receipt: Exchange rate"
+  },
+  "receiptPaid": "المدفوع",
+  "@receiptPaid": {
+    "description": "Sale payment / receipt: Paid"
+  },
+  "receiptRemaining": "الباقي على الحساب",
+  "@receiptRemaining": {
+    "description": "Sale payment / receipt: Left on account"
+  },
+  "receiptLineDetail": "{quantity} × {price}",
+  "@receiptLineDetail": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    },
+    "description": "Sale payment / receipt: {quantity} × {price}"
+  },
+  "receiptOriginalPrice": "معدّل · الأصلي {price}",
+  "@receiptOriginalPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    },
+    "description": "Sale payment / receipt: Changed · was {price}"
+  },
+  "receiptThanks": "شكراً لتعاملكم",
+  "@receiptThanks": {
+    "description": "Sale payment / receipt: Thank you"
+  },
+  "printReceipt": "طباعة",
+  "@printReceipt": {
+    "description": "Sale payment / receipt: Print"
+  },
+  "printComingSoon": "الطباعة عبر الطابعة الحرارية تأتي قريباً.",
+  "@printComingSoon": {
+    "description": "Sale payment / receipt: Printing to the thermal printer is coming soon."
+  },
+  "newInvoice": "فاتورة جديدة",
+  "@newInvoice": {
+    "description": "Sale payment / receipt: New invoice"
+  },
+  "receiptDone": "تم",
+  "@receiptDone": {
+    "description": "Sale payment / receipt: Done"
+  },
+  "receiptMissingTitle": "لا توجد فاتورة لعرضها",
+  "@receiptMissingTitle": {
+    "description": "Sale payment / receipt: No invoice to show"
+  },
+  "receiptMissingMessage": "افتح الفاتورة من قائمة الفواتير لعرض إيصالها.",
+  "@receiptMissingMessage": {
+    "description": "Sale payment / receipt: Open the invoice from the invoices list to see its receipt."
   }
 }

@@ -1,0 +1,108 @@
+import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/centered_scroll.dart';
+import 'package:dental_warehouse/core/components/empty_state.dart';
+import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/utils/routes/routes.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_widget.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Shown right after a sale is saved: the receipt as it will print.
+/// Printing arrives in Phase 6, so "طباعة" is disabled for now.
+/// [invoice] comes with the navigation; a reopened link without it shows
+/// an empty state (the invoices list opens saved invoices in Phase 4b).
+class ReceiptScreen extends StatelessWidget {
+  const new({required this.invoice, super.key});
+
+  final SaleInvoiceModel? invoice;
+
+  void _done(BuildContext context) =>
+      context.canPop() ? context.pop() : context.goNamed(Routes.homeName);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final i = invoice;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.receiptTitle),
+        automaticallyImplyLeading: false,
+      ),
+      body: SafeArea(
+        top: false,
+        child: i == null
+            ? CenteredScroll(
+                child: EmptyState(
+                  icon: Icons.receipt_long_rounded,
+                  title: l10n.receiptMissingTitle,
+                  message: l10n.receiptMissingMessage,
+                  actionLabel: l10n.receiptDone,
+                  onAction: () => _done(context),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsetsDirectional.all(KSpacing.s16),
+                children: [
+                  StatusBanner.notice(message: l10n.printComingSoon),
+                  const SizedBox(height: KSpacing.s16),
+                  Center(child: ReceiptWidget(invoice: i)),
+                ],
+              ),
+      ),
+      bottomNavigationBar: i == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  KSpacing.s16,
+                  KSpacing.s8,
+                  KSpacing.s16,
+                  KSpacing.s12,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppButton(
+                      label: l10n.printReceipt,
+                      icon: Icons.print_outlined,
+                      expand: true,
+                      // The thermal printer arrives in Phase 6.
+                      onPressed: null,
+                    ),
+                    const SizedBox(height: KSpacing.s8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.newInvoice,
+                            icon: Icons.add_rounded,
+                            variant: AppButtonVariant.secondary,
+                            expand: true,
+                            onPressed: () => context.pushReplacementNamed(
+                              Routes.newSaleName,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: KSpacing.s8),
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.receiptDone,
+                            icon: Icons.check_rounded,
+                            variant: AppButtonVariant.ghost,
+                            expand: true,
+                            onPressed: () => _done(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}

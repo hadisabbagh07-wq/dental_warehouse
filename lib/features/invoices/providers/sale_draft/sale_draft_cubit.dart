@@ -10,6 +10,8 @@ import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_rejection_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
@@ -59,6 +61,38 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   }
 
   void dismissRestored() => _update((s) => s.copyWith(restored: false));
+
+  /// The customer on the sale; null is "زبون نقدي".
+  Future<void> setCustomer(InvoiceCustomerModel? customer) async {
+    final s = state;
+    if (s is! SaleDraftReady || s.draft.customer == customer) return;
+    await _save(s.draft.copyWith(customer: customer));
+  }
+
+  /// Marks the lines the server refused, until the draft changes.
+  void markRejected(SaleRejectionModel? rejection) =>
+      _update((s) => s.copyWith(rejection: rejection));
+
+  /// "تحديث الأسعار بسعر الصرف الجديد" after `rate_changed` (D3): locks
+  /// the current rate. The key stays: a refused save was never recorded.
+  /// Returns false when the rate could not be fetched.
+  Future<bool> refreshRate() async {
+    final result = await _rates.current();
+    final s = state;
+    if (isClosed || s is! SaleDraftReady) return false;
+    switch (result) {
+      case Success(:final data):
+        final draft = s.draft.copyWith(rate: data.rate);
+        emit(_ready(draft, rateFromCache: data.cachedAt != null));
+        if (_hasContent(draft)) await _store.save(user, draft);
+        return true;
+      case Failure():
+        return false;
+    }
+  }
+
+  /// The server saved the sale: the draft is done (D5: cleared only now).
+  Future<void> finish() => _store.clear(user);
 
   /// Adds one of [product], or one more if it is already on the sale.
   /// Never above the stock; an out-of-stock product is not added.

@@ -97,6 +97,8 @@ final class AuthHarness {
       customers: customers.peek,
       createdByName: () => session.state.user?.name,
       latency: Duration.zero,
+      // A fixed time, so receipts in goldens never change.
+      clock: () => DateTime.utc(2026, 12, 9, 10, 15),
     );
     sl
       ..registerSingleton<SaleDraftStore>(SaleDraftStore(draftCache))

@@ -12,6 +12,7 @@ import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_rejection_model.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One product on the sale: quantity stepper capped at the stock, the unit
@@ -24,6 +25,7 @@ class SaleLineWidget extends StatefulWidget {
     required this.onQuantity,
     required this.onPrice,
     required this.onRemove,
+    this.rejected = const {},
     super.key,
   });
 
@@ -34,6 +36,9 @@ class SaleLineWidget extends StatefulWidget {
   /// Null restores the base price.
   final ValueChanged<Money?> onPrice;
   final VoidCallback onRemove;
+
+  /// What the server refused on this line at the last save.
+  final Set<SaleLineProblem> rejected;
 
   @override
   State<SaleLineWidget> createState() => _SaleLineWidgetState();
@@ -90,7 +95,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     final priced = widget.priced;
     final atCap = line.quantity >= line.stockAvailable;
     // The stepper never goes below 1, so quantityBelowOne has no copy.
-    final problems = [
+    final problems = {
       for (final issue in priced.issues)
         ?switch (issue) {
           LineIssue.belowCost => l10n.lineBelowCost,
@@ -98,7 +103,8 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
           LineIssue.negativePrice => l10n.lineNegativePrice,
           LineIssue.quantityBelowOne => null,
         },
-    ];
+      for (final problem in widget.rejected) saleLineProblemText(l10n, problem),
+    };
 
     final card = DecoratedBox(
       decoration: BoxDecoration(
@@ -295,3 +301,12 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     );
   }
 }
+
+/// The copy for a line the server refused.
+String saleLineProblemText(AppLocalizations l10n, SaleLineProblem problem) =>
+    switch (problem) {
+      SaleLineProblem.insufficientStock => l10n.lineNowOutOfStock,
+      SaleLineProblem.belowCost => l10n.lineBelowCost,
+      SaleLineProblem.productNotFound => l10n.lineProductGone,
+      SaleLineProblem.invalidQuantity => l10n.lineInvalidQuantity,
+    };

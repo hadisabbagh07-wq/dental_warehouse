@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/logic/business/invoice/invoice_calculator.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_rejection_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'sale_draft_state.freezed.dart';
@@ -26,5 +27,8 @@ sealed class SaleDraftState with _$SaleDraftState {
 
     /// The locked rate was the last one saved on the device (offline).
     @Default(false) bool rateFromCache,
+
+    /// The server's last refusal, marking lines until the draft changes.
+    SaleRejectionModel? rejection,
   }) = SaleDraftReady;
 }
