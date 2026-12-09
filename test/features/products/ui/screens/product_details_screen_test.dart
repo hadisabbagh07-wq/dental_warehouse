@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/cost_price_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_skeleton_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/tier_price_card_widget.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +24,9 @@ const _costSyp = '416,000 ل.س'; // $32.00 x 13,000
 const _costUsd = r'$32.00';
 
 Finder get _wholesaleCards => find.byWidgetPredicate(
-  (w) => w is TierPriceCardWidget && w.price.tier == PriceTier.wholesale,
+  (w) =>
+      w is CostPriceCardWidget ||
+      (w is TierPriceCardWidget && w.price.tier == PriceTier.wholesale),
 );
 
 /// Every text in the tree, so a hidden or off-screen amount is still found.
@@ -83,16 +87,82 @@ void main() {
     expect(_allText(tester).where((t) => t.contains(_costUsd)), isEmpty);
   });
 
-  testWidgets('Admin: the cost card shows, in SYP and in USD', (tester) async {
+  testWidgets('Admin: the cost is hidden until the eye is pressed', (
+    tester,
+  ) async {
     await pumpCatalogApp(tester, token: adminToken, location: '/products/1');
-    expect(_wholesaleCards, findsOneWidget);
+    expect(find.byType(CostPriceCardWidget), findsOneWidget);
     expect(find.text(_costLabel), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('سعر التكلفة مخفي')), findsOneWidget);
+    // Hidden means not in the tree at all, not just covered.
+    expect(_allText(tester).where((t) => t.contains('416,000')), isEmpty);
+    expect(find.text('بسعر صرف 13,000'), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+    await settle(tester);
     expect(find.text(_costSyp), findsOneWidget);
     expect(find.text('بسعر صرف 13,000'), findsNWidgets(3));
+    await tester.expectAccessible();
 
     await tester.tap(find.text('دولار'));
     await settle(tester);
     expect(find.text(_costUsd), findsOneWidget);
+
+    await tester.tap(find.byTooltip('إخفاء سعر التكلفة'));
+    await settle(tester);
+    expect(find.text(_costUsd), findsNothing);
+  });
+
+  testWidgets('the cost is muted grey, never the blue of selling prices', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester, token: adminToken, location: '/products/1');
+    await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+    await settle(tester);
+    final context = tester.element(find.byType(CostPriceCardWidget));
+    final colors = context.colors;
+    final cost = tester.widget<Text>(find.text(_costSyp));
+    final retail = tester.widget<Text>(find.text('585,000 ل.س'));
+    expect(cost.style!.color, colors.ink);
+    expect(retail.style!.color, colors.primaryStrong);
+    expect(cost.style!.fontSize, lessThan(retail.style!.fontSize!));
+  });
+
+  testWidgets('leaving the page hides the cost again', (tester) async {
+    await pumpCatalogApp(tester, token: adminToken, location: '/products/1');
+    await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+    await settle(tester);
+    expect(find.text(_costSyp), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await tester.tap(find.text(_composite));
+    await settle(tester);
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    expect(find.text(_costSyp), findsNothing);
+  });
+
+  testWidgets('another tab, or the app in the background, hides the cost', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester, token: adminToken, location: '/products/1');
+    await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+    await settle(tester);
+
+    // Switch tab and back: the details page stayed alive, offstage.
+    appRouter(tester).go('/customers');
+    await settle(tester);
+    appRouter(tester).go('/products/1');
+    await settle(tester);
+    expect(find.byTooltip('إظهار سعر التكلفة'), findsOneWidget);
+    expect(find.text(_costSyp), findsNothing);
+
+    await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+    await settle(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.text(_costSyp), findsNothing);
   });
 
   for (final (id, quantity, badge) in [
@@ -221,14 +291,19 @@ void main() {
     expect(find.textContaining('بسعر صرف'), findsNothing);
   });
 
-  testWidgets('no overflow at 1.3x text, Admin', (tester) async {
+  testWidgets('no overflow at 1.3x text, Admin with the cost shown', (
+    tester,
+  ) async {
     await pumpCatalogApp(
       tester,
       token: adminToken,
       location: '/products/1',
       textScale: 1.3,
     );
+    await _scrollTo(tester, find.byTooltip('إظهار سعر التكلفة'));
+    await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+    await settle(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text(_composite), findsOneWidget);
+    expect(find.text(_costSyp), findsOneWidget);
   });
 }

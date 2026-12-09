@@ -9,9 +9,9 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One price tier on the details page, in the chosen [currency]. An SYP
-/// price names the rate it was converted with. Built only for prices the
-/// user may see (`shownPrices`): a Worker's page never builds a cost card.
+/// One selling price (retail or student) on the details page, in the
+/// chosen [currency]. An SYP price names the rate it was converted with.
+/// The cost price has its own muted, hidden-by-default `CostPriceCardWidget`.
 class TierPriceCardWidget extends StatelessWidget {
   const new({
     required this.price,

@@ -69,7 +69,7 @@ Tokens, theme and components (CLAUDE.md v2 sections 3 and 6):
 - `lib/core/components/`: AppButton, AppSearchField, AppTextField,
   ScanButton, StockBadge, PriceText, ProductThumb, ProductCard,
   QuantityStepper, SegmentedSwitch, CurrencyToggle, HeroSummaryCard,
-  BottomPillNav, AppBottomSheet, SectionHeader, InfoCard, EmptyState, ErrorState,
+  BottomPillNav, AppBottomSheet, ConfirmDialog, SectionHeader, InfoCard, EmptyState, ErrorState,
   LoadingSkeleton, PlaceholderPage.
 - `lib/core/utils/responsive.dart`: layout proportions only (size classes,
   percent of width, grid columns, max width). Font sizes always come from

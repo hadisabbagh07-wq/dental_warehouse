@@ -41,4 +41,20 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
       Failure(:final error) => ProductDetailsState.failure(error),
     });
   }
+
+  /// Shows or hides the cost price (only when there is one to show).
+  void toggleCost() {
+    if (state case final ProductDetailsSuccess s
+        when s.product.prices.wholesale != null) {
+      emit(s.copyWith(costVisible: !s.costVisible));
+    }
+  }
+
+  /// Hides the cost price: the page was left (another tab, the app in the
+  /// background) or is closing.
+  void hideCost() {
+    if (state case final ProductDetailsSuccess s when s.costVisible) {
+      emit(s.copyWith(costVisible: false));
+    }
+  }
 }

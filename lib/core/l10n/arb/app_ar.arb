@@ -681,5 +681,17 @@
   "clearAllFilters": "مسح الكل",
   "@clearAllFilters": {
     "description": "Filter sheet footer: unselect every filter in the sheet."
+  },
+  "showCostPrice": "إظهار سعر التكلفة",
+  "@showCostPrice": {
+    "description": "Eye toggle on the hidden cost price (Admin)."
+  },
+  "hideCostPrice": "إخفاء سعر التكلفة",
+  "@hideCostPrice": {
+    "description": "Eye toggle on the shown cost price (Admin)."
+  },
+  "costPriceHidden": "سعر التكلفة مخفي",
+  "@costPriceHidden": {
+    "description": "Screen-reader text of the hidden cost price."
   }
 }

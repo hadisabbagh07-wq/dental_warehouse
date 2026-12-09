@@ -65,6 +65,21 @@ void main() {
     }
   }
 
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('Admin with the cost shown $theme', (tester) async {
+      await golden(
+        tester,
+        'product_details_admin_cost_shown_$theme',
+        token: adminToken,
+        dark: dark,
+        act: () async {
+          await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
+          await settle(tester);
+        },
+      );
+    });
+  }
+
   testWidgets('Admin in USD', (tester) async {
     await golden(
       tester,

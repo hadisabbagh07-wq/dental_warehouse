@@ -84,6 +84,39 @@ void main() {
     ],
   );
 
+  blocTest<ProductDetailsCubit, ProductDetailsState>(
+    'the cost starts hidden; toggle shows and hides it; hideCost hides it',
+    build: () => _cubit(_fake(permissions: {Permission.viewWholesalePrice}), 1),
+    act: (c) async {
+      await c.load();
+      c
+        ..toggleCost()
+        ..hideCost()
+        ..toggleCost()
+        ..toggleCost()
+        ..hideCost();
+    },
+    skip: 1,
+    expect: () => [
+      isA<ProductDetailsSuccess>().having((s) => s.costVisible, 'shown', false),
+      isA<ProductDetailsSuccess>().having((s) => s.costVisible, 'shown', true),
+      isA<ProductDetailsSuccess>().having((s) => s.costVisible, 'shown', false),
+      isA<ProductDetailsSuccess>().having((s) => s.costVisible, 'shown', true),
+      isA<ProductDetailsSuccess>().having((s) => s.costVisible, 'shown', false),
+    ],
+  );
+
+  blocTest<ProductDetailsCubit, ProductDetailsState>(
+    'Worker: no cost, so the toggle does nothing',
+    build: () => _cubit(_fake(), 1),
+    act: (c) async {
+      await c.load();
+      c.toggleCost();
+    },
+    skip: 2,
+    expect: () => <ProductDetailsState>[],
+  );
+
   group('failures', () {
     late _MockReader reader;
     late _MockFilters filters;

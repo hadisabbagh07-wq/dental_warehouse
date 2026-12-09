@@ -13,10 +13,15 @@ sealed class ProductDetailsState with _$ProductDetailsState {
 
   /// [category] and [brand] are null when their names could not be loaded
   /// (the product still shows) or the product has no brand.
+  ///
+  /// [costVisible]: the Admin revealed the cost price. Always false at
+  /// first, and reset whenever the page is left, so a customer looking at
+  /// the screen does not see it by accident.
   const factory success({
     required ProductModel product,
     CategoryModel? category,
     BrandModel? brand,
+    @Default(false) bool costVisible,
   }) = ProductDetailsSuccess;
 
   /// The product does not exist (deleted, or a bad link).

@@ -24,6 +24,7 @@ import 'package:dental_warehouse/features/products/providers/product_details/pro
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_state.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/catalog_product_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/code_line_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/cost_price_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_header_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_skeleton_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/tier_price_card_widget.dart';
@@ -59,9 +60,33 @@ class _DetailsView extends StatefulWidget {
 }
 
 class _DetailsViewState extends State<_DetailsView> {
+  /// Hides the cost price when the app goes to the background.
+  late final AppLifecycleListener _lifecycle;
+
+  void _hideCost() => context.read<ProductDetailsCubit>().hideCost();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another tab is shown: this page stays alive (offstage, tickers off),
+    // so the cost price is hidden for when the user comes back.
+    if (!TickerMode.valuesOf(context).enabled) _hideCost();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (s) {
+        if (s != AppLifecycleState.resumed) _hideCost();
+      },
+    );
     // A deep link may open this page first: make sure there is a rate.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(context.read<ExchangeRateCubit>().ensureLoaded());
@@ -169,10 +194,24 @@ class _Details extends StatelessWidget {
             onRetry: () => unawaited(context.read<ExchangeRateCubit>().load()),
           ),
         ],
-        for (final price in prices) ...[
-          const SizedBox(height: KSpacing.s12),
-          TierPriceCardWidget(price: price, currency: currency, rate: rate),
-        ],
+        for (final price in prices)
+          if (price.tier != PriceTier.wholesale) ...[
+            const SizedBox(height: KSpacing.s12),
+            TierPriceCardWidget(price: price, currency: currency, rate: rate),
+          ],
+        // Only with viewWholesalePrice and a cost from the server; hidden
+        // until the eye is pressed.
+        for (final price in prices)
+          if (price.tier == PriceTier.wholesale) ...[
+            const SizedBox(height: KSpacing.s12),
+            CostPriceCardWidget(
+              price: price,
+              currency: currency,
+              rate: rate,
+              visible: state.costVisible,
+              onToggle: context.read<ProductDetailsCubit>().toggleCost,
+            ),
+          ],
         const SizedBox(height: KSpacing.s24),
         InfoCard(
           title: l10n.stockSection,
