@@ -1,0 +1,137 @@
+import 'dart:async';
+
+import 'package:dental_warehouse/core/components/app_shell/app_shell.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
+import 'package:dental_warehouse/core/services/session/session_state.dart';
+import 'package:dental_warehouse/core/utils/routes/nav_destinations.dart';
+import 'package:dental_warehouse/core/utils/routes/route_access.dart';
+import 'package:dental_warehouse/core/utils/routes/routes.dart';
+import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';
+import 'package:dental_warehouse/features/auth/ui/screens/splash_screen.dart';
+import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
+import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
+import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
+import 'package:dental_warehouse/features/settings/ui/screens/settings_screen.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Maps the session to what navigation needs.
+SessionView sessionViewOf(SessionState session) => switch (session) {
+  SessionRestoringState() => const SessionRestoring(),
+  SessionFailureState() => const SessionFailed(),
+  SessionSignedOutState() => const SessionSignedOut(),
+  SessionSignedInState(:final user) => SessionSignedIn(user),
+};
+
+/// The app's [GoRouter], with the auth and permission redirect
+/// (`resolveRedirect`) re-run on every `SessionCubit` change: sign in,
+/// sign out, a 401, restore finished.
+///
+/// `devRoutes` come from `main_dev.dart` only and are registered only in
+/// dev builds, so the gallery never ships in prod (tool/prod_import_audit.dart
+/// checks that `main_prod.dart` does not even import it).
+final class AppRouter {
+  new({
+    required AppConfig config,
+    required SessionCubit session,
+    List<RouteBase> devRoutes = const [],
+  }) : _sessionChanged = _StreamListenable(session.stream) {
+    router = GoRouter(
+      initialLocation: Routes.home,
+      refreshListenable: _sessionChanged,
+      redirect: (context, state) =>
+          resolveRedirect(state.uri, sessionViewOf(session.state)),
+      routes: [
+        GoRoute(
+          path: Routes.splash,
+          name: Routes.splashName,
+          builder: (context, state) => const SplashScreen(),
+        ),
+        GoRoute(
+          path: Routes.login,
+          name: Routes.loginName,
+          builder: (context, state) => const LoginScreen(),
+        ),
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) => AppShell(navigationShell: shell),
+          // Branch order is NavDestination order.
+          branches: [
+            for (final d in NavDestination.values)
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: d.path,
+                    name: d.name,
+                    builder: (context, state) => _tab(d),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        GoRoute(
+          path: Routes.settings,
+          name: Routes.settingsName,
+          builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: Routes.newSale,
+          name: Routes.newSaleName,
+          builder: (context, state) => const NewSaleScreen(),
+        ),
+        GoRoute(
+          path: Routes.newPurchase,
+          name: Routes.newPurchaseName,
+          builder: (context, state) => const NewPurchaseScreen(),
+        ),
+        // Dev-only routes (the component gallery) never ship in prod builds.
+        if (config.isDev) ...devRoutes,
+      ],
+    );
+  }
+
+  late final GoRouter router;
+  final _StreamListenable _sessionChanged;
+
+  static Widget _tab(NavDestination d) => switch (d) {
+    NavDestination.home => const HomeScreen(),
+    NavDestination.products => const ProductsScreen(),
+    NavDestination.invoices => const InvoicesScreen(),
+    NavDestination.customers => const CustomersScreen(),
+  };
+
+  void dispose() {
+    router.dispose();
+    _sessionChanged.dispose();
+  }
+}
+
+/// Calls its listeners on every event of `stream` (go_router's
+/// `refreshListenable`). A plain [Listenable], not a ChangeNotifier: state
+/// lives in Cubits only (CLAUDE.md v2 section 2).
+final class _StreamListenable implements Listenable {
+  new(Stream<Object?> stream) {
+    _subscription = stream.listen((_) {
+      for (final listener in [..._listeners]) {
+        listener();
+      }
+    });
+  }
+
+  late final StreamSubscription<Object?> _subscription;
+  final List<VoidCallback> _listeners = [];
+
+  @override
+  void addListener(VoidCallback listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _listeners.remove(listener);
+
+  void dispose() {
+    unawaited(_subscription.cancel());
+    _listeners.clear();
+  }
+}

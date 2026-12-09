@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/app/app.dart';
+import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';

@@ -1,0 +1,121 @@
+import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/empty_state.dart';
+import 'package:dental_warehouse/core/components/section_header.dart';
+import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:dental_warehouse/core/utils/routes/routes.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Home tab: greeting, quick actions the user may take, and the place
+/// where the daily summary will appear.
+class HomeScreen extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typo = context.typo;
+    final user = context.watch<SessionCubit>().state.user;
+    if (user == null) return const SizedBox.shrink();
+
+    final actions = [
+      if (user.can(Permission.createSalesInvoice))
+        AppButton(
+          label: l10n.newSaleInvoice,
+          icon: Icons.point_of_sale_rounded,
+          onPressed: () => context.pushNamed(Routes.newSaleName),
+        ),
+      if (user.can(Permission.createPurchaseInvoice))
+        AppButton(
+          label: l10n.newPurchaseInvoice,
+          icon: Icons.local_shipping_outlined,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => context.pushNamed(Routes.newPurchaseName),
+        ),
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsetsDirectional.only(
+            start: KSpacing.s16,
+            end: KSpacing.s16,
+            top: KSpacing.s16,
+            bottom: KSpacing.bottomNavClearance,
+          ),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.greeting(user.name),
+                          style: typo.headline,
+                        ),
+                      ),
+                      const SizedBox(height: KSpacing.s4),
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: KSpacing.s12,
+                          vertical: KSpacing.s4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.primaryTint,
+                          borderRadius: KRadii.pillAll,
+                        ),
+                        child: Text(
+                          switch (user.role) {
+                            Role.worker => l10n.roleWorker,
+                            Role.admin => l10n.roleAdmin,
+                          },
+                          style: typo.label.copyWith(
+                            color: colors.primaryStrong,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  key: const Key('home.settings'),
+                  tooltip: l10n.settingsTitle,
+                  onPressed: () => context.pushNamed(Routes.settingsName),
+                  icon: Icon(Icons.settings_outlined, color: colors.ink),
+                ),
+              ],
+            ),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: KSpacing.s24),
+              SectionHeader(title: l10n.quickActions),
+              const SizedBox(height: KSpacing.s12),
+              Wrap(
+                spacing: KSpacing.s8,
+                runSpacing: KSpacing.s8,
+                children: actions,
+              ),
+            ],
+            const SizedBox(height: KSpacing.s32),
+            EmptyState(
+              icon: Icons.insights_rounded,
+              title: l10n.homeEmptyTitle,
+              message: l10n.homeEmptyMessage,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

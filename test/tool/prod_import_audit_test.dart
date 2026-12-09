@@ -19,7 +19,7 @@ void main() {
 
     test('the walk follows the whole app, not just the entrypoint', () {
       final reached = reachableFrom('lib/main_prod.dart');
-      expect(reached, contains('lib/app/router.dart'));
+      expect(reached, contains('lib/core/utils/routes/router.dart'));
       expect(reached, contains('lib/core/components/app_button.dart'));
     });
   });
@@ -33,9 +33,12 @@ void main() {
 
     write(
       'lib/main_prod.dart',
-      "import 'package:dental_warehouse/app/router.dart';\n",
+      "import 'package:dental_warehouse/core/utils/routes/router.dart';\n",
     );
-    write('lib/app/router.dart', "import '../features/gallery/g.dart';\n");
+    write(
+      'lib/core/utils/routes/router.dart',
+      "import '../../../features/gallery/g.dart';\n",
+    );
     write('lib/features/gallery/g.dart', "import 'dart:io';\n");
 
     expect(devOnlyReachedFrom('lib/main_prod.dart', root: root.path), [

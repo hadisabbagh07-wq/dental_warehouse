@@ -14,7 +14,7 @@ products, prices, purchases and customer debts. The backend is Laravel
 
 ```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # freezed, json, riverpod
+dart run build_runner build --delete-conflicting-outputs   # freezed, json, retrofit
 flutter gen-l10n                                            # Arabic/English strings
 ```
 
@@ -92,56 +92,61 @@ approval, then run `flutter test --update-goldens --tags golden` and
 
 ## Architecture
 
-Moving from Riverpod (CLAUDE.md v1) to Cubit + get_it + Retrofit + Hive
-(CLAUDE.md v2) in PRs 10 to 14; see `docs/adr/0004-cubit-get-it-retrofit-hive.md`.
-Current state (after PR 13):
+CLAUDE.md v2: Cubit (flutter_bloc) + get_it + Retrofit + Hive. Phase 2.5
+moved the app off Riverpod; see `docs/adr/0004-cubit-get-it-retrofit-hive.md`.
 
 ```
 lib/
   main_dev.dart, main_prod.dart   entrypoints per flavour (dev adds the gallery route)
-  app/                            App widget, router, bootstrap, config (moves to core/ in PRs 11 and 14)
   core/
-    components/                   design-system widgets
+    app.dart                      bootstrap() (ensureInitialized → setupDI() → runApp with MultiBlocProvider) and the App widget (MaterialApp.router + compatibility bridge)
+    components/                   design-system widgets, app_shell/ (pill nav shell)
     constants/design/             K* tokens
-    theme/                        ThemeData light + dark, ThemeExtensions
     constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio, GET-only retry), CachingServices (Hive)
-    data/models/                  AppUserModel, CustomerModel, CustomerPageModel (shared models)
-    logic/business/               pure Dart: money/, permissions/, customers/ (CreditLimit), validation/
+    data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel
+    logic/business/               pure Dart: money/, permissions/, customers/, validation/
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler
     logic/singleton/              setupDI() (get_it) and Statics
-    services/                     TokenService (secure storage), SessionExpiry, SessionCubit
-    theme/                        ThemeData, ThemeCubit (mode saved in Hive)
-    error/, network/              v1 Result / Failure + Riverpod bridge, until PRs 12-14
+    services/                     TokenService (secure storage), SessionExpiry, session/ (SessionCubit)
+    theme/                        ThemeData light + dark, ThemeExtensions, ThemeCubit (mode in Hive)
+    utils/routes/                 router.dart (GoRouter + redirect), routes.dart (paths + names), route_access.dart, nav_destinations.dart
     l10n/, utils/
-  features/<feature>/
-    auth/                         v2: data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
-    customers/                    v2: data/models, data/requests, web_services, repo/ (CustomersRepo + CustomerAdminRepo), ui/screens
-  features/gallery/               dev-only
+  features/
+    auth/                         data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
+    customers/                    data/models, data/requests, web_services, repo/ (CustomersRepo + CustomerAdminRepo), ui/screens
+    home/, products/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
+    gallery/                      dev-only component gallery
 ```
 
-Start-up (`lib/app/bootstrap.dart`): `ensureInitialized` → `setupDI()`
+Data flow, one direction: UI → Cubit → Repo (interface) → WebServices
+(Retrofit) → Dio + interceptor → API. Repos never throw; they return
+`ApiResult`. `USE_FAKE_DATA` picks the fake repo behind each interface in
+`setupDI()` only.
+
+Start-up (`bootstrap` in `lib/core/app.dart`): `ensureInitialized` → `setupDI()`
 (opens the Hive box in the documents folder, registers config, token
-service, Dio and app-wide cubits) → `runApp`. Network rules: one Dio; only
+service, Dio, repos and cubits) → `runApp`. Network rules: one Dio; only
 `GET` is retried (timeouts, connection errors, 5xx; at most 2 retries),
 never a POST and never a 4xx; offline fails fast; a 401 on an authenticated
 call ends the session.
 
-`tool/check.sh` enforces: `core/logic/business` imports only pure Dart;
-`domain/` imports no Flutter, data or presentation; no feature imports
-another feature's `ui/` or `providers/`; the prod build reaches no dev-only
-code and shows no demo accounts; goldens are byte-identical.
+`tool/check.sh` enforces: `core/logic/business` imports only pure Dart; no
+Riverpod, Provider or GetX; no feature imports another feature's `ui/` or
+`providers/`; the prod build reaches no dev-only code and shows no demo
+accounts; goldens are byte-identical to `test/goldens.sha256`.
 
 ### Navigation and permissions
 
-- `lib/app/navigation/route_access.dart`: one pure `resolveRedirect` decides
-  every redirect: splash while the session is restored, login when signed
-  out (remembering the page asked for), and home when a route needs a
-  permission the user lacks. `AppRoutes.required` lists the guarded routes.
+- `lib/core/utils/routes/route_access.dart`: one pure `resolveRedirect`
+  decides every redirect: splash while the session is restored, login when
+  signed out (remembering the page asked for), and home when a route needs
+  a permission the user lacks. `Routes.required` lists the guarded routes.
+  Screens navigate by name (`context.pushNamed(Routes.newSaleName)`).
 - Tabs come from `navDestinationsFor(user)`; screens check
   `user.can(Permission.x)`, never the role. The server stays the authority.
-- `SessionController` is the single source of who is signed in. A 401 on
-  any authenticated request signs the user out (`SessionExpiry`).
+- `SessionCubit` is the single source of who is signed in. A 401 on any
+  authenticated request signs the user out (`SessionExpiry`).
 
 Decisions are recorded in [docs/adr](docs/adr). The backend contract the app
 expects is in [docs/api_contract.md](docs/api_contract.md).

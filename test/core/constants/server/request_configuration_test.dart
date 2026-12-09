@@ -1,11 +1,9 @@
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
-import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/core/error/result.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/logic/interceptors/safe_log_interceptor.dart';
-import 'package:dental_warehouse/core/network/interceptors/error_interceptor.dart';
-import 'package:dental_warehouse/core/network/run_api_call.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +54,7 @@ void main() {
     );
   });
 
-  test('interceptor order: auth, log (dev only), error last', () {
+  test('interceptor order: auth, retry, log (dev only)', () {
     final dev = RequestConfiguration.createDio(
       config: _config(Flavor.dev),
       tokens: InMemoryTokenService(),
@@ -64,7 +62,7 @@ void main() {
     );
     expect(dev.interceptors.whereType<AppInterceptor>(), hasLength(1));
     expect(dev.interceptors.whereType<SafeLogInterceptor>(), hasLength(1));
-    expect(dev.interceptors.last, isA<ErrorInterceptor>());
+    expect(dev.interceptors.last, isA<SafeLogInterceptor>());
 
     final prod = RequestConfiguration.createDio(
       config: _config(Flavor.prod),
@@ -88,11 +86,15 @@ void main() {
         },
       ),
     );
-    final result = await runApiCall(() => dio.post<Object?>('/products'));
+    final result = await ErrorHandler.guard(
+      () => dio.post<Object?>('/products'),
+    );
     expect(
       result,
-      const Err<Object?>(
-        ValidationFailure(
+      const Failure<Response<Object?>>(
+        ApiError(
+          ApiErrorType.validation,
+          statusCode: 422,
           message: 'خطأ',
           fieldErrors: {
             'name': ['الاسم مطلوب'],
@@ -119,13 +121,11 @@ void main() {
 
     test('a GET gives up after 2 retries (3 calls in total)', () async {
       final adapter = FakeAdapter(status: 500);
-      final result = await runApiCall(
+      final result = await ErrorHandler.guard(
         () => dioWith(adapter).get<Object?>('/products'),
       );
-      expect(
-        result,
-        const Err<Object?>(NetworkFailure(NetworkFailureKind.server)),
-      );
+      expect(result.errorOrNull?.type, ApiErrorType.server);
+      expect(result.errorOrNull?.statusCode, 500);
       expect(adapter.calls, 3);
     });
 
@@ -136,7 +136,9 @@ void main() {
         DioExceptionType.connectionError,
       ]) {
         final adapter = FakeAdapter(error: type);
-        await runApiCall(() => dioWith(adapter).get<Object?>('/products'));
+        await ErrorHandler.guard(
+          () => dioWith(adapter).get<Object?>('/products'),
+        );
         expect(adapter.calls, 3, reason: type.name);
       }
     });
@@ -144,7 +146,9 @@ void main() {
     test('never retries a 4xx', () async {
       for (final status in [400, 401, 403, 404, 422]) {
         final adapter = FakeAdapter(status: status);
-        await runApiCall(() => dioWith(adapter).get<Object?>('/products'));
+        await ErrorHandler.guard(
+          () => dioWith(adapter).get<Object?>('/products'),
+        );
         expect(adapter.calls, 1, reason: 'HTTP $status');
       }
     });
@@ -157,7 +161,7 @@ void main() {
             FakeAdapter(status: 503),
             FakeAdapter(error: DioExceptionType.connectionTimeout),
           ]) {
-            await runApiCall(
+            await ErrorHandler.guard(
               () => dioWith(
                 adapter,
               ).request<Object?>('/invoices', options: Options(method: method)),
