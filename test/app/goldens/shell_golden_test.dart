@@ -5,7 +5,7 @@ import 'package:dental_warehouse/app/app.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/auth/presentation/auth_test_scope.dart';
+import '../../helpers/auth_harness.dart';
 import '../../helpers/pump_component.dart';
 import '../../helpers/test_app.dart';
 
@@ -27,7 +27,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.pumpWidget(
           testScope(
-            overrides: AuthHarness(token: token).overrides,
+            auth: AuthHarness(token: token),
             themeMode: dark ? ThemeMode.dark : ThemeMode.light,
             child: const App(),
           ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/app/app.dart';
 import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/app/router.dart';
@@ -27,6 +29,8 @@ Future<void> bootstrap(
     config: config,
     cacheDirectory: (await getApplicationDocumentsDirectory()).path,
   );
+  // The splash shows while the stored session is checked.
+  unawaited(Statics.session.restore());
   runApp(
     ProviderScope(
       overrides: [
@@ -39,7 +43,10 @@ Future<void> bootstrap(
         dioProvider.overrideWithValue(sl<Dio>()),
       ],
       child: MultiBlocProvider(
-        providers: [BlocProvider.value(value: Statics.themeCubit)],
+        providers: [
+          BlocProvider.value(value: Statics.themeCubit),
+          BlocProvider.value(value: Statics.session),
+        ],
         child: const App(),
       ),
     ),

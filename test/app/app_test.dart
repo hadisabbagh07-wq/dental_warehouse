@@ -4,19 +4,18 @@ import 'package:dental_warehouse/app/app.dart';
 import 'package:dental_warehouse/app/router.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/network/network_providers.dart';
-import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
-import 'package:dental_warehouse/features/auth/domain/app_user.dart';
-import 'package:dental_warehouse/features/auth/presentation/login/login_screen.dart';
+import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
+import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';
 import 'package:dental_warehouse/features/gallery/gallery_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/auth/presentation/auth_test_scope.dart';
+import '../helpers/auth_harness.dart';
 import '../helpers/pump_component.dart';
 import '../helpers/test_app.dart';
 
@@ -36,8 +35,8 @@ Future<void> _pumpApp(
   await tester.pumpWidget(
     testScope(
       config: fakeConfig(flavor),
+      auth: _h,
       overrides: [
-        ..._h.overrides,
         // Like main_dev.dart; prod gets the route too, to prove the router
         // still refuses it outside dev builds.
         devRoutesProvider.overrideWithValue([galleryRoute]),
@@ -211,7 +210,7 @@ void main() {
     await _settle(tester);
     expect(_location(tester), '/');
 
-    _container(tester).read(sessionExpiryProvider).notify();
+    _h.expiry.notify();
     await _settle(tester);
     expect(_location(tester), '/login');
   });
@@ -233,14 +232,14 @@ void main() {
 
   testWidgets('tabs follow permissions, not roles', (tester) async {
     final limited = AuthHarness(token: 'fake-token-9');
-    final repo = FakeAuthRepository(
+    final repo = FakeAuthRepo(
       tokens: limited.tokens,
       latency: Duration.zero,
       accounts: [
         ...DemoAccounts.all,
         const FakeAccount(
           password: 'Limited123!',
-          user: AppUser(
+          user: AppUserModel(
             id: UserId(9),
             name: 'محدود',
             email: 'limited@demo.local',
@@ -252,10 +251,7 @@ void main() {
     );
     tester.usePhoneScreen();
     await tester.pumpWidget(
-      testScope(
-        overrides: [...limited.overrides.take(1), authRepositoryOverride(repo)],
-        child: const App(),
-      ),
+      testScope(auth: limited.withRepo(repo), child: const App()),
     );
     await _settle(tester);
     expect(find.byIcon(Icons.groups_rounded), findsNothing);

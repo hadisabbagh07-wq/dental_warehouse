@@ -1,19 +1,20 @@
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
 import 'package:dental_warehouse/app/navigation/nav_destinations.dart';
 import 'package:dental_warehouse/app/navigation/route_access.dart';
+import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
-import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-AppUser userWith(Role role, [Set<Permission>? permissions]) => AppUser(
-  id: const UserId(1),
-  name: 'x',
-  email: 'x@demo.local',
-  role: role,
-  permissions: permissions ?? defaultPermissionsFor(role),
-);
+AppUserModel userWith(Role role, [Set<Permission>? permissions]) =>
+    AppUserModel(
+      id: const UserId(1),
+      name: 'x',
+      email: 'x@demo.local',
+      role: role,
+      permissions: permissions ?? defaultPermissionsFor(role),
+    );
 
 final worker = SessionSignedIn(userWith(Role.worker));
 final admin = SessionSignedIn(userWith(Role.admin));
