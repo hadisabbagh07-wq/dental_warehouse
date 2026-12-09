@@ -631,5 +631,46 @@
   "catalogSearchHint": "ابحث بالاسم أو الرمز",
   "@catalogSearchHint": {
     "description": "Catalog search hint (name, SKU or barcode); short to fit beside two buttons."
-  }
+  },
+  "productDetailsTitle": "تفاصيل المنتج",
+  "noPhotoYet": "لا توجد صورة بعد",
+  "pricesSection": "الأسعار",
+  "retailPrice": "سعر المبيع",
+  "studentPrice": "سعر الطالب",
+  "wholesalePrice": "سعر التكلفة",
+  "rateUsed": "بسعر صرف {rate}",
+  "@rateUsed": {
+    "description": "Under an SYP price: the exchange rate it was converted with.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "example": "13,000"
+      }
+    }
+  },
+  "stockSection": "المخزون",
+  "stockQuantityUnit": "{quantity} {unit}",
+  "@stockQuantityUnit": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String",
+        "example": "علبة"
+      }
+    }
+  },
+  "codesSection": "الرموز",
+  "barcodeLabel": "الباركود",
+  "skuLabel": "رمز المنتج",
+  "copyBarcode": "نسخ الباركود",
+  "copySku": "نسخ رمز المنتج",
+  "copiedToClipboard": "تم النسخ",
+  "brandLabel": "الماركة",
+  "categoryLabel": "الصنف",
+  "productNotFoundTitle": "هذا المنتج غير موجود",
+  "productNotFoundMessage": "ربما حُذف أو تغيّر. ارجع إلى المنتجات وابحث عنه من جديد.",
+  "backToCatalog": "العودة إلى المنتجات",
+  "productLoadError": "تعذّر تحميل المنتج"
 }

@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
+import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
@@ -23,7 +24,6 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_state.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/info_card_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,19 +177,19 @@ class _Details extends StatelessWidget {
           ],
         ),
         const SizedBox(height: KSpacing.s16),
-        InfoCardWidget(
+        InfoCard(
           title: l10n.contactSection,
           children: [
-            InfoLineWidget(label: l10n.phoneLabel, value: c.phone, ltr: true),
+            InfoLine(label: l10n.phoneLabel, value: c.phone, ltr: true),
             if (c.phone2 case final phone2?)
-              InfoLineWidget(label: l10n.phone2Label, value: phone2, ltr: true),
+              InfoLine(label: l10n.phone2Label, value: phone2, ltr: true),
             if (c.address case final address?)
-              InfoLineWidget(label: l10n.addressLabel, value: address),
+              InfoLine(label: l10n.addressLabel, value: address),
           ],
         ),
         if (c.notes case final notes?) ...[
           const SizedBox(height: KSpacing.s12),
-          InfoCardWidget(
+          InfoCard(
             title: l10n.notesLabel,
             children: [
               Text(notes, style: typo.body.copyWith(color: colors.ink)),
@@ -198,15 +198,15 @@ class _Details extends StatelessWidget {
         ],
         if (showDebts && limit != null) ...[
           const SizedBox(height: KSpacing.s12),
-          InfoCardWidget(
+          InfoCard(
             title: l10n.creditLimitSection,
             children: [
-              InfoLineWidget(
+              InfoLine(
                 label: l10n.creditLimitUsdLabel,
                 value: amount(limit.usd),
                 ltr: limit.usd != null,
               ),
-              InfoLineWidget(
+              InfoLine(
                 label: l10n.creditLimitSypLabel,
                 value: amount(limit.syp),
                 ltr: limit.syp != null,
@@ -216,7 +216,7 @@ class _Details extends StatelessWidget {
         ],
         if (showDebts) ...[
           const SizedBox(height: KSpacing.s12),
-          InfoCardWidget(
+          InfoCard(
             title: l10n.debtsSection,
             children: [
               Text(
