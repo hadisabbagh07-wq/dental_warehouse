@@ -14,6 +14,8 @@ String permissionToWire(Permission permission) => switch (permission) {
   Permission.deleteCustomer => 'delete_customer',
   Permission.recordPayment => 'record_payment',
   Permission.sellBelowCost => 'sell_below_cost',
+  Permission.createReturn => 'create_return',
+  Permission.correctPayment => 'correct_payment',
 };
 
 final Map<String, Permission> _byWire = {

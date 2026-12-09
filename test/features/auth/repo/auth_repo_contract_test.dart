@@ -73,6 +73,7 @@ void runContract(String name, Harness Function() create) {
       expect(user.permissions, {
         Permission.createSalesInvoice,
         Permission.manageCustomers,
+        Permission.createReturn,
       });
       expect(await h.tokens.read(), isNotNull);
       expect((await h.repo.currentUser()).dataOrNull, user);

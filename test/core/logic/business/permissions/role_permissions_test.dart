@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('defaultPermissionsFor', () {
-    test('a worker sells and manages customers basic data only', () {
+    test('a worker sells, returns, and manages customers basic data', () {
       expect(defaultPermissionsFor(Role.worker), {
         Permission.createSalesInvoice,
         Permission.manageCustomers,
+        Permission.createReturn,
       });
     });
 
@@ -24,6 +25,7 @@ void main() {
         Permission.deleteCustomer,
         Permission.viewWholesalePrice,
         Permission.sellBelowCost,
+        Permission.correctPayment,
       ]) {
         expect(worker, isNot(contains(p)));
       }
