@@ -8,6 +8,9 @@ abstract final class Routes {
   static const products = '/products';
   static const invoices = '/invoices';
   static const customers = '/customers';
+  static const customerNew = '/customers/new';
+  static const customerDetails = '/customers/:id';
+  static const customerEdit = '/customers/:id/edit';
   static const settings = '/settings';
   static const newSale = '/invoices/new';
   static const newPurchase = '/purchases/new';
@@ -22,6 +25,9 @@ abstract final class Routes {
   static const productsName = 'products';
   static const invoicesName = 'invoices';
   static const customersName = 'customers';
+  static const customerNewName = 'customerNew';
+  static const customerDetailsName = 'customerDetails';
+  static const customerEditName = 'customerEdit';
   static const settingsName = 'settings';
   static const newSaleName = 'newSale';
   static const newPurchaseName = 'newPurchase';

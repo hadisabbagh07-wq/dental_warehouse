@@ -29,6 +29,9 @@ final class CustomerDraft {
   static const typeField = 'type';
   static const phoneField = 'phone';
   static const phone2Field = 'phone2';
+  static const addressField = 'address';
+  static const organizationField = 'organization';
+  static const notesField = 'notes';
 
   final String name;
   final CustomerType type;

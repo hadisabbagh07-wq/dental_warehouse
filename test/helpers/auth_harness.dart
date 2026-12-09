@@ -8,6 +8,8 @@ import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/providers/login/login_cubit.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
+import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
+import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,13 +54,22 @@ final class AuthHarness {
     sl.allowReassignment = true;
     addTearDown(sl.reset);
     session = SessionCubit(authRepo, expiry);
+    final customers = FakeCustomersRepo(
+      permissions: () async => session.state.user?.permissions ?? const {},
+      latency: Duration.zero,
+    );
     sl
       ..registerSingleton<AppConfig>(config)
       ..registerSingleton<TokenService>(tokens)
       ..registerSingleton<SessionExpiry>(expiry)
       ..registerSingleton<AuthRepo>(authRepo)
       ..registerSingleton<SessionCubit>(session)
-      ..registerFactory<LoginCubit>(() => LoginCubit(authRepo, session));
+      ..registerFactory<LoginCubit>(() => LoginCubit(authRepo, session))
+      // Customers tab: the in-memory repo with no latency, checking the
+      // signed-in user's permissions as the server would.
+      ..registerSingleton<CustomersRepo>(customers)
+      ..registerSingleton<CustomerAdminRepo>(customers);
+    registerCustomerCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),
