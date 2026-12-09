@@ -1,0 +1,80 @@
+import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/features/customers/domain/customer.dart';
+
+/// Realistic sample customers for fake-data runs and tests.
+const List<Customer> fakeCustomers = [
+  Customer(
+    id: CustomerId(1),
+    name: 'عيادة الشفاء التخصصية',
+    type: CustomerType.clinic,
+    phone: '0944123456',
+    phone2: '0112223344',
+    address: 'دمشق - المزة - شارع الجلاء',
+    organization: 'عيادة الشفاء التخصصية',
+    creditLimit: CreditLimit(
+      usd: Money.usdCents(150000),
+      syp: Money.syp(5000000),
+    ),
+  ),
+  Customer(
+    id: CustomerId(2),
+    name: 'د. ليلى حداد',
+    type: CustomerType.dentist,
+    phone: '0933456789',
+    address: 'دمشق - أبو رمانة',
+    organization: 'مركز حداد لطب الأسنان',
+    creditLimit: CreditLimit(usd: Money.usdCents(80000)),
+  ),
+  Customer(
+    id: CustomerId(3),
+    name: 'أحمد السيد',
+    type: CustomerType.student,
+    phone: '0955111222',
+    organization: 'جامعة دمشق - كلية طب الأسنان',
+    notes: 'سنة رابعة',
+    creditLimit: CreditLimit(syp: Money.syp(1000000)),
+  ),
+  Customer(
+    id: CustomerId(4),
+    name: 'مركز الابتسامة',
+    type: CustomerType.clinic,
+    phone: '0988777666',
+    address: 'حمص - الإنشاءات',
+    organization: 'مركز الابتسامة',
+    creditLimit: CreditLimit(),
+  ),
+  Customer(
+    id: CustomerId(5),
+    name: 'د. سامي العلي',
+    type: CustomerType.dentist,
+    phone: '0944555666',
+    address: 'حلب - الفرقان',
+    creditLimit: CreditLimit(usd: Money.usdCents(50000)),
+  ),
+  Customer(
+    id: CustomerId(6),
+    name: 'رنا خليل',
+    type: CustomerType.student,
+    phone: '0966333444',
+    organization: 'الجامعة السورية الخاصة',
+    creditLimit: CreditLimit(),
+  ),
+  Customer(
+    id: CustomerId(7),
+    name: 'مختبر النور للأسنان',
+    type: CustomerType.other,
+    phone: '0113334455',
+    address: 'دمشق - البرامكة',
+    notes: 'مختبر تعويضات',
+    creditLimit: CreditLimit(syp: Money.syp(3000000)),
+  ),
+  Customer(
+    id: CustomerId(8),
+    name: 'د. هالة منصور',
+    type: CustomerType.dentist,
+    phone: '0937888999',
+    address: 'اللاذقية - الزراعة',
+    organization: 'عيادة منصور',
+    creditLimit: CreditLimit(),
+  ),
+];

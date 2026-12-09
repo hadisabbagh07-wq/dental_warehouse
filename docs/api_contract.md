@@ -97,3 +97,60 @@ retry.
 
 Bearer token. Revokes the current token. `204`, no body.
 The app deletes its token whatever the answer is.
+
+### Customers
+
+Every role with `manage_customers` lists, searches, adds and edits
+customers. Credit limits and deleting are Admin-only (permissions
+`view_debts`, `edit_credit_limit`, `delete_customer`); the server enforces
+them with `403`.
+
+`customer`:
+
+```json
+{
+  "id": 1,
+  "name": "عيادة الشفاء التخصصية",
+  "type": "clinic",
+  "phone": "0944123456",
+  "phone2": "0112223344",
+  "address": "دمشق - المزة",
+  "organization": "عيادة الشفاء التخصصية",
+  "notes": null,
+  "credit_limit": { "usd_cents": 150000, "syp": 5000000 }
+}
+```
+
+- `type`: `clinic`, `dentist`, `student` or `other`.
+- `phone`: digits with an optional leading `+`, 7 to 15 digits. The app
+  sends it normalised (no spaces, ASCII digits).
+- `organization`: clinic name for clinics and dentists, university for
+  students.
+- `credit_limit`: **left out** for users without `view_debts`. A `null`
+  amount means no limit in that currency.
+
+#### `GET /customers?q=&page=`
+
+Bearer token. `q` matches name, phone, phone2 or organization. Laravel
+pagination: `{ "data": [customer], "meta": { "current_page": 1, "last_page": 3 } }`.
+
+#### `GET /customers/{id}`
+
+`200`: `{ "data": customer }`. `404` if missing.
+
+#### `POST /customers` and `PATCH /customers/{id}`
+
+Body: `name`, `type`, `phone` (required), `phone2`, `address`,
+`organization`, `notes` (nullable). `200`/`201`: `{ "data": customer }`.
+Errors: `403` without `manage_customers`, `404`, `422` with field errors.
+
+#### `PATCH /customers/{id}/credit-limit`
+
+Body: `{ "usd_cents": 20000, "syp": null }` (non-negative or null).
+`200`: `{ "data": customer }`. `403` without `edit_credit_limit`, `404`,
+`422`.
+
+#### `DELETE /customers/{id}`
+
+`204`. `403` without `delete_customer`, `404`. Deleting a customer with
+open debts is refused with `409` (to be detailed with debts in Phase 3).
