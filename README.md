@@ -104,7 +104,7 @@ lib/
     constants/design/             K* tokens
     constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio; retries GET, and POST only with an Idempotency-Key), CachingServices (Hive)
     data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel, PageMetaModel, ExchangeRateModel
-    logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/, invoice/ (InvoiceCalculator, PaymentPlan, IdempotencyKey)
+    logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/, invoice/ (InvoiceCalculator, PaymentPlan, IdempotencyKey), returns/ (ReturnCalculator, PaymentCorrection)
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler
     logic/singleton/              setupDI() (get_it) and Statics
@@ -117,7 +117,7 @@ lib/
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
     products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
-    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator + CustomerCreditRepo, FakeInvoicesRepo, SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit), ui/screens (new sale, receipt preview at /invoices/:id/receipt)
+    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator, CustomerCreditRepo, InvoiceReader, ReturnCreator, PaymentCorrector, InvoiceAuditReader: one InvoicesRepoImpl / FakeInvoicesRepo; SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit), ui/screens (new sale, receipt preview at /invoices/:id/receipt)
     home/, purchases/, settings/  ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```

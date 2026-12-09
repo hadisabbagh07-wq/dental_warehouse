@@ -186,6 +186,10 @@ void main() {
     await setupDI(config: config(fake: true), cacheDirectory: dir.path);
     expect(sl<InvoiceCreator>(), isA<FakeInvoicesRepo>());
     expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
+    expect(sl<InvoiceReader>(), same(sl<InvoiceCreator>()));
+    expect(sl<ReturnCreator>(), same(sl<InvoiceCreator>()));
+    expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
+    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
     expect(sl<SaleDraftStore>(), same(sl<SaleDraftStore>()));
     await sl.reset();
     await Hive.close();
@@ -193,6 +197,10 @@ void main() {
     await setupDI(config: config(fake: false), cacheDirectory: dir.path);
     expect(sl<InvoiceCreator>(), isA<InvoicesRepoImpl>());
     expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
+    expect(sl<InvoiceReader>(), same(sl<InvoiceCreator>()));
+    expect(sl<ReturnCreator>(), same(sl<InvoiceCreator>()));
+    expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
+    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
   });
 
   test(

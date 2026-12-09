@@ -103,7 +103,11 @@ final class AuthHarness {
     sl
       ..registerSingleton<SaleDraftStore>(SaleDraftStore(draftCache))
       ..registerSingleton<InvoiceCreator>(invoices)
-      ..registerSingleton<CustomerCreditRepo>(invoices);
+      ..registerSingleton<CustomerCreditRepo>(invoices)
+      ..registerSingleton<InvoiceReader>(invoices)
+      ..registerSingleton<ReturnCreator>(invoices)
+      ..registerSingleton<PaymentCorrector>(invoices)
+      ..registerSingleton<InvoiceAuditReader>(invoices);
     registerCustomerCubits(sl);
     registerCatalogCubits(sl);
     registerInvoiceCubits(sl);
