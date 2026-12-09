@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_shell/app_shell.dart';
+import 'package:dental_warehouse/core/components/placeholder_page.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_state.dart';
 import 'package:dental_warehouse/core/utils/routes/nav_destinations.dart';
@@ -15,6 +17,7 @@ import 'package:dental_warehouse/features/customers/ui/screens/customer_form_scr
 import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/invoice_details_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
@@ -129,6 +132,33 @@ final class AppRouter {
             },
           ),
         ),
+        // After `newSale` and `saleReceipt`: `/invoices/new` stays the sale.
+        GoRoute(
+          path: Routes.invoiceDetails,
+          name: Routes.invoiceDetailsName,
+          builder: (context, state) =>
+              InvoiceDetailsScreen(id: _invoiceId(state)),
+        ),
+        for (final (path, name, icon) in [
+          (Routes.invoiceReturn, Routes.invoiceReturnName, Icons.undo_rounded),
+          (
+            Routes.invoiceCorrection,
+            Routes.invoiceCorrectionName,
+            Icons.edit_note_rounded,
+          ),
+          (Routes.invoiceAudit, Routes.invoiceAuditName, Icons.history_rounded),
+        ])
+          GoRoute(
+            path: path,
+            name: name,
+            builder: (context, state) => PlaceholderPage(
+              title: context.l10n.navInvoices,
+              icon: icon,
+              emptyTitle: context.l10n.navInvoices,
+              emptyMessage: context.l10n.invoiceFlowNext,
+              inShell: false,
+            ),
+          ),
         GoRoute(
           path: Routes.newPurchase,
           name: Routes.newPurchaseName,
@@ -146,6 +176,10 @@ final class AppRouter {
   /// A malformed id becomes 0, which the repo answers with "not found".
   static CustomerId _customerId(GoRouterState state) =>
       CustomerId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
+
+  /// A malformed id becomes 0, which the repo answers with "not found".
+  static SaleInvoiceId _invoiceId(GoRouterState state) =>
+      SaleInvoiceId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
 
   /// A malformed id becomes 0, which the repo answers with "not found".
   static ProductId _productId(GoRouterState state) =>
