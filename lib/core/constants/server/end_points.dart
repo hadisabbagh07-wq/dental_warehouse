@@ -16,6 +16,14 @@ abstract final class EndPoints {
   static const customer = '/customers/{id}';
   static const customerCreditLimit = '/customers/{id}/credit-limit';
 
+  // Catalog (read-only in this phase).
+  static const products = '/products';
+  static const product = '/products/{id}';
+  static const catalogFilters = '/catalog/filters';
+
+  // Exchange rate set by the Super Admin.
+  static const exchangeRate = '/exchange-rate';
+
   /// Calls whose 401 is part of the sign-in flow, not an expired session:
   /// a 401 here never ends the session from the interceptor.
   static const Set<String> sessionPaths = {login, logout, me};

@@ -18,6 +18,13 @@ import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo_impl.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -112,6 +119,35 @@ void main() {
     expect(sl<CustomersRepo>(), isA<CustomersRepoImpl>());
     expect(sl<CustomerAdminRepo>(), same(sl<CustomersRepo>()));
   });
+
+  test('catalog and exchange rate: fake or impl', () async {
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    expect(sl<ProductsReader>(), isA<FakeProductsRepo>());
+    expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
+    expect(sl<ExchangeRateRepo>(), isA<FakeExchangeRateRepo>());
+    await sl.reset();
+    await Hive.close();
+
+    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    expect(sl<ProductsReader>(), isA<ProductsRepoImpl>());
+    expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
+    expect(sl<ExchangeRateRepo>(), isA<ExchangeRateRepoImpl>());
+  });
+
+  test('the fake catalog shows wholesale only to an admin', () async {
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    final reader = sl<ProductsReader>();
+    Future<Object?> wholesale() async =>
+        (await reader.get(const ProductId(1))).dataOrNull?.prices.wholesale;
+    expect(await wholesale(), isNull, reason: 'signed out');
+    await sl<AuthRepo>().login(
+      Credentials.validate(
+        email: DemoAccounts.adminEmail,
+        password: DemoAccounts.adminPassword,
+      ).valueOrNull!,
+    );
+    expect(await wholesale(), isNotNull);
+  }, timeout: const Timeout(Duration(seconds: 10)));
 
   test(
     'the fake customers repo checks the signed-in user permissions',

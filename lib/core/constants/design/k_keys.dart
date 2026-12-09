@@ -8,4 +8,13 @@ abstract final class KKeys {
 
   /// Theme mode chosen on this device: `system` / `light` / `dark`.
   static const themeMode = 'theme_mode';
+
+  /// Products seen online, for offline search (JSON, no wholesale prices).
+  static const catalogProducts = 'catalog_products';
+
+  /// Categories and brands for the catalog filters (JSON).
+  static const catalogFilters = 'catalog_filters';
+
+  /// The last exchange rate fetched (JSON).
+  static const exchangeRate = 'exchange_rate';
 }

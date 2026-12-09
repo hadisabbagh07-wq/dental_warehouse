@@ -24,3 +24,7 @@ enum Permission {
   recordPayment,
   sellBelowCost,
 }
+
+/// Reads the signed-in user's permissions. Fake repos use it to answer
+/// like the server, which decides from the token.
+typedef PermissionsLookup = Future<Set<Permission>> Function();
