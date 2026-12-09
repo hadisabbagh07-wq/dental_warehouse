@@ -28,7 +28,7 @@ final class InvoiceLine {
     required this.prices,
     required this.quantity,
     required this.stockAvailable,
-    this.override,
+    this.priceOverride,
   });
 
   final int productId;
@@ -43,7 +43,20 @@ final class InvoiceLine {
 
   /// A price typed for this invoice only, in the invoice currency. The
   /// product's base price never changes.
-  final Money? override;
+  final Money? priceOverride;
+
+  @override
+  bool operator ==(Object other) =>
+      other is InvoiceLine &&
+      other.productId == productId &&
+      other.prices == prices &&
+      other.quantity == quantity &&
+      other.stockAvailable == stockAvailable &&
+      other.priceOverride == priceOverride;
+
+  @override
+  int get hashCode =>
+      Object.hash(productId, prices, quantity, stockAvailable, priceOverride);
 }
 
 /// A line with its figures in the invoice currency.
@@ -68,6 +81,25 @@ final class PricedLine {
 
   /// "سعر معدّل": the price differs from the base price.
   bool get overridden => unitPrice != basePrice;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PricedLine &&
+      other.line == line &&
+      other.basePrice == basePrice &&
+      other.unitPrice == unitPrice &&
+      other.total == total &&
+      other.issues.length == issues.length &&
+      other.issues.containsAll(issues);
+
+  @override
+  int get hashCode => Object.hash(
+    line,
+    basePrice,
+    unitPrice,
+    total,
+    Object.hashAllUnordered(issues),
+  );
 }
 
 /// The whole draft: priced lines, the total and its equivalent.
@@ -89,6 +121,24 @@ final class InvoiceTotals {
 
   /// At least one line and no line issues.
   bool get isValid => lines.isNotEmpty && lines.every((l) => l.issues.isEmpty);
+
+  @override
+  bool operator ==(Object other) =>
+      other is InvoiceTotals &&
+      other.total == total &&
+      other.equivalent == equivalent &&
+      _sameLines(other.lines, lines);
+
+  @override
+  int get hashCode => Object.hash(total, equivalent, Object.hashAll(lines));
+}
+
+bool _sameLines(List<PricedLine> a, List<PricedLine> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 /// Prices a sales invoice (CLAUDE.md section 1). Pure: same input, same
@@ -115,7 +165,7 @@ final class InvoiceCalculator {
   Money _inCurrency(Money usd) => rate.convert(usd, currency);
 
   PricedLine price(InvoiceLine line) {
-    final override = line.override;
+    final override = line.priceOverride;
     if (override != null && override.currency != currency) {
       throw ArgumentError(
         'Override in ${override.currency.code} on a ${currency.code} invoice.',

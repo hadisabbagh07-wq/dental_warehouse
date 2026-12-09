@@ -12,11 +12,15 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_caching_services.dart';
 import 'test_app.dart';
 
 /// A fake auth backend (no latency) wired like `setupDI()` does it: config,
@@ -41,6 +45,9 @@ final class AuthHarness {
 
   /// The default fake; tests flip `repo.offline`.
   late final FakeAuthRepo repo;
+
+  /// Where sale drafts are kept (in memory); seed it to test a restore.
+  final FakeCachingServices draftCache = FakeCachingServices();
 
   /// The session of the last [install].
   late SessionCubit session;
@@ -83,8 +90,21 @@ final class AuthHarness {
       ..registerSingleton<ExchangeRateRepo>(
         FakeExchangeRateRepo(latency: Duration.zero),
       );
+    // Sales: drafts in memory, the fake server over the same catalog.
+    final invoices = FakeInvoicesRepo(
+      permissions: () async => session.state.user?.permissions ?? const {},
+      catalog: products,
+      customers: customers.peek,
+      createdByName: () => session.state.user?.name,
+      latency: Duration.zero,
+    );
+    sl
+      ..registerSingleton<SaleDraftStore>(SaleDraftStore(draftCache))
+      ..registerSingleton<InvoiceCreator>(invoices)
+      ..registerSingleton<CustomerCreditRepo>(invoices);
     registerCustomerCubits(sl);
     registerCatalogCubits(sl);
+    registerInvoiceCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),

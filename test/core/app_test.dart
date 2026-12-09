@@ -181,7 +181,7 @@ void main() {
 
     await tester.tap(find.byTooltip('فاتورة مبيع جديدة'));
     await _settle(tester);
-    expect(find.text('إنشاء فاتورة المبيع قيد التجهيز'), findsOneWidget);
+    expect(find.text('الفاتورة فارغة'), findsOneWidget);
   });
 
   testWidgets('settings signs out back to the login screen', (tester) async {
