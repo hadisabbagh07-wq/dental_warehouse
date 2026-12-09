@@ -159,3 +159,81 @@ Body: `{ "usd_cents": 20000, "syp": null }` (non-negative or null).
 
 `204`. `403` without `delete_customer`, `404`. Deleting a customer with
 open debts is refused with `409` (to be detailed with debts in Phase 3).
+
+### Catalog
+
+Every signed-in role reads the catalog. Adding and editing products comes
+with the Admin product phase.
+
+`product`:
+
+```json
+{
+  "id": 1,
+  "name": "كومبوزيت ضوئي فيلتك Z350 XT لون A2",
+  "sku": "CMP-101",
+  "barcode": "6291000000001",
+  "category_id": 1,
+  "brand_id": 1,
+  "unit": "محقنة",
+  "stock_quantity": 40,
+  "low_stock_threshold": 10,
+  "retail_usd_cents": 4500,
+  "student_usd_cents": 4000,
+  "wholesale_usd_cents": 3200
+}
+```
+
+- `barcode`: `null` for products without a manufacturer barcode.
+- `brand_id`: may be `null`.
+- Stock status is derived, never sent: `out` at 0 or below, `low` at or
+  below `low_stock_threshold`, otherwise `in`. `low_stock_threshold` 0
+  means never low.
+- `wholesale_usd_cents` (cost price) is **left out** (key absent, not
+  null) for users without `view_wholesale_price`. The app does not store
+  it on the device.
+- Prices are USD cents, never negative. The app rejects a product with a
+  negative or missing `retail_usd_cents` / `student_usd_cents`.
+
+#### `GET /products?q=&category[]=&brand[]=&stock[]=&barcode=&page=`
+
+Bearer token. Laravel pagination:
+`{ "data": [product], "meta": { "current_page": 1, "last_page": 3 } }`.
+
+- `q`: every word must appear in the name or SKU (contains), **or** `q`
+  is a prefix of the barcode. Arabic is folded on both sides before
+  comparing: أ إ آ ٱ → ا, ة → ه, ى → ي, diacritics and tatweel removed,
+  Arabic-Indic digits as ASCII, case-insensitive.
+- `category[]`, `brand[]`: ids; several values mean any of them.
+- `stock[]`: `in`, `low`, `out`; several values mean any of them.
+- `barcode`: `has` (only products with a barcode) or `none`.
+- Different filters combine with AND. Missing parameters mean no filter.
+- Search runs on the server (about 800 products); the app only searches on
+  the device when offline, over the products it has seen.
+
+#### `GET /products/{id}`
+
+`200`: `{ "data": product }`. `404` if missing.
+
+#### `GET /catalog/filters`
+
+`200`:
+
+```json
+{
+  "categories": [{ "id": 1, "name": "حشوات وكومبوزيت", "tint": 0 }],
+  "brands": [{ "id": 1, "name": "3M" }]
+}
+```
+
+`tint` picks the thumbnail colour (any non-negative integer). Entries with
+a bad id or a blank name are skipped by the app.
+
+### Exchange rate
+
+#### `GET /exchange-rate`
+
+Bearer token. `200`: `{ "syp_per_usd": 13000, "updated_at": "2026-12-09T08:00:00Z" }`.
+`syp_per_usd` is a positive integer set by the Super Admin. SYP prices are
+`USD × rate`, rounded half away from zero to 1 SYP, only on the device.
+A rate of 0 or below is rejected; the app then shows USD prices.

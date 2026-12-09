@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
@@ -21,6 +22,15 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo_impl.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/customers/web_services/customers_web_services.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
+import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
+import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -77,6 +87,7 @@ Future<void> setupDI({
     );
   _registerAuth(config);
   _registerCustomers(config);
+  _registerCatalog(config);
 }
 
 void _registerAuth(AppConfig config) {
@@ -96,6 +107,41 @@ void _registerAuth(AppConfig config) {
     );
 }
 
+/// The signed-in user's permissions, as the server would know them from
+/// the token. Fake repos answer with it.
+Future<Set<Permission>> _storedPermissions() async =>
+    (await sl<AuthRepo>().currentUser()).dataOrNull?.permissions ?? const {};
+
+void _registerCatalog(AppConfig config) {
+  sl
+    ..registerLazySingleton<ProductsWebServices>(
+      () => ProductsWebServices(sl<Dio>()),
+    )
+    ..registerLazySingleton<ExchangeRateWebServices>(
+      () => ExchangeRateWebServices(sl<Dio>()),
+    )
+    // One instance serves both interfaces.
+    ..registerLazySingleton<ProductsReader>(
+      () => config.useFakeData
+          ? FakeProductsRepo(permissions: _storedPermissions)
+          : ProductsRepoImpl(
+              sl<ProductsWebServices>(),
+              CatalogCache(sl<CachingServices>()),
+            ),
+    )
+    ..registerLazySingleton<CatalogFiltersRepo>(
+      () => sl<ProductsReader>() as CatalogFiltersRepo,
+    )
+    ..registerLazySingleton<ExchangeRateRepo>(
+      () => config.useFakeData
+          ? FakeExchangeRateRepo()
+          : ExchangeRateRepoImpl(
+              sl<ExchangeRateWebServices>(),
+              sl<CachingServices>(),
+            ),
+    );
+}
+
 void _registerCustomers(AppConfig config) {
   sl
     ..registerLazySingleton<CustomersWebServices>(
@@ -107,11 +153,7 @@ void _registerCustomers(AppConfig config) {
           ? FakeCustomersRepo(
               // The fake plays the server: it checks the stored session's
               // permissions, as Laravel would from the token.
-              permissions: () async =>
-                  (await sl<AuthRepo>().currentUser())
-                      .dataOrNull
-                      ?.permissions ??
-                  const {},
+              permissions: _storedPermissions,
             )
           : CustomersRepoImpl(sl<CustomersWebServices>()),
     )

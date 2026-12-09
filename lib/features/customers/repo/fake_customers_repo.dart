@@ -6,9 +6,6 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 
-/// The signed-in user's permissions, as the server would know them.
-typedef PermissionsLookup = Future<Set<Permission>> Function();
-
 /// In-memory customers with the same contract as `CustomersRepoImpl`,
 /// including the permission checks the server makes and the same
 /// [ApiError] types.

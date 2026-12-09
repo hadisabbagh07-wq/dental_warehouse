@@ -103,8 +103,8 @@ lib/
     components/                   design-system widgets, app_shell/ (pill nav shell)
     constants/design/             K* tokens
     constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio, GET-only retry), CachingServices (Hive)
-    data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel
-    logic/business/               pure Dart: money/, permissions/, customers/, validation/
+    data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel, PageMetaModel, ExchangeRateModel
+    logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler
     logic/singleton/              setupDI() (get_it) and Statics
@@ -115,7 +115,9 @@ lib/
   features/
     auth/                         data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
-    home/, products/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
+    exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
+    products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products); ui/screens placeholder until PR 17
+    home/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```
 
