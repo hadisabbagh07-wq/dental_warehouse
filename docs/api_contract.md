@@ -1,8 +1,8 @@
 # API contract (Laravel)
 
 The endpoints the app expects. The app is built against fake repositories
-first; each endpoint is added here, in the same pull request, before the API
-repository that calls it. The backend is aligned to this file.
+first; each endpoint is added here, in the same pull request, before the
+Retrofit web service (`features/<feature>/web_services/`) that calls it. The backend is aligned to this file.
 
 ## Conventions
 
@@ -20,13 +20,18 @@ repository that calls it. The backend is aligned to this file.
 
 ## Errors
 
-| Status | Meaning | App failure |
+Repos return `ApiResult`; a failure carries an `ApiError` whose
+`ApiErrorType` is:
+
+| Status | Meaning | `ApiErrorType` |
 | --- | --- | --- |
-| 401 | Missing or expired token | `UnauthorizedFailure` (app signs out) |
-| 403 | Role lacks the permission | `PermissionFailure` |
-| 404 | Resource not found | `NotFoundFailure` |
-| 422 | Validation error | `ValidationFailure(fieldErrors)` |
-| 5xx, timeout, no network | Server or connection problem | `NetworkFailure` / `UnknownFailure` |
+| 401 | Missing or expired token | `unauthorized` (app signs out) |
+| 403 | Role lacks the permission | `permission` |
+| 404 | Resource not found | `notFound` |
+| 422 | Validation error | `validation` (with `fieldErrors`) |
+| 5xx | Server failure | `server` |
+| timeout / no network | Connection problem | `timeout` / `network` |
+| bad response data | Response fails validation | `unknown` |
 
 422 body (Laravel default):
 

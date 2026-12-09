@@ -13,6 +13,10 @@ import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo_impl.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/auth/web_services/auth_web_services.dart';
+import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
+import 'package:dental_warehouse/features/customers/repo/customers_repo_impl.dart';
+import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
+import 'package:dental_warehouse/features/customers/web_services/customers_web_services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -68,6 +72,7 @@ Future<void> setupDI({
       dispose: (cubit) => cubit.close(),
     );
   _registerAuth(config);
+  _registerCustomers(config);
 }
 
 void _registerAuth(AppConfig config) {
@@ -84,6 +89,30 @@ void _registerAuth(AppConfig config) {
     )
     ..registerFactory<LoginCubit>(
       () => LoginCubit(sl<AuthRepo>(), sl<SessionCubit>()),
+    );
+}
+
+void _registerCustomers(AppConfig config) {
+  sl
+    ..registerLazySingleton<CustomersWebServices>(
+      () => CustomersWebServices(sl<Dio>()),
+    )
+    // One instance serves both interfaces, so the fake's data is shared.
+    ..registerLazySingleton<CustomersRepo>(
+      () => config.useFakeData
+          ? FakeCustomersRepo(
+              // The fake plays the server: it checks the stored session's
+              // permissions, as Laravel would from the token.
+              permissions: () async =>
+                  (await sl<AuthRepo>().currentUser())
+                      .dataOrNull
+                      ?.permissions ??
+                  const {},
+            )
+          : CustomersRepoImpl(sl<CustomersWebServices>()),
+    )
+    ..registerLazySingleton<CustomerAdminRepo>(
+      () => sl<CustomersRepo>() as CustomerAdminRepo,
     );
 }
 

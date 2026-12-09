@@ -1,10 +1,9 @@
-import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/core/error/result.dart';
-import 'package:dental_warehouse/features/customers/domain/customer.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
+import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:meta/meta.dart';
 
-/// Error codes for [CustomerDraft.validate]; presentation maps them to
-/// Arabic copy.
+/// Error codes for [CustomerDraft.validate]; the UI maps them to Arabic
+/// copy.
 abstract final class CustomerDraftError {
   static const nameRequired = 'name_required';
   static const typeRequired = 'type_required';
@@ -46,7 +45,7 @@ final class CustomerDraft {
 
   /// Trims every field, turns blank optional fields into `null`, and
   /// normalises phones (Arabic-Indic digits, spaces and dashes).
-  static Result<CustomerDraft> validate({
+  static Validated<CustomerDraft> validate({
     required String name,
     required CustomerType? type,
     required String phone,
@@ -69,9 +68,9 @@ final class CustomerDraft {
         phone2Field: [CustomerDraftError.phoneInvalid],
     };
     if (errors.isNotEmpty || type == null) {
-      return Err(ValidationFailure(fieldErrors: errors));
+      return Invalid(errors);
     }
-    return Success(
+    return Valid(
       CustomerDraft._(
         name: cleanName,
         type: type,

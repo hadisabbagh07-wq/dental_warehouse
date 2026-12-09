@@ -94,7 +94,7 @@ approval, then run `flutter test --update-goldens --tags golden` and
 
 Moving from Riverpod (CLAUDE.md v1) to Cubit + get_it + Retrofit + Hive
 (CLAUDE.md v2) in PRs 10 to 14; see `docs/adr/0004-cubit-get-it-retrofit-hive.md`.
-Current state (after PR 12):
+Current state (after PR 13):
 
 ```
 lib/
@@ -105,8 +105,8 @@ lib/
     constants/design/             K* tokens
     theme/                        ThemeData light + dark, ThemeExtensions
     constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio, GET-only retry), CachingServices (Hive)
-    data/models/                  AppUserModel (shared by auth, settings, customers)
-    logic/business/               pure Dart: money/, permissions/, validation/
+    data/models/                  AppUserModel, CustomerModel, CustomerPageModel (shared models)
+    logic/business/               pure Dart: money/, permissions/, customers/ (CreditLimit), validation/
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler
     logic/singleton/              setupDI() (get_it) and Statics
@@ -116,7 +116,7 @@ lib/
     l10n/, utils/
   features/<feature>/
     auth/                         v2: data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
-    customers/                    v1 layout until PR 13 moves it to v2
+    customers/                    v2: data/models, data/requests, web_services, repo/ (CustomersRepo + CustomerAdminRepo), ui/screens
   features/gallery/               dev-only
 ```
 

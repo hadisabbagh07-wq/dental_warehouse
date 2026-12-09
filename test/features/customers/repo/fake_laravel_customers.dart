@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
-import 'package:dental_warehouse/features/customers/data/dto/customer_dto.dart';
-import 'package:dental_warehouse/features/customers/data/fake_customers.dart';
+import 'package:dental_warehouse/features/customers/data/models/customer_response_model.dart';
+import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dio/dio.dart';
 
 /// A small stand-in for the Laravel customer endpoints
@@ -11,7 +11,8 @@ import 'package:dio/dio.dart';
 final class FakeLaravelCustomers implements HttpClientAdapter {
   new({required this.permissions, this.pageSize = 20})
     : _rows = [
-        for (final c in fakeCustomers) CustomerDto.fromDomain(c).toJson(),
+        for (final c in fakeCustomers)
+          CustomerResponseModel.fromCustomer(c).toJson(),
       ];
 
   Set<Permission> permissions;
