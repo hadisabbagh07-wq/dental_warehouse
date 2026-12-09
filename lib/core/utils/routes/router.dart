@@ -14,8 +14,10 @@ import 'package:dental_warehouse/features/customers/ui/screens/customer_details_
 import 'package:dental_warehouse/features/customers/ui/screens/customer_form_screen.dart';
 import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
@@ -116,6 +118,16 @@ final class AppRouter {
           path: Routes.newSale,
           name: Routes.newSaleName,
           builder: (context, state) => const NewSaleScreen(),
+        ),
+        GoRoute(
+          path: Routes.saleReceipt,
+          name: Routes.saleReceiptName,
+          builder: (context, state) => ReceiptScreen(
+            invoice: switch (state.extra) {
+              final SaleInvoiceModel invoice => invoice,
+              _ => null,
+            },
+          ),
         ),
         GoRoute(
           path: Routes.newPurchase,

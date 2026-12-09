@@ -128,10 +128,17 @@ void main() {
     await closeRestoredBanner(tester);
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await settle(tester);
+    // Lira has no decimals: since the Phase 4a review the field drops the
+    // point while typing, so "12.5" can no longer be entered.
     await tester.enterText(find.byType(EditableText).last, '12.5');
-    await tester.tap(find.text('اعتماد السعر'));
     await settle(tester);
-    expect(find.text('اعتماد السعر'), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).last)
+          .controller
+          .text,
+      '125',
+    );
     await tester.enterText(find.byType(EditableText).last, '');
     await tester.tap(find.text('اعتماد السعر'));
     await settle(tester);

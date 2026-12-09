@@ -16,6 +16,9 @@ abstract final class Routes {
   static const customerEdit = '/customers/:id/edit';
   static const settings = '/settings';
   static const newSale = '/invoices/new';
+
+  /// Right after a save; the invoice travels as `extra`.
+  static const saleReceipt = '/invoices/:id/receipt';
   static const newPurchase = '/purchases/new';
   static const splash = '/splash';
   static const login = '/login';
@@ -34,6 +37,7 @@ abstract final class Routes {
   static const customerEditName = 'customerEdit';
   static const settingsName = 'settings';
   static const newSaleName = 'newSale';
+  static const saleReceiptName = 'saleReceipt';
   static const newPurchaseName = 'newPurchase';
   static const splashName = 'splash';
   static const loginName = 'login';

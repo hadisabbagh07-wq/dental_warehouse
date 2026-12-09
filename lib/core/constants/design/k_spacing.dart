@@ -17,6 +17,11 @@ abstract final class KSpacing {
   /// Space kept free under scrolling content for the floating pill nav.
   static const double bottomNavClearance = 96;
 
+  /// On-screen width of the receipt preview: an 80 mm thermal roll
+  /// (72 mm printable, 576 dots). Phase 6 renders this widget to a bitmap
+  /// at 576 / 320 = 1.8 pixels per point.
+  static const double receiptWidth = 320;
+
   /// Size of the app mark on login and splash.
   static const double appMark = 64;
 }

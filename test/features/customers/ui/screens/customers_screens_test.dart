@@ -289,9 +289,14 @@ void main() {
         200,
         scrollable: _pageList,
       );
+      // A third decimal can no longer be typed (Phase 4a review: amounts
+      // are formatted while typing), so "12.505" stays "12.50".
       await tester.enterText(_field('السقف بالدولار'), '12.505');
-      await _tapVisible(tester, 'حفظ الزبون');
-      expect(find.textContaining('الفاصلة'), findsOneWidget);
+      await settle(tester);
+      expect(
+        tester.widget<TextField>(_field('السقف بالدولار')).controller!.text,
+        '12.50',
+      );
 
       await tester.enterText(_field('السقف بالدولار'), '1500');
       await _tapVisible(tester, 'حفظ الزبون');

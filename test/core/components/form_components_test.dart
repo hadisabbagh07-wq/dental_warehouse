@@ -6,8 +6,10 @@ import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,6 +102,101 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).keyboardType,
         TextInputType.number,
       );
+    });
+  });
+
+  group('MoneyField grouping (Saleh, Phase 4a review)', () {
+    late TextEditingController controller;
+    final changes = <String>[];
+
+    Future<void> pump(WidgetTester tester, Currency currency) async {
+      controller = TextEditingController();
+      addTearDown(controller.dispose);
+      changes.clear();
+      await tester.pumpComponent(
+        MoneyField(
+          label: 'المبلغ',
+          currency: currency,
+          controller: controller,
+          onChanged: changes.add,
+        ),
+      );
+      await tester.showKeyboard(find.byType(TextField));
+    }
+
+    /// What the keyboard sends: [text] with the cursor at [cursor].
+    Future<void> send(WidgetTester tester, String text, int cursor) async {
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: cursor),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Money? parsed(Currency currency) =>
+        switch (AmountInput.parse(controller.text, currency)) {
+          Valid(:final value) => value,
+          Invalid() => fail('"${controller.text}" did not parse'),
+        };
+
+    testWidgets('typing 1000000 shows 1,000,000 and parses back', (
+      tester,
+    ) async {
+      await pump(tester, Currency.syp);
+      var text = '';
+      for (final d in '1000000'.split('')) {
+        await send(tester, '${controller.text}$d', controller.text.length + 1);
+        text = controller.text;
+      }
+      expect(text, '1,000,000');
+      expect(controller.selection.baseOffset, text.length);
+      expect(changes.last, '1,000,000');
+      expect(parsed(Currency.syp), const Money.syp(1000000));
+    });
+
+    testWidgets('paste: a formatted dollar amount and Arabic digits', (
+      tester,
+    ) async {
+      await pump(tester, Currency.usd);
+      await send(tester, r'$12,500.75', 10);
+      expect(controller.text, '12,500.75');
+      expect(controller.selection.baseOffset, 9);
+      expect(parsed(Currency.usd), const Money.usdCents(1250075));
+
+      await pump(tester, Currency.syp);
+      await send(tester, '٢٥٠٠٠٠٠', 7);
+      expect(controller.text, '2,500,000');
+      expect(parsed(Currency.syp), const Money.syp(2500000));
+    });
+
+    testWidgets('delete: a digit regroups; backspace over a comma deletes '
+        'the digit before it', (tester) async {
+      await pump(tester, Currency.syp);
+      await send(tester, '1250000', 7);
+      expect(controller.text, '1,250,000');
+      // Backspace at the end.
+      await send(tester, '1,250,00', 8);
+      expect(controller.text, '125,000');
+      expect(controller.selection.baseOffset, 7);
+      // Cursor after "125,", backspace deletes the comma → the 5 goes.
+      await send(tester, '125000', 3);
+      expect(controller.text, '12,000');
+      expect(controller.selection.baseOffset, 2);
+      expect(parsed(Currency.syp), const Money.syp(12000));
+    });
+
+    testWidgets('typing in the middle keeps the cursor after the new digit', (
+      tester,
+    ) async {
+      await pump(tester, Currency.syp);
+      await send(tester, '12345', 5);
+      expect(controller.text, '12,345');
+      // "9" typed after "12,".
+      await send(tester, '12,9345', 4);
+      expect(controller.text, '129,345');
+      expect(controller.selection.baseOffset, 3);
     });
   });
 

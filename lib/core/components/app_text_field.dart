@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A text input with a visible label above it and an error line below.
@@ -27,6 +28,7 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.suffixText,
     this.tabularFigures = false,
+    this.inputFormatters,
     super.key,
   });
 
@@ -58,6 +60,9 @@ class AppTextField extends StatefulWidget {
 
   /// Equal-width digits, for amounts (CLAUDE.md section 6).
   final bool tabularFigures;
+
+  /// Rewrites the text as it is typed (for example grouping an amount).
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -94,6 +99,7 @@ class _AppTextFieldState extends State<AppTextField> {
       autofillHints: widget.autofillHints,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
+      inputFormatters: widget.inputFormatters,
       textDirection: widget.ltr || widget.isPassword ? TextDirection.ltr : null,
       textAlign: widget.ltr || widget.isPassword
           ? TextAlign.end

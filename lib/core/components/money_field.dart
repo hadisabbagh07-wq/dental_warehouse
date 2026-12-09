@@ -1,11 +1,13 @@
 import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/utils/amount_text_formatter.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Amount input: USD with cents or whole SYP, typed left to right with
 /// equal-width digits. Arabic-Indic digits are accepted; the text is
-/// parsed by `AmountInput.parse` (never `double`).
+/// parsed by `AmountInput.parse` (never `double`). Thousands are grouped
+/// while typing (`1,000,000`, [AmountTextFormatter]).
 class MoneyField extends StatelessWidget {
   const new({
     required this.label,
@@ -38,6 +40,7 @@ class MoneyField extends StatelessWidget {
       hintText: usd ? '0.00' : '0',
       suffixText: usd ? r'$' : MoneyFormatter.sypSuffix,
       keyboardType: TextInputType.numberWithOptions(decimal: usd),
+      inputFormatters: [AmountTextFormatter(currency)],
     );
   }
 }

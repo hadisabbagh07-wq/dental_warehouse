@@ -62,11 +62,17 @@ void main() {
     expect(errorOf('99999999999999999999', Currency.syp), AmountError.invalid);
   });
 
-  test('format is the editable text for an amount (round-trips)', () {
+  test('format is the grouped editable text for an amount (round-trips)', () {
     expect(AmountInput.format(const Money.usdCents(1250)), '12.50');
     expect(AmountInput.format(const Money.usdCents(7)), '0.07');
-    expect(AmountInput.format(const Money.syp(500000)), '500000');
-    for (final m in const [Money.usdCents(123456), Money.syp(42)]) {
+    expect(AmountInput.format(const Money.usdCents(123456)), '1,234.56');
+    expect(AmountInput.format(const Money.syp(500000)), '500,000');
+    expect(AmountInput.format(const Money.syp(999)), '999');
+    for (final m in const [
+      Money.usdCents(123456),
+      Money.syp(42),
+      Money.syp(1000000),
+    ]) {
       expect(ok(AmountInput.format(m), m.currency), m);
     }
   });

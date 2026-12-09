@@ -117,7 +117,7 @@ lib/
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
     products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
-    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator + CustomerCreditRepo, FakeInvoicesRepo, SaleDraftStore in Hive), ui/screens (placeholder until PR 21)
+    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator + CustomerCreditRepo, FakeInvoicesRepo, SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit), ui/screens (new sale, receipt preview at /invoices/:id/receipt)
     home/, purchases/, settings/  ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```

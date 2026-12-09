@@ -29,6 +29,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
@@ -208,6 +210,12 @@ void registerInvoiceCubits(GetIt sl) {
     )
     ..registerFactory<SaleProductSearchCubit>(
       () => SaleProductSearchCubit(sl<ProductsReader>()),
+    )
+    ..registerFactory<SaleCheckoutCubit>(
+      () => SaleCheckoutCubit(sl<InvoiceCreator>(), sl<CustomerCreditRepo>()),
+    )
+    ..registerFactory<SaleCustomerPickerCubit>(
+      () => SaleCustomerPickerCubit(sl<CustomersRepo>()),
     );
 }
 
