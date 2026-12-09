@@ -33,4 +33,6 @@ class HomePlaceholderScreen extends StatelessWidget {
 abstract final class AppRoutes {
   static const home = '/';
   static const gallery = '/gallery';
+  static const splash = '/splash';
+  static const login = '/login';
 }

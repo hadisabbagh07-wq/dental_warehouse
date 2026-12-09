@@ -88,3 +88,36 @@ extension PumpComponent on WidgetTester {
     }
   }
 }
+
+/// Wraps a full screen like the real app: Arabic, RTL, app theme.
+Widget screenHost(Widget screen, {bool dark = false, double textScale = 1}) {
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    locale: appLocale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
+    theme: dark ? AppTheme.dark() : AppTheme.light(),
+    home: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: true,
+        ),
+        child: screen,
+      ),
+    ),
+  );
+}
+
+/// A small phone screen (360 x 740), the size screens are designed for.
+extension PumpScreen on WidgetTester {
+  void usePhoneScreen() {
+    view
+      ..physicalSize = const Size(phoneWidth, 740)
+      ..devicePixelRatio = 1;
+    addTearDown(view.reset);
+  }
+}

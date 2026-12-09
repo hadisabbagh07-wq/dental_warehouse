@@ -29,9 +29,9 @@ SessionReader sessionReader(Ref ref) => ref.watch(authRepositoryProvider);
 @riverpod
 SignIn signIn(Ref ref) => SignIn(ref.watch(authenticatorProvider));
 
-@riverpod
+@Riverpod(keepAlive: true)
 SignOut signOut(Ref ref) => SignOut(ref.watch(authenticatorProvider));
 
-@riverpod
+@Riverpod(keepAlive: true)
 RestoreSession restoreSession(Ref ref) =>
     RestoreSession(ref.watch(sessionReaderProvider));

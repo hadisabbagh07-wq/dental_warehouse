@@ -4,6 +4,7 @@ library;
 import 'package:dental_warehouse/core/design_system/components/app_bottom_sheet.dart';
 import 'package:dental_warehouse/core/design_system/components/app_button.dart';
 import 'package:dental_warehouse/core/design_system/components/app_search_field.dart';
+import 'package:dental_warehouse/core/design_system/components/app_text_field.dart';
 import 'package:dental_warehouse/core/design_system/components/bottom_pill_nav.dart';
 import 'package:dental_warehouse/core/design_system/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/design_system/components/empty_state.dart';
@@ -59,6 +60,30 @@ void main() {
           expand: true,
           onPressed: noop,
         ),
+      ],
+    ),
+    'app_text_field': Column(
+      children: [
+        AppTextField(
+          label: 'البريد الإلكتروني',
+          ltr: true,
+          controller: TextEditingController(text: 'worker@demo.local'),
+        ),
+        gap,
+        AppTextField(
+          label: 'كلمة المرور',
+          isPassword: true,
+          controller: TextEditingController(text: 'Worker123!'),
+        ),
+        gap,
+        const AppTextField(
+          label: 'رقم الهاتف',
+          ltr: true,
+          hintText: '09xxxxxxxx',
+          errorText: 'أدخل رقم هاتف صحيحًا',
+        ),
+        gap,
+        const AppTextField(label: 'الملاحظات', enabled: false),
       ],
     ),
     'app_search_field': Column(

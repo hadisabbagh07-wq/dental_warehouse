@@ -97,5 +97,85 @@
   "closeSheet": "إغلاق",
   "@closeSheet": {
     "description": "Accessibility label of the close button of a bottom sheet."
+  },
+  "showPassword": "إظهار كلمة المرور",
+  "@showPassword": {
+    "description": "Tooltip of the button that reveals the password."
+  },
+  "hidePassword": "إخفاء كلمة المرور",
+  "@hidePassword": {
+    "description": "Tooltip of the button that hides the password."
+  },
+  "loginTitle": "تسجيل الدخول",
+  "@loginTitle": {
+    "description": "Login screen title."
+  },
+  "loginSubtitle": "أدخل بريدك الإلكتروني وكلمة المرور للمتابعة",
+  "@loginSubtitle": {
+    "description": "Login screen subtitle."
+  },
+  "emailLabel": "البريد الإلكتروني",
+  "@emailLabel": {
+    "description": "Email field label."
+  },
+  "passwordLabel": "كلمة المرور",
+  "@passwordLabel": {
+    "description": "Password field label."
+  },
+  "signInButton": "تسجيل الدخول",
+  "@signInButton": {
+    "description": "Login button; says exactly what happens."
+  },
+  "forgotPasswordHint": "نسيت كلمة المرور؟ تواصل مع الإدارة",
+  "@forgotPasswordHint": {
+    "description": "There is no reset flow; admins reset passwords."
+  },
+  "emailRequired": "أدخل البريد الإلكتروني",
+  "@emailRequired": {
+    "description": "Validation: email empty."
+  },
+  "emailInvalid": "أدخل بريدًا إلكترونيًا صحيحًا مثل name@example.com",
+  "@emailInvalid": {
+    "description": "Validation: email badly formed."
+  },
+  "passwordRequired": "أدخل كلمة المرور",
+  "@passwordRequired": {
+    "description": "Validation: password empty."
+  },
+  "passwordTooShort": "كلمة المرور 8 أحرف على الأقل",
+  "@passwordTooShort": {
+    "description": "Validation: password shorter than 8."
+  },
+  "unexpectedError": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "@unexpectedError": {
+    "description": "Generic error for unknown failures."
+  },
+  "serverError": "الخادم لا يستجيب الآن. حاول بعد قليل.",
+  "@serverError": {
+    "description": "Server (5xx) or timeout error."
+  },
+  "demoAccountsTitle": "حسابات تجريبية (نسخة التطوير فقط)",
+  "@demoAccountsTitle": {
+    "description": "Dev-only box with demo credentials."
+  },
+  "useWorkerAccount": "تعبئة حساب العامل",
+  "@useWorkerAccount": {
+    "description": "Dev-only: fills the worker demo credentials."
+  },
+  "useAdminAccount": "تعبئة حساب المدير",
+  "@useAdminAccount": {
+    "description": "Dev-only: fills the admin demo credentials."
+  },
+  "restoringSession": "جارٍ التحقق من تسجيل الدخول",
+  "@restoringSession": {
+    "description": "Splash screen while the session is restored."
+  },
+  "sessionErrorTitle": "تعذّر التحقق من تسجيل الدخول",
+  "@sessionErrorTitle": {
+    "description": "Splash error title."
+  },
+  "noConnectionTryAgain": "لا يوجد اتصال بالإنترنت. تحقّق من الشبكة ثم حاول مرة أخرى.",
+  "@noConnectionTryAgain": {
+    "description": "Inline error when an action fails offline."
   }
 }

@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/core/network/dio_client.dart';
+import 'package:dental_warehouse/core/network/session_expiry.dart';
 import 'package:dental_warehouse/core/network/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,7 @@ Dio dio(Ref ref) {
     config: ref.watch(appConfigProvider),
     tokenStore: ref.watch(tokenStoreProvider),
     log: kDebugMode ? debugPrint : null,
+    onUnauthorized: ref.watch(sessionExpiryProvider).notify,
   );
   ref.onDispose(dio.close);
   return dio;
