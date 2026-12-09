@@ -28,7 +28,11 @@ extension ErrorMessages on AppLocalizations {
   String errorMessage(ApiError error) => switch (error) {
     ApiError(type: ApiErrorType.network) => noConnectionTryAgain,
     ApiError(type: ApiErrorType.timeout || ApiErrorType.server) => serverError,
-    ApiError(type: ApiErrorType.validation, :final message?) => message,
+    ApiError(
+      type: ApiErrorType.validation || ApiErrorType.conflict,
+      :final message?,
+    ) =>
+      message,
     _ => unexpectedError,
   };
 }

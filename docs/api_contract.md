@@ -28,6 +28,7 @@ Repos return `ApiResult`; a failure carries an `ApiError` whose
 | 401 | Missing or expired token | `unauthorized` (app signs out) |
 | 403 | Role lacks the permission | `permission` |
 | 404 | Resource not found | `notFound` |
+| 409 | Conflicts with the server's state | `conflict` (with `code`) |
 | 422 | Validation error | `validation` (with `fieldErrors`) |
 | 5xx | Server failure | `server` |
 | timeout / no network | Connection problem | `timeout` / `network` |
@@ -41,6 +42,26 @@ Repos return `ApiResult`; a failure carries an `ApiError` whose
   "errors": { "price_usd_cents": ["السعر أقل من سعر التكلفة"] }
 }
 ```
+
+Machine codes. The app never compares `message` strings; where it must
+know *why* a request failed it reads codes, which Laravel adds next to
+its default body:
+
+- `code`: the reason for the whole request (`rate_changed`,
+  `invalid_sale`). Sent with `409` and, where documented, `422`.
+- `error_codes`: one code per field, keyed like `errors`
+  (`"lines.1.quantity": "insufficient_stock"`).
+
+```json
+{
+  "message": "تعذّر حفظ الفاتورة",
+  "code": "invalid_sale",
+  "errors": { "lines.1.quantity": ["الكمية أكبر من المتوفر (6)"] },
+  "error_codes": { "lines.1.quantity": "insufficient_stock" }
+}
+```
+
+`409` body: `{ "message": "...", "code": "rate_changed" }`.
 
 ## Endpoints
 
@@ -158,7 +179,7 @@ Body: `{ "usd_cents": 20000, "syp": null }` (non-negative or null).
 #### `DELETE /customers/{id}`
 
 `204`. `403` without `delete_customer`, `404`. Deleting a customer with
-open debts is refused with `409` (to be detailed with debts in Phase 3).
+open debts is refused with `409` (to be detailed with debts).
 
 ### Catalog
 
@@ -238,3 +259,145 @@ Bearer token. `200`: `{ "syp_per_usd": 13000, "updated_at": "2026-12-09T08:00:00
 `syp_per_usd` is a positive integer set by the Super Admin. SYP prices are
 `USD × rate`, rounded half away from zero to 1 SYP, only on the device.
 A rate of 0 or below is rejected; the app then shows USD prices.
+
+### Sales invoices
+
+Every role with `create_sales_invoice` sells. A saved invoice is never
+edited: returns and payment corrections are separate documents (Phase 4b).
+
+Invoice amounts are in the invoice's `currency` (`SYP` or `USD`), as
+integer minor units of that currency (SYP: lira, USD: cents). Their names
+end in `_minor`.
+
+`sale_invoice`:
+
+```json
+{
+  "id": 501,
+  "number": "S-000501",
+  "created_at": "2026-12-09T10:00:00Z",
+  "currency": "SYP",
+  "price_tier": "retail",
+  "exchange_rate": 13000,
+  "payment_type": "partial",
+  "total_minor": 1170000,
+  "paid_minor": 500000,
+  "debt_added_minor": 670000,
+  "customer": { "id": 2, "name": "د. ليلى حداد" },
+  "created_by_name": "سامر الخطيب",
+  "lines": [
+    {
+      "product_id": 1,
+      "name": "كومبوزيت ضوئي فيلتك Z350 XT لون A2",
+      "unit": "محقنة",
+      "quantity": 2,
+      "unit_price_minor": 585000,
+      "base_price_minor": 585000,
+      "total_minor": 1170000
+    }
+  ]
+}
+```
+
+- `price_tier`: `retail` or `student` (never `wholesale`).
+- `exchange_rate`: the SYP-per-USD rate locked when the sale was started
+  (the snapshot). Both currencies are derived from it.
+- `payment_type`: `cash`, `credit` or `partial`.
+  `paid_minor + debt_added_minor = total_minor`, and `total_minor` is the
+  sum of the lines' `total_minor`. The debt is recorded in `currency`.
+- `customer`: `null` for a cash sale to "زبون نقدي". The name is a
+  snapshot.
+- `base_price_minor`: the line's tier price in `currency` at
+  `exchange_rate`, as the server computed it when saving (the snapshot).
+  A line is "overridden" (سعر معدّل) when `unit_price_minor` differs from
+  it. The product's own price never changes from a sale.
+- The app rejects an invoice whose amounts are negative or do not add up.
+
+#### `POST /sales-invoices`
+
+Headers: `Idempotency-Key: <uuid v4>` (required). The app generates one
+key per draft and sends it with every attempt to save that draft.
+
+Body:
+
+```json
+{
+  "customer_id": 2,
+  "currency": "SYP",
+  "price_tier": "retail",
+  "exchange_rate": 13000,
+  "payment": { "type": "partial", "paid_minor": 500000 },
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 2,
+      "unit_price_minor": 585000,
+      "base_price_minor": 585000
+    }
+  ]
+}
+```
+
+- `customer_id`: always sent; `null` only for a cash sale.
+- `payment.paid_minor`: only for `partial`; more than 0 and less than the
+  total.
+- `base_price_minor`: what the app showed as the base price. The server
+  recomputes the base price from the product and stores its own figure.
+- The server re-checks everything below; the app checks the same rules
+  first, so these errors are rare.
+
+Idempotency:
+
+- The server keeps each key for at least 24 hours, per user.
+- A key the server already **saved** returns that same invoice with `200`
+  (instead of `201`) and changes nothing: no second invoice, no second
+  stock or debt change.
+- A refused attempt (`4xx`) is not remembered, so after the user fixes a
+  line the app saves again with the same key.
+- Because of this the app may resend this POST, with the same key, after
+  a timeout or a dropped connection. It never resends after a `4xx` or a
+  `5xx`.
+
+Answers:
+
+- `201` (new) or `200` (same key): `{ "data": sale_invoice }`. The stock
+  of every line is lowered and the debt is added to the customer.
+- `403` without `create_sales_invoice`.
+- `409` `code: "rate_changed"`: `exchange_rate` is no longer the current
+  rate. The app offers "تحديث الأسعار بسعر الصرف الجديد" and saves again.
+- `422` `code: "invalid_sale"` with these `error_codes`:
+
+| Field | Code | When |
+| --- | --- | --- |
+| `customer_id` | `customer_required` | `credit` or `partial` without a customer |
+| `customer_id` | `customer_not_found` | the customer does not exist |
+| `payment.paid_minor` | `paid_invalid` | partial paid ≤ 0 or ≥ the total |
+| `lines` | `no_lines` | no lines |
+| `lines.{i}.product_id` | `product_not_found` | the product does not exist |
+| `lines.{i}.quantity` | `invalid_quantity` | quantity below 1 |
+| `lines.{i}.quantity` | `insufficient_stock` | more than the stock now; the message names the stock |
+| `lines.{i}.unit_price_minor` | `below_cost` | under the cost (wholesale at `exchange_rate`) without `sell_below_cost` |
+
+`below_cost` messages never include the cost or any figure
+("السعر أقل من المسموح"): a Worker may not learn the cost price.
+
+#### `GET /customers/{id}/credit-status?currency=SYP`
+
+For the credit-limit warning (a warning, never a block) when a sale would
+add debt. Requires `create_sales_invoice`.
+
+`200`:
+
+```json
+{ "currency": "SYP", "has_limit": true, "headroom_minor": 230000, "limit_minor": 5000000 }
+```
+
+- `has_limit`: whether the customer has a credit limit in `currency`.
+  When `false`, `headroom_minor` is `null`.
+- `headroom_minor`: the limit minus the customer's current debt in
+  `currency`. Negative when they are already over the limit.
+- `limit_minor`: **left out** for users without `view_debts`. A Worker
+  sees only that the sale goes over the limit; an Admin also sees the
+  limit and by how much.
+- `404` if the customer does not exist, `403` without
+  `create_sales_invoice`.

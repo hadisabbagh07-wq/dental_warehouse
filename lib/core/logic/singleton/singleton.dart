@@ -28,6 +28,11 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
+import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
+import 'package:dental_warehouse/features/invoices/web_services/invoices_web_services.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
@@ -95,6 +100,7 @@ Future<void> setupDI({
   _registerAuth(config);
   _registerCustomers(config);
   _registerCatalog(config);
+  _registerInvoices(config);
 }
 
 void _registerAuth(AppConfig config) {
@@ -154,6 +160,31 @@ void _registerCatalog(AppConfig config) {
             ),
     );
   registerCatalogCubits(sl);
+}
+
+void _registerInvoices(AppConfig config) {
+  sl
+    ..registerLazySingleton<InvoicesWebServices>(
+      () => InvoicesWebServices(sl<Dio>()),
+    )
+    // One instance serves both interfaces. The fake plays the server over
+    // the fake catalog and customers, so a sale lowers the stock you see.
+    ..registerLazySingleton<InvoiceCreator>(
+      () => config.useFakeData
+          ? FakeInvoicesRepo(
+              permissions: _storedPermissions,
+              catalog: sl<ProductsReader>() as FakeProductsRepo,
+              customers: (sl<CustomersRepo>() as FakeCustomersRepo).peek,
+              createdByName: () => sl<SessionCubit>().state.user?.name,
+            )
+          : InvoicesRepoImpl(sl<InvoicesWebServices>()),
+    )
+    ..registerLazySingleton<CustomerCreditRepo>(
+      () => sl<InvoiceCreator>() as CustomerCreditRepo,
+    )
+    ..registerLazySingleton<SaleDraftStore>(
+      () => SaleDraftStore(sl<CachingServices>()),
+    );
 }
 
 void _registerCustomers(AppConfig config) {

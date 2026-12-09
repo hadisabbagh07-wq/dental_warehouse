@@ -5,11 +5,17 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
@@ -21,6 +27,11 @@ import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dar
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/invoices/data/models/new_sale_model.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
+import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
@@ -167,6 +178,59 @@ void main() {
         ).valueOrNull!,
       );
       expect((await admin.delete(const CustomerId(1))).isSuccess, isTrue);
+    },
+    timeout: const Timeout(Duration(seconds: 10)),
+  );
+
+  test('invoices: one repo behind both interfaces, fake or impl', () async {
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    expect(sl<InvoiceCreator>(), isA<FakeInvoicesRepo>());
+    expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
+    expect(sl<SaleDraftStore>(), same(sl<SaleDraftStore>()));
+    await sl.reset();
+    await Hive.close();
+
+    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    expect(sl<InvoiceCreator>(), isA<InvoicesRepoImpl>());
+    expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
+  });
+
+  test(
+    'a fake sale lowers the stock the fake catalog shows and names the seller',
+    () async {
+      await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+      await sl<AuthRepo>().login(
+        Credentials.validate(
+          email: DemoAccounts.workerEmail,
+          password: DemoAccounts.workerPassword,
+        ).valueOrNull!,
+      );
+      await sl<SessionCubit>().restore();
+      Future<int> stock() async =>
+          (await sl<ProductsReader>().get(const ProductId(1)))
+              .dataOrNull!
+              .stockQuantity;
+      final before = await stock();
+      final rate = ExchangeRate(13000);
+      final saved = await sl<InvoiceCreator>().createSale(
+        NewSaleModel(
+          currency: Currency.syp,
+          tier: PriceTier.retail,
+          rate: rate,
+          payment: const PaymentPlan.cash(),
+          lines: [
+            NewSaleLineModel(
+              productId: const ProductId(1),
+              quantity: 2,
+              unitPrice: rate.toSyp(const Money.usdCents(4500)),
+              basePrice: rate.toSyp(const Money.usdCents(4500)),
+            ),
+          ],
+        ),
+        idempotencyKey: 'di-test',
+      );
+      expect(saved.dataOrNull?.createdByName, isNotEmpty);
+      expect(await stock(), before - 2);
     },
     timeout: const Timeout(Duration(seconds: 10)),
   );

@@ -102,7 +102,7 @@ lib/
     app.dart                      bootstrap() (ensureInitialized → setupDI() → runApp with MultiBlocProvider) and the App widget (MaterialApp.router + compatibility bridge)
     components/                   design-system widgets, app_shell/ (pill nav shell)
     constants/design/             K* tokens
-    constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio, GET-only retry), CachingServices (Hive)
+    constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio; retries GET, and POST only with an Idempotency-Key), CachingServices (Hive)
     data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel, PageMetaModel, ExchangeRateModel
     logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/, invoice/ (InvoiceCalculator, PaymentPlan, IdempotencyKey)
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
@@ -117,7 +117,8 @@ lib/
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
     products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
-    home/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
+    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator + CustomerCreditRepo, FakeInvoicesRepo, SaleDraftStore in Hive), ui/screens (placeholder until PR 21)
+    home/, purchases/, settings/  ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```
 
@@ -128,10 +129,11 @@ Data flow, one direction: UI → Cubit → Repo (interface) → WebServices
 
 Start-up (`bootstrap` in `lib/core/app.dart`): `ensureInitialized` → `setupDI()`
 (opens the Hive box in the documents folder, registers config, token
-service, Dio, repos and cubits) → `runApp`. Network rules: one Dio; only
-`GET` is retried (timeouts, connection errors, 5xx; at most 2 retries),
-never a POST and never a 4xx; offline fails fast; a 401 on an authenticated
-call ends the session.
+service, Dio, repos and cubits) → `runApp`. Network rules: one Dio; `GET` is
+retried (timeouts, connection errors, 5xx; at most 2 retries); a POST only
+when it carries an `Idempotency-Key` (sales invoices), only on timeouts and
+connection errors, with the same key; never a 4xx; offline fails fast; a
+401 on an authenticated call ends the session.
 
 `tool/check.sh` enforces: `core/logic/business` imports only pure Dart; no
 Riverpod, Provider or GetX; no feature imports another feature's `ui/` or
