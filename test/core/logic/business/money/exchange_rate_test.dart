@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,6 +94,42 @@ void main() {
 
     test('only USD can be converted', () {
       expect(() => rate.toSyp(const Money.syp(100)), throwsArgumentError);
+    });
+  });
+
+  group('ExchangeRate.toUsd (equivalents only)', () {
+    final rate = ExchangeRate(13000);
+
+    test('exact amounts convert exactly', () {
+      expect(rate.toUsd(const Money.syp(13000)), const Money.usdCents(100));
+      expect(rate.toUsd(const Money.syp(585000)), const Money.usdCents(4500));
+    });
+
+    test('rounds half away from zero to the cent', () {
+      // 65 SYP = 0.5 cent -> 1 cent; 64 SYP = 0.49 cent -> 0.
+      expect(rate.toUsd(const Money.syp(65)), const Money.usdCents(1));
+      expect(rate.toUsd(const Money.syp(64)), const Money.usdCents(0));
+      expect(rate.toUsd(const Money.syp(-65)), const Money.usdCents(-1));
+      expect(rate.toUsd(const Money.syp(-64)), const Money.usdCents(0));
+    });
+
+    test('rejects a non-SYP amount', () {
+      expect(() => rate.toUsd(const Money.usdCents(1)), throwsArgumentError);
+    });
+
+    test('convert picks the direction and keeps same-currency amounts', () {
+      expect(
+        rate.convert(const Money.usdCents(100), Currency.syp),
+        const Money.syp(13000),
+      );
+      expect(
+        rate.convert(const Money.syp(13000), Currency.usd),
+        const Money.usdCents(100),
+      );
+      expect(
+        rate.convert(const Money.syp(5), Currency.syp),
+        const Money.syp(5),
+      );
     });
   });
 }
