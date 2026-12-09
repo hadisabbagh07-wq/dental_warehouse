@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/network/run_api_call.dart';
 import 'package:dental_warehouse/features/customers/domain/customer.dart';
 import 'package:dental_warehouse/features/customers/domain/customer_draft.dart';

@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/network/run_api_call.dart';
 import 'package:dental_warehouse/features/customers/data/dto/customer_dto.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customers.dart';

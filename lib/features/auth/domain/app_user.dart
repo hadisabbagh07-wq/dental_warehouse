@@ -1,5 +1,5 @@
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_user.freezed.dart';

@@ -1,9 +1,9 @@
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
 import 'package:dental_warehouse/app/navigation/nav_destinations.dart';
 import 'package:dental_warehouse/app/navigation/route_access.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
-import 'package:dental_warehouse/core/permissions/role_permissions.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 

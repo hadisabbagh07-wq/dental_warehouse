@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 
 /// The tabs of the bottom pill nav. Their order is the shell's branch

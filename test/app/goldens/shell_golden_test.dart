@@ -2,8 +2,8 @@
 library;
 
 import 'package:dental_warehouse/app/app.dart';
-import 'package:dental_warehouse/core/design_system/theme/theme_mode_controller.dart';
-import 'package:dental_warehouse/core/design_system/theme/theme_mode_store.dart';
+import 'package:dental_warehouse/core/theme/theme_mode_controller.dart';
+import 'package:dental_warehouse/core/theme/theme_mode_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

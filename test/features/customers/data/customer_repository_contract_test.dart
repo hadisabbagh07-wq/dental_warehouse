@@ -1,11 +1,11 @@
 import 'package:dental_warehouse/app/env.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/network/dio_client.dart';
 import 'package:dental_warehouse/core/network/token_store.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
-import 'package:dental_warehouse/core/permissions/role_permissions.dart';
 import 'package:dental_warehouse/features/customers/data/api_customer_repository.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customer_repository.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customers.dart';

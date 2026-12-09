@@ -36,7 +36,7 @@ pass "pub get + codegen"
 
 step "Dependencies and package:flutter/material.dart"
 dart run tool/material_import_audit.dart || fail "material import audit"
-pass "material import audit"
+pass "material import audit (bridge rule)"
 
 step "Format"
 mapfile -t dart_files < <(find lib test tool -name '*.dart' \
@@ -60,14 +60,66 @@ if hits=$(grep -rnE "$raw_pattern" lib/features --include='*.dart'); then
 fi
 pass "no raw design values in lib/features"
 
-step "Domain layer purity"
-domain_hits=$(grep -rnE "^import 'package:(flutter|material_ui|cupertino_ui|dio|flutter_riverpod|riverpod)|^import 'package:dental_warehouse/(features/[a-z_]+/(data|presentation)|app)/" \
-  --include='*.dart' lib/features/*/domain lib/core/money lib/core/error 2>/dev/null || true)
+step "Business logic purity (core/logic/business)"
+# Only pure Dart: dart: core libraries, meta/collection/freezed annotations,
+# and other business files. No Flutter, dio, hive, get_it or bloc.
+business_hits=$(grep -rnE "^(import|export) '" --include='*.dart' \
+  lib/core/logic/business 2>/dev/null \
+  | grep -vE "'dart:(core|async|collection|convert|math|typed_data)'" \
+  | grep -vE "'package:(meta|collection|freezed_annotation)/" \
+  | grep -vE "'package:dental_warehouse/core/logic/business/" || true)
+if [[ -n "$business_hits" ]]; then
+  echo "$business_hits"
+  fail "core/logic/business imports something that is not pure Dart"
+fi
+pass "core/logic/business imports only pure Dart"
+
+step "Domain layer purity (until PRs 12-13 retire domain/)"
+domain_hits=$(grep -rnE "^import 'package:(flutter|material_ui|cupertino_ui|dio|flutter_riverpod|riverpod|hive_ce|get_it|flutter_bloc|bloc)|^import 'package:dental_warehouse/(features/[a-z_]+/(data|presentation|ui|providers)|app)/" \
+  --include='*.dart' lib/features/*/domain lib/core/error 2>/dev/null || true)
 if [[ -n "$domain_hits" ]]; then
   echo "$domain_hits"
   fail "domain imports Flutter, packages with side effects, data or presentation"
 fi
 pass "domain layer imports only pure Dart"
+
+step "Features never import another feature's ui/ or providers/"
+cross_hits=""
+for dir in lib/features/*/; do
+  feature=$(basename "$dir")
+  hits=$(grep -rnE "^(import|export) 'package:dental_warehouse/features/[a-z_]+/(ui|providers)/" \
+    --include='*.dart' "$dir" \
+    | grep -vE ":(import|export) 'package:dental_warehouse/features/$feature/" || true)
+  cross_hits+="$hits"
+done
+if [[ -n "$cross_hits" ]]; then
+  echo "$cross_hits"
+  fail "a feature imports another feature's ui/ or providers/ (move it to core/)"
+fi
+pass "no cross-feature ui/ or providers/ imports"
+
+step "Prod build: no dev-only code, no demo-account UI"
+dart run tool/prod_import_audit.dart || fail "main_prod.dart reaches dev-only code"
+# Demo credentials may only live in the fake auth repo; the login screen may
+# only read them through DemoAccounts inside its dev-only widget.
+demo_hits=$(grep -rnE "demo\.local|Worker123!|Admin123!" --include='*.dart' lib \
+  | grep -vE "^lib/features/auth/(data|repo)/fake_auth_repo[a-z_]*\.dart:" || true)
+demo_refs=$(grep -rln "DemoAccounts\." --include='*.dart' lib \
+  | grep -vE "^lib/features/auth/(data|repo)/fake_auth_repo[a-z_]*\.dart$" \
+  | grep -vE "^lib/features/auth/(presentation/login|ui/(screens|widgets))/login_[a-z_]+\.dart$" || true)
+if [[ -n "$demo_hits$demo_refs" ]]; then
+  printf '%s\n' "$demo_hits" "$demo_refs"
+  fail "demo credentials outside the fake auth repo / dev-only login widget"
+fi
+flutter test --no-pub \
+  test/features/auth/presentation/login_prod_build_test.dart \
+  test/tool/prod_import_audit_test.dart >/dev/null \
+  || fail "prod build tests (login_prod_build_test, prod_import_audit_test)"
+pass "prod build has no gallery code and no demo-account UI"
+
+step "Goldens byte-identical (visual contract)"
+tool/golden_hashes.sh || fail "a golden changed: stop and show Saleh before/after images"
+pass "goldens match test/goldens.sha256"
 
 step "Tests"
 test_args=(--coverage --no-pub)
@@ -79,20 +131,20 @@ else
   pass "flutter test (no tests yet)"
 fi
 
-step "Domain coverage"
+step "Business + domain coverage"
 if [[ -f coverage/lcov.info ]]; then
   read -r hit found < <(awk -F: '
-    /^SF:/ { keep = ($2 ~ /lib\/(core\/(money|error)|features\/[a-z_]+\/domain)\//) }
+    /^SF:/ { keep = ($2 ~ /lib\/(core\/(logic\/business|error)|features\/[a-z_]+\/domain)\//) }
     keep && /^LH:/ { h += $2 }
     keep && /^LF:/ { f += $2 }
     END { print h+0, f+0 }' coverage/lcov.info)
   if ((found == 0)); then
-    pass "domain coverage (no domain code yet)"
+    pass "business coverage (no business code yet)"
   else
     pct=$((hit * 100 / found))
     ((pct >= DOMAIN_COVERAGE_MIN)) \
-      || fail "domain coverage ${pct}% < ${DOMAIN_COVERAGE_MIN}% (${hit}/${found} lines)"
-    pass "domain coverage ${pct}% (${hit}/${found} lines)"
+      || fail "business coverage ${pct}% < ${DOMAIN_COVERAGE_MIN}% (${hit}/${found} lines)"
+    pass "business coverage ${pct}% (${hit}/${found} lines)"
   fi
 else
   pass "domain coverage (no coverage file)"

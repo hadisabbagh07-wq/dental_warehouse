@@ -49,7 +49,7 @@ Demo accounts with `USE_FAKE_DATA=true`:
 ## Quality gates
 
 ```sh
-tool/check.sh                 # material-import audit, format, analyze, tests (incl. goldens), design grep, domain purity, coverage
+tool/check.sh                 # material-import audit, format, analyze, design grep, purity, prod-build, golden hashes, tests, coverage
 tool/check.sh --skip-goldens  # on macOS/Windows: goldens are generated and checked on Linux (CI)
 flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
 ```
@@ -58,41 +58,64 @@ CI runs `tool/check.sh` on every pull request (`.github/workflows/check.yml`).
 
 ## Design system
 
-Tokens, themes and components live in `lib/core/design_system/`:
+Tokens, theme and components (CLAUDE.md v2 sections 3 and 6):
 
-- `tokens/`: the only place with raw colours, sizes and shadows.
-- `theme/`: `AppColors`, `AppTypography`, `AppElevation` ThemeExtensions;
-  `AppTheme.light()` / `.dark()`; theme mode (System / Light / Dark) saved
-  per device. Read tokens with `context.colors`, `context.typo`,
-  `context.elevation`.
-- `components/`: AppButton, AppSearchField, ScanButton, StockBadge,
-  PriceText, ProductThumb, ProductCard, QuantityStepper, SegmentedSwitch,
-  CurrencyToggle, HeroSummaryCard, BottomPillNav, AppBottomSheet,
-  SectionHeader, EmptyState, ErrorState, LoadingSkeleton.
-- `gallery/`: the dev-only `/gallery` screen (every component, every
-  state; switch theme and 130% text from the top bar).
+- `lib/core/constants/design/`: `KColors`, `KSpacing`, `KRadii`, `KShadows`,
+  `KFonts`, the only place with raw colours, sizes and shadows.
+- `lib/core/theme/`: `AppTheme.light()` / `.dark()` in `theme.dart`, and the
+  `AppColors`, `AppTypography`, `AppElevation` ThemeExtensions; theme mode
+  (System / Light / Dark) saved per device. Read tokens with
+  `context.colors`, `context.typo`, `context.elevation`.
+- `lib/core/components/`: AppButton, AppSearchField, AppTextField,
+  ScanButton, StockBadge, PriceText, ProductThumb, ProductCard,
+  QuantityStepper, SegmentedSwitch, CurrencyToggle, HeroSummaryCard,
+  BottomPillNav, AppBottomSheet, SectionHeader, EmptyState, ErrorState,
+  LoadingSkeleton, PlaceholderPage.
+- `lib/core/utils/responsive.dart`: layout proportions only (size classes,
+  percent of width, grid columns, max width). Font sizes always come from
+  the theme so system text scaling keeps working.
+- `lib/features/gallery/`: the dev-only `/gallery` screen (every component,
+  every state; switch theme and 130% text from the top bar). Only
+  `main_dev.dart` registers it; the prod build does not contain its code.
 
 Each component has widget tests (taps, states, 48dp targets, labels,
 contrast, no overflow at 130% text) and golden images in light, dark and
-130% text under `test/core/design_system/components/goldens/`.
+130% text under `test/core/components/goldens/`.
+
+### Goldens are the visual contract
+
+`test/goldens.sha256` holds the SHA-256 of every golden PNG and
+`tool/golden_hashes.sh` (run by check.sh) fails on any difference. Never
+update a golden silently: if one must change, show before/after images for
+approval, then run `flutter test --update-goldens --tags golden` and
+`tool/golden_hashes.sh --write` in the same commit.
 
 ## Architecture
 
-Feature-first Clean Architecture (see CLAUDE.md section 3):
+Moving from Riverpod (CLAUDE.md v1) to Cubit + get_it + Retrofit + Hive
+(CLAUDE.md v2) in PRs 10 to 14; see `docs/adr/0004-cubit-get-it-retrofit-hive.md`.
+Current state (after PR 10):
 
 ```
 lib/
-  main_dev.dart, main_prod.dart   entrypoints per flavour
-  app/                            App widget, router, bootstrap, config
-  core/                           design system, network, error, money, permissions, l10n, utils
+  main_dev.dart, main_prod.dart   entrypoints per flavour (dev adds the gallery route)
+  app/                            App widget, router, bootstrap, config (moves to core/ in PRs 11 and 14)
+  core/
+    components/                   design-system widgets
+    constants/design/             K* tokens
+    theme/                        ThemeData light + dark, ThemeExtensions
+    logic/business/               pure Dart: money/, permissions/
+    error/, network/              Result / Failure and Dio (replaced in PR 11)
+    l10n/, utils/
   features/<feature>/
-    domain/                       entities, repository interfaces, use cases (pure Dart)
-    data/                         DTOs, data sources, repository implementations (fake + API)
-    presentation/                 screens, widgets, controllers
+    domain/ data/ presentation/   v1 layout until PRs 12-13 move them to v2
+  features/gallery/               dev-only
 ```
 
-Dependency rule: `presentation -> domain <- data`. `tool/check.sh` fails if a
-`domain/` file imports Flutter, `data/` or `presentation/`.
+`tool/check.sh` enforces: `core/logic/business` imports only pure Dart;
+`domain/` imports no Flutter, data or presentation; no feature imports
+another feature's `ui/` or `providers/`; the prod build reaches no dev-only
+code and shows no demo accounts; goldens are byte-identical.
 
 ### Navigation and permissions
 

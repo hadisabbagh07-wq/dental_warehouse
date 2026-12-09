@@ -1,13 +1,13 @@
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
-import 'package:dental_warehouse/core/design_system/components/app_button.dart';
-import 'package:dental_warehouse/core/design_system/components/empty_state.dart';
-import 'package:dental_warehouse/core/design_system/components/section_header.dart';
-import 'package:dental_warehouse/core/design_system/theme/theme_context.dart';
-import 'package:dental_warehouse/core/design_system/tokens/app_radii.dart';
-import 'package:dental_warehouse/core/design_system/tokens/app_spacing.dart';
+import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/empty_state.dart';
+import 'package:dental_warehouse/core/components/section_header.dart';
+import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,10 +47,10 @@ class HomeTab extends ConsumerWidget {
         bottom: false,
         child: ListView(
           padding: const EdgeInsetsDirectional.only(
-            start: AppSpacing.s16,
-            end: AppSpacing.s16,
-            top: AppSpacing.s16,
-            bottom: AppSpacing.bottomNavClearance,
+            start: KSpacing.s16,
+            end: KSpacing.s16,
+            top: KSpacing.s16,
+            bottom: KSpacing.bottomNavClearance,
           ),
           children: [
             Row(
@@ -66,15 +66,15 @@ class HomeTab extends ConsumerWidget {
                           style: typo.headline,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.s4),
+                      const SizedBox(height: KSpacing.s4),
                       Container(
                         padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpacing.s12,
-                          vertical: AppSpacing.s4,
+                          horizontal: KSpacing.s12,
+                          vertical: KSpacing.s4,
                         ),
                         decoration: BoxDecoration(
                           color: colors.primaryTint,
-                          borderRadius: AppRadii.pillAll,
+                          borderRadius: KRadii.pillAll,
                         ),
                         child: Text(
                           switch (user.role) {
@@ -98,16 +98,16 @@ class HomeTab extends ConsumerWidget {
               ],
             ),
             if (actions.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.s24),
+              const SizedBox(height: KSpacing.s24),
               SectionHeader(title: l10n.quickActions),
-              const SizedBox(height: AppSpacing.s12),
+              const SizedBox(height: KSpacing.s12),
               Wrap(
-                spacing: AppSpacing.s8,
-                runSpacing: AppSpacing.s8,
+                spacing: KSpacing.s8,
+                runSpacing: KSpacing.s8,
                 children: actions,
               ),
             ],
-            const SizedBox(height: AppSpacing.s32),
+            const SizedBox(height: KSpacing.s32),
             EmptyState(
               icon: Icons.insights_rounded,
               title: l10n.homeEmptyTitle,

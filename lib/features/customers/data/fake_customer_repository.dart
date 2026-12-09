@@ -1,6 +1,6 @@
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/error/result.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customers.dart';
 import 'package:dental_warehouse/features/customers/domain/customer.dart';
 import 'package:dental_warehouse/features/customers/domain/customer_draft.dart';

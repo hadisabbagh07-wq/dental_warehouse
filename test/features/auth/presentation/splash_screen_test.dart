@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/design_system/components/error_state.dart';
+import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
 import 'package:dental_warehouse/features/auth/presentation/splash/splash_screen.dart';

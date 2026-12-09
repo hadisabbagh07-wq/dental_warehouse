@@ -1,11 +1,11 @@
-import 'package:dental_warehouse/core/design_system/components/error_state.dart';
-import 'package:dental_warehouse/core/design_system/components/loading_skeleton.dart';
-import 'package:dental_warehouse/core/design_system/theme/theme_context.dart';
-import 'package:dental_warehouse/core/design_system/tokens/app_radii.dart';
-import 'package:dental_warehouse/core/design_system/tokens/app_spacing.dart';
+import 'package:dental_warehouse/core/components/error_state.dart';
+import 'package:dental_warehouse/core/components/loading_skeleton.dart';
+import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/error/failure_exception.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/auth/presentation/failure_messages.dart';
 import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +43,7 @@ class SplashScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsetsDirectional.all(AppSpacing.s24),
+          padding: const EdgeInsetsDirectional.all(KSpacing.s24),
           child: Center(child: body),
         ),
       ),
@@ -65,22 +65,22 @@ class _Restoring extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: AppSpacing.appMark,
-            height: AppSpacing.appMark,
+            width: KSpacing.appMark,
+            height: KSpacing.appMark,
             decoration: BoxDecoration(
               color: colors.primaryTint,
-              borderRadius: AppRadii.heroAll,
+              borderRadius: KRadii.heroAll,
             ),
             child: Icon(
               Icons.medical_services_rounded,
               color: colors.primaryStrong,
-              size: AppSpacing.s32,
+              size: KSpacing.s32,
             ),
           ),
-          const SizedBox(height: AppSpacing.s16),
+          const SizedBox(height: KSpacing.s16),
           Text(l10n.appTitle, style: context.typo.title),
-          const SizedBox(height: AppSpacing.s24),
-          const SizedBox(width: AppSpacing.s32 * 4, child: SkeletonLine()),
+          const SizedBox(height: KSpacing.s24),
+          const SizedBox(width: KSpacing.s32 * 4, child: SkeletonLine()),
         ],
       ),
     );
