@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_shell/app_shell.dart';
-import 'package:dental_warehouse/core/components/placeholder_page.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_state.dart';
 import 'package:dental_warehouse/core/utils/routes/nav_destinations.dart';
@@ -17,10 +15,14 @@ import 'package:dental_warehouse/features/customers/ui/screens/customer_form_scr
 import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/invoice_audit_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoice_details_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/payment_correction_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/return_receipt_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
@@ -139,26 +141,33 @@ final class AppRouter {
           builder: (context, state) =>
               InvoiceDetailsScreen(id: _invoiceId(state)),
         ),
-        for (final (path, name, icon) in [
-          (Routes.invoiceReturn, Routes.invoiceReturnName, Icons.undo_rounded),
-          (
-            Routes.invoiceCorrection,
-            Routes.invoiceCorrectionName,
-            Icons.edit_note_rounded,
+        GoRoute(
+          path: Routes.invoiceReturn,
+          name: Routes.invoiceReturnName,
+          builder: (context, state) => SaleReturnScreen(id: _invoiceId(state)),
+        ),
+        GoRoute(
+          path: Routes.returnReceipt,
+          name: Routes.returnReceiptName,
+          builder: (context, state) => ReturnReceiptScreen(
+            data: switch (state.extra) {
+              final ReturnReceiptData data => data,
+              _ => null,
+            },
           ),
-          (Routes.invoiceAudit, Routes.invoiceAuditName, Icons.history_rounded),
-        ])
-          GoRoute(
-            path: path,
-            name: name,
-            builder: (context, state) => PlaceholderPage(
-              title: context.l10n.navInvoices,
-              icon: icon,
-              emptyTitle: context.l10n.navInvoices,
-              emptyMessage: context.l10n.invoiceFlowNext,
-              inShell: false,
-            ),
-          ),
+        ),
+        GoRoute(
+          path: Routes.invoiceCorrection,
+          name: Routes.invoiceCorrectionName,
+          builder: (context, state) =>
+              PaymentCorrectionScreen(id: _invoiceId(state)),
+        ),
+        GoRoute(
+          path: Routes.invoiceAudit,
+          name: Routes.invoiceAuditName,
+          builder: (context, state) =>
+              InvoiceAuditScreen(id: _invoiceId(state)),
+        ),
         GoRoute(
           path: Routes.newPurchase,
           name: Routes.newPurchaseName,

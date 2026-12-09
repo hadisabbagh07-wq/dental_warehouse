@@ -30,12 +30,15 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/providers/invoice_audit/invoice_audit_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/payment_correction/payment_correction_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
@@ -227,6 +230,19 @@ void registerInvoiceCubits(
     )
     ..registerFactoryParam<InvoiceDetailsCubit, SaleInvoiceId, void>(
       (id, _) => InvoiceDetailsCubit(sl<InvoiceReader>(), id),
+    )
+    ..registerFactoryParam<SaleReturnCubit, SaleInvoiceId, void>(
+      (id, _) => SaleReturnCubit(sl<InvoiceReader>(), sl<ReturnCreator>(), id),
+    )
+    ..registerFactoryParam<PaymentCorrectionCubit, SaleInvoiceId, void>(
+      (id, _) => PaymentCorrectionCubit(
+        sl<InvoiceReader>(),
+        sl<PaymentCorrector>(),
+        id,
+      ),
+    )
+    ..registerFactoryParam<InvoiceAuditCubit, SaleInvoiceId, void>(
+      (id, _) => InvoiceAuditCubit(sl<InvoiceAuditReader>(), id),
     )
     ..registerFactoryParam<SaleDraftCubit, SaleDraftArgs, void>(
       (args, _) => SaleDraftCubit(
