@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,5 +22,10 @@ void main() {
     expect(f.format(const Money.usdCents(100)), r'$1.00');
     expect(f.format(const Money.usdCents(123456789)), r'$1,234,567.89');
     expect(f.format(const Money.usdCents(-4992)), r'-$49.92');
+  });
+
+  test('rate: grouped whole lira per dollar, no suffix', () {
+    expect(f.rate(ExchangeRate(13000)), '13,000');
+    expect(f.rate(ExchangeRate(950)), '950');
   });
 }

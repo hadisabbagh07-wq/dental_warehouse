@@ -69,7 +69,7 @@ Tokens, theme and components (CLAUDE.md v2 sections 3 and 6):
 - `lib/core/components/`: AppButton, AppSearchField, AppTextField,
   ScanButton, StockBadge, PriceText, ProductThumb, ProductCard,
   QuantityStepper, SegmentedSwitch, CurrencyToggle, HeroSummaryCard,
-  BottomPillNav, AppBottomSheet, SectionHeader, EmptyState, ErrorState,
+  BottomPillNav, AppBottomSheet, ConfirmDialog, SectionHeader, InfoCard, EmptyState, ErrorState,
   LoadingSkeleton, PlaceholderPage.
 - `lib/core/utils/responsive.dart`: layout proportions only (size classes,
   percent of width, grid columns, max width). Font sizes always come from
@@ -116,7 +116,7 @@ lib/
     auth/                         data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
-    products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters), ui/ (catalog screen, filter sheet)
+    products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
     home/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```

@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:intl/intl.dart';
 
@@ -24,4 +25,7 @@ final class MoneyFormatter {
       }(),
     };
   }
+
+  /// An exchange rate as lira per dollar, grouped: `13,000`.
+  String rate(ExchangeRate rate) => _grouped.format(rate.sypPerUsd);
 }

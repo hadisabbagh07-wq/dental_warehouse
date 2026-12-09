@@ -16,6 +16,8 @@ import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
 import 'package:dental_warehouse/features/settings/ui/screens/settings_screen.dart';
@@ -69,7 +71,18 @@ final class AppRouter {
                   GoRoute(
                     path: d.path,
                     name: d.name,
-                    builder: (context, state) => _tab(d),
+                    builder: (context, state) => _tab(context, d),
+                    routes: [
+                      // Product details stay in the Products tab, above the
+                      // catalog, which keeps its scroll position and filters.
+                      if (d == NavDestination.products)
+                        GoRoute(
+                          path: ':id',
+                          name: Routes.productDetailsName,
+                          builder: (context, state) =>
+                              ProductDetailsScreen(id: _productId(state)),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -122,9 +135,18 @@ final class AppRouter {
   static CustomerId _customerId(GoRouterState state) =>
       CustomerId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
 
-  static Widget _tab(NavDestination d) => switch (d) {
+  /// A malformed id becomes 0, which the repo answers with "not found".
+  static ProductId _productId(GoRouterState state) =>
+      ProductId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
+
+  static Widget _tab(BuildContext context, NavDestination d) => switch (d) {
     NavDestination.home => const HomeScreen(),
-    NavDestination.products => const ProductsScreen(),
+    NavDestination.products => ProductsScreen(
+      onOpen: (p) => context.goNamed(
+        Routes.productDetailsName,
+        pathParameters: {'id': '${p.id.value}'},
+      ),
+    ),
     NavDestination.invoices => const InvoicesScreen(),
     NavDestination.customers => const CustomersScreen(),
   };

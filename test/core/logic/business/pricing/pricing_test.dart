@@ -154,4 +154,47 @@ void main() {
       expect(matchesSearch('anything', '   '), isTrue);
     });
   });
+
+  group('shownPrices', () {
+    final withCost = ProductPrices.validate(
+      retail: const Money.usdCents(4500),
+      student: const Money.usdCents(4000),
+      wholesale: const Money.usdCents(3200),
+    )!;
+    final withoutCost = withCost.withoutWholesale();
+
+    test('everyone sees retail then student', () {
+      expect(shownPrices(withoutCost, const {}), [
+        (tier: PriceTier.retail, usd: const Money.usdCents(4500)),
+        (tier: PriceTier.student, usd: const Money.usdCents(4000)),
+      ]);
+    });
+
+    test(
+      'wholesale is shown with viewWholesalePrice when the server sent it',
+      () {
+        final shown = shownPrices(withCost, {Permission.viewWholesalePrice});
+        expect(shown.map((p) => p.tier), [
+          PriceTier.retail,
+          PriceTier.student,
+          PriceTier.wholesale,
+        ]);
+        expect(shown.last.usd, const Money.usdCents(3200));
+      },
+    );
+
+    test('no permission: no wholesale, even if a cost price is present', () {
+      final shown = shownPrices(withCost, const {});
+      expect(shown.map((p) => p.tier), isNot(contains(PriceTier.wholesale)));
+      expect(
+        shown.map((p) => p.usd),
+        isNot(contains(const Money.usdCents(3200))),
+      );
+    });
+
+    test('permission but no cost price from the server: no wholesale', () {
+      final shown = shownPrices(withoutCost, {Permission.viewWholesalePrice});
+      expect(shown.map((p) => p.tier), [PriceTier.retail, PriceTier.student]);
+    });
+  });
 }

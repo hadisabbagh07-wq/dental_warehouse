@@ -4,7 +4,7 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A titled card of label / value lines on the details page.
-class InfoCardWidget extends StatelessWidget {
+class InfoCard extends StatelessWidget {
   const new({required this.title, required this.children, super.key});
 
   final String title;
@@ -41,7 +41,7 @@ class InfoCardWidget extends StatelessWidget {
 }
 
 /// One label / value line. [ltr] for phones and amounts.
-class InfoLineWidget extends StatelessWidget {
+class InfoLine extends StatelessWidget {
   const new({
     required this.label,
     required this.value,

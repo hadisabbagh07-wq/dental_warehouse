@@ -6,6 +6,9 @@ import 'package:dental_warehouse/core/logic/business/permissions/permission.dart
 abstract final class Routes {
   static const home = '/';
   static const products = '/products';
+
+  /// Inside the Products tab: back returns to the catalog as it was.
+  static const productDetails = '/products/:id';
   static const invoices = '/invoices';
   static const customers = '/customers';
   static const customerNew = '/customers/new';
@@ -23,6 +26,7 @@ abstract final class Routes {
   // Route names.
   static const homeName = 'home';
   static const productsName = 'products';
+  static const productDetailsName = 'productDetails';
   static const invoicesName = 'invoices';
   static const customersName = 'customers';
   static const customerNewName = 'customerNew';
