@@ -2,8 +2,6 @@
 library;
 
 import 'package:dental_warehouse/app/app.dart';
-import 'package:dental_warehouse/core/theme/theme_mode_controller.dart';
-import 'package:dental_warehouse/core/theme/theme_mode_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,12 +27,8 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.pumpWidget(
           testScope(
-            overrides: [
-              ...AuthHarness(token: token).overrides,
-              themeModeStoreProvider.overrideWithValue(
-                InMemoryThemeModeStore(dark ? ThemeMode.dark : ThemeMode.light),
-              ),
-            ],
+            overrides: AuthHarness(token: token).overrides,
+            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
             child: const App(),
           ),
         );

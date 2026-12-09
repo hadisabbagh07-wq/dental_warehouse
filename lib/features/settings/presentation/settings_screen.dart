@@ -8,8 +8,9 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/core/theme/theme_mode_controller.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
 import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +25,7 @@ class SettingsScreen extends ConsumerWidget {
     final colors = context.colors;
     final typo = context.typo;
     final user = ref.watch(sessionControllerProvider).value;
-    final mode = ref.watch(themeModeControllerProvider);
+    final mode = context.watch<ThemeCubit>().state;
     final isDev = ref.watch(appConfigProvider).isDev;
 
     return Scaffold(
@@ -71,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
               SegmentOption(value: ThemeMode.dark, label: l10n.themeDark),
             ],
             selected: mode,
-            onChanged: ref.read(themeModeControllerProvider.notifier).select,
+            onChanged: context.read<ThemeCubit>().select,
           ),
           const SizedBox(height: KSpacing.s32),
           AppButton(

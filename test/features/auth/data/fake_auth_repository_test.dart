@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/domain/credentials.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('the fake waits its latency so loading states show', () async {
     final repo = FakeAuthRepository(
-      tokens: InMemoryTokenStore(),
+      tokens: InMemoryTokenService(),
       latency: const Duration(milliseconds: 300),
     );
     final watch = Stopwatch()..start();

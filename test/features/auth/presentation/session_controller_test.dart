@@ -2,7 +2,7 @@ import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/error/failure_exception.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/network/session_expiry.dart';
+import 'package:dental_warehouse/core/network/network_providers.dart';
 import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

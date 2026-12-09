@@ -1,11 +1,11 @@
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
-import 'package:dental_warehouse/core/network/dio_client.dart';
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/customers/data/api_customer_repository.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customer_repository.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customers.dart';
@@ -51,13 +51,13 @@ void main() {
       permissions: permissions,
       pageSize: pageSize,
     );
-    final dio = createDioClient(
+    final dio = RequestConfiguration.createDio(
       config: AppConfig.resolve(
         flavor: Flavor.dev,
         apiBaseUrl: 'https://api.example.com',
         useFakeData: false,
       ),
-      tokenStore: InMemoryTokenStore('1|t'),
+      tokens: InMemoryTokenService('1|t'),
       adapter: server,
     );
     return (

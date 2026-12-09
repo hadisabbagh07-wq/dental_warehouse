@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

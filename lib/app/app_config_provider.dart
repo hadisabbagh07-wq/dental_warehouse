@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_config_provider.g.dart';

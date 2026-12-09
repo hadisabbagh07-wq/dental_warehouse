@@ -1,14 +1,14 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Where the Sanctum token lives. The only secret the app stores.
-abstract interface class TokenStore {
+abstract interface class TokenService {
   Future<String?> read();
   Future<void> write(String token);
   Future<void> clear();
 }
 
 /// Production store, backed by Keychain / Android Keystore.
-final class SecureTokenStore implements TokenStore {
+final class SecureTokenService implements TokenService {
   new([FlutterSecureStorage? storage])
     : _storage = storage ?? const FlutterSecureStorage();
 
@@ -26,7 +26,7 @@ final class SecureTokenStore implements TokenStore {
 }
 
 /// For fake-data runs and tests.
-final class InMemoryTokenStore implements TokenStore {
+final class InMemoryTokenService implements TokenService {
   new([this._token]);
 
   String? _token;

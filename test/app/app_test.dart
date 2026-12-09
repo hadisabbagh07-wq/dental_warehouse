@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/app/app.dart';
-import 'package:dental_warehouse/app/env.dart';
 import 'package:dental_warehouse/app/router.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/network/session_expiry.dart';
+import 'package:dental_warehouse/core/network/network_providers.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:dental_warehouse/features/auth/presentation/login/login_screen.dart';
