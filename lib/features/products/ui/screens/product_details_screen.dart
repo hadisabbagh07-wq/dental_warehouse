@@ -22,7 +22,6 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_state.dart';
-import 'package:dental_warehouse/features/products/ui/widgets/catalog_product_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/code_line_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/cost_price_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_header_widget.dart';

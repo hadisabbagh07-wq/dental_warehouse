@@ -34,7 +34,7 @@ InvoiceLine _line({
   prices: prices ?? _noCost,
   quantity: quantity,
   stockAvailable: stock,
-  override: override,
+  priceOverride: override,
 );
 
 InvoiceCalculator _calc({
@@ -197,6 +197,34 @@ void main() {
       expect(_calc().totals(const []).isValid, isFalse);
       expect(_calc().totals(const []).total, const Money.syp(0));
       expect(_calc().totals([_line(quantity: 99)]).isValid, isFalse);
+    });
+  });
+
+  group('value equality (states compare figures)', () {
+    test('same inputs give equal lines and totals', () {
+      final a = _calc().totals([_line(quantity: 2), _line(productId: 2)]);
+      final b = _calc().totals([_line(quantity: 2), _line(productId: 2)]);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a.lines.first, b.lines.first);
+      expect(a.lines.first.hashCode, b.lines.first.hashCode);
+      expect(_line(), _line());
+      expect(_line().hashCode, _line().hashCode);
+    });
+
+    test('any difference makes them unequal', () {
+      final base = _calc().totals([_line(quantity: 2)]);
+      expect(base, isNot(_calc().totals([_line(quantity: 3)])));
+      expect(base, isNot(_calc().totals([_line(quantity: 2), _line()])));
+      expect(base, isNot(_calc().totals([_line(quantity: 2, prices: _bond)])));
+      expect(_line(), isNot(_line(stock: 3)));
+      expect(_line(), isNot(_line(override: const Money.syp(1))));
+      expect(_line(), isNot(_line(productId: 2)));
+      expect(
+        _calc().price(_line(quantity: 50)),
+        isNot(_calc().price(_line(quantity: 50, stock: 60))),
+        reason: 'issues differ',
+      );
     });
   });
 }

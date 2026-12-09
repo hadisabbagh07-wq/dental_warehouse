@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/constants/design/k_keys.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
+import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
@@ -28,6 +29,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
@@ -184,6 +187,27 @@ void _registerInvoices(AppConfig config) {
     )
     ..registerLazySingleton<SaleDraftStore>(
       () => SaleDraftStore(sl<CachingServices>()),
+    );
+  registerInvoiceCubits(sl);
+}
+
+/// Arguments of [SaleDraftCubit]: the signed-in seller.
+typedef SaleDraftArgs = ({UserId user, Set<Permission> permissions});
+
+/// Screen cubits of the sale flow (factories). Public so widget tests
+/// register exactly what the app does, over test repos.
+void registerInvoiceCubits(GetIt sl) {
+  sl
+    ..registerFactoryParam<SaleDraftCubit, SaleDraftArgs, void>(
+      (args, _) => SaleDraftCubit(
+        sl<SaleDraftStore>(),
+        sl<ExchangeRateRepo>(),
+        user: args.user,
+        permissions: args.permissions,
+      ),
+    )
+    ..registerFactory<SaleProductSearchCubit>(
+      () => SaleProductSearchCubit(sl<ProductsReader>()),
     );
 }
 

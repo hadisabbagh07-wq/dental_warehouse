@@ -239,10 +239,6 @@
   "@invoicesEmptyMessage": {
     "description": "Invoices tab placeholder."
   },
-  "newSaleComingTitle": "إنشاء فاتورة المبيع قيد التجهيز",
-  "@newSaleComingTitle": {
-    "description": "New sale placeholder."
-  },
   "newPurchaseComingTitle": "إنشاء فاتورة الشراء قيد التجهيز",
   "@newPurchaseComingTitle": {
     "description": "New purchase placeholder."
@@ -693,5 +689,182 @@
   "costPriceHidden": "سعر التكلفة مخفي",
   "@costPriceHidden": {
     "description": "Screen-reader text of the hidden cost price."
+  },
+  "saleSearchHint": "ابحث عن منتج لإضافته",
+  "@saleSearchHint": {
+    "description": "Sale screen: Search for a product to add"
+  },
+  "scanSoon": "قريباً",
+  "@scanSoon": {
+    "description": "Sale screen: Soon"
+  },
+  "walkInCustomer": "زبون نقدي",
+  "@walkInCustomer": {
+    "description": "Sale screen: Walk-in customer"
+  },
+  "saleCustomerLabel": "الزبون",
+  "@saleCustomerLabel": {
+    "description": "Sale screen: Customer"
+  },
+  "saleCurrencyLabel": "عملة الفاتورة",
+  "@saleCurrencyLabel": {
+    "description": "Sale screen: Invoice currency"
+  },
+  "salePriceTierLabel": "فئة السعر",
+  "@salePriceTierLabel": {
+    "description": "Sale screen: Price tier"
+  },
+  "saleEmptyTitle": "الفاتورة فارغة",
+  "@saleEmptyTitle": {
+    "description": "Sale screen: The invoice is empty"
+  },
+  "saleEmptyMessage": "ابحث عن منتج بالاسم أو الرمز أو الباركود، ثم اضغط عليه لإضافته إلى الفاتورة.",
+  "@saleEmptyMessage": {
+    "description": "Sale screen: Search for a product by name, code or barcode, then tap it to add it to the invoice."
+  },
+  "saleLinesTitle": "المنتجات في الفاتورة",
+  "@saleLinesTitle": {
+    "description": "Sale screen: Products on the invoice"
+  },
+  "saleTotal": "الإجمالي",
+  "@saleTotal": {
+    "description": "Sale screen: Total"
+  },
+  "saleEquivalentAndRate": "≈ {amount} · بسعر صرف {rate}",
+  "@saleEquivalentAndRate": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Sale screen: ≈ {amount} · at a rate of {rate}"
+  },
+  "onlyNInStock": "المتوفر {count} فقط",
+  "@onlyNInStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Sale screen: Only {count} in stock"
+  },
+  "priceOverridden": "سعر معدّل",
+  "@priceOverridden": {
+    "description": "Sale screen: Price changed"
+  },
+  "unitPriceLabel": "سعر الوحدة",
+  "@unitPriceLabel": {
+    "description": "Sale screen: Unit price"
+  },
+  "editUnitPrice": "تعديل سعر {name}",
+  "@editUnitPrice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Sale screen: Change the price of {name}"
+  },
+  "applyPrice": "اعتماد السعر",
+  "@applyPrice": {
+    "description": "Sale screen: Use this price"
+  },
+  "restoreOriginalPrice": "إرجاع السعر الأصلي",
+  "@restoreOriginalPrice": {
+    "description": "Sale screen: Restore the original price"
+  },
+  "removeLine": "حذف {name} من الفاتورة",
+  "@removeLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Sale screen: Remove {name} from the invoice"
+  },
+  "lineBelowCost": "السعر أقل من المسموح",
+  "@lineBelowCost": {
+    "description": "Sale screen: The price is below the allowed minimum"
+  },
+  "lineExceedsStock": "الكمية أكبر من المتوفر",
+  "@lineExceedsStock": {
+    "description": "Sale screen: More than the stock available"
+  },
+  "lineNegativePrice": "السعر لا يمكن أن يكون سالباً",
+  "@lineNegativePrice": {
+    "description": "Sale screen: The price cannot be negative"
+  },
+  "saleDraftRestored": "استعدنا الفاتورة غير المحفوظة",
+  "@saleDraftRestored": {
+    "description": "Sale screen: We restored your unsaved invoice"
+  },
+  "startNewSale": "بدء فاتورة جديدة",
+  "@startNewSale": {
+    "description": "Sale screen: Start a new invoice"
+  },
+  "discardSaleTitle": "بدء فاتورة جديدة؟",
+  "@discardSaleTitle": {
+    "description": "Sale screen: Start a new invoice?"
+  },
+  "discardSaleMessage": "ستُحذف المنتجات في الفاتورة الحالية ولن تُحفظ.",
+  "@discardSaleMessage": {
+    "description": "Sale screen: The products on the current invoice will be removed and not saved."
+  },
+  "discardSaleConfirm": "حذف",
+  "@discardSaleConfirm": {
+    "description": "Sale screen: Discard and start again"
+  },
+  "keepSale": "متابعة الفاتورة",
+  "@keepSale": {
+    "description": "Sale screen: Keep this invoice"
+  },
+  "saveAndPrint": "حفظ وطباعة",
+  "@saveAndPrint": {
+    "description": "Sale screen: Save and print"
+  },
+  "saleRateErrorTitle": "تعذّر جلب سعر الصرف",
+  "@saleRateErrorTitle": {
+    "description": "Sale screen: Could not get the exchange rate"
+  },
+  "saleRateErrorMessage": "الفاتورة تحتاج سعر الصرف الحالي. تحقّق من الاتصال ثم أعد المحاولة.",
+  "@saleRateErrorMessage": {
+    "description": "Sale screen: The invoice needs the current exchange rate. Check the connection and try again."
+  },
+  "saleOfflineRate": "لا يوجد اتصال. الأسعار بآخر سعر صرف محفوظ، والحفظ يحتاج اتصالاً.",
+  "@saleOfflineRate": {
+    "description": "Sale screen: No connection. Prices use the last saved rate, and saving needs a connection."
+  },
+  "saleSearchNoResults": "لا منتجات مطابقة لـ «{query}»",
+  "@saleSearchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    },
+    "description": "Sale screen: No products match «{query}»"
+  },
+  "saleSearchError": "تعذّر البحث عن المنتجات",
+  "@saleSearchError": {
+    "description": "Sale screen: Could not search the products"
+  },
+  "addProductToSale": "إضافة {name} إلى الفاتورة",
+  "@addProductToSale": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Sale screen: Add {name} to the invoice"
+  },
+  "saleSearchNoResultsMessage": "جرّب جزءاً من الاسم أو الرمز، أو اكتب الباركود المطبوع على العلبة.",
+  "@saleSearchNoResultsMessage": {
+    "description": "Sale search: no match, what to try"
+  },
+  "close": "إغلاق",
+  "@close": {
+    "description": "Tooltip of a close (x) button"
   }
 }

@@ -34,7 +34,7 @@ abstract class SaleDraftLineModel with _$SaleDraftLineModel {
     prices: prices,
     quantity: quantity,
     stockAvailable: stockAvailable,
-    override: priceOverride,
+    priceOverride: priceOverride,
   );
 }
 

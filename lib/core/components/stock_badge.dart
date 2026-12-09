@@ -1,11 +1,19 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Stock level as decided by the domain. The badge never computes it.
 enum StockLevel { inStock, low, out }
+
+/// The badge level for a product's stock status.
+StockLevel stockLevelOf(StockStatus status) => switch (status) {
+  StockStatus.inStock => StockLevel.inStock,
+  StockStatus.low => StockLevel.low,
+  StockStatus.out => StockLevel.out,
+};
 
 /// Coloured pill showing a [StockLevel] and, optionally, the quantity.
 class StockBadge extends StatelessWidget {

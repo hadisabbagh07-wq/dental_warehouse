@@ -189,7 +189,7 @@ void main() {
         prices: prices,
         quantity: 2,
         stockAvailable: 40,
-        override: const Money.syp(560000),
+        priceOverride: const Money.syp(560000),
       ),
     ]);
     final sale = NewSaleModel.fromTotals(

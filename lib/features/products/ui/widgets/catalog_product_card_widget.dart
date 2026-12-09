@@ -45,10 +45,3 @@ class CatalogProductCardWidget extends StatelessWidget {
     );
   }
 }
-
-/// The badge level for a stock status.
-StockLevel stockLevelOf(StockStatus status) => switch (status) {
-  StockStatus.inStock => StockLevel.inStock,
-  StockStatus.low => StockLevel.low,
-  StockStatus.out => StockLevel.out,
-};
