@@ -36,7 +36,8 @@ flutter run -t lib/main_prod.dart --release --dart-define=API_BASE_URL=https://e
 | `USE_FAKE_DATA` | `true` swaps every repository for its in-memory fake |
 | `API_BASE_URL` | Laravel API root; required unless `USE_FAKE_DATA=true`; prod requires https |
 
-The dev build adds a `/gallery` route with every design-system component.
+The dev build adds a `/gallery` route with every design-system component
+(open it from Settings > أدوات المطوّر).
 
 Demo accounts with `USE_FAKE_DATA=true`:
 
@@ -92,6 +93,17 @@ lib/
 
 Dependency rule: `presentation -> domain <- data`. `tool/check.sh` fails if a
 `domain/` file imports Flutter, `data/` or `presentation/`.
+
+### Navigation and permissions
+
+- `lib/app/navigation/route_access.dart`: one pure `resolveRedirect` decides
+  every redirect: splash while the session is restored, login when signed
+  out (remembering the page asked for), and home when a route needs a
+  permission the user lacks. `AppRoutes.required` lists the guarded routes.
+- Tabs come from `navDestinationsFor(user)`; screens check
+  `user.can(Permission.x)`, never the role. The server stays the authority.
+- `SessionController` is the single source of who is signed in. A 401 on
+  any authenticated request signs the user out (`SessionExpiry`).
 
 Decisions are recorded in [docs/adr](docs/adr). The backend contract the app
 expects is in [docs/api_contract.md](docs/api_contract.md).

@@ -4,10 +4,6 @@
   "@appTitle": {
     "description": "App name shown in the task switcher and app bar."
   },
-  "homePlaceholder": "الواجهة الرئيسية قيد الإنشاء",
-  "@homePlaceholder": {
-    "description": "Temporary home screen text until Phase 2."
-  },
   "openGallery": "عرض مكتبة المكوّنات",
   "@openGallery": {
     "description": "Dev-only button that opens the component gallery."
@@ -177,5 +173,130 @@
   "noConnectionTryAgain": "لا يوجد اتصال بالإنترنت. تحقّق من الشبكة ثم حاول مرة أخرى.",
   "@noConnectionTryAgain": {
     "description": "Inline error when an action fails offline."
+  },
+  "navHome": "الرئيسية",
+  "@navHome": {
+    "description": "Bottom nav tab."
+  },
+  "navProducts": "المنتجات",
+  "@navProducts": {
+    "description": "Bottom nav tab."
+  },
+  "navInvoices": "الفواتير",
+  "@navInvoices": {
+    "description": "Bottom nav tab."
+  },
+  "navCustomers": "الزبائن",
+  "@navCustomers": {
+    "description": "Bottom nav tab."
+  },
+  "settingsTitle": "الإعدادات",
+  "@settingsTitle": {
+    "description": "Settings screen title and button tooltip."
+  },
+  "greeting": "مرحبًا، {name}",
+  "@greeting": {
+    "description": "Home header greeting.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roleWorker": "عامل",
+  "@roleWorker": {
+    "description": "Role name."
+  },
+  "roleAdmin": "مدير",
+  "@roleAdmin": {
+    "description": "Role name."
+  },
+  "quickActions": "إجراءات سريعة",
+  "@quickActions": {
+    "description": "Home section title."
+  },
+  "newSaleInvoice": "فاتورة مبيع جديدة",
+  "@newSaleInvoice": {
+    "description": "Creates a sales invoice."
+  },
+  "newPurchaseInvoice": "فاتورة شراء جديدة",
+  "@newPurchaseInvoice": {
+    "description": "Creates a purchase invoice (admin)."
+  },
+  "homeEmptyTitle": "ملخص اليوم سيظهر هنا",
+  "@homeEmptyTitle": {
+    "description": "Home placeholder title."
+  },
+  "homeEmptyMessage": "بعد إنشاء أول فاتورة اليوم سترى هنا المبيعات والديون. ابدأ من زر الإضافة في الأسفل.",
+  "@homeEmptyMessage": {
+    "description": "Home placeholder message."
+  },
+  "productsEmptyTitle": "قائمة المنتجات قيد التجهيز",
+  "@productsEmptyTitle": {
+    "description": "Products tab placeholder."
+  },
+  "productsEmptyMessage": "ستبحث هنا عن المنتجات وتعرف المخزون والأسعار. تصل في المرحلة القادمة.",
+  "@productsEmptyMessage": {
+    "description": "Products tab placeholder."
+  },
+  "invoicesEmptyTitle": "لا توجد فواتير بعد",
+  "@invoicesEmptyTitle": {
+    "description": "Invoices tab placeholder."
+  },
+  "invoicesEmptyMessage": "ستظهر هنا فواتير المبيع بعد إنشائها. أنشئ فاتورة من زر الإضافة في الأسفل.",
+  "@invoicesEmptyMessage": {
+    "description": "Invoices tab placeholder."
+  },
+  "customersEmptyTitle": "قائمة الزبائن قيد التجهيز",
+  "@customersEmptyTitle": {
+    "description": "Customers tab placeholder."
+  },
+  "customersEmptyMessage": "ستبحث هنا عن الزبائن وتضيفهم وتعدّل بياناتهم. تصل في المرحلة القادمة.",
+  "@customersEmptyMessage": {
+    "description": "Customers tab placeholder."
+  },
+  "newSaleComingTitle": "إنشاء فاتورة المبيع قيد التجهيز",
+  "@newSaleComingTitle": {
+    "description": "New sale placeholder."
+  },
+  "newPurchaseComingTitle": "إنشاء فاتورة الشراء قيد التجهيز",
+  "@newPurchaseComingTitle": {
+    "description": "New purchase placeholder."
+  },
+  "comingNextPhase": "تصل هذه الشاشة في مرحلة قادمة.",
+  "@comingNextPhase": {
+    "description": "Placeholder message."
+  },
+  "appearance": "مظهر التطبيق",
+  "@appearance": {
+    "description": "Settings section."
+  },
+  "themeSystem": "حسب الجهاز",
+  "@themeSystem": {
+    "description": "Theme mode."
+  },
+  "themeLight": "فاتح",
+  "@themeLight": {
+    "description": "Theme mode."
+  },
+  "themeDark": "داكن",
+  "@themeDark": {
+    "description": "Theme mode."
+  },
+  "account": "الحساب",
+  "@account": {
+    "description": "Settings section."
+  },
+  "signOut": "تسجيل الخروج",
+  "@signOut": {
+    "description": "Signs the user out."
+  },
+  "developerTools": "أدوات المطوّر",
+  "@developerTools": {
+    "description": "Dev-only settings section."
+  },
+  "back": "رجوع",
+  "@back": {
+    "description": "Back button tooltip."
   }
 }
