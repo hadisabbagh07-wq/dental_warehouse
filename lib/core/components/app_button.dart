@@ -3,7 +3,16 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum AppButtonVariant { primary, dark, secondary, ghost }
+enum AppButtonVariant {
+  primary,
+  dark,
+  secondary,
+  ghost,
+
+  /// Destructive actions (delete): red text on the danger tint (AA in both
+  /// themes, the stock-badge pair).
+  danger,
+}
 
 /// The app's button. The label says exactly what happens ("حفظ وطباعة").
 ///
@@ -45,6 +54,7 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.dark => (colors.darkButton, colors.onDarkButton),
       AppButtonVariant.secondary => (colors.primaryTint, colors.primaryStrong),
       AppButtonVariant.ghost => (null, colors.primaryStrong),
+      AppButtonVariant.danger => (colors.dangerTint, colors.onDangerTint),
     };
     final textStyle = context.typo.bodyStrong.copyWith(color: foreground);
 

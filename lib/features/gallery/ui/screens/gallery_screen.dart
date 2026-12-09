@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/components/bottom_pill_nav.dart';
 import 'package:dental_warehouse/core/components/choice_chips.dart';
+import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -395,6 +396,22 @@ class _GalleryScreenState extends State<GalleryScreen> {
             _Section('StatusBanner', [
               StatusBanner.offline(onRetry: () {}),
               const StatusBanner(message: 'حدث خطأ في الخادم. حاول بعد قليل.'),
+            ]),
+            _Section('ConfirmDialog', [
+              AppButton(
+                label: 'حذف الزبون',
+                icon: Icons.delete_outline_rounded,
+                variant: AppButtonVariant.danger,
+                onPressed: () => unawaited(
+                  showConfirmDialog(
+                    context: context,
+                    title: 'حذف عيادة الشفاء؟',
+                    message: 'سيُحذف من قائمة الزبائن نهائياً.',
+                    confirmLabel: 'حذف',
+                    cancelLabel: 'إلغاء',
+                  ),
+                ),
+              ),
             ]),
             _Section('ConfirmSheet', [
               AppButton(

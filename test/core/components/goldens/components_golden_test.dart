@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/components/bottom_pill_nav.dart';
 import 'package:dental_warehouse/core/components/choice_chips.dart';
+import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -41,7 +42,13 @@ void main() {
     'app_button': Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final v in AppButtonVariant.values) ...[
+        // The original four; `danger` has its own specimen below.
+        for (final v in [
+          AppButtonVariant.primary,
+          AppButtonVariant.dark,
+          AppButtonVariant.secondary,
+          AppButtonVariant.ghost,
+        ]) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -391,6 +398,37 @@ void main() {
       child: ConfirmSheetMessage(
         message: 'سيُحذف «عيادة الشفاء» وبياناته نهائيًا.',
       ),
+    ),
+    'app_button_danger': Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        AppButton(
+          label: 'حذف الزبون',
+          icon: Icons.delete_outline_rounded,
+          onPressed: noop,
+          variant: AppButtonVariant.danger,
+        ),
+        AppButton(
+          label: 'حذف',
+          onPressed: noop,
+          variant: AppButtonVariant.danger,
+          isLoading: true,
+        ),
+        const AppButton(
+          label: 'حذف',
+          onPressed: null,
+          variant: AppButtonVariant.danger,
+        ),
+      ],
+    ),
+    'confirm_dialog': ConfirmDialog(
+      title: 'حذف د. ليلى حداد؟',
+      message: 'سيُحذف من قائمة الزبائن نهائياً. لا يمكن التراجع عن ذلك.',
+      confirmLabel: 'حذف',
+      cancelLabel: 'إلغاء',
+      onConfirm: noop,
+      onCancel: noop,
     ),
   };
 

@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/catalog_filter_sheet_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/category_chips_bar_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,34 +112,64 @@ void main() {
     expect(find.text(_composite), findsOneWidget);
   });
 
-  testWidgets('the filter sheet applies filters and shows the count', (
-    tester,
-  ) async {
-    await pumpCatalogApp(tester);
-    await tester.tap(find.byTooltip('الفلاتر'));
-    await settle(tester);
+  Future<void> tapInSheet(WidgetTester tester, String label) async {
     await tester.scrollUntilVisible(
-      find.text('نفد'),
+      find.text(label),
       150,
       scrollable: find.byType(Scrollable).last,
     );
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -150));
     await tester.pump();
-    await tester.tap(find.text('نفد'));
-    await tester.pump();
-    await tester.scrollUntilVisible(
-      find.text('عرض النتائج'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -150));
-    await tester.pump();
-    await tester.tap(find.text('عرض النتائج'));
+    await tester.tap(find.text(label));
+    await settle(tester);
+  }
+
+  testWidgets('the filter sheet counts live and applies the filters', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester);
+    await tester.tap(find.byTooltip('الفلاتر'));
+    await settle(tester);
+    // The footer is sticky: the count is visible before any scrolling.
+    expect(find.text('عرض 60 منتجاً'), findsOneWidget);
+    await tapInSheet(tester, 'نفد');
+    expect(find.text('عرض 5 منتجات'), findsOneWidget);
+    await tester.tap(find.text('عرض 5 منتجات'));
     await settle(tester);
     expect(find.text('غلاس أينومر فوجي II LC'), findsOneWidget);
     expect(find.text(_composite), findsNothing, reason: 'in stock');
     expect(find.text('1'), findsOneWidget, reason: 'badge');
     expect(find.bySemanticsLabel(RegExp('1 فلاتر مفعّلة')), findsOneWidget);
+  });
+
+  testWidgets('"مسح الكل" unselects every filter and keeps the sheet open', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester);
+    await tester.tap(find.byTooltip('الفلاتر'));
+    await settle(tester);
+    final clear = find.widgetWithText(AppButton, 'مسح الكل');
+    expect(tester.widget<AppButton>(clear).onPressed, isNull);
+    await tapInSheet(tester, 'منخفض');
+    expect(find.text('عرض 8 منتجات'), findsOneWidget);
+    await tester.tap(clear);
+    await settle(tester);
+    expect(find.text('عرض 60 منتجاً'), findsOneWidget);
+    expect(find.byType(CatalogFilterSheetWidget), findsOneWidget);
+  });
+
+  testWidgets('the count includes the search text; zero cannot be applied', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester);
+    await _type(tester, 'فيلتك');
+    await tester.tap(find.byTooltip('الفلاتر'));
+    await settle(tester);
+    expect(find.text('عرض منتجين'), findsOneWidget);
+    await tapInSheet(tester, 'نفد');
+    expect(find.text('لا توجد نتائج'), findsOneWidget);
+    final apply = find.widgetWithText(AppButton, 'لا توجد نتائج');
+    expect(tester.widget<AppButton>(apply).onPressed, isNull);
   });
 
   testWidgets('no results offers to clear search and filters', (tester) async {

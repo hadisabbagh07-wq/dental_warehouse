@@ -11,6 +11,9 @@ abstract class PageMetaModel with _$PageMetaModel {
   const factory({
     @JsonKey(name: 'current_page') required int currentPage,
     @JsonKey(name: 'last_page') required int lastPage,
+
+    /// Every matching row across pages. Optional: older endpoints omit it.
+    int? total,
   }) = _PageMetaModel;
 
   const new _();
@@ -21,6 +24,9 @@ abstract class PageMetaModel with _$PageMetaModel {
   void check() {
     if (currentPage < 1) {
       throw const InvalidDataException('current_page must be >= 1');
+    }
+    if (total case final t? when t < 0) {
+      throw const InvalidDataException('total must be >= 0');
     }
   }
 

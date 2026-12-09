@@ -31,6 +31,7 @@ import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_ra
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
@@ -215,6 +216,9 @@ void registerCatalogCubits(GetIt sl) {
     ..registerFactory<CatalogCubit>(() => CatalogCubit(sl<ProductsReader>()))
     ..registerFactory<CatalogFiltersCubit>(
       () => CatalogFiltersCubit(sl<CatalogFiltersRepo>()),
+    )
+    ..registerFactory<FilterCountCubit>(
+      () => FilterCountCubit(sl<ProductsReader>()),
     )
     ..registerFactoryParam<ProductDetailsCubit, ProductId, void>(
       (id, _) => ProductDetailsCubit(

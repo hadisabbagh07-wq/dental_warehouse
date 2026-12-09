@@ -3,25 +3,34 @@ import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the filter sheet on [current]. Resolves to the chosen filters
-/// ("عرض النتائج"), no filters ("مسح الفلاتر"), or null when dismissed.
+/// (the primary button, which shows the live count), or null when
+/// dismissed.
 Future<CatalogQueryModel?> showCatalogFilterSheet({
   required BuildContext context,
   required CatalogFiltersModel options,
   required CatalogQueryModel current,
-}) => showAppBottomSheet<CatalogQueryModel>(
+}) => showAppSheet<CatalogQueryModel>(
   context: context,
-  title: context.l10n.filtersAction,
-  child: CatalogFilterSheetWidget(options: options, initial: current),
+  builder: (_) => BlocProvider(
+    create: (_) => sl<FilterCountCubit>()..count(current),
+    child: CatalogFilterSheetWidget(options: options, initial: current),
+  ),
 );
 
-/// The filter choices, with "عرض النتائج" and "مسح الفلاتر" at the end.
-/// Keeps its own draft until the user applies it.
+/// The filter choices, with a sticky footer: "عرض 24 منتجاً" (the live
+/// count of the draft) and "مسح الكل" (unselects every filter in the
+/// sheet). Keeps its own draft until the user applies it. Needs a
+/// [FilterCountCubit] above it.
 class CatalogFilterSheetWidget extends StatefulWidget {
   const new({required this.options, required this.initial, super.key});
 
@@ -36,6 +45,11 @@ class CatalogFilterSheetWidget extends StatefulWidget {
 class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
   late CatalogQueryModel _draft = widget.initial;
 
+  void _change(CatalogQueryModel next) {
+    setState(() => _draft = next);
+    context.read<FilterCountCubit>().count(next);
+  }
+
   Set<T> _toggle<T>(Set<T> set, T value) =>
       set.contains(value) ? ({...set}..remove(value)) : {...set, value};
 
@@ -43,6 +57,41 @@ class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     const gap = SizedBox(height: KSpacing.s16);
+    final count = context.watch<FilterCountCubit>().state;
+    final shown = switch (count) {
+      FilterCountCounted(:final total) => total,
+      FilterCountCounting(:final last) => last,
+      _ => null,
+    };
+    return AppBottomSheet(
+      title: l10n.filtersAction,
+      actions: [
+        AppButton(
+          label: shown == null
+              ? l10n.showResults
+              : l10n.showResultsCount(shown),
+          icon: Icons.check_rounded,
+          expand: true,
+          // Nothing to show: applying would only lead to "no results".
+          onPressed: shown == 0 && count is FilterCountCounted
+              ? null
+              : () => Navigator.pop(context, _draft),
+        ),
+        AppButton(
+          label: l10n.clearAllFilters,
+          variant: AppButtonVariant.secondary,
+          expand: true,
+          onPressed: _draft.activeFilterCount == 0
+              ? null
+              : () => _change(_draft.withoutFilters()),
+        ),
+      ],
+      child: _choices(context, gap),
+    );
+  }
+
+  Widget _choices(BuildContext context, Widget gap) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -54,10 +103,8 @@ class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
               (value: c.id, label: c.name),
           ],
           selected: _draft.categories,
-          onToggled: (id) => setState(
-            () => _draft = _draft.copyWith(
-              categories: _toggle(_draft.categories, id),
-            ),
+          onToggled: (id) => _change(
+            _draft.copyWith(categories: _toggle(_draft.categories, id)),
           ),
         ),
         gap,
@@ -67,9 +114,8 @@ class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
             for (final b in widget.options.brands) (value: b.id, label: b.name),
           ],
           selected: _draft.brands,
-          onToggled: (id) => setState(
-            () => _draft = _draft.copyWith(brands: _toggle(_draft.brands, id)),
-          ),
+          onToggled: (id) =>
+              _change(_draft.copyWith(brands: _toggle(_draft.brands, id))),
         ),
         gap,
         MultiChoiceChips<StockStatus>(
@@ -80,9 +126,8 @@ class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
             (value: StockStatus.out, label: l10n.stockFilterOut),
           ],
           selected: _draft.stock,
-          onToggled: (s) => setState(
-            () => _draft = _draft.copyWith(stock: _toggle(_draft.stock, s)),
-          ),
+          onToggled: (s) =>
+              _change(_draft.copyWith(stock: _toggle(_draft.stock, s))),
         ),
         gap,
         ChoiceChips<BarcodeFilter>(
@@ -93,24 +138,7 @@ class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
             (value: BarcodeFilter.none, label: l10n.barcodeNone),
           ],
           selected: _draft.barcode,
-          onSelected: (b) =>
-              setState(() => _draft = _draft.copyWith(barcode: b)),
-        ),
-        const SizedBox(height: KSpacing.s24),
-        AppButton(
-          label: l10n.showResults,
-          icon: Icons.check_rounded,
-          expand: true,
-          onPressed: () => Navigator.pop(context, _draft),
-        ),
-        const SizedBox(height: KSpacing.s8),
-        AppButton(
-          label: l10n.clearFilters,
-          variant: AppButtonVariant.secondary,
-          expand: true,
-          onPressed: _draft.activeFilterCount == 0
-              ? null
-              : () => Navigator.pop(context, _draft.withoutFilters()),
+          onSelected: (b) => _change(_draft.copyWith(barcode: b)),
         ),
       ],
     );

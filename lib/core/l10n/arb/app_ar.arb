@@ -432,27 +432,19 @@
   "@deleteCustomer": {
     "description": "Button that deletes the customer (admin)."
   },
-  "deleteCustomerTitle": "حذف الزبون؟",
+  "deleteCustomerTitle": "حذف {name}؟",
   "@deleteCustomerTitle": {
-    "description": "Confirmation sheet title."
+    "description": "Delete confirmation dialog title, naming the customer.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "د. ليلى حداد"
+      }
+    }
   },
-  "deleteCustomerMessage": "سيُحذف «{name}» من قائمة الزبائن نهائياً. لا يمكن التراجع عن ذلك.",
+  "deleteCustomerMessage": "سيُحذف من قائمة الزبائن نهائياً. لا يمكن التراجع عن ذلك.",
   "@deleteCustomerMessage": {
-    "description": "Confirmation sheet message.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "deleteCustomerConfirm": "حذف «{name}»",
-  "@deleteCustomerConfirm": {
-    "description": "Confirm button that names the customer.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
+    "description": "Delete confirmation dialog message."
   },
   "cancel": "إلغاء",
   "@cancel": {
@@ -672,5 +664,22 @@
   "productNotFoundTitle": "هذا المنتج غير موجود",
   "productNotFoundMessage": "ربما حُذف أو تغيّر. ارجع إلى المنتجات وابحث عنه من جديد.",
   "backToCatalog": "العودة إلى المنتجات",
-  "productLoadError": "تعذّر تحميل المنتج"
+  "productLoadError": "تعذّر تحميل المنتج",
+  "delete": "حذف",
+  "@delete": {
+    "description": "Destructive confirm button in a confirmation dialog."
+  },
+  "showResultsCount": "{count, plural, =0{لا توجد نتائج} =1{عرض منتج واحد} =2{عرض منتجين} few{عرض {count} منتجات} many{عرض {count} منتجاً} other{عرض {count} منتج}}",
+  "@showResultsCount": {
+    "description": "Filter sheet primary button with the live number of matching products.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearAllFilters": "مسح الكل",
+  "@clearAllFilters": {
+    "description": "Filter sheet footer: unselect every filter in the sheet."
+  }
 }

@@ -1,0 +1,99 @@
+import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Asks before a destructive action in a centred dialog. [title] names
+/// what is affected ("حذف د. ليلى حداد؟"); [confirmLabel] is the action
+/// ("حذف"), shown in the danger style. Resolves to true only when the user
+/// confirms; cancel, back or a tap outside is "no".
+Future<bool> showConfirmDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  required String confirmLabel,
+  required String cancelLabel,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => ConfirmDialog(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      onConfirm: () => Navigator.pop(context, true),
+      onCancel: () => Navigator.pop(context, false),
+    ),
+  );
+  return confirmed ?? false;
+}
+
+/// The dialog of [showConfirmDialog]; public for goldens and the gallery.
+class ConfirmDialog extends StatelessWidget {
+  const new({
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+    required this.cancelLabel,
+    required this.onConfirm,
+    required this.onCancel,
+    super.key,
+  });
+
+  final String title;
+  final String message;
+  final String confirmLabel;
+  final String cancelLabel;
+  final VoidCallback onConfirm;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typo;
+    return Dialog(
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: KRadii.heroAll),
+      insetPadding: const EdgeInsets.all(KSpacing.s24),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(KSpacing.s24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: typo.title.copyWith(color: colors.ink)),
+            ),
+            const SizedBox(height: KSpacing.s12),
+            Text(message, style: typo.body.copyWith(color: colors.muted)),
+            const SizedBox(height: KSpacing.s24),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: confirmLabel,
+                    icon: Icons.delete_outline_rounded,
+                    variant: AppButtonVariant.danger,
+                    expand: true,
+                    onPressed: onConfirm,
+                  ),
+                ),
+                const SizedBox(width: KSpacing.s12),
+                Expanded(
+                  child: AppButton(
+                    label: cancelLabel,
+                    variant: AppButtonVariant.secondary,
+                    expand: true,
+                    onPressed: onCancel,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

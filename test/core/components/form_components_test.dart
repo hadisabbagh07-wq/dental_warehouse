@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/choice_chips.dart';
+import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
@@ -121,6 +122,45 @@ void main() {
       expect(retries, 1);
       expect(find.text('إعادة المحاولة'), findsOneWidget);
       await tester.expectAccessible();
+    });
+  });
+
+  group('showConfirmDialog', () {
+    testWidgets('names the target; حذف is true, إلغاء and outside are false', (
+      tester,
+    ) async {
+      final results = <bool>[];
+      await tester.pumpComponent(
+        Builder(
+          builder: (context) => AppButton(
+            label: 'افتح',
+            onPressed: () async => results.add(
+              await showConfirmDialog(
+                context: context,
+                title: 'حذف د. ليلى حداد؟',
+                message: 'سيُحذف نهائياً.',
+                confirmLabel: 'حذف',
+                cancelLabel: 'إلغاء',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+      expect(find.text('حذف د. ليلى حداد؟'), findsOneWidget);
+      await tester.expectAccessible();
+      await tester.tap(find.text('حذف'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إلغاء'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(results, [true, false, false]);
     });
   });
 
