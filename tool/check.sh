@@ -121,6 +121,15 @@ flutter test --no-pub \
   || fail "prod build tests (login_prod_build_test, prod_import_audit_test)"
 pass "prod build has no gallery code and no demo-account UI"
 
+step "No golden failure artifacts tracked"
+# flutter test writes diff images to goldens/failures/ when a golden fails.
+# They are local debugging output and must never be committed.
+if tracked=$(git ls-files | grep -E '(^|/)failures/'); then
+  echo "$tracked"
+  fail "golden failure artifacts are tracked: git rm them (.gitignore has **/failures/)"
+fi
+pass "no failures/ files tracked"
+
 step "Goldens byte-identical (visual contract)"
 tool/golden_hashes.sh || fail "a golden changed: stop and show Saleh before/after images"
 pass "goldens match test/goldens.sha256"
