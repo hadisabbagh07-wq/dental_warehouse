@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:dental_warehouse/app/app.dart';
 import 'package:dental_warehouse/app/env.dart';
 import 'package:dental_warehouse/app/router.dart';
-import 'package:dental_warehouse/core/design_system/components/error_state.dart';
+import 'package:dental_warehouse/core/components/error_state.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/network/session_expiry.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:dental_warehouse/features/auth/presentation/login/login_screen.dart';
+import 'package:dental_warehouse/features/gallery/gallery_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -35,7 +36,12 @@ Future<void> _pumpApp(
   await tester.pumpWidget(
     testScope(
       config: fakeConfig(flavor),
-      overrides: _h.overrides,
+      overrides: [
+        ..._h.overrides,
+        // Like main_dev.dart; prod gets the route too, to prove the router
+        // still refuses it outside dev builds.
+        devRoutesProvider.overrideWithValue([galleryRoute]),
+      ],
       child: const App(),
     ),
   );

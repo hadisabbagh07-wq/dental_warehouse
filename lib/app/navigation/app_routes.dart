@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 
 /// Every path in the app, in one place.
 abstract final class AppRoutes {

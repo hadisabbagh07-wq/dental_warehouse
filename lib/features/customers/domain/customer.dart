@@ -1,7 +1,7 @@
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/error/result.dart';
-import 'package:dental_warehouse/core/money/currency.dart';
-import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'customer.freezed.dart';

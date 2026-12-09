@@ -1,8 +1,8 @@
 import 'package:dental_warehouse/core/error/failure.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/network/run_api_call.dart';
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
-import 'package:dental_warehouse/core/permissions/role_permissions.dart';
 import 'package:dental_warehouse/features/auth/data/dto/permission_wire.dart';
 import 'package:dental_warehouse/features/auth/data/dto/user_dto.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';

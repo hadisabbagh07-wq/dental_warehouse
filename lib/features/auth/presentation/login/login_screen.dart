@@ -1,10 +1,10 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
-import 'package:dental_warehouse/core/design_system/components/app_button.dart';
-import 'package:dental_warehouse/core/design_system/components/app_text_field.dart';
-import 'package:dental_warehouse/core/design_system/theme/theme_context.dart';
-import 'package:dental_warehouse/core/design_system/tokens/app_radii.dart';
-import 'package:dental_warehouse/core/design_system/tokens/app_spacing.dart';
+import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/domain/credentials.dart';
 import 'package:dental_warehouse/features/auth/presentation/failure_messages.dart';
@@ -71,10 +71,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.all(AppSpacing.s24),
+            padding: const EdgeInsetsDirectional.all(KSpacing.s24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                maxWidth: AppSpacing.formMaxWidth,
+                maxWidth: KSpacing.formMaxWidth,
               ),
               child: AutofillGroup(
                 child: Column(
@@ -83,33 +83,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Container(
-                        width: AppSpacing.appMark,
-                        height: AppSpacing.appMark,
+                        width: KSpacing.appMark,
+                        height: KSpacing.appMark,
                         decoration: BoxDecoration(
                           color: colors.primaryTint,
-                          borderRadius: AppRadii.heroAll,
+                          borderRadius: KRadii.heroAll,
                         ),
                         child: Icon(
                           Icons.medical_services_rounded,
                           color: colors.primaryStrong,
-                          size: AppSpacing.s32,
+                          size: KSpacing.s32,
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.s24),
+                    const SizedBox(height: KSpacing.s24),
                     Semantics(
                       header: true,
                       child: Text(l10n.loginTitle, style: typo.headline),
                     ),
-                    const SizedBox(height: AppSpacing.s8),
+                    const SizedBox(height: KSpacing.s8),
                     Text(
                       l10n.loginSubtitle,
                       style: typo.body.copyWith(color: colors.muted),
                     ),
-                    const SizedBox(height: AppSpacing.s32),
+                    const SizedBox(height: KSpacing.s32),
                     if (state.failure case final failure?) ...[
                       _InlineAlert(message: l10n.failureMessage(failure)),
-                      const SizedBox(height: AppSpacing.s16),
+                      const SizedBox(height: KSpacing.s16),
                     ],
                     AppTextField(
                       key: const Key('login.email'),
@@ -129,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           controller.edited(Credentials.emailField),
                       onSubmitted: (_) => _passwordFocus.requestFocus(),
                     ),
-                    const SizedBox(height: AppSpacing.s16),
+                    const SizedBox(height: KSpacing.s16),
                     AppTextField(
                       key: const Key('login.password'),
                       label: l10n.passwordLabel,
@@ -144,7 +144,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           controller.edited(Credentials.passwordField),
                       onSubmitted: (_) => _submit(),
                     ),
-                    const SizedBox(height: AppSpacing.s24),
+                    const SizedBox(height: KSpacing.s24),
                     AppButton(
                       key: const Key('login.submit'),
                       label: l10n.signInButton,
@@ -152,14 +152,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       isLoading: state.submitting,
                       expand: true,
                     ),
-                    const SizedBox(height: AppSpacing.s16),
+                    const SizedBox(height: KSpacing.s16),
                     Text(
                       l10n.forgotPasswordHint,
                       textAlign: TextAlign.center,
                       style: typo.label.copyWith(color: colors.muted),
                     ),
                     if (showDemo) ...[
-                      const SizedBox(height: AppSpacing.s32),
+                      const SizedBox(height: KSpacing.s32),
                       _DemoAccounts(
                         enabled: !state.submitting,
                         onWorker: () => _fill(
@@ -194,16 +194,16 @@ class _InlineAlert extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.s12),
+        padding: const EdgeInsetsDirectional.all(KSpacing.s12),
         decoration: BoxDecoration(
           color: colors.dangerTint,
-          borderRadius: AppRadii.thumbAll,
+          borderRadius: KRadii.thumbAll,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.error_outline_rounded, color: colors.onDangerTint),
-            const SizedBox(width: AppSpacing.s8),
+            const SizedBox(width: KSpacing.s8),
             Expanded(
               child: Text(
                 message,
@@ -234,17 +234,17 @@ class _DemoAccounts extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typo;
     return Container(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.s16),
+      padding: const EdgeInsetsDirectional.all(KSpacing.s16),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: AppRadii.cardAll,
+        borderRadius: KRadii.cardAll,
         border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.demoAccountsTitle, style: typo.bodyStrong),
-          const SizedBox(height: AppSpacing.s4),
+          const SizedBox(height: KSpacing.s4),
           Text(
             '${DemoAccounts.workerEmail} · ${DemoAccounts.workerPassword}\n'
             '${DemoAccounts.adminEmail} · ${DemoAccounts.adminPassword}',
@@ -252,10 +252,10 @@ class _DemoAccounts extends StatelessWidget {
             textAlign: TextAlign.end,
             style: typo.label.copyWith(color: colors.muted),
           ),
-          const SizedBox(height: AppSpacing.s12),
+          const SizedBox(height: KSpacing.s12),
           Wrap(
-            spacing: AppSpacing.s8,
-            runSpacing: AppSpacing.s8,
+            spacing: KSpacing.s8,
+            runSpacing: KSpacing.s8,
             children: [
               AppButton(
                 label: l10n.useWorkerAccount,

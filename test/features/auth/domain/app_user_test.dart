@@ -1,5 +1,5 @@
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 

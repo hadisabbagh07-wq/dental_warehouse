@@ -1,5 +1,5 @@
-import 'package:dental_warehouse/core/permissions/permission.dart';
-import 'package:dental_warehouse/core/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 
 /// Names used by the API (docs/api_contract.md). Explicit, so renaming an
 /// enum value never changes the contract.

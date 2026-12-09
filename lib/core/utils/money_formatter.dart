@@ -1,5 +1,5 @@
-import 'package:dental_warehouse/core/money/currency.dart';
-import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:intl/intl.dart';
 
 /// Formats money for display. CLAUDE.md section 6:

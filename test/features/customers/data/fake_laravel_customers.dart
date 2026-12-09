@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dental_warehouse/core/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/features/customers/data/dto/customer_dto.dart';
 import 'package:dental_warehouse/features/customers/data/fake_customers.dart';
 import 'package:dio/dio.dart';

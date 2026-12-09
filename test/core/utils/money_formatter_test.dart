@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:flutter_test/flutter_test.dart';
 

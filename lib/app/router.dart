@@ -4,7 +4,6 @@ import 'package:dental_warehouse/app/navigation/nav_destinations.dart';
 import 'package:dental_warehouse/app/navigation/route_access.dart';
 import 'package:dental_warehouse/app/shell/app_shell.dart';
 import 'package:dental_warehouse/app/shell/home_tab.dart';
-import 'package:dental_warehouse/core/design_system/gallery/gallery_screen.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:dental_warehouse/features/auth/presentation/login/login_screen.dart';
 import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
@@ -30,6 +29,12 @@ SessionView sessionViewOf(AsyncValue<AppUser?> session) {
     null => const SessionSignedOut(),
   };
 }
+
+/// Routes that only dev builds register. `main_dev.dart` passes the gallery
+/// route here, so the gallery's code is not even imported by `main_prod.dart`
+/// (tool/prod_import_audit.dart checks the import graph).
+@Riverpod(keepAlive: true)
+List<RouteBase> devRoutes(Ref ref) => const [];
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
@@ -89,12 +94,8 @@ GoRouter router(Ref ref) {
         path: AppRoutes.newPurchase,
         builder: (context, state) => const NewPurchaseScreen(),
       ),
-      // Dev-only: the component gallery never ships in prod builds.
-      if (config.isDev)
-        GoRoute(
-          path: AppRoutes.gallery,
-          builder: (context, state) => const GalleryScreen(),
-        ),
+      // Dev-only routes (the component gallery) never ship in prod builds.
+      if (config.isDev) ...ref.watch(devRoutesProvider),
     ],
   );
   ref.onDispose(router.dispose);

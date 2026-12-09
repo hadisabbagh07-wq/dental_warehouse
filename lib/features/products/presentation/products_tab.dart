@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/design_system/components/placeholder_page.dart';
+import 'package:dental_warehouse/core/components/placeholder_page.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
