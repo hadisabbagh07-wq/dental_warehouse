@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
-import 'package:dental_warehouse/core/components/confirm_sheet.dart';
+import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
@@ -126,13 +126,12 @@ class _Details extends StatelessWidget {
     final l10n = context.l10n;
     final cubit = context.read<CustomerDetailsCubit>();
     final name = state.customer.name;
-    final confirmed = await showConfirmSheet(
+    final confirmed = await showConfirmDialog(
       context: context,
-      title: l10n.deleteCustomerTitle,
-      message: l10n.deleteCustomerMessage(name),
-      confirmLabel: l10n.deleteCustomerConfirm(name),
+      title: l10n.deleteCustomerTitle(name),
+      message: l10n.deleteCustomerMessage,
+      confirmLabel: l10n.delete,
       cancelLabel: l10n.cancel,
-      confirmIcon: Icons.delete_outline_rounded,
     );
     if (confirmed) await cubit.delete();
   }
@@ -238,7 +237,7 @@ class _Details extends StatelessWidget {
           AppButton(
             label: l10n.deleteCustomer,
             icon: Icons.delete_outline_rounded,
-            variant: AppButtonVariant.secondary,
+            variant: AppButtonVariant.danger,
             isLoading: state.deleting,
             onPressed: state.deleting
                 ? null

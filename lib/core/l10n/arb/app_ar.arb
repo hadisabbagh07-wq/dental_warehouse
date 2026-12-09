@@ -432,27 +432,19 @@
   "@deleteCustomer": {
     "description": "Button that deletes the customer (admin)."
   },
-  "deleteCustomerTitle": "حذف الزبون؟",
+  "deleteCustomerTitle": "حذف {name}؟",
   "@deleteCustomerTitle": {
-    "description": "Confirmation sheet title."
+    "description": "Delete confirmation dialog title, naming the customer.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "د. ليلى حداد"
+      }
+    }
   },
-  "deleteCustomerMessage": "سيُحذف «{name}» من قائمة الزبائن نهائياً. لا يمكن التراجع عن ذلك.",
+  "deleteCustomerMessage": "سيُحذف من قائمة الزبائن نهائياً. لا يمكن التراجع عن ذلك.",
   "@deleteCustomerMessage": {
-    "description": "Confirmation sheet message.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "deleteCustomerConfirm": "حذف «{name}»",
-  "@deleteCustomerConfirm": {
-    "description": "Confirm button that names the customer.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
+    "description": "Delete confirmation dialog message."
   },
   "cancel": "إلغاء",
   "@cancel": {
@@ -631,5 +623,9 @@
   "catalogSearchHint": "ابحث بالاسم أو الرمز",
   "@catalogSearchHint": {
     "description": "Catalog search hint (name, SKU or barcode); short to fit beside two buttons."
+  },
+  "delete": "حذف",
+  "@delete": {
+    "description": "Destructive confirm button in a confirmation dialog."
   }
 }

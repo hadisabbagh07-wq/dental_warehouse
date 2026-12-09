@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
@@ -185,22 +187,32 @@ void main() {
       expect(find.text('حذف الزبون'), findsOneWidget);
     });
 
-    testWidgets('delete asks by name, then removes the customer', (
+    testWidgets('delete is red and asks by name, then removes the customer', (
       tester,
     ) async {
       await pumpCustomersApp(tester, token: adminToken);
       await _openDetails(tester, _ahmad);
       await _tapVisible(tester, 'حذف الزبون');
-      expect(find.text('حذف «$_ahmad»'), findsOneWidget);
+      expect(find.byType(ConfirmDialog), findsOneWidget);
+      expect(find.text('حذف $_ahmad؟'), findsOneWidget);
 
       await tester.tap(find.text('إلغاء'));
       await settle(tester);
       // Still on the page (scrolled to its delete button).
       expect(find.text('حذف الزبون'), findsOneWidget);
-      expect(find.text('حذف «$_ahmad»'), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
+      final button = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'حذف الزبون'),
+      );
+      expect(button.variant, AppButtonVariant.danger);
 
       await _tapVisible(tester, 'حذف الزبون');
-      await tester.tap(find.text('حذف «$_ahmad»'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ConfirmDialog),
+          matching: find.text('حذف'),
+        ),
+      );
       await settle(tester);
       expect(_onList, findsOneWidget);
       expect(find.text(_ahmad), findsNothing);
