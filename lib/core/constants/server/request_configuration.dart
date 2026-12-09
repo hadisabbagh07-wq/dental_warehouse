@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/logic/interceptors/safe_log_interceptor.dart';
-import 'package:dental_warehouse/core/network/interceptors/error_interceptor.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dio/dio.dart';
 
@@ -14,9 +13,8 @@ abstract final class RequestConfiguration {
   static const receiveTimeout = Duration(seconds: 30);
 
   /// Interceptor order: [AppInterceptor] (auth, locale, offline, 401), then
-  /// [RetryInterceptor] (GET only), then safe logging (dev only), then
-  /// error mapping last so failures reach the v1 repositories as an
-  /// `ApiException` (removed with them in PR 13).
+  /// [RetryInterceptor] (GET only), then safe logging (dev only). Repos map
+  /// failures with `ErrorHandler.guard`.
   static Dio createDio({
     required AppConfig config,
     required TokenService tokens,
@@ -48,7 +46,6 @@ abstract final class RequestConfiguration {
     if (config.isDev && log != null) {
       dio.interceptors.add(SafeLogInterceptor(log));
     }
-    dio.interceptors.add(ErrorInterceptor());
     return dio;
   }
 }

@@ -1,0 +1,49 @@
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+
+/// Every route path and name in the app, in one place. Navigate by name
+/// (`context.goNamed` / `pushNamed`); paths are for the router and the
+/// redirect rules.
+abstract final class Routes {
+  static const home = '/';
+  static const products = '/products';
+  static const invoices = '/invoices';
+  static const customers = '/customers';
+  static const settings = '/settings';
+  static const newSale = '/invoices/new';
+  static const newPurchase = '/purchases/new';
+  static const splash = '/splash';
+  static const login = '/login';
+
+  /// Dev builds only.
+  static const gallery = '/gallery';
+
+  // Route names.
+  static const homeName = 'home';
+  static const productsName = 'products';
+  static const invoicesName = 'invoices';
+  static const customersName = 'customers';
+  static const settingsName = 'settings';
+  static const newSaleName = 'newSale';
+  static const newPurchaseName = 'newPurchase';
+  static const splashName = 'splash';
+  static const loginName = 'login';
+  static const galleryName = 'gallery';
+
+  /// The permission each guarded route needs. A route not listed here is
+  /// open to every signed-in user. Checks use permissions, never roles.
+  static const Map<String, Permission> required = {
+    customers: Permission.manageCustomers,
+    newSale: Permission.createSalesInvoice,
+    newPurchase: Permission.createPurchaseInvoice,
+  };
+
+  /// The permission [path] needs, matching the route or any page under it.
+  static Permission? permissionFor(String path) {
+    final keys = required.keys.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final route in keys) {
+      if (path == route || path.startsWith('$route/')) return required[route];
+    }
+    return null;
+  }
+}

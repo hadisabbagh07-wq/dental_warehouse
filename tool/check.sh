@@ -12,7 +12,7 @@ for arg in "$@"; do
   esac
 done
 
-DOMAIN_COVERAGE_MIN=90
+BUSINESS_COVERAGE_MIN=90
 summary=()
 pass() { summary+=("PASS  $1"); echo "PASS  $1"; }
 fail() {
@@ -74,14 +74,18 @@ if [[ -n "$business_hits" ]]; then
 fi
 pass "core/logic/business imports only pure Dart"
 
-step "Domain layer purity (until PRs 12-13 retire domain/)"
-domain_hits=$(grep -rnE "^import 'package:(flutter|material_ui|cupertino_ui|dio|flutter_riverpod|riverpod|hive_ce|get_it|flutter_bloc|bloc)|^import 'package:dental_warehouse/(features/[a-z_]+/(data|presentation|ui|providers)|app)/" \
-  --include='*.dart' lib/features/*/domain lib/core/error 2>/dev/null || true)
-if [[ -n "$domain_hits" ]]; then
-  echo "$domain_hits"
-  fail "domain imports Flutter, packages with side effects, data or presentation"
+step "No Riverpod, Provider or GetX (CLAUDE.md v2: Cubit only)"
+# State management is flutter_bloc Cubits only (ADR-0004). flutter_bloc
+# uses package:provider internally; our own code must never import it.
+state_pattern="^(import|export) 'package:(flutter_riverpod|riverpod|riverpod_annotation|hooks_riverpod|provider|get)/"
+state_hits=$(grep -rnE "$state_pattern" --include='*.dart' lib test tool || true)
+dep_hits=$(grep -nE "^  (flutter_riverpod|riverpod|riverpod_annotation|riverpod_generator|riverpod_lint|hooks_riverpod|provider|get):" pubspec.yaml || true)
+lock_hits=$(grep -nE "^  (flutter_riverpod|riverpod|riverpod_annotation|hooks_riverpod|get):" pubspec.lock || true)
+if [[ -n "$state_hits$dep_hits$lock_hits" ]]; then
+  printf '%s\n' "$state_hits" "$dep_hits" "$lock_hits"
+  fail "Riverpod / Provider / GetX is back (use a Cubit)"
 fi
-pass "domain layer imports only pure Dart"
+pass "no Riverpod, Provider or GetX"
 
 step "Features never import another feature's ui/ or providers/"
 cross_hits=""
@@ -103,10 +107,10 @@ dart run tool/prod_import_audit.dart || fail "main_prod.dart reaches dev-only co
 # Demo credentials may only live in the fake auth repo; the login screen may
 # only read them through DemoAccounts inside its dev-only widget.
 demo_hits=$(grep -rnE "demo\.local|Worker123!|Admin123!" --include='*.dart' lib \
-  | grep -vE "^lib/features/auth/(data|repo)/fake_auth_repo[a-z_]*\.dart:" || true)
+  | grep -vE "^lib/features/auth/repo/fake_auth_repo[a-z_]*\.dart:" || true)
 demo_refs=$(grep -rln "DemoAccounts\." --include='*.dart' lib \
-  | grep -vE "^lib/features/auth/(data|repo)/fake_auth_repo[a-z_]*\.dart$" \
-  | grep -vE "^lib/features/auth/(presentation/login|ui/(screens|widgets))/login_[a-z_]+\.dart$" || true)
+  | grep -vE "^lib/features/auth/repo/fake_auth_repo[a-z_]*\.dart$" \
+  | grep -vE "^lib/features/auth/ui/(screens|widgets)/login_[a-z_]+\.dart$" || true)
 if [[ -n "$demo_hits$demo_refs" ]]; then
   printf '%s\n' "$demo_hits" "$demo_refs"
   fail "demo credentials outside the fake auth repo / dev-only login widget"
@@ -131,10 +135,10 @@ else
   pass "flutter test (no tests yet)"
 fi
 
-step "Business + domain coverage"
+step "Business coverage (core/logic/business)"
 if [[ -f coverage/lcov.info ]]; then
   read -r hit found < <(awk -F: '
-    /^SF:/ { keep = ($2 ~ /lib\/(core\/(logic\/business|error)|features\/[a-z_]+\/domain)\//) }
+    /^SF:/ { keep = ($2 ~ /lib\/core\/logic\/business\//) }
     keep && /^LH:/ { h += $2 }
     keep && /^LF:/ { f += $2 }
     END { print h+0, f+0 }' coverage/lcov.info)
@@ -142,12 +146,12 @@ if [[ -f coverage/lcov.info ]]; then
     pass "business coverage (no business code yet)"
   else
     pct=$((hit * 100 / found))
-    ((pct >= DOMAIN_COVERAGE_MIN)) \
-      || fail "business coverage ${pct}% < ${DOMAIN_COVERAGE_MIN}% (${hit}/${found} lines)"
+    ((pct >= BUSINESS_COVERAGE_MIN)) \
+      || fail "business coverage ${pct}% < ${BUSINESS_COVERAGE_MIN}% (${hit}/${found} lines)"
     pass "business coverage ${pct}% (${hit}/${found} lines)"
   fi
 else
-  pass "domain coverage (no coverage file)"
+  pass "business coverage (no coverage file)"
 fi
 
 echo

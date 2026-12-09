@@ -63,9 +63,9 @@ wraps `MaterialApp.router`'s `builder` in the official
 `MaterialUiCompatibilityBridge` (material_ui 1.13.0). `nested` only uses
 widgets, and the golden hash gate proves the bridge changes no pixel.
 Remove the bridge when `tool/material_import_audit.dart` reports no shipped
-package importing Material. (`leak_tracker_flutter_testing` is also listed
-today because `flutter_riverpod` declares `flutter_test` as a regular
-dependency; it disappears with Riverpod in PR 14.)
+package importing Material. (Until PR 14 the audit also listed
+`leak_tracker_flutter_testing`, because `flutter_riverpod` declared
+`flutter_test` as a regular dependency; it went away with Riverpod.)
 
 While checking these packages we found that the audit from PR 6 resolved
 package folders without a trailing slash and therefore scanned nothing. PR 10
@@ -80,14 +80,18 @@ fails if it scans zero packages, and has unit tests for each of these.
   PNG may move folder with its test; the manifest keys on file name.
 - `--update-goldens` is never run during the migration. If a golden must
   change legitimately, work stops and Saleh sees before/after images first.
-- The number of tests never goes down; Riverpod controller tests become
-  `bloc_test` with the same cases.
+- Riverpod controller tests become `bloc_test` with the same cases. The
+  only tests deleted without a new copy are those of the v1 `Result` /
+  `Failure` / `runApiCall` / `mapDioException` code removed in PR 14; their
+  cases already exist in `api_result_test` and `error_handler_test` (PR 11).
 
 ## Consequences
 
-- PRs 11 to 13 run Riverpod and Cubit side by side, joined by one small
-  adapter (router listens to `SessionCubit`), deleted in PR 14.
+- PRs 11 to 13 ran Riverpod and Cubit side by side, joined by one small
+  adapter (router listens to `SessionCubit`), deleted in PR 14. From PR 14
+  the router listens to `SessionCubit` directly (`AppRouter`).
 - check.sh gains: business purity (`core/logic/business` imports only pure
   Dart), no cross-feature `ui/` / `providers/` imports, prod build has no
   dev-only code and no demo-account UI, goldens byte-identical, coverage on
-  `core/logic/business` (+ remaining `domain/` until PRs 12-13).
+  `core/logic/business`, and (PR 14) no Riverpod / Provider / GetX imports
+  or dependencies.

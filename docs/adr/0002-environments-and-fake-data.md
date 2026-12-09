@@ -11,9 +11,11 @@
   `--dart-define`. No secrets live in the repository.
 - `AppConfig.resolve` fails at start-up if real data is requested without a
   base URL, if the URL is not absolute http(s), or if prod is not https.
-- `appConfigProvider` is overridden once in `bootstrap`. Each feature's
-  `<feature>_providers.dart` reads it to choose `Fake...Repository` or
-  `Api...Repository`. Tests override the repository providers directly.
+- `setupDI()` (get_it) registers the `AppConfig` and, from
+  `useFakeData`, picks `Fake<Feature>Repo` or `<Feature>RepoImpl` behind
+  each repo interface, in that one place. Tests register fakes in get_it or
+  pass them to cubits directly. (Updated for ADR-0004; v1 used Riverpod
+  providers here.)
 - Dev-only routes (`/gallery`) are registered only when `config.isDev`.
 
 ## Consequences

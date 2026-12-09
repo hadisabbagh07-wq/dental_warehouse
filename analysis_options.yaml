@@ -19,6 +19,3 @@ linter:
     # This is an app, not a published package: doc comments are written
     # where they explain intent, not on every public member.
     public_member_api_docs: false
-
-plugins:
-  riverpod_lint: 3.2.0

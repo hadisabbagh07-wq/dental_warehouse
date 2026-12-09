@@ -1,6 +1,6 @@
 # ADR-0001: Repositories return `Result<T>`, they do not throw
 
-- Status: accepted
+- Status: superseded by ADR-0004 (`ApiResult` / `ApiError` replaced `Result` / `Failure` in Phase 2.5)
 - Date: 2026-12-08
 
 ## Context

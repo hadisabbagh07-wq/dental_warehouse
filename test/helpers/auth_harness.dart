@@ -2,14 +2,12 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
-import 'package:dental_warehouse/core/network/network_providers.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/providers/login/login_cubit.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,12 +66,6 @@ final class AuthHarness {
     }
     return session;
   }
-
-  /// Riverpod bridge (until PR 14): the same token store and expiry.
-  List<Override> get overrides => [
-    tokenStoreProvider.overrideWithValue(tokens),
-    sessionExpiryProvider.overrideWithValue(expiry),
-  ];
 
   static AppConfig devConfig({bool fake = true}) => fake
       ? fakeConfig()
