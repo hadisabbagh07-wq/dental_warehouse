@@ -51,3 +51,6 @@ app.*.map.json
 *.g.dart
 *.freezed.dart
 /lib/core/l10n/generated/
+
+# Golden test diff images (written when a golden fails); never commit.
+**/failures/

@@ -29,6 +29,7 @@ const _sections = [
   'ChoiceChips',
   'MoneyField',
   'StatusBanner',
+  'ConfirmDialog',
   'ConfirmSheet',
 ];
 

@@ -178,6 +178,27 @@ void main() {
     );
   });
 
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('delete dialog $theme', (tester) async {
+      await golden(
+        tester,
+        'customer_delete_dialog_$theme',
+        token: adminToken,
+        location: '/customers/2',
+        dark: dark,
+        act: () async {
+          await tester.scrollUntilVisible(
+            find.text('حذف الزبون'),
+            200,
+            scrollable: find.byType(Scrollable).last,
+          );
+          await tester.tap(find.text('حذف الزبون'));
+          await settle(tester);
+        },
+      );
+    });
+  }
+
   testWidgets('details not found', (tester) async {
     await golden(
       tester,
