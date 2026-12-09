@@ -38,10 +38,17 @@ flutter run -t lib/main_prod.dart --release --dart-define=API_BASE_URL=https://e
 
 The dev build adds a `/gallery` route with every design-system component.
 
+Demo accounts with `USE_FAKE_DATA=true`:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Worker | `worker@demo.local` | `Worker123!` |
+| Admin | `admin@demo.local` | `Admin123!` |
+
 ## Quality gates
 
 ```sh
-tool/check.sh                 # format, analyze, tests (incl. goldens), design grep, domain purity, coverage
+tool/check.sh                 # material-import audit, format, analyze, tests (incl. goldens), design grep, domain purity, coverage
 tool/check.sh --skip-goldens  # on macOS/Windows: goldens are generated and checked on Linux (CI)
 flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
 ```
