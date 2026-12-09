@@ -356,6 +356,30 @@ void main() {
         const StatusBanner(message: 'تعذّر الحفظ. تحقّق من البيانات.'),
       ],
     ),
+    'multi_choice_chips': MultiChoiceChips<int>(
+      label: 'المخزون',
+      options: const [
+        (value: 0, label: 'متوفر'),
+        (value: 1, label: 'منخفض'),
+        (value: 2, label: 'نفد'),
+      ],
+      selected: const {1, 2},
+      onToggled: (_) {},
+    ),
+    'status_banner_notice': StatusBanner.notice(
+      message: 'الأسعار بالدولار: تعذّر جلب سعر الصرف.',
+      onRetry: noop,
+    ),
+    'product_card_tiers': const ProductCard(
+      name: 'كومبوزيت ضوئي فيلتك Z350 XT لون A2',
+      code: 'CMP-101',
+      price: Money.syp(585000),
+      priceLabel: 'مفرق',
+      otherTier: (label: 'طلاب', price: Money.syp(520000)),
+      stockLevel: StockLevel.low,
+      stockQuantity: 6,
+      tintIndex: 0,
+    ),
     'confirm_sheet': const AppBottomSheet(
       title: 'حذف الزبون؟',
       actions: [

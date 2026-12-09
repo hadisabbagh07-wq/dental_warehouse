@@ -17,4 +17,7 @@ abstract final class KKeys {
 
   /// The last exchange rate fetched (JSON).
   static const exchangeRate = 'exchange_rate';
+
+  /// Currency prices are shown in on this device: `syp` / `usd`.
+  static const priceCurrency = 'price_currency';
 }

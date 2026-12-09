@@ -9,23 +9,43 @@ import 'package:material_ui/material_ui.dart';
 /// retry. For a screen with nothing to show, use `ErrorState` instead.
 class StatusBanner extends StatelessWidget {
   const new({required String this.message, this.onRetry, super.key})
-    : _offline = false;
+    : _kind = _Kind.error;
 
-  const new offline({this.onRetry, super.key})
-    : message = null,
-      _offline = true;
+  /// No connection. [message] replaces the default "no internet" text, for
+  /// example to say how old the data shown is.
+  const new offline({this.onRetry, this.message, super.key})
+    : _kind = _Kind.offline;
+
+  /// Something the user should know about what is shown (for example
+  /// "prices in dollars"), not a failure.
+  const new notice({required String this.message, this.onRetry, super.key})
+    : _kind = _Kind.notice;
 
   final String? message;
   final VoidCallback? onRetry;
-  final bool _offline;
+  final _Kind _kind;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
-    final (background, foreground, icon) = _offline
-        ? (colors.warningTint, colors.onWarningTint, Icons.wifi_off_rounded)
-        : (colors.dangerTint, colors.onDangerTint, Icons.error_outline_rounded);
+    final (background, foreground, icon) = switch (_kind) {
+      _Kind.offline => (
+        colors.warningTint,
+        colors.onWarningTint,
+        Icons.wifi_off_rounded,
+      ),
+      _Kind.notice => (
+        colors.warningTint,
+        colors.onWarningTint,
+        Icons.info_outline_rounded,
+      ),
+      _Kind.error => (
+        colors.dangerTint,
+        colors.onDangerTint,
+        Icons.error_outline_rounded,
+      ),
+    };
     final retry = onRetry;
     return Semantics(
       liveRegion: true,
@@ -75,3 +95,5 @@ class StatusBanner extends StatelessWidget {
     );
   }
 }
+
+enum _Kind { error, offline, notice }

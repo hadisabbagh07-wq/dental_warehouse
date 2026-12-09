@@ -35,13 +35,14 @@ ProductPageModel searchCatalog(
   required int pageSize,
   DateTime? cachedAt,
 }) {
-  final matches = products.where((p) => matchesCatalogQuery(p, query));
+  final matches = products.where((p) => matchesCatalogQuery(p, query)).toList();
   final start = (query.page - 1) * pageSize;
   final slice = matches.skip(start).take(pageSize).toList();
   return ProductPageModel(
     products: slice,
     page: query.page,
     hasMore: matches.length > start + slice.length,
+    total: matches.length,
     cachedAt: cachedAt,
   );
 }

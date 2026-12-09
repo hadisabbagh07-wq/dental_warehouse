@@ -10,15 +10,26 @@ Future<T?> showAppBottomSheet<T>({
   required String title,
   required Widget child,
   List<Widget> actions = const [],
+}) => showAppSheet<T>(
+  context: context,
+  builder: (_) => AppBottomSheet(title: title, actions: actions, child: child),
+);
+
+/// Opens a modal sheet built by [builder], for sheets whose actions depend
+/// on their own state (the builder returns an [AppBottomSheet]).
+Future<T?> showAppSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    // Above the shell's bottom nav, not inside the tab.
+    useRootNavigator: true,
     backgroundColor: Colors.transparent,
     barrierColor: context.colors.scrim,
-    builder: (_) =>
-        AppBottomSheet(title: title, actions: actions, child: child),
+    builder: builder,
   );
 }
 

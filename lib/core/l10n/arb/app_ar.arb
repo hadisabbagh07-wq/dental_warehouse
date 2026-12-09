@@ -231,14 +231,6 @@
   "@homeEmptyMessage": {
     "description": "Home placeholder message."
   },
-  "productsEmptyTitle": "قائمة المنتجات قيد التجهيز",
-  "@productsEmptyTitle": {
-    "description": "Products tab placeholder."
-  },
-  "productsEmptyMessage": "ستبحث هنا عن المنتجات وتعرف المخزون والأسعار. تصل في المرحلة القادمة.",
-  "@productsEmptyMessage": {
-    "description": "Products tab placeholder."
-  },
   "invoicesEmptyTitle": "لا توجد فواتير بعد",
   "@invoicesEmptyTitle": {
     "description": "Invoices tab placeholder."
@@ -518,8 +510,135 @@
   "@creditLimitNegative": {
     "description": "Validation."
   },
+  "allCategories": "الكل",
+  "@allCategories": {
+    "description": "Chips row: every category."
+  },
+  "filtersAction": "الفلاتر",
+  "@filtersAction": {
+    "description": "Filter button; tooltip and sheet title."
+  },
+  "filtersActiveCount": "{count} فلاتر مفعّلة",
+  "@filtersActiveCount": {
+    "description": "Filter button semantics with a count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterCategories": "الأصناف",
+  "@filterCategories": {
+    "description": "Filter sheet section."
+  },
+  "filterBrands": "الماركات",
+  "@filterBrands": {
+    "description": "Filter sheet section."
+  },
+  "filterStock": "المخزون",
+  "@filterStock": {
+    "description": "Filter sheet section."
+  },
+  "filterBarcode": "الباركود",
+  "@filterBarcode": {
+    "description": "Filter sheet section."
+  },
+  "stockFilterIn": "متوفر",
+  "@stockFilterIn": {
+    "description": "Stock filter option."
+  },
+  "stockFilterLow": "منخفض",
+  "@stockFilterLow": {
+    "description": "Stock filter option."
+  },
+  "stockFilterOut": "نفد",
+  "@stockFilterOut": {
+    "description": "Stock filter option."
+  },
+  "barcodeAny": "الكل",
+  "@barcodeAny": {
+    "description": "Barcode filter option."
+  },
+  "barcodeHas": "له باركود",
+  "@barcodeHas": {
+    "description": "Barcode filter option."
+  },
+  "barcodeNone": "بدون باركود",
+  "@barcodeNone": {
+    "description": "Barcode filter option."
+  },
+  "showResults": "عرض النتائج",
+  "@showResults": {
+    "description": "Filter sheet: apply."
+  },
+  "clearFilters": "مسح الفلاتر",
+  "@clearFilters": {
+    "description": "Clear every filter."
+  },
+  "catalogEmptyTitle": "لا توجد منتجات بعد",
+  "@catalogEmptyTitle": {
+    "description": "Catalog with no products at all."
+  },
+  "catalogEmptyMessage": "تظهر المنتجات هنا بعد أن تضيفها الإدارة.",
+  "@catalogEmptyMessage": {
+    "description": "Catalog empty message."
+  },
+  "catalogNoResultsTitle": "لا منتجات مطابقة",
+  "@catalogNoResultsTitle": {
+    "description": "No product matches the search or filters."
+  },
+  "catalogNoResultsMessage": "جرّب اسماً أو رمزاً آخر، أو امسح الفلاتر.",
+  "@catalogNoResultsMessage": {
+    "description": "No results message."
+  },
+  "catalogLoadError": "تعذّر تحميل المنتجات",
+  "@catalogLoadError": {
+    "description": "Catalog error title."
+  },
+  "retailPriceShort": "مفرق",
+  "@retailPriceShort": {
+    "description": "Card label: retail price."
+  },
+  "studentPriceShort": "طلاب",
+  "@studentPriceShort": {
+    "description": "Card label: student price."
+  },
+  "pricesInUsdNote": "الأسعار بالدولار: تعذّر جلب سعر الصرف.",
+  "@pricesInUsdNote": {
+    "description": "Shown when no exchange rate is available."
+  },
+  "cachedCatalogNote": "بدون اتصال: آخر بيانات محفوظة {time}",
+  "@cachedCatalogNote": {
+    "description": "Offline banner with the time the cached catalog was saved.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scanComingSoon": "المسح بالكاميرا يصل في مرحلة لاحقة",
+  "@scanComingSoon": {
+    "description": "Disabled scan button hint."
+  },
+  "catalogSearchHint": "ابحث بالاسم أو الرمز",
+  "@catalogSearchHint": {
+    "description": "Catalog search hint (name, SKU or barcode); short to fit beside two buttons."
+  },
   "delete": "حذف",
   "@delete": {
     "description": "Destructive confirm button in a confirmation dialog."
+  },
+  "showResultsCount": "{count, plural, =0{لا توجد نتائج} =1{عرض منتج واحد} =2{عرض منتجين} few{عرض {count} منتجات} many{عرض {count} منتجاً} other{عرض {count} منتج}}",
+  "@showResultsCount": {
+    "description": "Filter sheet primary button with the live number of matching products.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearAllFilters": "مسح الكل",
+  "@clearAllFilters": {
+    "description": "Filter sheet footer: unselect every filter in the sheet."
   }
 }

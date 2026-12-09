@@ -10,6 +10,10 @@ import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,6 +62,10 @@ final class AuthHarness {
       permissions: () async => session.state.user?.permissions ?? const {},
       latency: Duration.zero,
     );
+    final products = FakeProductsRepo(
+      permissions: () async => session.state.user?.permissions ?? const {},
+      latency: Duration.zero,
+    );
     sl
       ..registerSingleton<AppConfig>(config)
       ..registerSingleton<TokenService>(tokens)
@@ -68,8 +76,15 @@ final class AuthHarness {
       // Customers tab: the in-memory repo with no latency, checking the
       // signed-in user's permissions as the server would.
       ..registerSingleton<CustomersRepo>(customers)
-      ..registerSingleton<CustomerAdminRepo>(customers);
+      ..registerSingleton<CustomerAdminRepo>(customers)
+      // Products tab: the 60 fake products and the 13,000 rate, no latency.
+      ..registerSingleton<ProductsReader>(products)
+      ..registerSingleton<CatalogFiltersRepo>(products)
+      ..registerSingleton<ExchangeRateRepo>(
+        FakeExchangeRateRepo(latency: Duration.zero),
+      );
     registerCustomerCubits(sl);
+    registerCatalogCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),

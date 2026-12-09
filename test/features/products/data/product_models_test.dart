@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_response_model.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
+import 'package:dental_warehouse/features/products/data/models/product_list_response_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_response_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +106,31 @@ void main() {
       );
       expect(q.activeFilterCount, 5);
       expect(q.withoutFilters(), const CatalogQueryModel(text: 'x'));
+    });
+  });
+
+  group('ProductListResponseModel', () {
+    Map<String, Object?> page(Map<String, Object?> meta) => {
+      'data': <Object?>[],
+      'meta': {'current_page': 1, 'last_page': 1, ...meta},
+    };
+
+    test('meta.total is read when sent, null when omitted', () {
+      expect(
+        ProductListResponseModel.fromJson(page({'total': 24})).toPage().total,
+        24,
+      );
+      expect(
+        ProductListResponseModel.fromJson(page({})).toPage().total,
+        isNull,
+      );
+    });
+
+    test('a negative total is invalid data', () {
+      expect(
+        () => ProductListResponseModel.fromJson(page({'total': -1})).toPage(),
+        throwsA(isA<InvalidDataException>()),
+      );
     });
   });
 }
