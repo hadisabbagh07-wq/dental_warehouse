@@ -3,22 +3,22 @@ import 'package:dental_warehouse/app/navigation/nav_destinations.dart';
 import 'package:dental_warehouse/core/components/bottom_pill_nav.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
-import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The signed-in frame: the current tab and the floating pill nav with
 /// the "+" action. Tabs come from the user's permissions.
-class AppShell extends ConsumerWidget {
+class AppShell extends StatelessWidget {
   const new({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final user = ref.watch(sessionControllerProvider).value;
+    final user = context.watch<SessionCubit>().state.user;
     final destinations = user == null
         ? const [NavDestination.home]
         : navDestinationsFor(user);

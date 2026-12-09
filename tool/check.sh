@@ -112,7 +112,7 @@ if [[ -n "$demo_hits$demo_refs" ]]; then
   fail "demo credentials outside the fake auth repo / dev-only login widget"
 fi
 flutter test --no-pub \
-  test/features/auth/presentation/login_prod_build_test.dart \
+  test/features/auth/ui/screens/login_prod_build_test.dart \
   test/tool/prod_import_audit_test.dart >/dev/null \
   || fail "prod build tests (login_prod_build_test, prod_import_audit_test)"
 pass "prod build has no gallery code and no demo-account UI"

@@ -4,9 +4,15 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:dental_warehouse/features/auth/providers/login/login_cubit.dart';
+import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
+import 'package:dental_warehouse/features/auth/repo/auth_repo_impl.dart';
+import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
+import 'package:dental_warehouse/features/auth/web_services/auth_web_services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -21,9 +27,10 @@ final GetIt sl = GetIt.instance;
 /// [cacheDirectory] is the documents folder from `path_provider` in the app
 /// and a temp folder in tests. [isOnline] defaults to `connectivity_plus`.
 ///
-/// Lifetimes: config, cache, token, session and Dio are singletons;
-/// app-wide cubits (ThemeCubit; SessionCubit from PR 12) are lazy
-/// singletons; screen cubits will be factories.
+/// Lifetimes: config and cache are singletons; web services, repos and
+/// app-wide cubits (ThemeCubit, SessionCubit) are lazy singletons; screen
+/// cubits (LoginCubit) are factories. `USE_FAKE_DATA` picks the fake repo
+/// behind each interface, here and nowhere else.
 Future<void> setupDI({
   required AppConfig config,
   required String cacheDirectory,
@@ -59,6 +66,24 @@ Future<void> setupDI({
     ..registerLazySingleton<ThemeCubit>(
       () => ThemeCubit(sl<CachingServices>()),
       dispose: (cubit) => cubit.close(),
+    );
+  _registerAuth(config);
+}
+
+void _registerAuth(AppConfig config) {
+  sl
+    ..registerLazySingleton<AuthWebServices>(() => AuthWebServices(sl<Dio>()))
+    ..registerLazySingleton<AuthRepo>(
+      () => config.useFakeData
+          ? FakeAuthRepo(tokens: sl<TokenService>())
+          : AuthRepoImpl(sl<AuthWebServices>(), sl<TokenService>()),
+    )
+    ..registerLazySingleton<SessionCubit>(
+      () => SessionCubit(sl<AuthRepo>(), sl<SessionExpiry>()),
+      dispose: (cubit) => cubit.close(),
+    )
+    ..registerFactory<LoginCubit>(
+      () => LoginCubit(sl<AuthRepo>(), sl<SessionCubit>()),
     );
 }
 

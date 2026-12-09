@@ -1,13 +1,15 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
 import 'package:dental_warehouse/app/navigation/nav_destinations.dart';
 import 'package:dental_warehouse/app/navigation/route_access.dart';
 import 'package:dental_warehouse/app/shell/app_shell.dart';
 import 'package:dental_warehouse/app/shell/home_tab.dart';
-import 'package:dental_warehouse/features/auth/domain/app_user.dart';
-import 'package:dental_warehouse/features/auth/presentation/login/login_screen.dart';
-import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
-import 'package:dental_warehouse/features/auth/presentation/splash/splash_screen.dart';
+import 'package:dental_warehouse/core/logic/singleton/statics.dart';
+import 'package:dental_warehouse/core/services/session/session_state.dart';
+import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';
+import 'package:dental_warehouse/features/auth/ui/screens/splash_screen.dart';
 import 'package:dental_warehouse/features/customers/presentation/customers_tab.dart';
 import 'package:dental_warehouse/features/invoices/presentation/invoices_tab.dart';
 import 'package:dental_warehouse/features/invoices/presentation/new_sale_screen.dart';
@@ -20,15 +22,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'router.g.dart';
 
-/// Maps the session controller's state to what navigation needs.
-SessionView sessionViewOf(AsyncValue<AppUser?> session) {
-  if (session.isLoading && !session.hasValue) return const SessionRestoring();
-  if (session.hasError && !session.hasValue) return const SessionFailed();
-  return switch (session.value) {
-    final user? => SessionSignedIn(user),
-    null => const SessionSignedOut(),
-  };
-}
+/// Maps the session to what navigation needs.
+SessionView sessionViewOf(SessionState session) => switch (session) {
+  SessionRestoringState() => const SessionRestoring(),
+  SessionFailureState() => const SessionFailed(),
+  SessionSignedOutState() => const SessionSignedOut(),
+  SessionSignedInState(:final user) => SessionSignedIn(user),
+};
 
 /// Routes that only dev builds register. `main_dev.dart` passes the gallery
 /// route here, so the gallery's code is not even imported by `main_prod.dart`
@@ -41,11 +41,15 @@ GoRouter router(Ref ref) {
   final config = ref.watch(appConfigProvider);
 
   // Re-run the redirect whenever the session changes (sign in, sign out,
-  // a 401, restore finished).
+  // a 401, restore finished). Temporary adapter from the SessionCubit to
+  // this Riverpod-built router; PR 14 moves the router off Riverpod.
+  final session = Statics.session;
   final sessionChanged = ValueNotifier(0);
-  ref
-    ..listen(sessionControllerProvider, (_, _) => sessionChanged.value++)
-    ..onDispose(sessionChanged.dispose);
+  final subscription = session.stream.listen((_) => sessionChanged.value++);
+  ref.onDispose(() {
+    unawaited(subscription.cancel());
+    sessionChanged.dispose();
+  });
 
   Widget tab(NavDestination d) => switch (d) {
     NavDestination.home => const HomeTab(),
@@ -57,10 +61,8 @@ GoRouter router(Ref ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
     refreshListenable: sessionChanged,
-    redirect: (context, state) => resolveRedirect(
-      state.uri,
-      sessionViewOf(ref.read(sessionControllerProvider)),
-    ),
+    redirect: (context, state) =>
+        resolveRedirect(state.uri, sessionViewOf(session.state)),
     routes: [
       GoRoute(
         path: AppRoutes.splash,

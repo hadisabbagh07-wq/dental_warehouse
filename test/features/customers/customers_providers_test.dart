@@ -1,32 +1,28 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/core/network/network_providers.dart';
-import 'package:dental_warehouse/core/services/token_service.dart';
-import 'package:dental_warehouse/features/auth/auth_providers.dart';
-import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
+import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
+import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/customers/customers_providers.dart';
 import 'package:dental_warehouse/features/customers/data/api_customer_repository.dart';
 import 'package:dental_warehouse/features/customers/domain/customer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/auth_harness.dart';
+
 void main() {
   test('the fake checks the signed-in user permissions', () async {
-    final tokens = InMemoryTokenService();
+    final config = AppConfig.resolve(
+      flavor: Flavor.dev,
+      apiBaseUrl: '',
+      useFakeData: true,
+    );
+    final auth = AuthHarness()..install(config, restore: false);
     final container = ProviderContainer(
       overrides: [
-        appConfigProvider.overrideWithValue(
-          AppConfig.resolve(
-            flavor: Flavor.dev,
-            apiBaseUrl: '',
-            useFakeData: true,
-          ),
-        ),
-        tokenStoreProvider.overrideWithValue(tokens),
-        authRepositoryProvider.overrideWithValue(
-          FakeAuthRepository(tokens: tokens, latency: Duration.zero),
-        ),
+        appConfigProvider.overrideWithValue(config),
+        ...auth.overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -38,12 +34,12 @@ void main() {
       reason: 'signed out',
     );
 
-    await container
-        .read(signInProvider)
-        .call(
-          email: DemoAccounts.adminEmail,
-          password: DemoAccounts.adminPassword,
-        );
+    await auth.repo.login(
+      Credentials.validate(
+        email: DemoAccounts.adminEmail,
+        password: DemoAccounts.adminPassword,
+      ).valueOrNull!,
+    );
     expect((await delete(const CustomerId(1))).isSuccess, isTrue);
 
     expect(container.read(searchCustomersProvider), isNotNull);

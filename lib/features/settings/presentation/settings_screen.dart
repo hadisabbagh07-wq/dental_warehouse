@@ -1,4 +1,3 @@
-import 'package:dental_warehouse/app/app_config_provider.dart';
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/section_header.dart';
@@ -7,26 +6,26 @@ import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/singleton/statics.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
-import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Account, theme mode and sign out.
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typo;
-    final user = ref.watch(sessionControllerProvider).value;
+    final user = context.watch<SessionCubit>().state.user;
     final mode = context.watch<ThemeCubit>().state;
-    final isDev = ref.watch(appConfigProvider).isDev;
+    final isDev = Statics.config.isDev;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -81,8 +80,7 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.logout_rounded,
             variant: AppButtonVariant.secondary,
             expand: true,
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).signOut(),
+            onPressed: context.read<SessionCubit>().signOut,
           ),
           if (isDev) ...[
             const SizedBox(height: KSpacing.s32),

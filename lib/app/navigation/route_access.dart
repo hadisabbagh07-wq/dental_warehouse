@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/app/navigation/app_routes.dart';
-import 'package:dental_warehouse/features/auth/domain/app_user.dart';
+import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 
 /// The session as navigation sees it.
 sealed class SessionView {
@@ -23,7 +23,7 @@ final class SessionSignedOut extends SessionView {
 final class SessionSignedIn extends SessionView {
   const new(this.user);
 
-  final AppUser user;
+  final AppUserModel user;
 }
 
 const _fromParam = 'from';
@@ -77,7 +77,7 @@ String _withFrom(String entry, String? from) {
 }
 
 /// Only in-app paths the user may open; never another host.
-String? _allowedFrom(String? from, AppUser user) {
+String? _allowedFrom(String? from, AppUserModel user) {
   if (from == null || !_isLocal(from)) return null;
   final path = Uri.parse(from).path;
   if (path == AppRoutes.splash || path == AppRoutes.login) return null;

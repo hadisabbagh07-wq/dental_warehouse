@@ -7,23 +7,23 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/auth/presentation/session_controller.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Home tab: greeting, quick actions the user may take, and the place
 /// where the daily summary will appear.
-class HomeTab extends ConsumerWidget {
+class HomeTab extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typo;
-    final user = ref.watch(sessionControllerProvider).value;
+    final user = context.watch<SessionCubit>().state.user;
     if (user == null) return const SizedBox.shrink();
 
     final actions = [
