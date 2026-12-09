@@ -94,7 +94,7 @@ approval, then run `flutter test --update-goldens --tags golden` and
 
 Moving from Riverpod (CLAUDE.md v1) to Cubit + get_it + Retrofit + Hive
 (CLAUDE.md v2) in PRs 10 to 14; see `docs/adr/0004-cubit-get-it-retrofit-hive.md`.
-Current state (after PR 10):
+Current state (after PR 11):
 
 ```
 lib/
@@ -104,13 +104,26 @@ lib/
     components/                   design-system widgets
     constants/design/             K* tokens
     theme/                        ThemeData light + dark, ThemeExtensions
+    constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio, GET-only retry), CachingServices (Hive)
     logic/business/               pure Dart: money/, permissions/
-    error/, network/              Result / Failure and Dio (replaced in PR 11)
+    logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
+    logic/network/                ApiResult / ApiError, ErrorHandler
+    logic/singleton/              setupDI() (get_it) and Statics
+    services/                     TokenService (secure storage), SessionExpiry
+    theme/                        ThemeData, ThemeCubit (mode saved in Hive)
+    error/, network/              v1 Result / Failure + Riverpod bridge, until PRs 12-14
     l10n/, utils/
   features/<feature>/
     domain/ data/ presentation/   v1 layout until PRs 12-13 move them to v2
   features/gallery/               dev-only
 ```
+
+Start-up (`lib/app/bootstrap.dart`): `ensureInitialized` → `setupDI()`
+(opens the Hive box in the documents folder, registers config, token
+service, Dio and app-wide cubits) → `runApp`. Network rules: one Dio; only
+`GET` is retried (timeouts, connection errors, 5xx; at most 2 retries),
+never a POST and never a 4xx; offline fails fast; a 401 on an authenticated
+call ends the session.
 
 `tool/check.sh` enforces: `core/logic/business` imports only pure Dart;
 `domain/` imports no Flutter, data or presentation; no feature imports

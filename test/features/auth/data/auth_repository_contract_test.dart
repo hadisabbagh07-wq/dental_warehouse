@@ -1,9 +1,9 @@
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/network/dio_client.dart';
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/data/api_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/domain/auth_repository.dart';
@@ -15,7 +15,7 @@ import 'fake_laravel_auth.dart';
 /// What each implementation gives the shared contract.
 typedef Harness = ({
   AuthRepository repo,
-  TokenStore tokens,
+  TokenService tokens,
   void Function({required bool offline}) setOffline,
 });
 
@@ -24,7 +24,7 @@ Credentials creds(String email, String password) =>
 
 void main() {
   runContract('FakeAuthRepository', () {
-    final tokens = InMemoryTokenStore();
+    final tokens = InMemoryTokenService();
     final repo = FakeAuthRepository(tokens: tokens, latency: Duration.zero);
     return (
       repo: repo,
@@ -34,15 +34,15 @@ void main() {
   });
 
   runContract('ApiAuthRepository', () {
-    final tokens = InMemoryTokenStore();
+    final tokens = InMemoryTokenService();
     final server = FakeLaravelAuth();
-    final dio = createDioClient(
+    final dio = RequestConfiguration.createDio(
       config: AppConfig.resolve(
         flavor: Flavor.dev,
         apiBaseUrl: 'https://api.example.com',
         useFakeData: false,
       ),
-      tokenStore: tokens,
+      tokens: tokens,
       adapter: server,
     );
     return (

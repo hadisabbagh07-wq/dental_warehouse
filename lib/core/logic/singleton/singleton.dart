@@ -1,0 +1,68 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dental_warehouse/core/constants/design/k_keys.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/constants/server/caching_services.dart';
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
+import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/services/session_expiry.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
+
+/// The app's service locator. Read it only from UI and bootstrap code, via
+/// `statics.dart`; repos, cubits and business logic get their dependencies
+/// through constructors (CLAUDE.md v2 section 4).
+final GetIt sl = GetIt.instance;
+
+/// Registers everything once, before `runApp`.
+///
+/// [cacheDirectory] is the documents folder from `path_provider` in the app
+/// and a temp folder in tests. [isOnline] defaults to `connectivity_plus`.
+///
+/// Lifetimes: config, cache, token, session and Dio are singletons;
+/// app-wide cubits (ThemeCubit; SessionCubit from PR 12) are lazy
+/// singletons; screen cubits will be factories.
+Future<void> setupDI({
+  required AppConfig config,
+  required String cacheDirectory,
+  ConnectivityCheck? isOnline,
+}) async {
+  final cache = await CachingServices.open(
+    directory: cacheDirectory,
+    boxName: KKeys.cacheBox,
+  );
+  sl
+    ..registerSingleton<AppConfig>(config)
+    ..registerSingleton<CachingServices>(cache)
+    ..registerLazySingleton<TokenService>(
+      () => config.useFakeData ? InMemoryTokenService() : SecureTokenService(),
+    )
+    ..registerLazySingleton<SessionExpiry>(
+      SessionExpiry.new,
+      dispose: (expiry) => expiry.dispose(),
+    )
+    ..registerLazySingleton<ConnectivityCheck>(
+      () => isOnline ?? _connectivityPlusCheck,
+    )
+    ..registerLazySingleton<Dio>(
+      () => RequestConfiguration.createDio(
+        config: config,
+        tokens: sl<TokenService>(),
+        log: kDebugMode ? debugPrint : null,
+        onUnauthorized: sl<SessionExpiry>().notify,
+        isOnline: sl<ConnectivityCheck>(),
+      ),
+      dispose: (dio) => dio.close(),
+    )
+    ..registerLazySingleton<ThemeCubit>(
+      () => ThemeCubit(sl<CachingServices>()),
+      dispose: (cubit) => cubit.close(),
+    );
+}
+
+Future<bool> _connectivityPlusCheck() async {
+  final results = await Connectivity().checkConnectivity();
+  return results.any((r) => r != ConnectivityResult.none);
+}

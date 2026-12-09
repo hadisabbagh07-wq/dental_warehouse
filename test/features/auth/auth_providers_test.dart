@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/features/auth/auth_providers.dart';
 import 'package:dental_warehouse/features/auth/data/api_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';

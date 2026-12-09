@@ -1,17 +1,25 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/design/k_keys.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_caching_services.dart';
+
 AppConfig fakeConfig([Flavor flavor = Flavor.dev]) =>
     AppConfig.resolve(flavor: flavor, apiBaseUrl: '', useFakeData: true);
 
-/// Root [ProviderScope] for widget tests, with the app config injected.
+/// Root scope for widget tests: [ProviderScope] with the app config
+/// injected, and the app-wide cubits (a [ThemeCubit] starting at
+/// [themeMode], over an in-memory cache) like `bootstrap` provides them.
 Widget testScope({
   required Widget child,
   AppConfig? config,
   List<Override> overrides = const [],
+  ThemeMode themeMode = ThemeMode.system,
 }) {
   return ProviderScope(
     overrides: [
@@ -21,6 +29,10 @@ Widget testScope({
       appConfigProvider.overrideWithValue(config ?? fakeConfig()),
       ...overrides,
     ],
-    child: child,
+    child: BlocProvider(
+      create: (_) =>
+          ThemeCubit(FakeCachingServices({KKeys.themeMode: themeMode.name})),
+      child: child,
+    ),
   );
 }

@@ -1,7 +1,8 @@
 import 'package:dental_warehouse/app/router.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme.dart';
-import 'package:dental_warehouse/core/theme/theme_mode_controller.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,7 @@ class App extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ref.watch(themeModeControllerProvider),
+      themeMode: context.watch<ThemeCubit>().state,
       locale: appLocale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [

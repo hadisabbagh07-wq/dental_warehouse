@@ -1,8 +1,8 @@
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme.dart';
-import 'package:dental_warehouse/core/theme/theme_mode_controller.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
 import 'package:dental_warehouse/features/gallery/ui/screens/gallery_screen.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,8 +29,8 @@ const _sections = [
 ];
 
 Widget _gallery() => testScope(
-  child: Consumer(
-    builder: (context, ref, _) => MaterialApp(
+  child: Builder(
+    builder: (context) => MaterialApp(
       locale: appLocale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
@@ -39,7 +39,7 @@ Widget _gallery() => testScope(
       ],
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ref.watch(themeModeControllerProvider),
+      themeMode: context.watch<ThemeCubit>().state,
       home: const MediaQuery(
         data: MediaQueryData(disableAnimations: true, size: Size(400, 900)),
         child: GalleryScreen(),

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/error/failure_exception.dart';
 import 'package:dental_warehouse/core/error/result.dart';
-import 'package:dental_warehouse/core/network/session_expiry.dart';
+import 'package:dental_warehouse/core/network/network_providers.dart';
 import 'package:dental_warehouse/features/auth/auth_providers.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';

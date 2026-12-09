@@ -1,3 +1,5 @@
+import 'package:dental_warehouse/core/constants/server/end_points.dart';
+
 /// Build flavour of the app, chosen by the entrypoint.
 enum Flavor { dev, prod }
 
@@ -49,7 +51,7 @@ final class AppConfig {
   /// Reads the values passed with `--dart-define`.
   factory fromEnvironment(Flavor flavor) => AppConfig.resolve(
     flavor: flavor,
-    apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
+    apiBaseUrl: EndPoints.host,
     useFakeData: const bool.fromEnvironment('USE_FAKE_DATA'),
   );
 

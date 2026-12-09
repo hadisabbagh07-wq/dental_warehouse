@@ -20,21 +20,21 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/core/theme/theme_mode_controller.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Dev-only route `/gallery`: every design-system component in every state.
 /// Switch theme (System / Light / Dark) and text size (100% / 130%) from
 /// the top bar. Sample data is fixed so the page doubles as a visual spec.
-class GalleryScreen extends ConsumerStatefulWidget {
+class GalleryScreen extends StatefulWidget {
   const new({super.key});
 
   @override
-  ConsumerState<GalleryScreen> createState() => _GalleryScreenState();
+  State<GalleryScreen> createState() => _GalleryScreenState();
 }
 
-class _GalleryScreenState extends ConsumerState<GalleryScreen> {
+class _GalleryScreenState extends State<GalleryScreen> {
   bool _largeText = false;
   int _qty = 2;
   int _nav = 0;
@@ -43,7 +43,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = ref.watch(themeModeControllerProvider);
+    final themeMode = context.watch<ThemeCubit>().state;
     final scaler = TextScaler.linear(_largeText ? 1.3 : 1);
     return Scaffold(
       appBar: AppBar(
@@ -64,9 +64,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                 Expanded(
                   child: SegmentedSwitch<ThemeMode>(
                     selected: themeMode,
-                    onChanged: (mode) => ref
-                        .read(themeModeControllerProvider.notifier)
-                        .select(mode),
+                    onChanged: context.read<ThemeCubit>().select,
                     options: const [
                       SegmentOption(value: ThemeMode.system, label: 'النظام'),
                       SegmentOption(value: ThemeMode.light, label: 'فاتح'),

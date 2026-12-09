@@ -1,7 +1,7 @@
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/error/result.dart';
 import 'package:dental_warehouse/core/network/run_api_call.dart';
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/data/dto/user_dto.dart';
 import 'package:dental_warehouse/features/auth/domain/app_user.dart';
 import 'package:dental_warehouse/features/auth/domain/auth_repository.dart';
@@ -20,7 +20,7 @@ final class ApiAuthRepository implements AuthRepository {
   static const defaultDeviceName = 'dental_warehouse_mobile';
 
   final Dio _dio;
-  final TokenStore _tokens;
+  final TokenService _tokens;
   final String deviceName;
 
   @override

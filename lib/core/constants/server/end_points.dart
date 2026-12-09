@@ -1,0 +1,22 @@
+/// Every API path, in one place. Documented in docs/api_contract.md.
+///
+/// The host comes from `--dart-define=API_BASE_URL=...` (never hardcoded);
+/// `AppConfig` validates it at start-up. Paths are relative to the host,
+/// which already ends in the API prefix (for example `https://x.com/api`).
+abstract final class EndPoints {
+  static const host = String.fromEnvironment('API_BASE_URL');
+
+  // Auth (Sanctum tokens).
+  static const login = '/auth/login';
+  static const me = '/auth/me';
+  static const logout = '/auth/logout';
+
+  // Customers. `{id}` is filled in by Retrofit's @Path.
+  static const customers = '/customers';
+  static const customer = '/customers/{id}';
+  static const customerCreditLimit = '/customers/{id}/credit-limit';
+
+  /// Calls whose 401 is part of the sign-in flow, not an expired session:
+  /// a 401 here never ends the session from the interceptor.
+  static const Set<String> sessionPaths = {login, logout, me};
+}

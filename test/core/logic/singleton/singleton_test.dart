@@ -1,0 +1,95 @@
+import 'dart:io';
+
+import 'package:dental_warehouse/core/constants/design/k_keys.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/constants/server/caching_services.dart';
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
+import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/logic/singleton/statics.dart';
+import 'package:dental_warehouse/core/services/session_expiry.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
+import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  late Directory dir;
+
+  setUp(() => dir = Directory.systemTemp.createTempSync('di_test'));
+  tearDown(() async {
+    await sl.reset();
+    await Hive.close();
+    dir.deleteSync(recursive: true);
+  });
+
+  AppConfig config({required bool fake}) => AppConfig.resolve(
+    flavor: Flavor.dev,
+    apiBaseUrl: fake ? '' : 'https://api.example.com/api',
+    useFakeData: fake,
+  );
+
+  test('registers config, cache, token, session, Dio and ThemeCubit', () async {
+    final cfg = config(fake: true);
+    await setupDI(
+      config: cfg,
+      cacheDirectory: dir.path,
+      isOnline: () async => true,
+    );
+    expect(sl<AppConfig>(), same(cfg));
+    expect(Statics.config, same(cfg));
+    expect(sl<CachingServices>(), isNotNull);
+    expect(sl<SessionExpiry>(), same(sl<SessionExpiry>()));
+    expect(sl<Dio>(), same(sl<Dio>()));
+    expect(sl<ThemeCubit>(), same(Statics.themeCubit));
+    expect(
+      sl<Dio>().interceptors,
+      containsAllInOrder([isA<AppInterceptor>(), isA<RetryInterceptor>()]),
+    );
+  });
+
+  test(
+    'fake data keeps the token in memory; real data uses secure storage',
+    () async {
+      await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+      expect(sl<TokenService>(), isA<InMemoryTokenService>());
+      await sl.reset();
+      await Hive.close();
+
+      await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+      expect(sl<TokenService>(), isA<SecureTokenService>());
+    },
+  );
+
+  test('ThemeCubit starts from the mode saved in Hive', () async {
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await sl<ThemeCubit>().select(ThemeMode.dark);
+    expect(sl<CachingServices>().getString(KKeys.themeMode), 'dark');
+    await sl.reset();
+    await Hive.close();
+
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    expect(sl<ThemeCubit>().state, ThemeMode.dark);
+  });
+
+  test('Dio uses the isOnline check given to setupDI', () async {
+    await setupDI(
+      config: config(fake: false),
+      cacheDirectory: dir.path,
+      isOnline: () async => false,
+    );
+    // Offline: the interceptor fails fast with a connection error.
+    await expectLater(
+      sl<Dio>().get<Object?>('/customers'),
+      throwsA(
+        isA<DioException>().having(
+          (e) => e.type,
+          'type',
+          DioExceptionType.connectionError,
+        ),
+      ),
+    );
+  });
+}

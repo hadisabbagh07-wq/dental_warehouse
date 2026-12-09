@@ -1,13 +1,13 @@
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/core/network/dio_client.dart';
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/data/api_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/auth/domain/credentials.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../core/network/fake_adapter.dart';
+import '../../../helpers/fake_adapter.dart';
 import 'fake_laravel_auth.dart';
 
 final _config = AppConfig.resolve(
@@ -24,11 +24,11 @@ final Credentials _creds = Credentials.validate(
 void main() {
   test('login sends email, password and device name', () async {
     final server = FakeLaravelAuth();
-    final tokens = InMemoryTokenStore();
+    final tokens = InMemoryTokenService();
     final repo = ApiAuthRepository(
-      dio: createDioClient(
+      dio: RequestConfiguration.createDio(
         config: _config,
-        tokenStore: tokens,
+        tokens: tokens,
         adapter: server,
       ),
       tokens: tokens,
@@ -50,7 +50,7 @@ void main() {
   });
 
   test('a bad login payload stores no token', () async {
-    final tokens = InMemoryTokenStore();
+    final tokens = InMemoryTokenService();
     for (final body in [
       {
         'token': 't',
@@ -63,9 +63,9 @@ void main() {
       {'user': null},
     ]) {
       final repo = ApiAuthRepository(
-        dio: createDioClient(
+        dio: RequestConfiguration.createDio(
           config: _config,
-          tokenStore: tokens,
+          tokens: tokens,
           adapter: FakeAdapter(body: body),
         ),
         tokens: tokens,
@@ -81,11 +81,11 @@ void main() {
 
   test('signing out without a token does not call the server', () async {
     final server = FakeLaravelAuth();
-    final tokens = InMemoryTokenStore();
+    final tokens = InMemoryTokenService();
     final repo = ApiAuthRepository(
-      dio: createDioClient(
+      dio: RequestConfiguration.createDio(
         config: _config,
-        tokenStore: tokens,
+        tokens: tokens,
         adapter: server,
       ),
       tokens: tokens,
@@ -95,11 +95,11 @@ void main() {
   });
 
   test('a server error on /auth/me keeps the session for a retry', () async {
-    final tokens = InMemoryTokenStore('1|t');
+    final tokens = InMemoryTokenService('1|t');
     final repo = ApiAuthRepository(
-      dio: createDioClient(
+      dio: RequestConfiguration.createDio(
         config: _config,
-        tokenStore: tokens,
+        tokens: tokens,
         adapter: FakeAdapter(status: 503, body: const {'message': 'down'}),
       ),
       tokens: tokens,

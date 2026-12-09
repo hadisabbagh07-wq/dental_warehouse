@@ -1,8 +1,8 @@
 import 'package:dental_warehouse/app/app_config_provider.dart';
-import 'package:dental_warehouse/app/env.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/error/failure.dart';
 import 'package:dental_warehouse/core/network/network_providers.dart';
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/auth_providers.dart';
 import 'package:dental_warehouse/features/auth/data/fake_auth_repository.dart';
 import 'package:dental_warehouse/features/customers/customers_providers.dart';
@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the fake checks the signed-in user permissions', () async {
-    final tokens = InMemoryTokenStore();
+    final tokens = InMemoryTokenService();
     final container = ProviderContainer(
       overrides: [
         appConfigProvider.overrideWithValue(

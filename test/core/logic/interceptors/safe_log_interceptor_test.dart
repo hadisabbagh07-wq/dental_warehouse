@@ -1,21 +1,21 @@
-import 'package:dental_warehouse/app/env.dart';
-import 'package:dental_warehouse/core/network/dio_client.dart';
-import 'package:dental_warehouse/core/network/token_store.dart';
+import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
+import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'fake_adapter.dart';
+import '../../../helpers/fake_adapter.dart';
 
 void main() {
   Future<List<String>> run(FakeAdapter adapter) async {
     final lines = <String>[];
-    final dio = createDioClient(
+    final dio = RequestConfiguration.createDio(
       config: AppConfig.resolve(
         flavor: Flavor.dev,
         apiBaseUrl: 'https://api.example.com/api',
         useFakeData: false,
       ),
-      tokenStore: InMemoryTokenStore('secret-token-123'),
+      tokens: InMemoryTokenService('secret-token-123'),
       log: lines.add,
       adapter: adapter,
     );
