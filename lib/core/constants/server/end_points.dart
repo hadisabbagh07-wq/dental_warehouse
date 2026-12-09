@@ -15,6 +15,10 @@ abstract final class EndPoints {
   static const customers = '/customers';
   static const customer = '/customers/{id}';
   static const customerCreditLimit = '/customers/{id}/credit-limit';
+  static const customerCreditStatus = '/customers/{id}/credit-status';
+
+  // Sales invoices. Create carries an `Idempotency-Key` header.
+  static const salesInvoices = '/sales-invoices';
 
   // Catalog (read-only in this phase).
   static const products = '/products';

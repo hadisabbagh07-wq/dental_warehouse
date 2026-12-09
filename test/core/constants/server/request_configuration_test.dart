@@ -210,6 +210,71 @@ void main() {
       );
     });
 
+    group('a POST with an Idempotency-Key', () {
+      Future<FakeAdapter> post(
+        FakeAdapter adapter, {
+        Map<String, Object?> headers = const {'Idempotency-Key': 'k-1'},
+      }) async {
+        await ErrorHandler.guard(
+          () => dioWith(adapter).post<Object?>(
+            '/sales-invoices',
+            options: Options(headers: headers),
+          ),
+        );
+        return adapter;
+      }
+
+      test('is retried on timeouts and connection errors, same key', () async {
+        for (final type in [
+          DioExceptionType.connectionTimeout,
+          DioExceptionType.sendTimeout,
+          DioExceptionType.receiveTimeout,
+          DioExceptionType.connectionError,
+        ]) {
+          final adapter = await post(FakeAdapter(error: type));
+          expect(adapter.calls, 3, reason: type.name);
+          expect(
+            adapter.requests.map((r) => r.headers['Idempotency-Key']).toSet(),
+            {'k-1'},
+          );
+        }
+      });
+
+      test('the header name is case-insensitive', () async {
+        final adapter = await post(
+          FakeAdapter(error: DioExceptionType.connectionError),
+          headers: const {'idempotency-key': 'k-1'},
+        );
+        expect(adapter.calls, 3);
+      });
+
+      test('is never retried on 5xx or 4xx', () async {
+        for (final status in [500, 503, 409, 422]) {
+          final adapter = await post(FakeAdapter(status: status));
+          expect(adapter.calls, 1, reason: 'HTTP $status');
+        }
+      });
+
+      test('a blank key does not count', () async {
+        final adapter = await post(
+          FakeAdapter(error: DioExceptionType.connectionError),
+          headers: const {'Idempotency-Key': ''},
+        );
+        expect(adapter.calls, 1);
+      });
+
+      test('a PATCH with a key is still never retried', () async {
+        final adapter = FakeAdapter(error: DioExceptionType.connectionError);
+        await ErrorHandler.guard(
+          () => dioWith(adapter).patch<Object?>(
+            '/sales-invoices/1',
+            options: Options(headers: const {'Idempotency-Key': 'k-1'}),
+          ),
+        );
+        expect(adapter.calls, 1);
+      });
+    });
+
     test('waits backoff, then twice the backoff', () async {
       final waits = <Duration>[];
       final adapter = FakeAdapter(status: 503);

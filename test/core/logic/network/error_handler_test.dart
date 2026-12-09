@@ -94,6 +94,62 @@ void main() {
       );
     });
 
+    test('422 reads our machine codes next to the messages', () {
+      expect(
+        ErrorHandler.handle(
+          _status(422, {
+            'message': 'تعذّر حفظ الفاتورة',
+            'code': 'invalid_lines',
+            'errors': {
+              'lines.1.quantity': ['الكمية أكبر من المتوفر'],
+            },
+            'error_codes': {
+              'lines.1.quantity': 'insufficient_stock',
+              'lines.2.unit_price': 'below_cost',
+              'bad': 3,
+              'blank': '',
+              4: 'x',
+            },
+          }),
+        ),
+        const ApiError(
+          ApiErrorType.validation,
+          statusCode: 422,
+          message: 'تعذّر حفظ الفاتورة',
+          code: 'invalid_lines',
+          fieldErrors: {
+            'lines.1.quantity': ['الكمية أكبر من المتوفر'],
+          },
+          fieldCodes: {
+            'lines.1.quantity': 'insufficient_stock',
+            'lines.2.unit_price': 'below_cost',
+          },
+        ),
+      );
+      expect(
+        ErrorHandler.handle(_status(422, {'code': '', 'error_codes': 'x'})),
+        const ApiError(ApiErrorType.validation, statusCode: 422),
+      );
+    });
+
+    test('409 is a conflict with its code and message', () {
+      expect(
+        ErrorHandler.handle(
+          _status(409, {'message': 'تغيّر سعر الصرف', 'code': 'rate_changed'}),
+        ),
+        const ApiError(
+          ApiErrorType.conflict,
+          statusCode: 409,
+          message: 'تغيّر سعر الصرف',
+          code: 'rate_changed',
+        ),
+      );
+      expect(
+        ErrorHandler.handle(_status(409, 'oops')),
+        const ApiError(ApiErrorType.conflict, statusCode: 409),
+      );
+    });
+
     test('timeouts, offline and other errors', () {
       for (final t in [
         DioExceptionType.connectionTimeout,

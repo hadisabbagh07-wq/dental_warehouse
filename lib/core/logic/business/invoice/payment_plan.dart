@@ -1,6 +1,9 @@
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:meta/meta.dart';
 
+/// The three payment types, as saved on an invoice.
+enum PaymentType { cash, credit, partial }
+
 /// How a sale is paid (CLAUDE.md section 1). Amounts are in the invoice
 /// currency; debt is recorded in that currency.
 @immutable
@@ -15,6 +18,12 @@ sealed class PaymentPlan {
 
   /// جزئي: [paid] now; the remainder is added to the customer's debt.
   const factory partial(Money paid) = PartialPayment;
+
+  PaymentType get type => switch (this) {
+    CashPayment() => PaymentType.cash,
+    CreditPayment() => PaymentType.credit,
+    PartialPayment() => PaymentType.partial,
+  };
 }
 
 final class CashPayment extends PaymentPlan {

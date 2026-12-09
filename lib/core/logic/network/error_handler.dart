@@ -61,11 +61,19 @@ abstract final class ErrorHandler {
         message: _message(body),
       ),
       404 => ApiError(ApiErrorType.notFound, statusCode: status),
+      409 => ApiError(
+        ApiErrorType.conflict,
+        statusCode: status,
+        message: _message(body),
+        code: _code(body),
+      ),
       422 => ApiError(
         ApiErrorType.validation,
         statusCode: status,
         message: _message(body),
         fieldErrors: _fieldErrors(body),
+        code: _code(body),
+        fieldCodes: _fieldCodes(body),
       ),
       >= 500 && < 600 => ApiError(ApiErrorType.server, statusCode: status),
       _ => ApiError(ApiErrorType.unknown, statusCode: status),
@@ -77,6 +85,25 @@ abstract final class ErrorHandler {
     if (body is! Map) return null;
     final message = body['message'];
     return message is String && message.isNotEmpty ? message : null;
+  }
+
+  /// Our `{ "code": "rate_changed" }`, if it is a non-empty string.
+  static String? _code(Object? body) {
+    if (body is! Map) return null;
+    final code = body['code'];
+    return code is String && code.isNotEmpty ? code : null;
+  }
+
+  /// Our `{ "error_codes": { field: "code" } }` (docs/api_contract.md).
+  /// Anything malformed is dropped.
+  static Map<String, String> _fieldCodes(Object? body) {
+    if (body is! Map) return const {};
+    final raw = body['error_codes'];
+    if (raw is! Map) return const {};
+    return {
+      for (final MapEntry(:key, :value) in raw.entries)
+        if (key is String && value is String && value.isNotEmpty) key: value,
+    };
   }
 
   /// Laravel's `{ "errors": { field: [msg] } }`. Anything malformed is

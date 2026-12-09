@@ -159,6 +159,12 @@ void main() {
     });
   });
 
+  test('each plan has its saved payment type', () {
+    expect(const PaymentPlan.cash().type, PaymentType.cash);
+    expect(const PaymentPlan.credit().type, PaymentType.credit);
+    expect(const PaymentPlan.partial(Money.syp(1)).type, PaymentType.partial);
+  });
+
   group('value equality (drafts are compared and restored)', () {
     test('plans', () {
       expect(const PaymentPlan.cash(), const PaymentPlan.cash());

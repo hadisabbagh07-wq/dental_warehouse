@@ -19,6 +19,7 @@ final class FakeAdapter implements HttpClientAdapter {
   final DioExceptionType? error;
   final List<int>? statuses;
   RequestOptions? lastRequest;
+  final List<RequestOptions> requests = [];
   int calls = 0;
 
   @override
@@ -28,6 +29,7 @@ final class FakeAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     lastRequest = options;
+    requests.add(options);
     calls++;
     if (error != null) {
       throw DioException(requestOptions: options, type: error!);

@@ -44,6 +44,12 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
       ? c
       : c.copyWith(creditLimit: null);
 
+  /// The customer as stored, credit limit included, with no latency or
+  /// permission check. Only for other fakes that play the server
+  /// (`FakeInvoicesRepo`).
+  CustomerModel? peek(CustomerId id) =>
+      _customers.where((c) => c.id == id).firstOrNull;
+
   int _indexOf(CustomerId id) => _customers.indexWhere((c) => c.id == id);
 
   @override

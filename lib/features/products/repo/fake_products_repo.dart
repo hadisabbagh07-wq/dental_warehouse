@@ -41,6 +41,21 @@ final class FakeProductsRepo implements ProductsReader, CatalogFiltersRepo {
       ? p
       : p.copyWith(prices: p.prices.withoutWholesale());
 
+  /// The product as stored, cost included, with no latency or permission
+  /// check. Only for other fakes that play the server (`FakeInvoicesRepo`).
+  ProductModel? peek(ProductId id) =>
+      _products.where((p) => p.id == id).firstOrNull;
+
+  /// Lowers the stock of [id] by [quantity], as a saved sale does on the
+  /// server. Only for other fakes that play the server.
+  void takeStock(ProductId id, int quantity) {
+    final i = _products.indexWhere((p) => p.id == id);
+    if (i < 0) return;
+    _products[i] = _products[i].copyWith(
+      stockQuantity: _products[i].stockQuantity - quantity,
+    );
+  }
+
   @override
   Future<ApiResult<ProductPageModel>> list(CatalogQueryModel query) async {
     if (await _call() case final failure?) return Failure(failure);
