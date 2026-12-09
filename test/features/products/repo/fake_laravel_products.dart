@@ -88,6 +88,7 @@ final class FakeLaravelProducts implements HttpClientAdapter {
       'meta': {
         'current_page': page.page,
         'last_page': page.hasMore ? page.page + 1 : page.page,
+        'total': page.total,
       },
     });
   }

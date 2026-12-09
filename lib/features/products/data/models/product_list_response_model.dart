@@ -26,6 +26,7 @@ abstract class ProductListResponseModel with _$ProductListResponseModel {
       products: [for (final p in data) p.toProduct()],
       page: meta.currentPage,
       hasMore: meta.hasMore,
+      total: meta.total,
     );
   }
 }

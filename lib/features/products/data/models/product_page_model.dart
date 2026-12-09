@@ -11,6 +11,10 @@ abstract class ProductPageModel with _$ProductPageModel {
     required int page,
     required bool hasMore,
 
+    /// Every product matching the query, across pages; null when the
+    /// server did not say.
+    int? total,
+
     /// Set when the page was served from the device cache because the
     /// network failed: when that data was saved. The screen says so.
     DateTime? cachedAt,

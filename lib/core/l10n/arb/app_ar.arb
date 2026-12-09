@@ -627,5 +627,18 @@
   "delete": "حذف",
   "@delete": {
     "description": "Destructive confirm button in a confirmation dialog."
+  },
+  "showResultsCount": "{count, plural, =0{لا توجد نتائج} =1{عرض منتج واحد} =2{عرض منتجين} few{عرض {count} منتجات} many{عرض {count} منتجاً} other{عرض {count} منتج}}",
+  "@showResultsCount": {
+    "description": "Filter sheet primary button with the live number of matching products.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearAllFilters": "مسح الكل",
+  "@clearAllFilters": {
+    "description": "Filter sheet footer: unselect every filter in the sheet."
   }
 }

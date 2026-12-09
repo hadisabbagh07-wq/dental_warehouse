@@ -172,6 +172,21 @@ void runContract(String name, Factory create) {
       expect(last.products, hasLength(10));
       expect(last.hasMore, isFalse);
       expect(last.products.first.id, const ProductId(51));
+      expect(first.total, 60);
+      expect(last.total, 60);
+    });
+
+    test('total counts every match across pages', () async {
+      final r = create(worker, 5).reader;
+      final low = (await r.list(
+        const CatalogQueryModel(stock: {StockStatus.low}),
+      )).dataOrNull!;
+      expect(low.products, hasLength(5));
+      expect(low.total, 8);
+      final none = (await r.list(
+        const CatalogQueryModel(text: 'لا يوجد منتج بهذا الاسم'),
+      )).dataOrNull!;
+      expect(none.total, 0);
     });
 
     test('an unknown product is notFound', () async {

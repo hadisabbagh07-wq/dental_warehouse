@@ -198,7 +198,8 @@ with the Admin product phase.
 #### `GET /products?q=&category[]=&brand[]=&stock[]=&barcode=&page=`
 
 Bearer token. Laravel pagination:
-`{ "data": [product], "meta": { "current_page": 1, "last_page": 3 } }`.
+`{ "data": [product], "meta": { "current_page": 1, "last_page": 3, "total": 57 } }`.
+`meta.total` (every match across pages) drives the filter sheet's live count ("عرض 24 منتجاً"); if it is missing the button falls back to "عرض النتائج".
 
 - `q`: every word must appear in the name or SKU (contains), **or** `q`
   is a prefix of the barcode. Arabic is folded on both sides before

@@ -78,11 +78,37 @@ void main() {
           await openSheet(tester);
           await tester.tap(find.text('مواد طبع'));
           await tester.tap(find.text('3M'));
-          await tester.pump();
+          // Past the count's debounce, so the footer shows the real count.
+          await settle(tester);
         },
       );
     });
   }
+
+  testWidgets('filter sheet just opened: sticky footer with the count', (
+    tester,
+  ) async {
+    await golden(
+      tester,
+      'catalog_filter_sheet_footer_light',
+      act: () => openSheet(tester),
+    );
+  });
+
+  testWidgets('filter sheet with nothing to show', (tester) async {
+    await golden(
+      tester,
+      'catalog_filter_sheet_zero_dark',
+      dark: true,
+      act: () async {
+        await tester.enterText(find.byType(TextField).last, 'فيلتك');
+        await settle(tester);
+        await openSheet(tester);
+        await tester.tap(find.text('مواد طبع'));
+        await settle(tester);
+      },
+    );
+  });
 
   testWidgets('filtered with badge and chip', (tester) async {
     await golden(
