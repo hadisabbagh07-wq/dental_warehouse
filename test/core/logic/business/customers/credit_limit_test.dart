@@ -1,6 +1,6 @@
-import 'package:dental_warehouse/core/error/failure.dart';
+import 'package:dental_warehouse/core/logic/business/customers/credit_limit.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
-import 'package:dental_warehouse/features/customers/domain/customer.dart';
+import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -17,19 +17,17 @@ void main() {
   });
 
   test('a limit cannot be negative or in the wrong currency', () {
-    final negative =
-        CreditLimit.validate(usd: const Money.usdCents(-1)).failureOrNull!
-            as ValidationFailure;
+    final negative = CreditLimit.validate(
+      usd: const Money.usdCents(-1),
+    ) as Invalid<CreditLimit>;
     expect(negative.errorsFor(CreditLimit.usdField), [
       CreditLimitError.negative,
     ]);
 
-    final swapped =
-        CreditLimit.validate(
-              usd: const Money.syp(10),
-              syp: const Money.usdCents(10),
-            ).failureOrNull!
-            as ValidationFailure;
+    final swapped = CreditLimit.validate(
+      usd: const Money.syp(10),
+      syp: const Money.usdCents(10),
+    ) as Invalid<CreditLimit>;
     expect(swapped.errorsFor(CreditLimit.usdField), [
       CreditLimitError.wrongCurrency,
     ]);

@@ -1,9 +1,9 @@
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
-import 'package:dental_warehouse/features/customers/domain/customer.dart';
 
 /// Realistic sample customers for fake-data runs and tests.
-const List<Customer> fakeCustomers = [
-  Customer(
+const List<CustomerModel> fakeCustomers = [
+  CustomerModel(
     id: CustomerId(1),
     name: 'عيادة الشفاء التخصصية',
     type: CustomerType.clinic,
@@ -16,7 +16,7 @@ const List<Customer> fakeCustomers = [
       syp: Money.syp(5000000),
     ),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(2),
     name: 'د. ليلى حداد',
     type: CustomerType.dentist,
@@ -25,7 +25,7 @@ const List<Customer> fakeCustomers = [
     organization: 'مركز حداد لطب الأسنان',
     creditLimit: CreditLimit(usd: Money.usdCents(80000)),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(3),
     name: 'أحمد السيد',
     type: CustomerType.student,
@@ -34,7 +34,7 @@ const List<Customer> fakeCustomers = [
     notes: 'سنة رابعة',
     creditLimit: CreditLimit(syp: Money.syp(1000000)),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(4),
     name: 'مركز الابتسامة',
     type: CustomerType.clinic,
@@ -43,7 +43,7 @@ const List<Customer> fakeCustomers = [
     organization: 'مركز الابتسامة',
     creditLimit: CreditLimit(),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(5),
     name: 'د. سامي العلي',
     type: CustomerType.dentist,
@@ -51,7 +51,7 @@ const List<Customer> fakeCustomers = [
     address: 'حلب - الفرقان',
     creditLimit: CreditLimit(usd: Money.usdCents(50000)),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(6),
     name: 'رنا خليل',
     type: CustomerType.student,
@@ -59,7 +59,7 @@ const List<Customer> fakeCustomers = [
     organization: 'الجامعة السورية الخاصة',
     creditLimit: CreditLimit(),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(7),
     name: 'مختبر النور للأسنان',
     type: CustomerType.other,
@@ -68,7 +68,7 @@ const List<Customer> fakeCustomers = [
     notes: 'مختبر تعويضات',
     creditLimit: CreditLimit(syp: Money.syp(3000000)),
   ),
-  Customer(
+  CustomerModel(
     id: CustomerId(8),
     name: 'د. هالة منصور',
     type: CustomerType.dentist,

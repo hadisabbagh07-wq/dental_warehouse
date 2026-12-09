@@ -1,22 +1,20 @@
-import 'package:dental_warehouse/core/error/failure.dart';
-import 'package:dental_warehouse/features/customers/domain/customer.dart';
-import 'package:dental_warehouse/features/customers/domain/customer_draft.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
+import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
+import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  ValidationFailure failureOf({
+  Invalid<CustomerDraft> failureOf({
     String name = 'عيادة الشفاء',
     CustomerType? type = CustomerType.clinic,
     String phone = '0944123456',
     String phone2 = '',
-  }) =>
-      CustomerDraft.validate(
-            name: name,
-            type: type,
-            phone: phone,
-            phone2: phone2,
-          ).failureOrNull!
-          as ValidationFailure;
+  }) => CustomerDraft.validate(
+    name: name,
+    type: type,
+    phone: phone,
+    phone2: phone2,
+  ) as Invalid<CustomerDraft>;
 
   test('accepts the required fields and trims every value', () {
     final draft = CustomerDraft.validate(

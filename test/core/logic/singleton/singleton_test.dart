@@ -4,12 +4,20 @@ import 'package:dental_warehouse/core/constants/design/k_keys.dart';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
+import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
+import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
+import 'package:dental_warehouse/features/customers/repo/customers_repo_impl.dart';
+import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -92,4 +100,38 @@ void main() {
       ),
     );
   });
+
+  test('customers: one repo behind both interfaces, fake or impl', () async {
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    expect(sl<CustomersRepo>(), isA<FakeCustomersRepo>());
+    expect(sl<CustomerAdminRepo>(), same(sl<CustomersRepo>()));
+    await sl.reset();
+    await Hive.close();
+
+    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    expect(sl<CustomersRepo>(), isA<CustomersRepoImpl>());
+    expect(sl<CustomerAdminRepo>(), same(sl<CustomersRepo>()));
+  });
+
+  test(
+    'the fake customers repo checks the signed-in user permissions',
+    () async {
+      await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+      final admin = sl<CustomerAdminRepo>();
+      expect(
+        (await admin.delete(const CustomerId(1))).errorOrNull?.type,
+        ApiErrorType.permission,
+        reason: 'signed out',
+      );
+
+      await sl<AuthRepo>().login(
+        Credentials.validate(
+          email: DemoAccounts.adminEmail,
+          password: DemoAccounts.adminPassword,
+        ).valueOrNull!,
+      );
+      expect((await admin.delete(const CustomerId(1))).isSuccess, isTrue);
+    },
+    timeout: const Timeout(Duration(seconds: 10)),
+  );
 }

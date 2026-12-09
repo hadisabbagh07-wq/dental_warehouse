@@ -10,7 +10,7 @@ import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/services/session/session_state.dart';
 import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';
 import 'package:dental_warehouse/features/auth/ui/screens/splash_screen.dart';
-import 'package:dental_warehouse/features/customers/presentation/customers_tab.dart';
+import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/invoices/presentation/invoices_tab.dart';
 import 'package:dental_warehouse/features/invoices/presentation/new_sale_screen.dart';
 import 'package:dental_warehouse/features/products/presentation/products_tab.dart';
@@ -55,7 +55,7 @@ GoRouter router(Ref ref) {
     NavDestination.home => const HomeTab(),
     NavDestination.products => const ProductsTab(),
     NavDestination.invoices => const InvoicesTab(),
-    NavDestination.customers => const CustomersTab(),
+    NavDestination.customers => const CustomersScreen(),
   };
 
   final router = GoRouter(

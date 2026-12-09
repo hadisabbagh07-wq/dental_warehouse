@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Customers tab (needs `manageCustomers`). The list, search, add and
 /// edit screens are the first slice of Phase 3.
-class CustomersTab extends StatelessWidget {
+class CustomersScreen extends StatelessWidget {
   const new({super.key});
 
   @override

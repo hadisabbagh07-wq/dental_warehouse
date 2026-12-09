@@ -30,6 +30,8 @@ final class Invalid<T> extends Validated<T> {
 
   final Map<String, List<String>> fieldErrors;
 
+  List<String> errorsFor(String field) => fieldErrors[field] ?? const [];
+
   @override
   bool operator ==(Object other) =>
       other is Invalid<T> && _same(other.fieldErrors, fieldErrors);
