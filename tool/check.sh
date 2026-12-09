@@ -137,7 +137,9 @@ pass "goldens match test/goldens.sha256"
 step "Tests"
 test_args=(--coverage --no-pub)
 if $SKIP_GOLDENS; then test_args+=(--exclude-tags golden); fi
-if [[ -d test ]] && find test -name '*_test.dart' | grep -q .; then
+# -print -quit, not `| grep -q`: under pipefail, grep -q closing the pipe
+# early can fail `find` with SIGPIPE and silently skip every test.
+if [[ -d test && -n "$(find test -name '*_test.dart' -print -quit)" ]]; then
   flutter test "${test_args[@]}" || fail "flutter test"
   pass "flutter test"
 else
