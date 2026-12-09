@@ -173,7 +173,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.inventory_2_rounded));
     await _settle(tester);
     expect(_location(tester), '/products');
-    expect(find.text('قائمة المنتجات قيد التجهيز'), findsOneWidget);
+    expect(find.text('كومبوزيت ضوئي فيلتك Z350 XT لون A2'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.receipt_long_rounded));
     await _settle(tester);

@@ -23,6 +23,8 @@ class ProductCard extends StatelessWidget {
     this.code,
     this.originalPrice,
     this.secondaryPrice,
+    this.priceLabel,
+    this.otherTier,
     this.stockQuantity,
     this.image,
     this.onTap,
@@ -41,6 +43,12 @@ class ProductCard extends StatelessWidget {
 
   /// The same price in the other currency, shown small.
   final Money? secondaryPrice;
+
+  /// Names the tier of [price] (for example "مفرق"), shown above it.
+  final String? priceLabel;
+
+  /// A second price tier beside [price] (for example the student price).
+  final ({String label, Money price})? otherTier;
   final StockLevel stockLevel;
   final int? stockQuantity;
   final int tintIndex;
@@ -99,7 +107,18 @@ class ProductCard extends StatelessWidget {
                         runSpacing: KSpacing.s4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          PriceText(price, original: originalPrice),
+                          if (priceLabel case final label?)
+                            _TierPrice(
+                              label: label,
+                              child: PriceText(price, original: originalPrice),
+                            )
+                          else
+                            PriceText(price, original: originalPrice),
+                          if (otherTier case (:final label, :final price))
+                            _TierPrice(
+                              label: label,
+                              child: PriceText(price, color: colors.ink),
+                            ),
                           if (secondary != null)
                             PriceText(
                               secondary,
@@ -126,6 +145,26 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TierPrice extends StatelessWidget {
+  const new({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        label,
+        style: context.typo.label.copyWith(color: context.colors.muted),
+      ),
+      child,
+    ],
+  );
 }
 
 class _AddButton extends StatelessWidget {

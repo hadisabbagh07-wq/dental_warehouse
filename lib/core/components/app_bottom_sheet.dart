@@ -15,6 +15,8 @@ Future<T?> showAppBottomSheet<T>({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    // Above the shell's bottom nav, not inside the tab.
+    useRootNavigator: true,
     backgroundColor: Colors.transparent,
     barrierColor: context.colors.scrim,
     builder: (_) =>

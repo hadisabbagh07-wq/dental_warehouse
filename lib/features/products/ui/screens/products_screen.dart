@@ -1,19 +1,327 @@
-import 'package:dental_warehouse/core/components/placeholder_page.dart';
+import 'dart:async';
+
+import 'package:dental_warehouse/core/components/app_search_field.dart';
+import 'package:dental_warehouse/core/components/centered_scroll.dart';
+import 'package:dental_warehouse/core/components/currency_toggle.dart';
+import 'package:dental_warehouse/core/components/empty_state.dart';
+import 'package:dental_warehouse/core/components/error_state.dart';
+import 'package:dental_warehouse/core/components/product_card.dart';
+import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
+import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
+import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/catalog_filter_sheet_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/catalog_product_card_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/category_chips_bar_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/filter_button_widget.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Products tab. The list, search and filters come in a later phase.
+/// Products tab: search, category chips, filter sheet, SYP/USD toggle and
+/// the catalog list. Never shows wholesale prices.
 class ProductsScreen extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, this.onOpen});
+
+  /// Opens a product's details (wired with the details route).
+  final ValueChanged<ProductModel>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) {
+            final cubit = sl<CatalogCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+        ),
+        BlocProvider(
+          create: (_) {
+            final cubit = sl<CatalogFiltersCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+        ),
+      ],
+      child: _CatalogView(onOpen: onOpen),
+    );
+  }
+}
+
+class _CatalogView extends StatefulWidget {
+  const new({required this.onOpen});
+
+  final ValueChanged<ProductModel>? onOpen;
+
+  @override
+  State<_CatalogView> createState() => _CatalogViewState();
+}
+
+class _CatalogViewState extends State<_CatalogView> {
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame: emitting while the tree builds is not allowed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<ExchangeRateCubit>().ensureLoaded());
+    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  CatalogCubit get _cubit => context.read<CatalogCubit>();
+
+  Future<void> _openFilters(CatalogFiltersModel options) async {
+    final chosen = await showCatalogFilterSheet(
+      context: context,
+      options: options,
+      current: _cubit.state.query,
+    );
+    if (chosen != null && mounted) unawaited(_cubit.applyFilters(chosen));
+  }
+
+  void _clearAll() {
+    _search.clear();
+    unawaited(_cubit.clearAll());
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PlaceholderPage(
-      title: l10n.navProducts,
-      icon: Icons.inventory_2_outlined,
-      emptyTitle: l10n.productsEmptyTitle,
-      emptyMessage: l10n.productsEmptyMessage,
+    final currency = context.watch<CurrencyCubit>().state;
+    final filters = context.watch<CatalogFiltersCubit>().state;
+    final query = context.select<CatalogCubit, CatalogQueryModel>(
+      (c) => c.state.query,
+    );
+    final options = switch (filters) {
+      CatalogFiltersSuccess(:final filters) => filters,
+      _ => null,
+    };
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.navProducts),
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: KSpacing.s16),
+            child: CurrencyToggle(
+              selected: currency,
+              onChanged: (c) =>
+                  unawaited(context.read<CurrencyCubit>().select(c)),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              KSpacing.s16,
+              KSpacing.s8,
+              KSpacing.s16,
+              KSpacing.s12,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppSearchField(
+                    controller: _search,
+                    hintText: l10n.catalogSearchHint,
+                    onChanged: _cubit.textChanged,
+                    // Scanning arrives with the camera phase.
+                    onScan: () {},
+                    scanEnabled: false,
+                  ),
+                ),
+                const SizedBox(width: KSpacing.s8),
+                FilterButtonWidget(
+                  count: query.activeFilterCount,
+                  onPressed: options == null
+                      ? null
+                      : () => unawaited(_openFilters(options)),
+                ),
+              ],
+            ),
+          ),
+          if (options != null && options.categories.isNotEmpty) ...[
+            CategoryChipsBarWidget(
+              categories: options.categories,
+              selected: query.categories.length == 1
+                  ? query.categories.single
+                  : null,
+              onSelected: (id) => unawaited(_cubit.selectCategory(id)),
+            ),
+            const SizedBox(height: KSpacing.s12),
+          ],
+          Expanded(
+            child: BlocBuilder<CatalogCubit, CatalogState>(
+              builder: (context, state) => switch (state) {
+                CatalogInitial() || CatalogLoading() => const _Skeleton(),
+                CatalogEmpty(:final query)
+                    when query.text.isEmpty && query.activeFilterCount == 0 =>
+                  _centered(
+                    EmptyState(
+                      icon: Icons.inventory_2_outlined,
+                      title: l10n.catalogEmptyTitle,
+                      message: l10n.catalogEmptyMessage,
+                    ),
+                  ),
+                CatalogEmpty() => _centered(
+                  EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: l10n.catalogNoResultsTitle,
+                    message: l10n.catalogNoResultsMessage,
+                    actionLabel: l10n.clearFilters,
+                    onAction: _clearAll,
+                  ),
+                ),
+                CatalogFailure(:final error)
+                    when error.type == ApiErrorType.network =>
+                  _centered(ErrorState.offline(onRetry: _cubit.load)),
+                CatalogFailure(:final error) => _centered(
+                  ErrorState(
+                    title: l10n.catalogLoadError,
+                    message: l10n.errorMessage(error),
+                    onRetry: _cubit.load,
+                  ),
+                ),
+                final CatalogSuccess s => _ProductList(
+                  state: s,
+                  currency: currency,
+                  options: options,
+                  onOpen: widget.onOpen,
+                ),
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
+
+class _ProductList extends StatelessWidget {
+  const new({
+    required this.state,
+    required this.currency,
+    required this.options,
+    required this.onOpen,
+  });
+
+  final CatalogSuccess state;
+  final Currency currency;
+  final CatalogFiltersModel? options;
+  final ValueChanged<ProductModel>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cubit = context.read<CatalogCubit>();
+    final rateState = context.watch<ExchangeRateCubit>().state;
+    final rate = rateState.rate;
+    final tints = {
+      for (final c in options?.categories ?? const <CategoryModel>[])
+        c.id: c.tintIndex,
+    };
+    final products = state.products;
+    final notices = <Widget>[
+      if (state.staleError case final error?
+          when error.type == ApiErrorType.network)
+        StatusBanner.offline(onRetry: cubit.refresh)
+      else if (state.staleError case final error?)
+        StatusBanner(message: l10n.errorMessage(error), onRetry: cubit.refresh)
+      else if (state.cachedAt case final at?)
+        StatusBanner.offline(
+          message: l10n.cachedCatalogNote(_time(context, at)),
+          onRetry: cubit.refresh,
+        ),
+      if (currency == Currency.syp &&
+          rate == null &&
+          rateState is ExchangeRateUnavailable)
+        StatusBanner.notice(
+          message: l10n.pricesInUsdNote,
+          onRetry: () => unawaited(context.read<ExchangeRateCubit>().load()),
+        ),
+    ];
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.extentAfter < KSpacing.bottomNavClearance * 3) {
+          unawaited(cubit.loadMore());
+        }
+        return false;
+      },
+      child: RefreshIndicator(
+        onRefresh: cubit.refresh,
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsetsDirectional.only(
+            start: KSpacing.s16,
+            end: KSpacing.s16,
+            bottom: KSpacing.bottomNavClearance,
+          ),
+          itemCount: notices.length + products.length + 1,
+          separatorBuilder: (_, _) => const SizedBox(height: KSpacing.s8),
+          itemBuilder: (context, i) {
+            if (i < notices.length) return notices[i];
+            final index = i - notices.length;
+            if (index == products.length) {
+              return state.loadingMore
+                  ? const Padding(
+                      padding: EdgeInsetsDirectional.all(KSpacing.s16),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : const SizedBox.shrink();
+            }
+            final p = products[index];
+            final open = onOpen;
+            return CatalogProductCardWidget(
+              product: p,
+              currency: currency,
+              rate: rate,
+              tintIndex: tints[p.categoryId] ?? p.categoryId.value,
+              onTap: open == null ? null : () => open(p),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  static String _time(BuildContext context, DateTime at) =>
+      MaterialLocalizations.of(context)
+          .formatTimeOfDay(TimeOfDay.fromDateTime(at.toLocal()));
+}
+
+class _Skeleton extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsetsDirectional.symmetric(horizontal: KSpacing.s16),
+    itemCount: 5,
+    separatorBuilder: (_, _) => const SizedBox(height: KSpacing.s8),
+    itemBuilder: (_, _) => ProductCard.skeleton,
+  );
+}
+
+Widget _centered(Widget child) =>
+    CenteredScroll(bottomPadding: KSpacing.bottomNavClearance, child: child);

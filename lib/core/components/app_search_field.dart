@@ -12,6 +12,7 @@ class AppSearchField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.onScan,
+    this.scanEnabled = true,
     this.enabled = true,
     this.autofocus = false,
     super.key,
@@ -26,6 +27,10 @@ class AppSearchField extends StatefulWidget {
 
   /// Shows a [ScanButton] beside the field when set.
   final VoidCallback? onScan;
+
+  /// False shows the scan button disabled (for example before the camera
+  /// phase) while the field stays usable.
+  final bool scanEnabled;
   final bool enabled;
   final bool autofocus;
 
@@ -102,7 +107,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
         Expanded(child: field),
         const SizedBox(width: KSpacing.s8),
         ScanButton(
-          onPressed: widget.enabled ? widget.onScan : null,
+          onPressed: widget.enabled && widget.scanEnabled
+              ? widget.onScan
+              : null,
           size: KSpacing.minTouchTarget + KSpacing.s4,
         ),
       ],

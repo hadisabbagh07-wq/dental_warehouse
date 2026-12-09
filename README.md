@@ -108,7 +108,7 @@ lib/
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler
     logic/singleton/              setupDI() (get_it) and Statics
-    services/                     TokenService (secure storage), SessionExpiry, session/ (SessionCubit)
+    services/                     TokenService (secure storage), SessionExpiry, session/ (SessionCubit), currency/ (CurrencyCubit, in Hive), exchange_rate/ (ExchangeRateCubit)
     theme/                        ThemeData light + dark, ThemeExtensions, ThemeCubit (mode in Hive)
     utils/routes/                 router.dart (GoRouter + redirect), routes.dart (paths + names), route_access.dart, nav_destinations.dart
     l10n/, utils/
@@ -116,7 +116,7 @@ lib/
     auth/                         data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
-    products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products); ui/screens placeholder until PR 17
+    products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters), ui/ (catalog screen, filter sheet)
     home/, invoices/, purchases/, settings/   ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```

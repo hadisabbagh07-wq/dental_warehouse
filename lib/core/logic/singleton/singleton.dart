@@ -6,6 +6,8 @@ import 'package:dental_warehouse/core/constants/server/request_configuration.dar
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
+import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -26,6 +28,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
@@ -132,6 +136,12 @@ void _registerCatalog(AppConfig config) {
     ..registerLazySingleton<CatalogFiltersRepo>(
       () => sl<ProductsReader>() as CatalogFiltersRepo,
     )
+    ..registerLazySingleton<CurrencyCubit>(
+      () => CurrencyCubit(sl<CachingServices>()),
+    )
+    ..registerLazySingleton<ExchangeRateCubit>(
+      () => ExchangeRateCubit(sl<ExchangeRateRepo>()),
+    )
     ..registerLazySingleton<ExchangeRateRepo>(
       () => config.useFakeData
           ? FakeExchangeRateRepo()
@@ -140,6 +150,7 @@ void _registerCatalog(AppConfig config) {
               sl<CachingServices>(),
             ),
     );
+  registerCatalogCubits(sl);
 }
 
 void _registerCustomers(AppConfig config) {
@@ -193,4 +204,14 @@ void registerCustomerCubits(GetIt sl) {
 Future<bool> _connectivityPlusCheck() async {
   final results = await Connectivity().checkConnectivity();
   return results.any((r) => r != ConnectivityResult.none);
+}
+
+/// Screen cubits of the catalog (factories). Public so widget tests
+/// register exactly what the app does, over test repos.
+void registerCatalogCubits(GetIt sl) {
+  sl
+    ..registerFactory<CatalogCubit>(() => CatalogCubit(sl<ProductsReader>()))
+    ..registerFactory<CatalogFiltersCubit>(
+      () => CatalogFiltersCubit(sl<CatalogFiltersRepo>()),
+    );
 }

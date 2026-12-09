@@ -1,0 +1,151 @@
+@Tags(['golden'])
+library;
+
+import 'dart:async';
+
+import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../helpers/catalog_app.dart';
+import '../../../../../helpers/customers_app.dart'
+    show adminToken, networkError, serverError, settle, workerToken;
+
+/// The catalog for each role, light and dark, plus every state, the
+/// filter sheet and text scale 1.3. These images are the PR screenshots.
+/// Generate on Linux only: flutter test --update-goldens --tags golden
+void main() {
+  Future<void> golden(
+    WidgetTester tester,
+    String name, {
+    String token = workerToken,
+    bool dark = false,
+    double textScale = 1,
+    Currency currency = Currency.syp,
+    bool rateOffline = false,
+    bool empty = false,
+    void Function(ScriptedProductsRepo repo)? setup,
+    Future<void> Function()? act,
+  }) async {
+    await pumpCatalogApp(
+      tester,
+      token: token,
+      dark: dark,
+      textScale: textScale,
+      currency: currency,
+      rateOffline: rateOffline,
+      seed: empty ? const [] : null,
+      setup: setup,
+    );
+    await act?.call();
+    expect(tester.takeException(), isNull);
+    await expectLater(find.byType(App), matchesGoldenFile('$name.png'));
+  }
+
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('الفلاتر'));
+    await settle(tester);
+  }
+
+  for (final (role, token) in [
+    ('worker', workerToken),
+    ('admin', adminToken),
+  ]) {
+    for (final (theme, dark) in [('light', false), ('dark', true)]) {
+      testWidgets('catalog $role $theme', (tester) async {
+        await golden(
+          tester,
+          'catalog_${role}_$theme',
+          token: token,
+          dark: dark,
+        );
+      });
+    }
+  }
+
+  testWidgets('catalog in USD', (tester) async {
+    await golden(tester, 'catalog_usd_light', currency: Currency.usd);
+  });
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('filter sheet $theme', (tester) async {
+      await golden(
+        tester,
+        'catalog_filter_sheet_$theme',
+        dark: dark,
+        act: () async {
+          await openSheet(tester);
+          await tester.tap(find.text('مواد طبع'));
+          await tester.tap(find.text('3M'));
+          await tester.pump();
+        },
+      );
+    });
+  }
+
+  testWidgets('filtered with badge and chip', (tester) async {
+    await golden(
+      tester,
+      'catalog_filtered_light',
+      act: () async {
+        await tester.tap(find.text('أدوات حفر وسنابل'));
+        await settle(tester);
+      },
+    );
+  });
+
+  testWidgets('loading', (tester) async {
+    final gate = Completer<void>();
+    addTearDown(gate.complete);
+    await golden(tester, 'catalog_loading_light', setup: (r) => r.gate = gate);
+  });
+
+  testWidgets('empty', (tester) async {
+    await golden(tester, 'catalog_empty_light', empty: true);
+  });
+
+  testWidgets('no results', (tester) async {
+    await golden(
+      tester,
+      'catalog_no_results_light',
+      act: () async {
+        await tester.enterText(find.byType(TextField).last, 'زرعات');
+        await settle(tester);
+      },
+    );
+  });
+
+  testWidgets('error', (tester) async {
+    await golden(
+      tester,
+      'catalog_error_light',
+      setup: (r) => r.failure = serverError,
+    );
+  });
+
+  testWidgets('offline', (tester) async {
+    await golden(
+      tester,
+      'catalog_offline_dark',
+      dark: true,
+      setup: (r) => r.failure = networkError,
+    );
+  });
+
+  testWidgets('offline from the device cache', (tester) async {
+    await golden(
+      tester,
+      'catalog_cached_light',
+      setup: (r) => r.cachedAt = DateTime(2026, 12, 9, 7, 30),
+    );
+  });
+
+  testWidgets('no exchange rate: USD with a note', (tester) async {
+    await golden(tester, 'catalog_no_rate_light', rateOffline: true);
+  });
+
+  testWidgets('text scale 1.3', (tester) async {
+    await golden(tester, 'catalog_light_text130', textScale: 1.3);
+  });
+}

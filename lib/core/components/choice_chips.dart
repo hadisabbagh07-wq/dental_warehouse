@@ -44,7 +44,7 @@ class ChoiceChips<T> extends StatelessWidget {
           runSpacing: KSpacing.s8,
           children: [
             for (final option in options)
-              _Chip(
+              SelectChip(
                 label: option.label,
                 selected: option.value == selected,
                 hasError: error != null,
@@ -81,18 +81,69 @@ class ChoiceChips<T> extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
+/// Multi-select pills with a visible label (catalog filters).
+class MultiChoiceChips<T> extends StatelessWidget {
+  const new({
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onToggled,
+    super.key,
+  });
+
+  final String label;
+  final List<ChoiceOption<T>> options;
+  final Set<T> selected;
+
+  /// Called with the option tapped; the caller adds or removes it.
+  final ValueChanged<T> onToggled;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: KSpacing.s8),
+        child: Text(
+          label,
+          style: context.typo.bodyStrong.copyWith(color: context.colors.ink),
+        ),
+      ),
+      Wrap(
+        spacing: KSpacing.s8,
+        runSpacing: KSpacing.s8,
+        children: [
+          for (final option in options)
+            SelectChip(
+              label: option.label,
+              selected: selected.contains(option.value),
+              exclusive: false,
+              onTap: () => onToggled(option.value),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// One stadium pill: 48dp tall, a check when selected. [exclusive] tells
+/// screen readers it is one of a single-choice group.
+class SelectChip extends StatelessWidget {
   const new({
     required this.label,
     required this.selected,
-    required this.hasError,
     required this.onTap,
+    this.hasError = false,
+    this.exclusive = true,
+    super.key,
   });
 
   final String label;
   final bool selected;
   final bool hasError;
   final VoidCallback onTap;
+  final bool exclusive;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +156,7 @@ class _Chip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      inMutuallyExclusiveGroup: true,
+      inMutuallyExclusiveGroup: exclusive,
       child: Material(
         color: selected ? colors.primaryTint : colors.surface,
         shape: StadiumBorder(
