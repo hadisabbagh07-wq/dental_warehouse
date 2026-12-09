@@ -102,16 +102,18 @@ class _SaleViewState extends State<_SaleView> {
     if (checkout.state.saved case final saved?) await _showReceipt(saved);
   }
 
-  Future<void> _chooseCustomer(BuildContext sheet, SaleDraftCubit draft) async {
-    final picked = await showCustomerPicker(sheet);
-    if (picked != null) await draft.setCustomer(picked.customer);
+  /// The picker, from the customer chip or the payment sheet: both edit
+  /// the draft's customer. [from] is where the picker opens.
+  Future<void> _chooseCustomer(BuildContext from, SaleDraftCubit draft) async {
+    final picked = await showCustomerPicker(from);
+    if (picked == null || !from.mounted) return;
+    if (picked.add) return await _addCustomer(from, draft);
+    await draft.setCustomer(picked.customer);
   }
 
   /// D7: the add-customer page returns the customer it created.
-  Future<void> _addCustomer(BuildContext sheet, SaleDraftCubit draft) async {
-    final created = await sheet.pushNamed<CustomerModel>(
-      Routes.customerNewName,
-    );
+  Future<void> _addCustomer(BuildContext from, SaleDraftCubit draft) async {
+    final created = await from.pushNamed<CustomerModel>(Routes.customerNewName);
     if (created != null) {
       await draft.setCustomer(
         InvoiceCustomerModel(id: created.id, name: created.name),
@@ -152,7 +154,10 @@ class _SaleViewState extends State<_SaleView> {
           onRetry: cubit.start,
         ),
       ),
-      final SaleDraftReady s => _SaleBody(state: s),
+      final SaleDraftReady s => _SaleBody(
+        state: s,
+        onCustomer: () => unawaited(_chooseCustomer(context, cubit)),
+      ),
     };
     return MultiBlocListener(
       listeners: [
@@ -212,9 +217,12 @@ class _SaleViewState extends State<_SaleView> {
 }
 
 class _SaleBody extends StatefulWidget {
-  const new({required this.state});
+  const new({required this.state, required this.onCustomer});
 
   final SaleDraftReady state;
+
+  /// The customer chip: pick, change or add the customer.
+  final VoidCallback onCustomer;
 
   @override
   State<_SaleBody> createState() => _SaleBodyState();
@@ -279,6 +287,7 @@ class _SaleBodyState extends State<_SaleBody> {
           currency: draft.currency,
           tier: draft.tier,
           customer: draft.customer,
+          onCustomer: widget.onCustomer,
           onCurrency: (c) => unawaited(cubit.setCurrency(c)),
           onTier: (t) => unawaited(cubit.setTier(t)),
         ),

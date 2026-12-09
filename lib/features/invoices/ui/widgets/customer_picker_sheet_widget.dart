@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_bottom_sheet.dart';
+import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
@@ -16,9 +17,9 @@ import 'package:dental_warehouse/features/invoices/providers/sale_customer_picke
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What the picker returns: the chosen customer, or null for
-/// "زبون نقدي". A closed picker returns no record at all.
-typedef PickedCustomer = ({InvoiceCustomerModel? customer});
+/// What the picker returns: the chosen customer (null for "زبون نقدي"),
+/// or `add` when "إضافة زبون" was tapped. A closed picker returns null.
+typedef PickedCustomer = ({InvoiceCustomerModel? customer, bool add});
 
 /// Opens the customer picker above the payment sheet.
 Future<PickedCustomer?> showCustomerPicker(BuildContext context) =>
@@ -44,10 +45,22 @@ class CustomerPickerSheetWidget extends StatelessWidget {
     final cubit = context.read<SaleCustomerPickerCubit>();
     final state = context.watch<SaleCustomerPickerCubit>().state;
     void pick(InvoiceCustomerModel? c) =>
-        Navigator.pop<PickedCustomer>(context, (customer: c));
+        Navigator.pop<PickedCustomer>(context, (customer: c, add: false));
 
     return AppBottomSheet(
       title: l10n.chooseCustomerTitle,
+      actions: [
+        AppButton(
+          label: l10n.addCustomer,
+          icon: Icons.person_add_alt_1_rounded,
+          variant: AppButtonVariant.secondary,
+          expand: true,
+          onPressed: () => Navigator.pop<PickedCustomer>(context, (
+            customer: null,
+            add: true,
+          )),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -29,7 +29,6 @@ class ReceiptWidget extends StatelessWidget {
     const formatter = MoneyFormatter();
     final i = invoice;
     final other = i.currency == Currency.syp ? Currency.usd : Currency.syp;
-    final ink = typo.body.copyWith(color: colors.ink);
     final small = typo.label.copyWith(color: colors.muted);
     const divider = Padding(
       padding: EdgeInsetsDirectional.symmetric(vertical: KSpacing.s8),
@@ -87,29 +86,7 @@ class ReceiptWidget extends StatelessWidget {
             },
           ),
           divider,
-          for (final line in i.lines) ...[
-            Text(line.name, style: ink),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.receiptLineDetail(
-                      line.quantity,
-                      formatter.format(line.unitPrice),
-                    ),
-                    style: small,
-                  ),
-                ),
-                _Money(line.total),
-              ],
-            ),
-            if (line.overridden)
-              Text(
-                l10n.receiptOriginalPrice(formatter.format(line.basePrice)),
-                style: small,
-              ),
-            const SizedBox(height: KSpacing.s8),
-          ],
+          for (final line in i.lines) ..._line(context, line),
           divider,
           _Pair(label: l10n.saleTotal, money: i.total, strong: true),
           _Pair(
@@ -128,6 +105,42 @@ class ReceiptWidget extends StatelessWidget {
   }
 }
 
+/// One line as the customer sees it (Saleh, Phase 4a review): a price
+/// lowered in the invoice is the base price and a discount under it; a
+/// raised price is just the price. Never "معدّل" or the original price.
+List<Widget> _line(BuildContext context, SaleInvoiceLineModel line) {
+  final l10n = context.l10n;
+  final colors = context.colors;
+  final typo = context.typo;
+  const formatter = MoneyFormatter();
+  final small = typo.label.copyWith(color: colors.muted);
+  final discounted = line.unitPrice < line.basePrice;
+  final shownPrice = discounted ? line.basePrice : line.unitPrice;
+  final gross = Money(
+    shownPrice.minorUnits * line.quantity,
+    shownPrice.currency,
+  );
+  Widget row(String left, Money right) => Row(
+    children: [
+      Expanded(child: Text(left, style: small)),
+      _Money(right),
+    ],
+  );
+  return [
+    Text(line.name, style: typo.body.copyWith(color: colors.ink)),
+    row(
+      l10n.receiptLineDetail(line.quantity, formatter.format(shownPrice)),
+      gross,
+    ),
+    if (discounted)
+      row(
+        l10n.receiptDiscount(formatter.format(gross - line.total)),
+        line.total - gross,
+      ),
+    const SizedBox(height: KSpacing.s8),
+  ];
+}
+
 class _Money extends StatelessWidget {
   const new(this.amount, {this.strong = false});
 
@@ -137,6 +150,8 @@ class _Money extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typo = context.typo;
+    // A discount is negative: in right-to-left text the minus reads
+    // first, as Arabic receipts print it.
     return Text(
       const MoneyFormatter().format(amount),
       // As PriceText: "$" before the number; SYP follows the RTL text.

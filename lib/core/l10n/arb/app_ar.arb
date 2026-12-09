@@ -1060,15 +1060,6 @@
     },
     "description": "Sale payment / receipt: {quantity} × {price}"
   },
-  "receiptOriginalPrice": "معدّل · الأصلي {price}",
-  "@receiptOriginalPrice": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    },
-    "description": "Sale payment / receipt: Changed · was {price}"
-  },
   "receiptThanks": "شكراً لتعاملكم",
   "@receiptThanks": {
     "description": "Sale payment / receipt: Thank you"
@@ -1096,5 +1087,14 @@
   "receiptMissingMessage": "افتح الفاتورة من قائمة الفواتير لعرض إيصالها.",
   "@receiptMissingMessage": {
     "description": "Sale payment / receipt: Open the invoice from the invoices list to see its receipt."
+  },
+  "receiptDiscount": "خصم {amount}",
+  "@receiptDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: a line sold below its price: Discount {amount}"
   }
 }

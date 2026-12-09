@@ -147,12 +147,12 @@
   "receiptPaid": "Paid",
   "receiptRemaining": "Left on account",
   "receiptLineDetail": "{quantity} × {price}",
-  "receiptOriginalPrice": "Changed · was {price}",
   "receiptThanks": "Thank you",
   "printReceipt": "Print",
   "printComingSoon": "Printing to the thermal printer is coming soon.",
   "newInvoice": "New invoice",
   "receiptDone": "Done",
   "receiptMissingTitle": "No invoice to show",
-  "receiptMissingMessage": "Open the invoice from the invoices list to see its receipt."
+  "receiptMissingMessage": "Open the invoice from the invoices list to see its receipt.",
+  "receiptDiscount": "Discount {amount}"
 }

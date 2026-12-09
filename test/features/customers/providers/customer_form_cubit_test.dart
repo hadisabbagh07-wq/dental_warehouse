@@ -160,8 +160,9 @@ void main() {
     expect(c.state, const CustomerFormState.loading());
     await c.load();
     final loaded = c.state as CustomerFormEditing;
-    expect(loaded.values.creditUsd, '1500.00');
-    expect(loaded.values.creditSyp, '5000000');
+    // Grouped as typed in the field (Phase 4a review).
+    expect(loaded.values.creditUsd, '1,500.00');
+    expect(loaded.values.creditSyp, '5,000,000');
     expect(c.state.isDirty, isFalse);
 
     c.edit(CustomerDraft.notesField, (v) => v.copyWith(notes: 'جديد'));

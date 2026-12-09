@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/money/amount_typing.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
@@ -40,14 +41,15 @@ abstract final class AmountInput {
     return Valid(Money(int.parse(trimmed), currency));
   }
 
-  /// The editable text for [money]: `12.50` for USD, `500000` for SYP.
+  /// The editable text for [money], grouped as it is typed
+  /// ([AmountTyping]): `1,250.50` for USD, `500,000` for SYP.
   static String format(Money money) {
     final per = money.currency.minorUnitsPerMajor;
-    if (per == 1) return '${money.minorUnits}';
+    if (per == 1) return AmountTyping.group('${money.minorUnits}');
     final decimals = per.toString().length - 1;
     final whole = money.minorUnits ~/ per;
     final fraction = (money.minorUnits % per).toString().padLeft(decimals, '0');
-    return '$whole.$fraction';
+    return AmountTyping.group('$whole.$fraction');
   }
 
   static Invalid<Money?> _invalid(String code) => Invalid({

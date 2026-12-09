@@ -287,6 +287,104 @@ void main() {
     });
   });
 
+  group('customer chip (Saleh, Phase 4a review)', () {
+    testWidgets('pick a student first, then switch the tier', (tester) async {
+      final app = await pumpSaleApp(tester);
+      await tester.tap(find.bySemanticsLabel('الزبون: زبون نقدي'));
+      await settle(tester);
+      expect(find.text('اختيار زبون'), findsOneWidget, reason: 'picker title');
+      await tester.tap(find.text('أحمد السيد'));
+      await settle(tester);
+      expect(find.text('أحمد السيد'), findsOneWidget);
+      expect(
+        app.drafts.read(workerId)?.customer?.name,
+        'أحمد السيد',
+        reason: 'the customer alone is worth keeping',
+      );
+
+      await tester.tap(find.text('طلاب'));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText).first, 'CMP-101');
+      await settle(tester);
+      await tester.tap(find.text('كومبوزيت ضوئي فيلتك Z350 XT لون A2'));
+      await settle(tester);
+      final draft = app.drafts.read(workerId)!;
+      expect(draft.customer?.name, 'أحمد السيد');
+      expect(draft.tier.name, 'student');
+    });
+
+    testWidgets('the sheet shows the customer picked on the chip', (
+      tester,
+    ) async {
+      await pumpSaleApp(tester, draft: savedDraft());
+      await tester.tap(find.byTooltip('إغلاق'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('الزبون: زبون نقدي'));
+      await settle(tester);
+      await tester.tap(find.text('د. ليلى حداد'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(AppButton, 'حفظ وطباعة'));
+      await settle(tester);
+      await choosePayment(tester, 'دين');
+      expect(find.text('تغيير الزبون'), findsOneWidget);
+      expect(button(tester, 'حفظ كدين وطباعة').onPressed, isNotNull);
+    });
+
+    testWidgets('"إضافة زبون" from the chip picker opens the form', (
+      tester,
+    ) async {
+      await pumpSaleApp(tester);
+      await tester.tap(find.bySemanticsLabel('الزبون: زبون نقدي'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(AppButton, 'إضافة زبون'));
+      await settle(tester);
+      expect(find.widgetWithText(AppBar, 'إضافة زبون'), findsOneWidget);
+    });
+
+    testWidgets('"زبون نقدي" in the picker clears the customer', (
+      tester,
+    ) async {
+      final app = await pumpSaleApp(tester, draft: savedDraft(customer: laila));
+      await tester.tap(find.byTooltip('إغلاق'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('الزبون: د. ليلى حداد'));
+      await settle(tester);
+      await tester.tap(find.text('زبون نقدي').last);
+      await settle(tester);
+      expect(app.drafts.read(workerId)!.customer, isNull);
+    });
+  });
+
+  group('receipt lines (Saleh, Phase 4a review)', () {
+    Future<void> sell(WidgetTester tester, Money a2Price) async {
+      await openSheet(
+        tester,
+        draft: () =>
+            savedDraft(lines: [draftLine(1, quantity: 2, price: a2Price)]),
+      );
+      await tapConfirm(tester, 'حفظ نقداً وطباعة');
+      expect(find.text('الإيصال'), findsOneWidget);
+    }
+
+    testWidgets('a lowered price prints as a discount under the item', (
+      tester,
+    ) async {
+      await sell(tester, const Money.syp(560000));
+      expect(find.text('2 × 585,000 ل.س'), findsOneWidget);
+      expect(find.text('خصم 50,000 ل.س'), findsOneWidget);
+      expect(find.textContaining('معدّل'), findsNothing);
+      expect(find.textContaining('الأصلي'), findsNothing);
+    });
+
+    testWidgets('a raised price prints only the final price', (tester) async {
+      await sell(tester, const Money.syp(600000));
+      expect(find.text('2 × 600,000 ل.س'), findsOneWidget);
+      expect(find.textContaining('خصم'), findsNothing);
+      expect(find.textContaining('585,000'), findsNothing);
+      expect(find.textContaining('معدّل'), findsNothing);
+    });
+  });
+
   group('receipt', () {
     testWidgets('"فاتورة جديدة" opens an empty sale', (tester) async {
       await openSheet(tester);
