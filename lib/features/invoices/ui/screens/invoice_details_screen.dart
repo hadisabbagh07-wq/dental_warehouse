@@ -23,6 +23,7 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_state.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/return_receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_amounts_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_lines_card_widget.dart';
@@ -121,13 +122,22 @@ class _Details extends StatelessWidget {
   static final _date = DateFormat('yyyy/MM/dd  HH:mm', 'en');
 
   /// Opens a return, correction or audit page, then reloads the invoice.
+  /// A saved return comes back as its receipt data: show the receipt.
   Future<void> _open(BuildContext context, String route) async {
     final cubit = context.read<InvoiceDetailsCubit>();
-    await context.pushNamed<Object?>(
+    final params = {'id': '${cubit.id.value}'};
+    final result = await context.pushNamed<Object?>(
       route,
-      pathParameters: {'id': '${cubit.id.value}'},
+      pathParameters: params,
     );
     unawaited(cubit.refresh());
+    if (result is ReturnReceiptData && context.mounted) {
+      await context.pushNamed<Object?>(
+        Routes.returnReceiptName,
+        pathParameters: params,
+        extra: result,
+      );
+    }
   }
 
   @override

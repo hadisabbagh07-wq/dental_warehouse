@@ -1290,16 +1290,250 @@
   "@invoiceAuditAction": {
     "description": "Invoice details action (correctPayment)."
   },
-  "invoiceFlowNext": "هذه الشاشة قيد الإنجاز.",
-  "@invoiceFlowNext": {
-    "description": "Temporary page until the return and correction flows land."
-  },
   "invoiceLineQuantity": "{quantity} ×",
   "@invoiceLineQuantity": {
     "description": "Invoice details line: quantity before the unit price.",
     "placeholders": {
       "quantity": {
         "type": "int"
+      }
+    }
+  },
+  "returnTitle": "إرجاع مواد",
+  "@returnTitle": {
+    "description": "Return screen title."
+  },
+  "returnPickHint": "اختر كم قطعة تعود من كل مادة. لا يمكن إرجاع أكثر مما بقي.",
+  "@returnPickHint": {
+    "description": "Return screen hint."
+  },
+  "returnLineState": "بيع {sold} · يمكن إرجاع {returnable}",
+  "@returnLineState": {
+    "description": "Return screen line note.",
+    "placeholders": {
+      "sold": {
+        "type": "int"
+      },
+      "returnable": {
+        "type": "int"
+      }
+    }
+  },
+  "returnLineAllBack": "أُرجعت كلها",
+  "@returnLineAllBack": {
+    "description": "Return screen: nothing left on this line."
+  },
+  "returnBreakdownTitle": "ملخص الإرجاع",
+  "@returnBreakdownTitle": {
+    "description": "Return breakdown card."
+  },
+  "returnAmount": "قيمة المرتجع",
+  "@returnAmount": {
+    "description": "Return breakdown line."
+  },
+  "returnDebtReduction": "يُخصم من دين الفاتورة",
+  "@returnDebtReduction": {
+    "description": "Return breakdown line."
+  },
+  "returnCashRefund": "يُعاد نقداً للزبون",
+  "@returnCashRefund": {
+    "description": "Return breakdown line."
+  },
+  "returnNothingPicked": "اختر كمية من مادة واحدة على الأقل لترى ما يُخصم وما يُعاد.",
+  "@returnNothingPicked": {
+    "description": "Return breakdown, nothing picked."
+  },
+  "returnConfirm": "تأكيد الإرجاع",
+  "@returnConfirm": {
+    "description": "Return screen button."
+  },
+  "returnInvoiceChanged": "أُرجعت مواد من هذه الفاتورة للتو، فحدّثنا الكميات. راجعها ثم أكّد من جديد.",
+  "@returnInvoiceChanged": {
+    "description": "Return refused: over_return after a concurrent return."
+  },
+  "returnSaveError": "لم يُحفظ الإرجاع",
+  "@returnSaveError": {
+    "description": "Return save failed."
+  },
+  "returnReceiptTitle": "إيصال الإرجاع",
+  "@returnReceiptTitle": {
+    "description": "Return receipt screen title."
+  },
+  "returnReceiptNumber": "إرجاع رقم {number}",
+  "@returnReceiptNumber": {
+    "description": "Return receipt header.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnReceiptForInvoice": "عن الفاتورة {number}",
+  "@returnReceiptForInvoice": {
+    "description": "Return receipt header.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnReceiptMissingMessage": "افتح الفاتورة من قائمة الفواتير لعرض مرتجعاتها.",
+  "@returnReceiptMissingMessage": {
+    "description": "Return receipt opened without data."
+  },
+  "correctionTitle": "تصحيح طريقة الدفع",
+  "@correctionTitle": {
+    "description": "Correction screen title."
+  },
+  "correctionCurrent": "المسجّل الآن: {type}",
+  "@correctionCurrent": {
+    "description": "Correction screen: current type.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "correctionPaymentHint": "لتسجيل دفعة من الزبون استخدم تسديد الدين",
+  "@correctionPaymentHint": {
+    "description": "Hint on the payment correction screen: a later customer payment is a debt payment, not a correction (Saleh 2026-12-10)."
+  },
+  "correctionNewType": "طريقة الدفع الصحيحة",
+  "@correctionNewType": {
+    "description": "Correction screen: type switch label."
+  },
+  "correctionReasonLabel": "سبب التصحيح",
+  "@correctionReasonLabel": {
+    "description": "Correction reason field."
+  },
+  "correctionReasonHint": "مثال: سُجّلت جزئياً بالخطأ والزبون دفع كامل المبلغ وقت البيع",
+  "@correctionReasonHint": {
+    "description": "Correction reason hint."
+  },
+  "correctionReasonRequired": "اكتب سبب التصحيح. يُحفظ في سجل التعديلات.",
+  "@correctionReasonRequired": {
+    "description": "Correction: blank reason."
+  },
+  "correctionUnchanged": "هذه طريقة الدفع المسجّلة الآن. اختر طريقة أخرى أو مبلغاً آخر.",
+  "@correctionUnchanged": {
+    "description": "Correction: unchanged."
+  },
+  "correctionCustomerRequired": "هذه فاتورة بلا زبون، فلا يمكن أن يبقى عليها دين.",
+  "@correctionCustomerRequired": {
+    "description": "Correction: credit/partial without customer."
+  },
+  "correctionHasReturns": "لا يمكن تصحيح طريقة الدفع بعد إرجاع مواد من الفاتورة.",
+  "@correctionHasReturns": {
+    "description": "Correction: invoice has returns."
+  },
+  "correctionDebtTitle": "أثر التصحيح",
+  "@correctionDebtTitle": {
+    "description": "Correction before/after card."
+  },
+  "correctionPaidBefore": "المدفوع قبل",
+  "@correctionPaidBefore": {
+    "description": "Correction card line."
+  },
+  "correctionPaidAfter": "المدفوع بعد",
+  "@correctionPaidAfter": {
+    "description": "Correction card line."
+  },
+  "correctionDebtBefore": "دين الفاتورة قبل",
+  "@correctionDebtBefore": {
+    "description": "Correction card line."
+  },
+  "correctionDebtAfter": "دين الفاتورة بعد",
+  "@correctionDebtAfter": {
+    "description": "Correction card line."
+  },
+  "correctionSave": "حفظ التصحيح",
+  "@correctionSave": {
+    "description": "Correction screen button."
+  },
+  "correctionConfirmTitle": "تصحيح طريقة الدفع إلى «{type}»؟",
+  "@correctionConfirmTitle": {
+    "description": "Correction confirm dialog title.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "correctionConfirmMessage": "سيصبح دين الفاتورة {after} بدلاً من {before}، ويتغيّر دين الزبون بالمقدار نفسه. يُحفظ التصحيح وسببه في سجل التعديلات.",
+  "@correctionConfirmMessage": {
+    "description": "Correction confirm dialog message.",
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "correctionConfirmAction": "تصحيح",
+  "@correctionConfirmAction": {
+    "description": "Correction confirm dialog button."
+  },
+  "correctionSaveError": "لم يُحفظ التصحيح",
+  "@correctionSaveError": {
+    "description": "Correction save failed."
+  },
+  "auditTitle": "سجل التعديلات",
+  "@auditTitle": {
+    "description": "Audit screen title."
+  },
+  "auditEmptyTitle": "لا تعديلات على هذه الفاتورة",
+  "@auditEmptyTitle": {
+    "description": "Audit empty."
+  },
+  "auditEmptyMessage": "تظهر هنا تصحيحات طريقة الدفع مع سببها ومن قام بها.",
+  "@auditEmptyMessage": {
+    "description": "Audit empty."
+  },
+  "auditLoadError": "تعذّر تحميل سجل التعديلات",
+  "@auditLoadError": {
+    "description": "Audit error."
+  },
+  "auditChange": "{before} ← {after}",
+  "@auditChange": {
+    "description": "Audit row: payment type change.",
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "auditBy": "بواسطة {name}",
+  "@auditBy": {
+    "description": "Audit row: who.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "auditReason": "السبب: {reason}",
+  "@auditReason": {
+    "description": "Audit row: why.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "auditAmounts": "المدفوع {paid} · الدين {debt}",
+  "@auditAmounts": {
+    "description": "Audit row: paid and debt after.",
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "debt": {
+        "type": "String"
       }
     }
   }

@@ -26,6 +26,9 @@ abstract final class Routes {
   static const invoiceReturn = '/invoices/:id/return';
   static const invoiceCorrection = '/invoices/:id/correct';
   static const invoiceAudit = '/invoices/:id/audit';
+
+  /// Right after a return is saved; the return travels as `extra`.
+  static const returnReceipt = '/invoices/:id/return/receipt';
   static const newPurchase = '/purchases/new';
   static const splash = '/splash';
   static const login = '/login';
@@ -49,6 +52,7 @@ abstract final class Routes {
   static const invoiceReturnName = 'invoiceReturn';
   static const invoiceCorrectionName = 'invoiceCorrection';
   static const invoiceAuditName = 'invoiceAudit';
+  static const returnReceiptName = 'returnReceipt';
   static const newPurchaseName = 'newPurchase';
   static const splashName = 'splash';
   static const loginName = 'login';

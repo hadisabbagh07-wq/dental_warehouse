@@ -135,15 +135,27 @@ tool/golden_hashes.sh || fail "a golden changed: stop and show Saleh before/afte
 pass "goldens match test/goldens.sha256"
 
 step "Tests"
-test_args=(--coverage --no-pub)
+test_report=build/test_report.json
+rm -f "$test_report"
+test_args=(--coverage --no-pub --file-reporter "json:$test_report")
 if $SKIP_GOLDENS; then test_args+=(--exclude-tags golden); fi
 # -print -quit, not `| grep -q`: under pipefail, grep -q closing the pipe
 # early can fail `find` with SIGPIPE and silently skip every test.
-if [[ -d test && -n "$(find test -name '*_test.dart' -print -quit)" ]]; then
-  flutter test "${test_args[@]}" || fail "flutter test"
-  pass "flutter test"
+if [[ ! -d test || -z "$(find test -name '*_test.dart' -print -quit)" ]]; then
+  fail "flutter test: no test files found under test/"
+fi
+flutter test "${test_args[@]}" || fail "flutter test"
+pass "flutter test"
+
+step "Test count floor (every test really ran)"
+# Fails below tool/test_count_floor.txt (tests skipped or lost) and above it
+# (raise the floor in the same commit that adds tests).
+if $SKIP_GOLDENS; then
+  pass "test count floor (not checked with --skip-goldens)"
 else
-  pass "flutter test (no tests yet)"
+  count_line=$(dart run tool/test_count_gate.dart "$test_report" \
+    tool/test_count_floor.txt) || fail "test count floor"
+  pass "test count floor: $count_line"
 fi
 
 step "Business coverage (core/logic/business)"

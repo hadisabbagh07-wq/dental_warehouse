@@ -214,7 +214,7 @@ void main() {
       );
       await tester.tap(find.text(_returnAction));
       await settle(tester);
-      expect(find.text('هذه الشاشة قيد الإنجاز.'), findsOneWidget);
+      expect(find.text('ملخص الإرجاع'), findsOneWidget);
       final before = reader.detailReads;
       appRouter(tester).pop();
       await settle(tester);

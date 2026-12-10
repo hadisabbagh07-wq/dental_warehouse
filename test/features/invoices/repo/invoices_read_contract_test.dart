@@ -484,7 +484,7 @@ void runReadContract(String name, ReadFactory create) {
           await h.corrector.correctPayment(
             const SaleInvoiceId(497),
             const PaymentPlan.cash(),
-            reason: 'دفع الباقي',
+            reason: 'خطأ في الإدخال',
             idempotencyKey: 'once',
           );
         }

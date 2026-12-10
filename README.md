@@ -117,7 +117,7 @@ lib/
     customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
     products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
-    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator, CustomerCreditRepo, InvoiceReader, ReturnCreator, PaymentCorrector, InvoiceAuditReader: one InvoicesRepoImpl / FakeInvoicesRepo; SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit), ui/screens (new sale, receipt preview at /invoices/:id/receipt)
+    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator, CustomerCreditRepo, InvoiceReader, ReturnCreator, PaymentCorrector, InvoiceAuditReader: one InvoicesRepoImpl / FakeInvoicesRepo; SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit, InvoicesListCubit, InvoiceDetailsCubit, SaleReturnCubit, PaymentCorrectionCubit, InvoiceAuditCubit), ui/screens (new sale, receipt at /invoices/:id/receipt, invoices list tab, details /invoices/:id, return /invoices/:id/return + receipt, correction /invoices/:id/correct, audit /invoices/:id/audit)
     home/, purchases/, settings/  ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```
