@@ -50,6 +50,7 @@ final class FakeInvoicesRepo
     this.createdByName,
     this.latency = const Duration(milliseconds: 400),
     bool seed = true,
+    this.pageSize = 20,
   }) : _customers = customers ?? _seeded,
        _debts = {...(debts ?? fakeCustomerDebts)},
        _clock = clock ?? DateTime.now {
@@ -83,7 +84,7 @@ final class FakeInvoicesRepo
   int _nextReturnId = 31;
 
   /// Rows per page of [list].
-  static const pageSize = 20;
+  final int pageSize;
 
   static CustomerModel? _seeded(CustomerId id) =>
       fakeCustomers.where((c) => c.id == id).firstOrNull;

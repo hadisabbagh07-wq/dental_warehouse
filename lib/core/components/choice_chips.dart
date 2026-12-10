@@ -128,7 +128,8 @@ class MultiChoiceChips<T> extends StatelessWidget {
 }
 
 /// One stadium pill: 48dp tall, a check when selected. [exclusive] tells
-/// screen readers it is one of a single-choice group.
+/// screen readers it is one of a single-choice group. [icon], when set,
+/// is always shown in place of the check (the invoices day chip).
 class SelectChip extends StatelessWidget {
   const new({
     required this.label,
@@ -136,6 +137,8 @@ class SelectChip extends StatelessWidget {
     required this.onTap,
     this.hasError = false,
     this.exclusive = true,
+    this.icon,
+    this.semanticsLabel,
     super.key,
   });
 
@@ -144,6 +147,10 @@ class SelectChip extends StatelessWidget {
   final bool hasError;
   final VoidCallback onTap;
   final bool exclusive;
+  final IconData? icon;
+
+  /// Read instead of [label] when set.
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -153,10 +160,13 @@ class SelectChip extends StatelessWidget {
         : hasError
         ? colors.danger
         : colors.border;
+    final leading = icon ?? (selected ? Icons.check_rounded : null);
     return Semantics(
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: exclusive,
+      label: semanticsLabel,
+      excludeSemantics: semanticsLabel != null,
       child: Material(
         color: selected ? colors.primaryTint : colors.surface,
         shape: StadiumBorder(
@@ -176,9 +186,9 @@ class SelectChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (selected) ...[
+                  if (leading != null) ...[
                     Icon(
-                      Icons.check_rounded,
+                      leading,
                       size: KSpacing.s16 + KSpacing.s4,
                       color: colors.primaryStrong,
                     ),

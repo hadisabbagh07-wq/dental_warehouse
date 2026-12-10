@@ -116,7 +116,7 @@ final class FakeLaravelInvoices implements HttpClientAdapter {
             'meta': {
               'current_page': data.page,
               'last_page': data.hasMore ? data.page + 1 : data.page,
-              'per_page': FakeInvoicesRepo.pageSize,
+              'per_page': server.pageSize,
               'total': data.invoices.length,
             },
           }),

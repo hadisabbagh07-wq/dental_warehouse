@@ -231,10 +231,6 @@
   "@homeEmptyMessage": {
     "description": "Home placeholder message."
   },
-  "invoicesEmptyTitle": "لا توجد فواتير بعد",
-  "@invoicesEmptyTitle": {
-    "description": "Invoices tab placeholder."
-  },
   "invoicesEmptyMessage": "ستظهر هنا فواتير المبيع بعد إنشائها. أنشئ فاتورة من زر الإضافة في الأسفل.",
   "@invoicesEmptyMessage": {
     "description": "Invoices tab placeholder."
@@ -1096,5 +1092,215 @@
       }
     },
     "description": "Receipt: a line sold below its price: Discount {amount}"
+  },
+  "invoicesSearchHint": "ابحث برقم الفاتورة أو اسم الزبون",
+  "@invoicesSearchHint": {
+    "description": "Invoices list search hint."
+  },
+  "invoicesToday": "اليوم",
+  "@invoicesToday": {
+    "description": "Day chip: today."
+  },
+  "invoicesYesterday": "أمس",
+  "@invoicesYesterday": {
+    "description": "Day chip: yesterday."
+  },
+  "invoicesChangeDay": "تغيير اليوم: {day}",
+  "@invoicesChangeDay": {
+    "description": "Semantics of the day chip.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicesAllDates": "البحث يشمل كل التواريخ",
+  "@invoicesAllDates": {
+    "description": "Shown instead of the day chip while searching."
+  },
+  "invoicesFiltersLabel": "تصفية الفواتير",
+  "@invoicesFiltersLabel": {
+    "description": "Semantics of the chips row."
+  },
+  "returnStatusPartial": "مرتجعة جزئياً",
+  "@returnStatusPartial": {
+    "description": "Invoice return status."
+  },
+  "returnStatusFull": "مرتجعة",
+  "@returnStatusFull": {
+    "description": "Invoice return status."
+  },
+  "invoicesNoneTodayTitle": "لا فواتير اليوم بعد",
+  "@invoicesNoneTodayTitle": {
+    "description": "Empty list for today."
+  },
+  "invoicesNoneDayTitle": "لا فواتير في {day}",
+  "@invoicesNoneDayTitle": {
+    "description": "Empty list for another day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicesNoneDayMessage": "اختر يوماً آخر، أو ابحث برقم الفاتورة أو اسم الزبون.",
+  "@invoicesNoneDayMessage": {
+    "description": "Empty list for another day."
+  },
+  "invoicesNoResultsTitle": "لا نتائج لـ «{query}»",
+  "@invoicesNoResultsTitle": {
+    "description": "Invoice search found nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicesNoResultsMessage": "تحقّق من رقم الفاتورة أو جزء من اسم الزبون. البحث يشمل كل التواريخ.",
+  "@invoicesNoResultsMessage": {
+    "description": "Invoice search found nothing."
+  },
+  "invoicesFilteredEmptyTitle": "لا فواتير بهذه الفلاتر",
+  "@invoicesFilteredEmptyTitle": {
+    "description": "Filters hide every invoice."
+  },
+  "invoicesFilteredEmptyMessage": "امسح الفلاتر لرؤية كل فواتير هذا اليوم.",
+  "@invoicesFilteredEmptyMessage": {
+    "description": "Filters hide every invoice."
+  },
+  "invoicesLoadError": "تعذّر تحميل الفواتير",
+  "@invoicesLoadError": {
+    "description": "Invoices list error title."
+  },
+  "invoiceDetailsTitle": "فاتورة {number}",
+  "@invoiceDetailsTitle": {
+    "description": "Invoice details title.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceLoadError": "تعذّر تحميل الفاتورة",
+  "@invoiceLoadError": {
+    "description": "Invoice details error title."
+  },
+  "invoiceNotFoundTitle": "هذه الفاتورة غير موجودة",
+  "@invoiceNotFoundTitle": {
+    "description": "Invoice details: 404."
+  },
+  "invoiceNotFoundMessage": "ارجع إلى قائمة الفواتير وابحث برقمها.",
+  "@invoiceNotFoundMessage": {
+    "description": "Invoice details: 404."
+  },
+  "backToInvoices": "العودة إلى الفواتير",
+  "@backToInvoices": {
+    "description": "Invoice details: 404 action."
+  },
+  "invoiceInfoSection": "بيانات الفاتورة",
+  "@invoiceInfoSection": {
+    "description": "Invoice details card."
+  },
+  "invoiceDateLabel": "التاريخ",
+  "@invoiceDateLabel": {
+    "description": "Invoice details line."
+  },
+  "invoiceCorrected": "صُحّحت طريقة الدفع",
+  "@invoiceCorrected": {
+    "description": "Invoice details note."
+  },
+  "invoiceLinesSection": "المواد ({count})",
+  "@invoiceLinesSection": {
+    "description": "Invoice details lines card.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "invoiceLineReturned": "أُرجع {returned} من {quantity}",
+  "@invoiceLineReturned": {
+    "description": "Invoice details line note.",
+    "placeholders": {
+      "returned": {
+        "type": "int"
+      },
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "invoiceAmountsSection": "المبالغ",
+  "@invoiceAmountsSection": {
+    "description": "Invoice details totals card."
+  },
+  "invoiceReturnedAmount": "قيمة المرتجعات",
+  "@invoiceReturnedAmount": {
+    "description": "Invoice details totals line."
+  },
+  "invoiceRemaining": "الباقي على الفاتورة",
+  "@invoiceRemaining": {
+    "description": "Invoice details totals line (D8: everyone)."
+  },
+  "invoiceReturnsSection": "المرتجعات ({count})",
+  "@invoiceReturnsSection": {
+    "description": "Invoice details returns card.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnItemsCount": "{count} قطعة",
+  "@returnItemsCount": {
+    "description": "A return row: units returned.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnDebtPart": "من الدين {amount}",
+  "@returnDebtPart": {
+    "description": "A return row: debt part.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "returnCashPart": "نقداً {amount}",
+  "@returnCashPart": {
+    "description": "A return row: cash part.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceReturnAction": "إرجاع مواد",
+  "@invoiceReturnAction": {
+    "description": "Invoice details action (createReturn)."
+  },
+  "invoiceCorrectAction": "تصحيح طريقة الدفع",
+  "@invoiceCorrectAction": {
+    "description": "Invoice details action (correctPayment)."
+  },
+  "invoiceAuditAction": "سجل التعديلات",
+  "@invoiceAuditAction": {
+    "description": "Invoice details action (correctPayment)."
+  },
+  "invoiceFlowNext": "هذه الشاشة قيد الإنجاز.",
+  "@invoiceFlowNext": {
+    "description": "Temporary page until the return and correction flows land."
+  },
+  "invoiceLineQuantity": "{quantity} ×",
+  "@invoiceLineQuantity": {
+    "description": "Invoice details line: quantity before the unit price.",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
   }
 }

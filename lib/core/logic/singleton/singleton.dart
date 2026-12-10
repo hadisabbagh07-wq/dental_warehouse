@@ -29,6 +29,9 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
@@ -209,10 +212,22 @@ void _registerInvoices(AppConfig config) {
 /// Arguments of [SaleDraftCubit]: the signed-in seller.
 typedef SaleDraftArgs = ({UserId user, Set<Permission> permissions});
 
-/// Screen cubits of the sale flow (factories). Public so widget tests
-/// register exactly what the app does, over test repos.
-void registerInvoiceCubits(GetIt sl) {
+/// Screen cubits of the sale flow and the invoices pages (factories).
+/// Public so widget tests register exactly what the app does, over test
+/// repos.
+///
+/// [clock] decides "today" for the invoices list (tests fix it).
+void registerInvoiceCubits(
+  GetIt sl, {
+  DateTime Function() clock = DateTime.now,
+}) {
   sl
+    ..registerFactory<InvoicesListCubit>(
+      () => InvoicesListCubit(sl<InvoiceReader>(), clock: clock),
+    )
+    ..registerFactoryParam<InvoiceDetailsCubit, SaleInvoiceId, void>(
+      (id, _) => InvoiceDetailsCubit(sl<InvoiceReader>(), id),
+    )
     ..registerFactoryParam<SaleDraftCubit, SaleDraftArgs, void>(
       (args, _) => SaleDraftCubit(
         sl<SaleDraftStore>(),

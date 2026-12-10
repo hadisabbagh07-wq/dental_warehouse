@@ -19,6 +19,13 @@ abstract final class Routes {
 
   /// Right after a save; the invoice travels as `extra`.
   static const saleReceipt = '/invoices/:id/receipt';
+
+  /// A saved invoice, over the shell (the list keeps its place). Declared
+  /// after [newSale] so `new` is never read as an id.
+  static const invoiceDetails = '/invoices/:id';
+  static const invoiceReturn = '/invoices/:id/return';
+  static const invoiceCorrection = '/invoices/:id/correct';
+  static const invoiceAudit = '/invoices/:id/audit';
   static const newPurchase = '/purchases/new';
   static const splash = '/splash';
   static const login = '/login';
@@ -38,6 +45,10 @@ abstract final class Routes {
   static const settingsName = 'settings';
   static const newSaleName = 'newSale';
   static const saleReceiptName = 'saleReceipt';
+  static const invoiceDetailsName = 'invoiceDetails';
+  static const invoiceReturnName = 'invoiceReturn';
+  static const invoiceCorrectionName = 'invoiceCorrection';
+  static const invoiceAuditName = 'invoiceAudit';
   static const newPurchaseName = 'newPurchase';
   static const splashName = 'splash';
   static const loginName = 'login';

@@ -110,7 +110,7 @@ final class AuthHarness {
       ..registerSingleton<InvoiceAuditReader>(invoices);
     registerCustomerCubits(sl);
     registerCatalogCubits(sl);
-    registerInvoiceCubits(sl);
+    registerInvoiceCubits(sl, clock: () => DateTime.utc(2026, 12, 9, 10, 15));
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),
