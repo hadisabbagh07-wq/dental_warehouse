@@ -17,6 +17,8 @@ import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -107,7 +109,11 @@ final class AuthHarness {
       ..registerSingleton<InvoiceReader>(invoices)
       ..registerSingleton<ReturnCreator>(invoices)
       ..registerSingleton<PaymentCorrector>(invoices)
-      ..registerSingleton<InvoiceAuditReader>(invoices);
+      ..registerSingleton<InvoiceAuditReader>(invoices)
+      // Scan: image similarity over the same fake catalog, no latency.
+      ..registerSingleton<RecognitionRepo>(
+        FakeRecognitionRepo(latency: Duration.zero),
+      );
     registerCustomerCubits(sl);
     registerCatalogCubits(sl);
     registerInvoiceCubits(sl, clock: () => DateTime.utc(2026, 12, 9, 10, 15));

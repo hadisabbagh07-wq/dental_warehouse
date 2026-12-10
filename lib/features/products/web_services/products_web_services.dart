@@ -26,6 +26,11 @@ abstract class ProductsWebServices {
   @GET(EndPoints.product)
   Future<ProductEnvelopeModel> get(@Path('id') int id);
 
+  /// [code] is a `ProductCode.value`. A query parameter, not a path
+  /// segment, so any scanned text (spaces, `/`) arrives intact.
+  @GET(EndPoints.productByCode)
+  Future<ProductEnvelopeModel> byCode(@Query('code') String code);
+
   @GET(EndPoints.catalogFilters)
   Future<CatalogFiltersResponseModel> filters();
 }

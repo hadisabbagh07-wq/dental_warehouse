@@ -36,6 +36,9 @@ import 'package:dental_warehouse/features/products/data/models/product_model.dar
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -201,6 +204,16 @@ void main() {
     expect(sl<ReturnCreator>(), same(sl<InvoiceCreator>()));
     expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
     expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
+  });
+
+  test('scan: recognition repo is the fake or the Retrofit one', () async {
+    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    expect(sl<RecognitionRepo>(), isA<FakeRecognitionRepo>());
+    await sl.reset();
+    await Hive.close();
+
+    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    expect(sl<RecognitionRepo>(), isA<RecognitionRepoImpl>());
   });
 
   test(

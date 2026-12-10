@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/constants/design/k_keys.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
@@ -51,6 +52,10 @@ final class ScriptedProductsRepo implements ProductsReader, CatalogFiltersRepo {
   @override
   Future<ApiResult<ProductModel>> get(ProductId id) =>
       _run(() => inner.get(id));
+
+  @override
+  Future<ApiResult<ProductModel>> byCode(ProductCode code) =>
+      _run(() => inner.byCode(code));
 
   @override
   Future<ApiResult<CatalogFiltersModel>> filters() => _run(inner.filters);
