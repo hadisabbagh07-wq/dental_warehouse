@@ -1671,5 +1671,97 @@
   "cameraErrorMessage": "أغلق التطبيقات الأخرى التي تستخدم الكاميرا، ثم حاول مرة أخرى.",
   "@cameraErrorMessage": {
     "description": "Phase 5 scan screen."
+  },
+  "scanNoCode": "لا يوجد رمز؟ صوّر المنتج",
+  "@scanNoCode": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoTitle": "التعرّف بالصورة",
+  "@photoTitle": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoHint": "صوّر العلبة بحيث يظهر اسم المنتج بوضوح",
+  "@photoHint": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoTake": "التقط صورة",
+  "@photoTake": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoCaptureFailed": "تعذّر التقاط الصورة. حاول مرة أخرى.",
+  "@photoCaptureFailed": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoAnalysing": "جارٍ التعرّف على المنتج…",
+  "@photoAnalysing": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoPickTitle": "اختر المنتج الصحيح",
+  "@photoPickTitle": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoPickHint": "تأكّد من الاسم والرمز قبل الاختيار. لن يُضاف شيء حتى تختار.",
+  "@photoPickHint": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoAddToSale": "إضافة إلى الفاتورة",
+  "@photoAddToSale": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoOpenProduct": "فتح المنتج",
+  "@photoOpenProduct": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoRetake": "صوّر مرة أخرى",
+  "@photoRetake": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoNoneOfThese": "ليس أياً منها؟ بحث بالاسم",
+  "@photoNoneOfThese": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoConfidenceHigh": "تطابق عالٍ",
+  "@photoConfidenceHigh": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoConfidenceMedium": "تطابق متوسط",
+  "@photoConfidenceMedium": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoConfidenceLow": "تطابق ضعيف",
+  "@photoConfidenceLow": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoDeviceOnly": "لا اتصال بالخادم: النتائج من قراءة الجهاز فقط وقد تكون ناقصة.",
+  "@photoDeviceOnly": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoPartial": "تعذّر استخدام بعض طرق التعرّف، وقد تكون النتائج ناقصة.",
+  "@photoPartial": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoEmptyTitle": "لم نتعرّف على المنتج",
+  "@photoEmptyTitle": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoEmptyMessage": "صوّر العلبة من قريب وبإضاءة جيدة، أو ابحث عن المنتج باسمه.",
+  "@photoEmptyMessage": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoEmptyOfflineMessage": "لا اتصال بالخادم، والجهاز لم يجد تطابقاً. ابحث عن المنتج باسمه أو حاول لاحقاً.",
+  "@photoEmptyOfflineMessage": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoFailedTitle": "تعذّر التعرّف على المنتج",
+  "@photoFailedTitle": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoFailedMessage": "حدث خطأ أثناء قراءة الصورة. صوّر مرة أخرى أو ابحث بالاسم.",
+  "@photoFailedMessage": {
+    "description": "Phase 5 photo recognition."
+  },
+  "photoSelected": "محدد",
+  "@photoSelected": {
+    "description": "Phase 5 photo recognition."
   }
 }

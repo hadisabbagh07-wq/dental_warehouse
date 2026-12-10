@@ -6,6 +6,8 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:dental_warehouse/core/utils/routes/routes.dart';
+import 'package:dental_warehouse/features/scan/data/models/photo_recognition_model.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
 import 'package:dental_warehouse/features/scan/providers/camera_permission/camera_permission_cubit.dart';
@@ -53,6 +55,7 @@ class _ScanView extends StatefulWidget {
 }
 
 class _ScanViewState extends State<_ScanView> {
+  final _control = ScannerControl();
   late final AppLifecycleListener _lifecycle;
   bool _torch = false;
 
@@ -82,6 +85,28 @@ class _ScanViewState extends State<_ScanView> {
           cubit.resume();
       }
     }
+  }
+
+  /// "لا يوجد رمز؟ صوّر المنتج": the scanner lets go of the camera while
+  /// the photo screen uses it. A confirmed product is handled like a
+  /// scanned one.
+  Future<void> _photo() async {
+    final cubit = context.read<BarcodeScanCubit>();
+    final s = cubit.state;
+    if (s is! BarcodeScanScanning || s.busy) return;
+    await _control.pause();
+    if (!mounted) return;
+    final outcome = await context.pushNamed<PhotoOutcomeModel>(
+      Routes.scanPhotoName,
+      extra: cubit.request,
+    );
+    if (!mounted) return;
+    if (outcome?.searchByName ?? false) {
+      cubit.searchByName();
+      return;
+    }
+    await _control.resume();
+    if (outcome?.product case final product?) cubit.onPicked(product);
   }
 
   Future<void> _typeCode() async {
@@ -154,12 +179,16 @@ class _ScanViewState extends State<_ScanView> {
                       sl<ScannerViewFactory>().build(
                         onCode: (code) => scan.onCode(code).ignore(),
                         torch: _torch,
+                        control: _control,
                       ),
                       ScanWindowWidget(hint: l10n.scanHint),
                     ],
                   ),
                 ),
-                _Panel(onTypeCode: () => unawaited(_typeCode())),
+                _Panel(
+                  onTypeCode: () => unawaited(_typeCode()),
+                  onPhoto: () => unawaited(_photo()),
+                ),
               ],
             ),
           },
@@ -182,9 +211,10 @@ class _ScanViewState extends State<_ScanView> {
 /// Under the camera: the last notice, the sale's running count with
 /// "تم", and typing the code by hand.
 class _Panel extends StatelessWidget {
-  const new({required this.onTypeCode});
+  const new({required this.onTypeCode, required this.onPhoto});
 
   final VoidCallback onTypeCode;
+  final VoidCallback onPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +258,14 @@ class _Panel extends StatelessWidget {
                 icon: Icons.keyboard_rounded,
                 variant: AppButtonVariant.secondary,
                 onPressed: state.busy ? null : onTypeCode,
+                expand: true,
+              ),
+              const SizedBox(height: KSpacing.s8),
+              AppButton(
+                label: l10n.scanNoCode,
+                icon: Icons.photo_camera_outlined,
+                variant: AppButtonVariant.secondary,
+                onPressed: state.busy ? null : onPhoto,
                 expand: true,
               ),
               if (sale) ...[

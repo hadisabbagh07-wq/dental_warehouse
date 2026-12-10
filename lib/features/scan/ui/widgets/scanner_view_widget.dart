@@ -5,11 +5,37 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+/// Lets the scan screen release the camera while another screen (the
+/// photo camera) needs it. The view attaches once it is built.
+final class ScannerControl {
+  Future<void> Function()? _pause;
+  Future<void> Function()? _resume;
+
+  void attach({
+    required Future<void> Function() pause,
+    required Future<void> Function() resume,
+  }) {
+    _pause = pause;
+    _resume = resume;
+  }
+
+  void detach() => _pause = _resume = null;
+
+  /// Stops the camera; completes once it is released.
+  Future<void> pause() async => await _pause?.call();
+
+  Future<void> resume() async => await _resume?.call();
+}
+
 /// Builds the live camera behind the scan screen. An interface so tests
 /// and goldens use a still stand-in: no camera runs in CI.
 abstract interface class ScannerViewFactory {
   /// [onCode] gets every barcode text read. [torch] turns the flash on.
-  Widget build({required ValueChanged<String> onCode, required bool torch});
+  Widget build({
+    required ValueChanged<String> onCode,
+    required bool torch,
+    required ScannerControl control,
+  });
 }
 
 /// [ScannerViewFactory] over `mobile_scanner`: the formats on dental
@@ -20,15 +46,19 @@ final class MobileScannerViewFactory implements ScannerViewFactory {
   const new();
 
   @override
-  Widget build({required ValueChanged<String> onCode, required bool torch}) =>
-      _MobileScannerView(onCode: onCode, torch: torch);
+  Widget build({
+    required ValueChanged<String> onCode,
+    required bool torch,
+    required ScannerControl control,
+  }) => _MobileScannerView(onCode: onCode, torch: torch, control: control);
 }
 
 class _MobileScannerView extends StatefulWidget {
-  const new({required this.onCode, required this.torch});
+  const new({required this.onCode, required this.torch, required this.control});
 
   final ValueChanged<String> onCode;
   final bool torch;
+  final ScannerControl control;
 
   @override
   State<_MobileScannerView> createState() => _MobileScannerViewState();
@@ -48,6 +78,12 @@ class _MobileScannerViewState extends State<_MobileScannerView> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    widget.control.attach(pause: _controller.stop, resume: _controller.start);
+  }
+
+  @override
   void didUpdateWidget(_MobileScannerView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.torch != widget.torch) _controller.toggleTorch().ignore();
@@ -55,6 +91,7 @@ class _MobileScannerViewState extends State<_MobileScannerView> {
 
   @override
   void dispose() {
+    widget.control.detach();
     _controller.dispose().ignore();
     super.dispose();
   }

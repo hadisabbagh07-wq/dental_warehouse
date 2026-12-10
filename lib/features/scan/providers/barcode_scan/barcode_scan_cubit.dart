@@ -63,6 +63,18 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
     }
   }
 
+  /// A product the worker confirmed on the photo screen: handled like a
+  /// scanned code (sale: add one up to the stock; catalog: open it).
+  void onPicked(ProductModel product) {
+    final s = state;
+    if (s is! BarcodeScanScanning) return;
+    if (request.purpose == ScanPurpose.catalog) {
+      emit(BarcodeScanState.done(outcome: ScanOutcomeModel(open: product)));
+    } else {
+      emit(_add(s.copyWith(busy: false, notice: null), product));
+    }
+  }
+
   /// The unknown-code sheet was closed: scan again.
   void resume() {
     final s = state;

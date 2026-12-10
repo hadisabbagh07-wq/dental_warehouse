@@ -4,12 +4,16 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/responsive.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Darkens the camera around a wide aiming window, the shape of a
-/// barcode, with the hint under it.
+/// Darkens the camera around an aiming window, with the hint under it.
+/// The default is wide, the shape of a barcode; the photo camera uses a
+/// taller one for a box.
 class ScanWindowWidget extends StatelessWidget {
-  const new({required this.hint, super.key});
+  const new({required this.hint, this.heightFactor = .55, super.key});
 
   final String hint;
+
+  /// The window's height as a share of its width.
+  final double heightFactor;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +21,7 @@ class ScanWindowWidget extends StatelessWidget {
     final width = context.widthPercent(78) > KSpacing.scanWindowMaxWidth
         ? KSpacing.scanWindowMaxWidth
         : context.widthPercent(78);
-    final window = Size(width, width * .55);
+    final window = Size(width, width * heightFactor);
     return Stack(
       fit: StackFit.expand,
       children: [
