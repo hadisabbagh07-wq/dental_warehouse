@@ -17,8 +17,13 @@ abstract final class EndPoints {
   static const customerCreditLimit = '/customers/{id}/credit-limit';
   static const customerCreditStatus = '/customers/{id}/credit-status';
 
-  // Sales invoices. Create carries an `Idempotency-Key` header.
+  // Sales invoices. Every POST carries an `Idempotency-Key` header.
   static const salesInvoices = '/sales-invoices';
+  static const salesInvoice = '/sales-invoices/{id}';
+  static const salesInvoiceReturns = '/sales-invoices/{id}/returns';
+  static const salesInvoiceCorrections =
+      '/sales-invoices/{id}/payment-corrections';
+  static const salesInvoiceAudit = '/sales-invoices/{id}/audit';
 
   // Catalog (read-only in this phase).
   static const products = '/products';

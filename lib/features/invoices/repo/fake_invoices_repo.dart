@@ -1,14 +1,23 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
+import 'package:dental_warehouse/core/logic/business/returns/payment_correction.dart';
+import 'package:dental_warehouse/core/logic/business/returns/return_calculator.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dental_warehouse/features/invoices/data/models/credit_status_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_audit_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_details_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_summary_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/new_sale_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_return_model.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
+import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 
 /// Debts the fake customers already carry, so the credit warning shows in
@@ -23,7 +32,14 @@ final Map<(CustomerId, Currency), Money> fakeCustomerDebts = {
 /// In-memory sales invoices that answer like the server: the same checks,
 /// error codes and idempotency (docs/api_contract.md). A saved sale lowers
 /// the stock of the fake catalog and adds to the customer's debt.
-final class FakeInvoicesRepo implements InvoiceCreator, CustomerCreditRepo {
+final class FakeInvoicesRepo
+    implements
+        InvoiceCreator,
+        CustomerCreditRepo,
+        InvoiceReader,
+        ReturnCreator,
+        PaymentCorrector,
+        InvoiceAuditReader {
   new({
     required this._permissions,
     required this._catalog,
@@ -33,9 +49,12 @@ final class FakeInvoicesRepo implements InvoiceCreator, CustomerCreditRepo {
     DateTime Function()? clock,
     this.createdByName,
     this.latency = const Duration(milliseconds: 400),
+    bool seed = true,
   }) : _customers = customers ?? _seeded,
        _debts = {...(debts ?? fakeCustomerDebts)},
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    if (seed) _seedHistory();
+  }
 
   final PermissionsLookup _permissions;
   final FakeProductsRepo _catalog;
@@ -56,6 +75,16 @@ final class FakeInvoicesRepo implements InvoiceCreator, CustomerCreditRepo {
   final Map<String, SaleInvoiceModel> _byKey = {};
   int _nextId = 501;
 
+  /// Every saved invoice by id, with its returns and corrections.
+  final Map<int, _Record> _records = {};
+  final Map<String, SaleReturnModel> _returnsByKey = {};
+  final Map<String, InvoiceDetailsModel> _correctionsByKey = {};
+  int _nextLineId = 9001;
+  int _nextReturnId = 31;
+
+  /// Rows per page of [list].
+  static const pageSize = 20;
+
   static CustomerModel? _seeded(CustomerId id) =>
       fakeCustomers.where((c) => c.id == id).firstOrNull;
 
@@ -63,10 +92,12 @@ final class FakeInvoicesRepo implements InvoiceCreator, CustomerCreditRepo {
   Money debtOf(CustomerId id, Currency currency) =>
       _debts[(id, currency)] ?? Money.zero(currency);
 
-  Future<ApiError?> _call() async {
+  Future<ApiError?> _call([
+    Permission needed = Permission.createSalesInvoice,
+  ]) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (offline) return const ApiError(ApiErrorType.network);
-    if (!(await _permissions()).contains(Permission.createSalesInvoice)) {
+    if (!(await _permissions()).contains(needed)) {
       return const ApiError(ApiErrorType.permission, statusCode: 403);
     }
     return null;
@@ -226,6 +257,7 @@ final class FakeInvoicesRepo implements InvoiceCreator, CustomerCreditRepo {
       createdByName: createdByName?.call(),
     );
     _byKey[idempotencyKey] = invoice;
+    _keep(invoice);
     return Success(invoice);
   }
 
@@ -252,4 +284,394 @@ final class FakeInvoicesRepo implements InvoiceCreator, CustomerCreditRepo {
       ),
     );
   }
+
+  // ---- Phase 4b: reading, returns, corrections, audit ----
+
+  void _keep(SaleInvoiceModel invoice, {List<int>? returned}) {
+    _records[invoice.id.value] = _Record(
+      invoice: invoice,
+      lineIds: [for (final _ in invoice.lines) _nextLineId++],
+      returned: returned ?? [for (final _ in invoice.lines) 0],
+      remainingDebt: invoice.debtAdded,
+    );
+  }
+
+  @override
+  Future<ApiResult<InvoicePageModel>> list(InvoiceListQueryModel query) async {
+    if (await _call() case final failure?) return Failure(failure);
+    final text = query.text.trim();
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+    final rows = [
+      for (final r in _records.values)
+        if ((text.isEmpty
+                ? sameDay(r.invoice.createdAt.toLocal(), query.day)
+                : r.invoice.number.contains(text) ||
+                      (r.invoice.customer?.name.contains(text) ?? false)) &&
+            (query.types.isEmpty ||
+                query.types.contains(r.invoice.paymentType)) &&
+            (query.statuses.isEmpty || query.statuses.contains(r.status)))
+          r,
+    ]..sort((a, b) => b.invoice.createdAt.compareTo(a.invoice.createdAt));
+    final page = query.page < 1 ? 1 : query.page;
+    final start = (page - 1) * pageSize;
+    return Success(
+      InvoicePageModel(
+        page: page,
+        hasMore: rows.length > start + pageSize,
+        invoices: [
+          for (final r in rows.skip(start).take(pageSize)) r.summary(),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<ApiResult<InvoiceDetailsModel>> details(SaleInvoiceId id) async {
+    if (await _call() case final failure?) return Failure(failure);
+    final record = _records[id.value];
+    if (record == null) {
+      return const Failure(ApiError(ApiErrorType.notFound, statusCode: 404));
+    }
+    return Success(record.details());
+  }
+
+  @override
+  Future<ApiResult<SaleReturnModel>> createReturn(
+    SaleInvoiceId invoice,
+    List<ReturnPick> picks, {
+    required String idempotencyKey,
+  }) async {
+    if (await _call(Permission.createReturn) case final failure?) {
+      return Failure(failure);
+    }
+    if (_returnsByKey[idempotencyKey] case final done?) return Success(done);
+    final record = _records[invoice.value];
+    if (record == null) {
+      return const Failure(ApiError(ApiErrorType.notFound, statusCode: 404));
+    }
+    switch (ReturnCalculator.settle(record.details().toReturnable(), picks)) {
+      case ReturnRejected(:final lines, :final nothingPicked):
+        final codes = <String, String>{
+          if (nothingPicked) 'lines': ReturnErrorCodes.nothingPicked,
+          for (final (i, p) in picks.indexed)
+            if (lines.containsKey(p.lineId))
+              'lines.$i.quantity': ReturnErrorCodes.overReturn,
+        };
+        return Failure(
+          ApiError(
+            ApiErrorType.validation,
+            statusCode: 422,
+            code: ReturnErrorCodes.invalidReturn,
+            message: 'تعذّر الإرجاع',
+            fieldCodes: codes,
+            fieldErrors: {
+              for (final f in codes.keys) f: ['الكمية أكبر مما يمكن إرجاعه'],
+            },
+          ),
+        );
+      case final ReturnSettled settled:
+        for (final (i, l) in record.invoice.lines.indexed) {
+          final q = settled.quantities[record.lineIds[i]] ?? 0;
+          if (q == 0) continue;
+          record.returned[i] += q;
+          _catalog.takeStock(l.productId, -q);
+        }
+        record.remainingDebt -= settled.debtReduction;
+        if (record.invoice.customer case final c?
+            when settled.debtReduction.isPositive) {
+          final key = (c.id, record.invoice.currency);
+          _debts[key] = debtOf(c.id, key.$2) - settled.debtReduction;
+        }
+        final id = _nextReturnId++;
+        final done = SaleReturnModel(
+          id: id,
+          number: 'R-${id.toString().padLeft(6, '0')}',
+          createdAt: _clock().toUtc(),
+          lines: [
+            for (final MapEntry(key: lineId, value: q)
+                in settled.quantities.entries)
+              SaleReturnLineModel(lineId: lineId, quantity: q),
+          ],
+          amount: settled.amount,
+          debtReduction: settled.debtReduction,
+          cashRefund: settled.cashRefund,
+          createdByName: createdByName?.call(),
+        );
+        record.returns.add(done);
+        _returnsByKey[idempotencyKey] = done;
+        return Success(done);
+    }
+  }
+
+  @override
+  Future<ApiResult<InvoiceDetailsModel>> correctPayment(
+    SaleInvoiceId invoice,
+    PaymentPlan payment, {
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    if (await _call(Permission.correctPayment) case final failure?) {
+      return Failure(failure);
+    }
+    if (_correctionsByKey[idempotencyKey] case final done?) {
+      return Success(done);
+    }
+    final record = _records[invoice.value];
+    if (record == null) {
+      return const Failure(ApiError(ApiErrorType.notFound, statusCode: 404));
+    }
+    final now = record.details();
+    switch (PaymentCorrection.apply(
+      now.toCorrectable(),
+      payment,
+      reason: reason,
+    )) {
+      case CorrectionRejected(:final issues, payment: final paymentIssues):
+        final codes = <String, String>{
+          if (issues.contains(CorrectionIssue.reasonRequired))
+            'reason': ReturnErrorCodes.reasonRequired,
+          if (issues.contains(CorrectionIssue.hasReturns))
+            'invoice': ReturnErrorCodes.hasReturns,
+          if (issues.contains(CorrectionIssue.unchanged))
+            'payment.type': ReturnErrorCodes.unchanged,
+          if (paymentIssues.contains(PaymentIssue.customerRequired))
+            'customer_id': ReturnErrorCodes.customerRequired,
+          if (paymentIssues.contains(PaymentIssue.paidNotPositive) ||
+              paymentIssues.contains(PaymentIssue.paidNotBelowTotal))
+            'payment.paid_minor': ReturnErrorCodes.paidInvalid,
+        };
+        return Failure(
+          ApiError(
+            ApiErrorType.validation,
+            statusCode: 422,
+            code: ReturnErrorCodes.invalidCorrection,
+            message: 'تعذّر تصحيح طريقة الدفع',
+            fieldCodes: codes,
+            fieldErrors: {
+              for (final f in codes.keys) f: ['قيمة غير صالحة'],
+            },
+          ),
+        );
+      case final CorrectionAccepted accepted:
+        final before = record.invoice;
+        record
+          ..invoice = before.copyWith(
+            paymentType: payment.type,
+            paid: accepted.after.paid,
+            debtAdded: accepted.after.debtAdded,
+          )
+          ..remainingDebt = accepted.after.debtAdded
+          ..audit.add(
+            InvoiceAuditEntryModel(
+              at: _clock().toUtc(),
+              byName: createdByName?.call() ?? '',
+              reason: accepted.reason,
+              before: PaymentSnapshotModel(
+                type: before.paymentType,
+                paid: before.paid,
+                debtAdded: before.debtAdded,
+              ),
+              after: PaymentSnapshotModel(
+                type: payment.type,
+                paid: accepted.after.paid,
+                debtAdded: accepted.after.debtAdded,
+              ),
+            ),
+          );
+        if (before.customer case final c?) {
+          final key = (c.id, before.currency);
+          _debts[key] = debtOf(c.id, before.currency) + accepted.debtChange;
+        }
+        final done = record.details();
+        _correctionsByKey[idempotencyKey] = done;
+        return Success(done);
+    }
+  }
+
+  @override
+  Future<ApiResult<List<InvoiceAuditEntryModel>>> audit(
+    SaleInvoiceId invoice,
+  ) async {
+    if (await _call(Permission.correctPayment) case final failure?) {
+      return Failure(failure);
+    }
+    final record = _records[invoice.value];
+    if (record == null) {
+      return const Failure(ApiError(ApiErrorType.notFound, statusCode: 404));
+    }
+    return Success(List.unmodifiable(record.audit));
+  }
+
+  /// Sales from the past days, so the invoices list has something to show
+  /// in fake runs (D8: today by default, older ones by search). They never
+  /// touch the stock or the debts above; numbers stay below S-000501.
+  static final _seedRate = ExchangeRate(13000);
+
+  void _seedHistory() {
+    final now = _clock().toUtc();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    SaleInvoiceLineModel line(
+      int productId,
+      int quantity,
+      Currency currency, {
+      Money? price,
+    }) {
+      final p = _catalog.peek(ProductId(productId))!;
+      final base = _seedRate.convert(p.prices.retail, currency);
+      final unit = price ?? base;
+      return SaleInvoiceLineModel(
+        productId: p.id,
+        name: p.name,
+        unit: p.unit,
+        quantity: quantity,
+        unitPrice: unit,
+        basePrice: base,
+        total: unit.times(quantity),
+      );
+    }
+
+    void add(
+      int id,
+      DateTime at,
+      Currency currency,
+      PaymentType type,
+      List<SaleInvoiceLineModel> lines, {
+      CustomerId? customer,
+      Money? paid,
+    }) {
+      final total = Money.sum(currency, lines.map((l) => l.total));
+      final paidNow = switch (type) {
+        PaymentType.cash => total,
+        PaymentType.credit => Money.zero(currency),
+        PaymentType.partial => paid!,
+      };
+      final c = customer == null ? null : _customers(customer);
+      _keep(
+        SaleInvoiceModel(
+          id: SaleInvoiceId(id),
+          number: 'S-${id.toString().padLeft(6, '0')}',
+          createdAt: at,
+          currency: currency,
+          tier: PriceTier.retail,
+          rate: _seedRate,
+          paymentType: type,
+          lines: lines,
+          total: total,
+          paid: paidNow,
+          debtAdded: total - paidNow,
+          customer: c == null
+              ? null
+              : InvoiceCustomerModel(id: c.id, name: c.name),
+          createdByName: 'سامر الخطيب',
+        ),
+      );
+    }
+
+    const syp = Currency.syp;
+    const usd = Currency.usd;
+    add(
+      495,
+      today.subtract(const Duration(days: 12, hours: -11)),
+      usd,
+      PaymentType.credit,
+      [line(11, 2, usd)],
+      customer: const CustomerId(2),
+    );
+    add(
+      496,
+      today.subtract(const Duration(days: 3, hours: -10)),
+      syp,
+      PaymentType.cash,
+      [line(1, 1, syp)],
+    );
+    add(
+      497,
+      today.subtract(const Duration(days: 1, hours: -12)),
+      syp,
+      PaymentType.partial,
+      [line(1, 2, syp)],
+      customer: const CustomerId(3),
+      paid: const Money.syp(900000),
+    );
+    add(
+      498,
+      today.subtract(const Duration(days: 1, hours: -14)),
+      syp,
+      PaymentType.cash,
+      [line(11, 4, syp)],
+    );
+    // One of the four came back the same day: cash refund.
+    final r498 = _records[498]!;
+    r498.returned[0] = 1;
+    r498.returns.add(
+      SaleReturnModel(
+        id: 30,
+        number: 'R-000030',
+        createdAt: today.subtract(const Duration(days: 1, hours: -15)),
+        lines: [SaleReturnLineModel(lineId: r498.lineIds[0], quantity: 1)],
+        amount: r498.invoice.lines[0].unitPrice,
+        debtReduction: const Money.zero(syp),
+        cashRefund: r498.invoice.lines[0].unitPrice,
+        createdByName: 'سامر الخطيب',
+      ),
+    );
+    add(
+      499,
+      today.add(const Duration(hours: 8, minutes: 40)),
+      usd,
+      PaymentType.credit,
+      [line(2, 1, usd)],
+      customer: const CustomerId(2),
+    );
+    add(
+      500,
+      today.add(const Duration(hours: 9, minutes: 15)),
+      syp,
+      PaymentType.cash,
+      [line(1, 1, syp), line(11, 2, syp, price: const Money.syp(150000))],
+    );
+  }
+}
+
+/// One invoice the fake server keeps: the invoice as it stands, its
+/// line ids, what came back and what is still owed.
+final class _Record {
+  new({
+    required this.invoice,
+    required this.lineIds,
+    required this.returned,
+    required this.remainingDebt,
+  });
+
+  SaleInvoiceModel invoice;
+  final List<int> lineIds;
+  final List<int> returned;
+  Money remainingDebt;
+  final List<SaleReturnModel> returns = [];
+  final List<InvoiceAuditEntryModel> audit = [];
+
+  ReturnStatus get status => details().returnStatus;
+
+  InvoiceDetailsModel details() => InvoiceDetailsModel(
+    invoice: invoice,
+    remainingDebt: remainingDebt,
+    returns: List.unmodifiable(returns),
+    corrected: audit.isNotEmpty,
+    lines: [
+      for (final (i, id) in lineIds.indexed)
+        InvoiceLineStateModel(lineId: id, returnedQuantity: returned[i]),
+    ],
+  );
+
+  InvoiceSummaryModel summary() => InvoiceSummaryModel(
+    id: invoice.id,
+    number: invoice.number,
+    createdAt: invoice.createdAt,
+    currency: invoice.currency,
+    paymentType: invoice.paymentType,
+    total: invoice.total,
+    returnStatus: status,
+    customer: invoice.customer,
+  );
 }

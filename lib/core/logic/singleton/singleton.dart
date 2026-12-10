@@ -138,7 +138,7 @@ void _registerCatalog(AppConfig config) {
     ..registerLazySingleton<ExchangeRateWebServices>(
       () => ExchangeRateWebServices(sl<Dio>()),
     )
-    // One instance serves both interfaces.
+    // One instance serves every invoices interface.
     ..registerLazySingleton<ProductsReader>(
       () => config.useFakeData
           ? FakeProductsRepo(permissions: _storedPermissions)
@@ -172,8 +172,9 @@ void _registerInvoices(AppConfig config) {
     ..registerLazySingleton<InvoicesWebServices>(
       () => InvoicesWebServices(sl<Dio>()),
     )
-    // One instance serves both interfaces. The fake plays the server over
-    // the fake catalog and customers, so a sale lowers the stock you see.
+    // One instance serves every invoices interface. The fake plays the
+    // server over the fake catalog and customers, so a sale lowers the
+    // stock you see.
     ..registerLazySingleton<InvoiceCreator>(
       () => config.useFakeData
           ? FakeInvoicesRepo(
@@ -186,6 +187,18 @@ void _registerInvoices(AppConfig config) {
     )
     ..registerLazySingleton<CustomerCreditRepo>(
       () => sl<InvoiceCreator>() as CustomerCreditRepo,
+    )
+    ..registerLazySingleton<InvoiceReader>(
+      () => sl<InvoiceCreator>() as InvoiceReader,
+    )
+    ..registerLazySingleton<ReturnCreator>(
+      () => sl<InvoiceCreator>() as ReturnCreator,
+    )
+    ..registerLazySingleton<PaymentCorrector>(
+      () => sl<InvoiceCreator>() as PaymentCorrector,
+    )
+    ..registerLazySingleton<InvoiceAuditReader>(
+      () => sl<InvoiceCreator>() as InvoiceAuditReader,
     )
     ..registerLazySingleton<SaleDraftStore>(
       () => SaleDraftStore(sl<CachingServices>()),

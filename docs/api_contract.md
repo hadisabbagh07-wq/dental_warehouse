@@ -402,3 +402,153 @@ add debt. Requires `create_sales_invoice`.
   limit and by how much.
 - `404` if the customer does not exist, `403` without
   `create_sales_invoice`.
+
+### Invoices list, returns and payment corrections (Phase 4b)
+
+All of these require `create_sales_invoice`; returns also need
+`create_return`, corrections and the audit history `correct_payment`.
+
+#### `GET /sales-invoices`
+
+Query:
+
+| Param | Example | Notes |
+| --- | --- | --- |
+| `date` | `2026-12-09` | A day in the warehouse's local time. Sent when `q` is not. |
+| `q` | `S-000497` or `ليلى` | Matches the invoice number or the customer name, across **every date** (D8). When set, `date` is left out. |
+| `type[]` | `cash`, `credit`, `partial` | Any of them; none = all. |
+| `status[]` | `partially_returned`, `returned` | Any of them; none = all. |
+| `page` | `1` | 20 per page, newest first. |
+
+A request with neither `date` nor `q` is a `422`. Every user who sells
+may list and search every invoice (Workers too, so they can make returns);
+a customer's total debt stays behind `view_debts`.
+
+`200`: `{ "data": [sale_invoice_row], "meta": page_meta }`, where:
+
+```json
+{
+  "id": 497,
+  "number": "S-000497",
+  "created_at": "2026-12-08T12:00:00Z",
+  "currency": "SYP",
+  "payment_type": "partial",
+  "total_minor": 1170000,
+  "return_status": "partially_returned",
+  "customer": { "id": 3, "name": "أحمد السيد" }
+}
+```
+
+`return_status`: `none`, `partially_returned` or `returned` (every unit
+of every line came back).
+
+#### `GET /sales-invoices/{id}`
+
+`200`: `{ "data": invoice_details }`; `404` if it does not exist.
+
+```json
+{
+  "invoice": sale_invoice,
+  "line_states": [{ "line_id": 9003, "returned_quantity": 1 }],
+  "remaining_debt_minor": 0,
+  "returns": [sale_return],
+  "corrected": false
+}
+```
+
+- `invoice` is the invoice as it stands now (after any payment
+  correction). Its lines, prices and rate are the original snapshot.
+- `line_states` has one entry per line, in the same order. `line_id` is
+  what a return names; `returned_quantity` never exceeds the line's
+  quantity.
+- `remaining_debt_minor`: what this invoice still adds to the customer's
+  debt, after returns. Shown to every role.
+- `corrected`: whether the payment type was ever corrected.
+
+`sale_return` (amounts in the invoice currency):
+
+```json
+{
+  "id": 31,
+  "number": "R-000031",
+  "created_at": "2026-12-09T10:00:00Z",
+  "lines": [{ "line_id": 9003, "quantity": 1 }],
+  "amount_minor": 585000,
+  "debt_reduction_minor": 270000,
+  "cash_refund_minor": 315000,
+  "created_by_name": "سامر الخطيب"
+}
+```
+
+`debt_reduction_minor + cash_refund_minor = amount_minor`, or the app
+rejects it.
+
+#### `POST /sales-invoices/{id}/returns`
+
+Headers: `Idempotency-Key` (required, one per return screen; same rules as
+creating a sale: a saved key answers `200` with the same return).
+
+Body: `{ "lines": [{ "line_id": 9003, "quantity": 1 }] }`.
+
+The server prices the return at the invoice's snapshot unit prices, first
+lowers what the invoice still owes (`remaining_debt_minor`, and the
+customer's debt with it) and refunds the rest in cash, and puts the
+quantities back into stock. The invoice itself is never edited.
+
+Answers:
+
+- `201`/`200`: `{ "data": sale_return, "currency": "SYP" }`.
+- `403` without `create_return`; `404` unknown invoice.
+- `422` `code: "invalid_return"`, `error_codes`:
+
+| Field | Code | When |
+| --- | --- | --- |
+| `lines` | `nothing_picked` | no line, or every quantity is 0 |
+| `lines.{i}.quantity` | `over_return` | below 1, an unknown line, or more than sold minus already returned (also when another return got there first: the app reloads the invoice) |
+
+#### `POST /sales-invoices/{id}/payment-corrections`
+
+Admin (`correct_payment`). Headers: `Idempotency-Key` (required).
+
+Body:
+
+```json
+{ "payment": { "type": "partial", "paid_minor": 500000 }, "reason": "دفع بشيك مرتجع" }
+```
+
+Changes how the invoice was paid, never its lines or total, and adjusts
+the customer's debt by the difference. The server keeps the before/after
+and the reason in the audit history.
+
+Answers:
+
+- `200`: `{ "data": invoice_details }` (as it stands after).
+- `403` without `correct_payment`; `404` unknown invoice.
+- `422` `code: "invalid_correction"`, `error_codes`:
+
+| Field | Code | When |
+| --- | --- | --- |
+| `reason` | `reason_required` | blank reason |
+| `invoice` | `has_returns` | the invoice already has a return |
+| `payment.type` | `unchanged` | the same type (and paid amount) as now |
+| `customer_id` | `customer_required` | `credit`/`partial` on a sale without a customer |
+| `payment.paid_minor` | `paid_invalid` | partial paid ≤ 0 or ≥ the total |
+
+#### `GET /sales-invoices/{id}/audit`
+
+Admin (`correct_payment`). `200`, oldest first:
+
+```json
+{
+  "currency": "SYP",
+  "data": [
+    {
+      "at": "2026-12-09T10:00:00Z",
+      "by_name": "مدير المستودع",
+      "reason": "دفع بشيك مرتجع",
+      "before": { "payment_type": "partial", "paid_minor": 900000, "debt_added_minor": 270000 },
+      "after": { "payment_type": "credit", "paid_minor": 0, "debt_added_minor": 1170000 }
+    }
+  ]
+}
+```
