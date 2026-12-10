@@ -75,7 +75,7 @@ its default body:
   "name": "سامر الخطيب",
   "email": "worker@demo.local",
   "role": "worker",
-  "permissions": ["create_sales_invoice", "manage_customers"]
+  "permissions": ["create_sales_invoice", "manage_customers", "create_return"]
 }
 ```
 
@@ -83,11 +83,12 @@ its default body:
 - `permissions`: the server's list wins. Unknown names are ignored, so the
   server can add permissions before the app knows them. If the list is
   missing, the app uses the role's defaults (worker:
-  `create_sales_invoice`, `manage_customers`; admin: all).
+  `create_sales_invoice`, `manage_customers`, `create_return`; admin: all).
 - Permission names: `view_wholesale_price`, `manage_products`,
   `create_sales_invoice`, `create_purchase_invoice`, `manage_customers`,
   `edit_credit_limit`, `view_debts`, `delete_customer`, `record_payment`,
-  `sell_below_cost`.
+  `sell_below_cost`, `create_return` (Phase 4b), `correct_payment` (Phase 4b,
+  Admin).
 
 ### Authentication
 

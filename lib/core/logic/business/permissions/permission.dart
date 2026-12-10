@@ -23,6 +23,13 @@ enum Permission {
   deleteCustomer,
   recordPayment,
   sellBelowCost,
+
+  /// Return goods from a saved sale (Phase 4b). Every role by default, so
+  /// the server can take it away later.
+  createReturn,
+
+  /// Correct a saved invoice's payment type, with a reason. Admin.
+  correctPayment,
 }
 
 /// Reads the signed-in user's permissions. Fake repos use it to answer

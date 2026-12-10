@@ -12,6 +12,7 @@ Set<Permission> defaultPermissionsFor(Role role) => switch (role) {
 final Set<Permission> _worker = Set.unmodifiable({
   Permission.createSalesInvoice,
   Permission.manageCustomers,
+  Permission.createReturn,
 });
 
 final Set<Permission> _admin = Set.unmodifiable(Permission.values);
