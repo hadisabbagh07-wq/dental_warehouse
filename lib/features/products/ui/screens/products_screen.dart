@@ -15,6 +15,7 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
+import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
@@ -24,7 +25,9 @@ import 'package:dental_warehouse/features/products/ui/widgets/catalog_filter_she
 import 'package:dental_warehouse/features/products/ui/widgets/catalog_product_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/category_chips_bar_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/filter_button_widget.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Products tab: search, category chips, filter sheet, SYP/USD toggle and
@@ -70,6 +73,7 @@ class _CatalogView extends StatefulWidget {
 
 class _CatalogViewState extends State<_CatalogView> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
 
   @override
   void initState() {
@@ -80,9 +84,22 @@ class _CatalogViewState extends State<_CatalogView> {
     });
   }
 
+  /// A code found opens the product; "بحث بالاسم" comes back to the
+  /// search field.
+  Future<void> _scan() async {
+    final outcome = await context.pushNamed<ScanOutcomeModel>(
+      Routes.scanName,
+      extra: const ScanRequestModel.catalog(),
+    );
+    if (outcome == null || !mounted) return;
+    if (outcome.open case final product?) widget.onOpen?.call(product);
+    if (outcome.searchByName) _searchFocus.requestFocus();
+  }
+
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -144,10 +161,9 @@ class _CatalogViewState extends State<_CatalogView> {
                   child: AppSearchField(
                     controller: _search,
                     hintText: l10n.catalogSearchHint,
+                    focusNode: _searchFocus,
                     onChanged: _cubit.textChanged,
-                    // Scanning arrives with the camera phase.
-                    onScan: () {},
-                    scanEnabled: false,
+                    onScan: () => unawaited(_scan()),
                   ),
                 ),
                 const SizedBox(width: KSpacing.s8),

@@ -180,6 +180,21 @@ void main() {
     );
 
     blocTest<SaleDraftCubit, SaleDraftState>(
+      'scanned quantities add up, never above the stock (A3: 6)',
+      build: build,
+      seed: () => ready(savedDraft(lines: [draftLine(2, quantity: 3)])),
+      act: (c) async {
+        await c.addProduct(fakeProduct(2), quantity: 2);
+        await c.addProduct(fakeProduct(2), quantity: 5);
+        await c.addProduct(fakeProduct(1), quantity: 0);
+      },
+      expect: () => [
+        ready(savedDraft(lines: [draftLine(2, quantity: 5)])),
+        ready(savedDraft(lines: [draftLine(2, quantity: 6)])),
+      ],
+    );
+
+    blocTest<SaleDraftCubit, SaleDraftState>(
       'the quantity is clamped to 1..stock',
       build: build,
       seed: () => ready(savedDraft(lines: [draftLine(2, quantity: 3)])),

@@ -64,12 +64,13 @@ void main() {
     expect(find.text(r'$45.00'), findsWidgets);
   });
 
-  testWidgets('scan is shown but disabled until the camera phase', (
-    tester,
-  ) async {
+  testWidgets('scan is live and opens the scanner', (tester) async {
     await pumpCatalogApp(tester);
     final scan = tester.widget<ScanButton>(find.byType(ScanButton));
-    expect(scan.onPressed, isNull);
+    expect(scan.onPressed, isNotNull);
+    await tester.tap(find.byType(ScanButton));
+    await settle(tester);
+    expect(find.text('مسح الباركود'), findsOneWidget);
   });
 
   testWidgets('search by name, SKU or barcode', (tester) async {
@@ -78,7 +79,7 @@ void main() {
     expect(find.byType(ProductCard), findsNWidgets(2));
     await _type(tester, 'END-137');
     expect(find.text('معجون حشو أقنية AH Plus'), findsOneWidget);
-    await _type(tester, '6291000000053');
+    await _type(tester, '6291000000532');
     expect(find.text('جهاز تصليب ضوئي LED'), findsOneWidget);
     expect(find.byType(ProductCard), findsOneWidget);
   });

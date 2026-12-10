@@ -9,6 +9,11 @@ products, prices, purchases and customer debts. The backend is Laravel
 
 - Flutter 3.50.2 stable (Dart 3.14.2)
 - Android SDK for device builds (iOS is kept buildable)
+- Camera (Phase 5): Android declares `CAMERA` in `AndroidManifest.xml`;
+  iOS has `NSCameraUsageDescription` (Arabic) in `Info.plist`. For iOS
+  builds, `permission_handler` also needs `PERMISSION_CAMERA=1` in the
+  Podfile `post_install` (`GCC_PREPROCESSOR_DEFINITIONS`), otherwise the
+  camera always reads as refused.
 
 ## Setup
 

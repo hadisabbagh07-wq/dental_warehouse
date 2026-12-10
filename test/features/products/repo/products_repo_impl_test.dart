@@ -136,7 +136,7 @@ void main() {
       const ProductId(9),
     );
     expect(
-      (await repo.byCode(ProductCode.parse('6291000000006'))).dataOrNull?.id,
+      (await repo.byCode(ProductCode.parse('6291000000068'))).dataOrNull?.id,
       const ProductId(6),
     );
     expect(
