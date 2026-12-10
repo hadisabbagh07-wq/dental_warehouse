@@ -79,7 +79,7 @@ void main() {
       await settle(tester);
       await tester.enterText(
         find.byType(TextField).last,
-        'اتفق الزبون على تسديد كامل المبلغ لاحقاً',
+        'سُجّل مبلغ مدفوع بالخطأ: الزبون لم يدفع وقت البيع',
       );
       await settle(tester);
       await shot(tester, 'correction_credit_$theme');
@@ -96,7 +96,7 @@ void main() {
         reader.inner.correctPayment(
           const SaleInvoiceId(497),
           const PaymentPlan.cash(),
-          reason: 'دفع الباقي نقداً عند الاستلام',
+          reason: 'خطأ في الإدخال: دفع كامل المبلغ وقت البيع',
           idempotencyKey: 'golden',
         ),
       );

@@ -1394,6 +1394,10 @@
       }
     }
   },
+  "correctionPaymentHint": "لتسجيل دفعة من الزبون استخدم تسديد الدين",
+  "@correctionPaymentHint": {
+    "description": "Hint on the payment correction screen: a later customer payment is a debt payment, not a correction (Saleh 2026-12-10)."
+  },
   "correctionNewType": "طريقة الدفع الصحيحة",
   "@correctionNewType": {
     "description": "Correction screen: type switch label."
@@ -1402,7 +1406,7 @@
   "@correctionReasonLabel": {
     "description": "Correction reason field."
   },
-  "correctionReasonHint": "مثال: الزبون دفع الباقي نقداً",
+  "correctionReasonHint": "مثال: سُجّلت جزئياً بالخطأ والزبون دفع كامل المبلغ وقت البيع",
   "@correctionReasonHint": {
     "description": "Correction reason hint."
   },

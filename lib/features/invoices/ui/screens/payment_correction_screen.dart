@@ -197,6 +197,25 @@ class _FormState extends State<_Form> {
                 '${l10n.correctionCurrent(l10n.paymentType(i.paymentType))}',
                 style: typo.body.copyWith(color: colors.muted),
               ),
+              const SizedBox(height: KSpacing.s12),
+              // A later payment from the customer is a debt payment, not a
+              // correction of how the sale was paid (Saleh 2026-12-10).
+              Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: KSpacing.s20,
+                    color: colors.muted,
+                  ),
+                  const SizedBox(width: KSpacing.s8),
+                  Expanded(
+                    child: Text(
+                      l10n.correctionPaymentHint,
+                      style: typo.label.copyWith(color: colors.muted),
+                    ),
+                  ),
+                ],
+              ),
               if (error != null) ...[
                 gap,
                 if (error.type == ApiErrorType.network)

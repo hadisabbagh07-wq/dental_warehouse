@@ -99,7 +99,7 @@ void main() {
     expect(_ready(c).showErrors, isTrue);
     c.setReason('  ');
     expect(c.validate(), isFalse);
-    c.setReason('دفع الباقي نقداً');
+    c.setReason('خطأ في الإدخال');
     expect(_issues(c), isEmpty);
     expect(c.validate(), isTrue);
     await c.close();
@@ -110,7 +110,7 @@ void main() {
     await c.load();
     c
       ..setType(PaymentType.cash)
-      ..setReason('دفع الباقي نقداً');
+      ..setReason('خطأ في الإدخال');
     await Future.wait([c.save(), c.save()]);
     final done = c.state as PaymentCorrectionDone;
     expect(done.details.invoice.paymentType, PaymentType.cash);
@@ -125,7 +125,7 @@ void main() {
     final audit = InvoiceAuditCubit(server, const SaleInvoiceId(497));
     await audit.load();
     final entry = (audit.state as InvoiceAuditSuccess).entries.single;
-    expect(entry.reason, 'دفع الباقي نقداً');
+    expect(entry.reason, 'خطأ في الإدخال');
     expect(entry.byName, 'مدير المستودع');
     expect(entry.before.type, PaymentType.partial);
     expect(entry.after.type, PaymentType.cash);

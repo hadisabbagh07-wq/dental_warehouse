@@ -56,7 +56,7 @@ void main() {
         ),
       ),
       const PaymentPlan.cash(),
-      reason: 'دفع الباقي عند الاستلام',
+      reason: 'خطأ في الإدخال عند البيع',
     );
     expect((r as CorrectionAccepted).debtChange, const Money.syp(-600000));
   });

@@ -119,6 +119,11 @@ void main() {
       await _details(tester, 497, token: adminToken);
       await _tap(tester, find.text(_correctAction));
       expect(find.text('أحمد السيد · المسجّل الآن: جزئي'), findsOneWidget);
+      // A later payment is a debt payment, not a correction.
+      expect(
+        find.text('لتسجيل دفعة من الزبون استخدم تسديد الدين'),
+        findsOneWidget,
+      );
 
       await _tap(tester, find.text('نقدي'));
       await _tap(tester, find.text(_saveCorrection));
@@ -128,7 +133,7 @@ void main() {
       );
       expect(find.byType(AlertDialog), findsNothing);
 
-      await tester.enterText(find.byType(TextField).last, 'دفع الباقي نقداً');
+      await tester.enterText(find.byType(TextField).last, 'خطأ في الإدخال');
       await settle(tester);
       expect(find.text('دين الفاتورة بعد'), findsOneWidget);
 
@@ -142,7 +147,7 @@ void main() {
       expect(find.text('صُحّحت طريقة الدفع'), findsOneWidget);
       await _tap(tester, find.text('سجل التعديلات'));
       expect(find.text('جزئي ← نقدي'), findsOneWidget);
-      expect(find.text('السبب: دفع الباقي نقداً'), findsOneWidget);
+      expect(find.text('السبب: خطأ في الإدخال'), findsOneWidget);
     });
 
     testWidgets('cancel in the dialog changes nothing', (tester) async {
