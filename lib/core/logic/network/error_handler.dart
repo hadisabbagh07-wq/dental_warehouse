@@ -60,7 +60,11 @@ abstract final class ErrorHandler {
         statusCode: status,
         message: _message(body),
       ),
-      404 => ApiError(ApiErrorType.notFound, statusCode: status),
+      404 => ApiError(
+        ApiErrorType.notFound,
+        statusCode: status,
+        code: _code(body),
+      ),
       409 => ApiError(
         ApiErrorType.conflict,
         statusCode: status,

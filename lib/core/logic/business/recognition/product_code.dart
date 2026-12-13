@@ -46,7 +46,7 @@ sealed class ProductCode {
     return OtherProductCode(text);
   }
 
-  /// The text used to look the product up (`GET /products/by-code/{code}`).
+  /// The text used to look the product up (`GET /products/by-code?code=`).
   String get value;
 }
 

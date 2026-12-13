@@ -54,6 +54,10 @@ import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart'
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
+import 'package:dental_warehouse/features/scan/web_services/scan_web_services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -112,6 +116,7 @@ Future<void> setupDI({
   _registerCustomers(config);
   _registerCatalog(config);
   _registerInvoices(config);
+  _registerScan(config);
 }
 
 void _registerAuth(AppConfig config) {
@@ -210,6 +215,18 @@ void _registerInvoices(AppConfig config) {
       () => SaleDraftStore(sl<CachingServices>()),
     );
   registerInvoiceCubits(sl);
+}
+
+void _registerScan(AppConfig config) {
+  sl
+    ..registerLazySingleton<ScanWebServices>(() => ScanWebServices(sl<Dio>()))
+    // Image similarity: the fake ranks the fake catalog until the server
+    // endpoint exists (docs/api_contract.md).
+    ..registerLazySingleton<RecognitionRepo>(
+      () => config.useFakeData
+          ? FakeRecognitionRepo()
+          : RecognitionRepoImpl(sl<ScanWebServices>()),
+    );
 }
 
 /// Arguments of [SaleDraftCubit]: the signed-in seller.

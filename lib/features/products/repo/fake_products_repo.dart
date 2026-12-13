@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
@@ -72,6 +73,27 @@ final class FakeProductsRepo implements ProductsReader, CatalogFiltersRepo {
     if (await _call() case final failure?) return Failure(failure);
     final product = _products.where((p) => p.id == id).firstOrNull;
     if (product == null) return const Failure(_notFound);
+    return Success(await _visible(product));
+  }
+
+  @override
+  Future<ApiResult<ProductModel>> byCode(ProductCode code) async {
+    if (code is InvalidProductCode) {
+      return const Failure(
+        ApiError(ApiErrorType.validation, code: ProductCodeErrors.misread),
+      );
+    }
+    if (await _call() case final failure?) return Failure(failure);
+    final product = _products.where((p) => productHasCode(p, code)).firstOrNull;
+    if (product == null) {
+      return const Failure(
+        ApiError(
+          ApiErrorType.notFound,
+          statusCode: 404,
+          code: ProductCodeErrors.notFound,
+        ),
+      );
+    }
     return Success(await _visible(product));
   }
 

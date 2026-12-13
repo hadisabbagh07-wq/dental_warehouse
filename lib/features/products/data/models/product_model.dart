@@ -37,6 +37,10 @@ abstract class ProductModel with _$ProductModel {
 
     /// Manufacturer barcode; null for the ~150 products without one.
     String? barcode,
+
+    /// The warehouse's printed label (`DW-000123`, docs/api_contract.md),
+    /// for products without a manufacturer barcode; some others too.
+    String? internalCode,
     BrandId? brandId,
   }) = _ProductModel;
 

@@ -28,6 +28,8 @@ abstract final class EndPoints {
   // Catalog (read-only in this phase).
   static const products = '/products';
   static const product = '/products/{id}';
+  static const productByCode = '/products/by-code';
+  static const productsRecognize = '/products/recognize';
   static const catalogFilters = '/catalog/filters';
 
   // Exchange rate set by the Super Admin.

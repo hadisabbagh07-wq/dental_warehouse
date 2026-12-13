@@ -273,27 +273,28 @@ its own label. The dashboard prints them; the app scans them.
   label.
 - The app reads it case-insensitively and sends it upper case.
 
-#### What the scanner sends
+#### What the scanner sends (`code`)
 
 The app classifies every scan before asking the server
 (`core/logic/business/recognition/product_code.dart`):
 
-| Scanned | Sent as `{code}` |
+| Scanned | Sent as `code` |
 | --- | --- |
 | `DW-000123` | `DW-000123` |
 | EAN-13 / EAN-8 with a valid check digit | as scanned |
 | UPC-A (12 digits) | `0` + the 12 digits (EAN-13 form) |
 | GTIN-14 starting with `0` | the last 13 digits |
 | GS1 DataMatrix / UDI (`01` + GTIN-14 + lot, expiry …) | the GTIN, as above |
-| Anything else (other Code 128, QR text) | trimmed text, URL-encoded |
+| Anything else (other Code 128, QR text) | trimmed text |
 
 A GTIN with a wrong check digit, or a broken `DW-` code, is a misread:
 the app asks the worker to scan again and calls nothing.
 
-#### `GET /products/by-code/{code}`
+#### `GET /products/by-code?code=`
 
 Bearer token, every signed-in role. Matches `barcode` or `internal_code`
-exactly.
+exactly. `code` is a query parameter (not a path segment) so scanned text
+with spaces or `/` arrives intact.
 
 - `200`: `{ "data": product }` (wholesale rules as in Catalog).
 - `404`: `{ "message": "...", "code": "product_not_found" }`. The app
