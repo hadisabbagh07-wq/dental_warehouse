@@ -195,6 +195,7 @@ with the Admin product phase.
   "name": "كومبوزيت ضوئي فيلتك Z350 XT لون A2",
   "sku": "CMP-101",
   "barcode": "6291000000001",
+  "internal_code": null,
   "category_id": 1,
   "brand_id": 1,
   "unit": "محقنة",
@@ -206,7 +207,11 @@ with the Admin product phase.
 }
 ```
 
-- `barcode`: `null` for products without a manufacturer barcode.
+- `barcode`: `null` for products without a manufacturer barcode. GTINs
+  are stored in the form the app looks them up with (see "Product codes"):
+  UPC-A and GTIN-14 with a leading 0 as 13 digits.
+- `internal_code` (Phase 5): the warehouse label, `DW-000123`, or `null`.
+  Every product without `barcode` gets one; others may.
 - `brand_id`: may be `null`.
 - Stock status is derived, never sent: `out` at 0 or below, `low` at or
   below `low_stock_threshold`, otherwise `in`. `low_stock_threshold` 0
@@ -251,6 +256,87 @@ Bearer token. Laravel pagination:
 
 `tint` picks the thumbnail colour (any non-negative integer). Entries with
 a bad id or a blank name are skipped by the app.
+
+### Product codes and recognition (Phase 5)
+
+#### Internal label codes
+
+For the ~150 products without a manufacturer barcode the warehouse prints
+its own label. The dashboard prints them; the app scans them.
+
+- Format: `DW-` and exactly 6 digits, upper case: `DW-000001` to
+  `DW-999999`. Regex `^DW-\d{6}$`; `DW-000000` is not used.
+- Assigned by the server once, never changed or reused, unique. Separate
+  from `id` and `sku`.
+- Label: Code 128 symbol of the exact text `DW-000123`, the same text
+  printed under the bars, product name above. Fits an 80 mm thermal
+  label.
+- The app reads it case-insensitively and sends it upper case.
+
+#### What the scanner sends
+
+The app classifies every scan before asking the server
+(`core/logic/business/recognition/product_code.dart`):
+
+| Scanned | Sent as `{code}` |
+| --- | --- |
+| `DW-000123` | `DW-000123` |
+| EAN-13 / EAN-8 with a valid check digit | as scanned |
+| UPC-A (12 digits) | `0` + the 12 digits (EAN-13 form) |
+| GTIN-14 starting with `0` | the last 13 digits |
+| GS1 DataMatrix / UDI (`01` + GTIN-14 + lot, expiry …) | the GTIN, as above |
+| Anything else (other Code 128, QR text) | trimmed text, URL-encoded |
+
+A GTIN with a wrong check digit, or a broken `DW-` code, is a misread:
+the app asks the worker to scan again and calls nothing.
+
+#### `GET /products/by-code/{code}`
+
+Bearer token, every signed-in role. Matches `barcode` or `internal_code`
+exactly.
+
+- `200`: `{ "data": product }` (wholesale rules as in Catalog).
+- `404`: `{ "message": "...", "code": "product_not_found" }`. The app
+  shows "لم نجد منتجاً بهذا الرمز" with "بحث بالاسم".
+
+Offline, the app looks the code up in its cached catalog instead.
+
+#### `POST /products/recognize`
+
+Bearer token, every signed-in role. Image similarity for a photo of a
+product (the `ImageSimilarityRecognizer`). Not a money record: the app
+never retries it automatically.
+
+Request: `multipart/form-data`
+
+- `image` (required): JPEG, longest side 1024 px, about 80 % quality,
+  at most 1 MB.
+- `ocr_text` (optional): text the phone already read on the box, as a
+  hint. Latin script only (ML Kit).
+
+`200`:
+
+```json
+{
+  "candidates": [
+    { "product_id": 12, "score": 0.86, "reason": "image" },
+    { "product_id": 14, "score": 0.61, "reason": "image+text" }
+  ]
+}
+```
+
+- At most 5 candidates, best first. `score` is a number from 0 to 1.
+  Unknown product ids and bad entries are skipped by the app; an empty
+  list means "no idea" (not an error).
+- `reason` is free text for logs; it is never shown.
+- `413`: image too large. `422` with `code: unreadable_image`: not an
+  image, or too dark / blurred to use.
+
+The app merges these candidates with its own barcode and text results,
+shows the top 3 to 5 and **always asks the worker to confirm** one. The
+server never adds anything to an invoice. Photos are not stored by the
+app after recognition; the server should not keep them either unless
+the warehouse decides otherwise.
 
 ### Exchange rate
 

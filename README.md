@@ -104,7 +104,7 @@ lib/
     constants/design/             K* tokens
     constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio; retries GET, and POST only with an Idempotency-Key), CachingServices (Hive)
     data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel, PageMetaModel, ExchangeRateModel
-    logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/, invoice/ (InvoiceCalculator, PaymentPlan, IdempotencyKey), returns/ (ReturnCalculator, PaymentCorrection)
+    logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/, invoice/ (InvoiceCalculator, PaymentPlan, IdempotencyKey), returns/ (ReturnCalculator, PaymentCorrection), recognition/ (ProductCode, ProductRecognizer, RecognitionPipeline, OCR matcher)
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler
     logic/singleton/              setupDI() (get_it) and Statics
