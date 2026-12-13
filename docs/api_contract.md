@@ -1,641 +1,429 @@
 # API contract (Laravel)
 
-The endpoints the app expects. The app is built against fake repositories
-first; each endpoint is added here, in the same pull request, before the
-Retrofit web service (`features/<feature>/web_services/`) that calls it. The backend is aligned to this file.
+Source of truth: the backend's Postman collection "Medical Warehouse API
+Copy 2" (2026-12-11). This file writes down the part the mobile app uses, with
+the exact Laravel names. If this file and the collection differ, the
+collection wins and this file is fixed. Decisions: ADR-0005 (answers from
+Saleh, 2026-12-13). What Laravel still has to change is listed under
+"Backend follow-ups" at the end.
+
+Contract tests feed the collection's example responses to every `RepoImpl`
+as JSON fixtures (`test/fixtures/api/`; example tokens replaced by
+`test-token`).
 
 ## Conventions
 
-- Base URL: `API_BASE_URL` (for example `https://example.com/api`).
-- Auth: Laravel Sanctum personal access token,
-  `Authorization: Bearer <token>`. `Accept: application/json` on every request.
-- Language: `Accept-Language: ar`. Server messages meant for the user are in Arabic.
-- Money: integers in minor units, never floats.
-  USD in cents (`4992` = $49.92), SYP in whole lira (`188500` = 188,500 ل.س).
-  Field names end in `_usd_cents` or `_syp`.
-- Exchange rate: integer SYP per 1 USD.
-- Dates: ISO 8601 UTC strings.
-- Ids: integers.
-- Pagination: Laravel default (`data`, `links`, `meta`).
+- Base URL: `API_BASE_URL` from `--dart-define`, including the version prefix
+  (local example: `http://127.0.0.1:8000/api/v1`).
+- Auth: Sanctum token, `Authorization: Bearer <token>`. `Accept:
+  application/json` on every request.
+- Keys are snake_case. Dart models use `fieldRename: FieldRename.snake`, so a
+  Dart name is the camelCase of the key (`product_code` → `productCode`).
+- Enums are sent as plain strings, with a sibling `*_label` in Arabic for
+  display (`role` + `role_label`, `status` + `status_label`, …). The app shows
+  the label and branches on the value.
+- Dates: ISO 8601 with offset (`2026-12-11T19:59:28+00:00`); due dates are
+  `YYYY-MM-DD`.
+- Ids are integers.
+- Paged lists take `per_page` and `page`.
+
+### Envelope
+
+Every response, success or error, has exactly four keys:
+
+```json
+{ "success": true, "code": 200, "message": "تم جلب البيانات بنجاح.", "data": {} }
+```
+
+- `code` is the real HTTP status.
+- `message` is Arabic text for the user. On 500 it is always generic.
+- `data` on success: an object, a list, a page (below) or `null` (logout,
+  delete).
+- `data` on error: `{ "error_code": "...", "errors": { "field": ["..."] } }`
+  (`errors` only for field problems) or `null`.
+
+Dart: `BaseResponse<T> { bool success; int code; String message; T? data }`
+with `genericArgumentFactories`.
+
+### Page
+
+```json
+{ "items": [ ... ], "pagination": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 2 } }
+```
+
+Dart: `PageData<T> { List<T> items; Pagination pagination }`,
+`Pagination { currentPage, lastPage, perPage, total }`.
+
+### MoneyPair
+
+Every amount is sent in both currencies:
+
+```json
+{ "usd": 57.8556, "syp": 7694 }
+```
+
+- The server computes and rounds both values. The app never converts,
+  adds, multiplies or rounds them.
+- Values are JSON numbers. USD has up to 4 decimals (`1.0526`); SYP may have
+  decimals (`332.5`). The app parses each through its decimal text into an
+  integer, never through `double`.
+- Display only: USD with 2 decimals (`$57.86`), SYP with no decimals
+  (`7,694 ل.س`). This is formatting, not rounding of the value; there is no
+  money arithmetic in `lib/`. Laravel will round on the server later.
+- Dart: `MoneyPair { Money usd; Money syp }`.
 
 ## Errors
 
-Repos return `ApiResult`; a failure carries an `ApiError` whose
-`ApiErrorType` is:
+`ApiErrorType` comes from the HTTP status; `ApiError.code` is
+`data.error_code`; `ApiError.fieldErrors` is `data.errors`; `ApiError.message`
+is `message`. Bodies are never logged.
 
-| Status | Meaning | `ApiErrorType` |
-| --- | --- | --- |
-| 401 | Missing or expired token | `unauthorized` (app signs out) |
-| 403 | Role lacks the permission | `permission` |
-| 404 | Resource not found | `notFound` |
-| 409 | Conflicts with the server's state | `conflict` (with `code`) |
-| 422 | Validation error | `validation` (with `fieldErrors`) |
-| 5xx | Server failure | `server` |
-| timeout / no network | Connection problem | `timeout` / `network` |
-| bad response data | Response fails validation | `unknown` |
+| Status | `error_code` | When | App |
+| --- | --- | --- | --- |
+| 401 | `invalid_credentials` | Wrong email/password on `POST /auth/login` | Login form error; **not** a session expiry |
+| 401 | `unauthenticated` | Missing, expired or revoked token | Clear the session, go to login |
+| 403 | `forbidden` | Role not allowed | Message; specific texts below |
+| 404 | `not_found` | Missing record or route (message names it) | Not-found state |
+| 404 | `product_not_found` | Unknown product id, barcode or code | "Search by name" offer on scan |
+| 404 | `draft_not_found` | Unknown draft, or the invoice is no longer a draft | Drop the stored draft id, start over |
+| 422 | `validation_failed` | Any FormRequest failure; `errors` per field | Field errors in forms |
+| 422 | `insufficient_stock` | Quantity above stock; key `quantity` or `items.{i}.quantity` | Line error |
+| 422 | `below_cost` | Price under cost (only super admin may); message has no figure | Line error |
+| 422 | `customer_required` | Debt or partial payment without a customer | Ask for a customer |
+| 422 | `return_window_closed` | Return after `returns.window_days` | Message |
+| 429 | `too_many_requests` | Throttling (login 5/min); `Retry-After` header | Message with wait |
+| 503 | `service_busy` | Image recognition (Gemini) down | Retry later; barcode still works |
+| 500 | `server_error` | Anything unexpected | Generic error + retry |
 
-422 body (Laravel default):
+App-specific `403` texts while Laravel forbids actions the app allows:
+
+| Action | Text |
+| --- | --- |
+| Worker edits a price in a draft (`PUT /invoices/{id}/prices`) | "تعديل السعر غير متاح لحسابك حالياً" |
+| Worker opens another worker's invoice (`GET /invoices/{id}`, `/invoices/number/{n}`) | "هذه الفاتورة لبائع آخر" |
+| Worker returns an item (`POST /invoices/{id}/items/{item}/return`) | "الإرجاع غير متاح لحسابك حالياً" |
+| Worker edits a customer (`PUT /customers/{id}`) | "تعديل الزبون غير متاح لحسابك حالياً" |
+| Worker cancels a draft (`POST /invoices/{id}/cancel`) | "إلغاء الفاتورة غير متاح لحسابك حالياً" |
+
+Retry: GET only, on timeout / connection / 5xx. Never POST, PUT, PATCH or
+DELETE (no `Idempotency-Key` support).
+
+## Shared objects
+
+### User
 
 ```json
-{
-  "message": "البيانات غير صالحة",
-  "errors": { "price_usd_cents": ["السعر أقل من سعر التكلفة"] }
-}
+{ "id": 3, "name": "سامر (وركر)", "email": "field@example.com", "phone": "0933000003",
+  "role": "worker", "role_label": "وركر (بائع)", "is_active": true }
 ```
 
-Machine codes. The app never compares `message` strings; where it must
-know *why* a request failed it reads codes, which Laravel adds next to
-its default body:
+`role`: `super_admin | admin | worker`.
 
-- `code`: the reason for the whole request (`rate_changed`,
-  `invalid_sale`). Sent with `409` and, where documented, `422`.
-- `error_codes`: one code per field, keyed like `errors`
-  (`"lines.1.quantity": "insufficient_stock"`).
+### Category
 
 ```json
-{
-  "message": "تعذّر حفظ الفاتورة",
-  "code": "invalid_sale",
-  "errors": { "lines.1.quantity": ["الكمية أكبر من المتوفر (6)"] },
-  "error_codes": { "lines.1.quantity": "insufficient_stock" }
-}
+{ "id": 3, "name": "مضادات حيوية", "parent": { "id": 1, "name": "أدوية" } }
 ```
 
-`409` body: `{ "message": "...", "code": "rate_changed" }`.
+Inside a product. `parent` is `null` for a main category. `price_group`
+(`dental | pharmacy`) is not sent yet; until it is, the group comes from the
+main category id in `k_price_groups.dart`.
+
+### Product
+
+```json
+{ "id": 4, "name": "أموكسيسيلين 500 ملغ (16 كبسولة)", "product_code": "MED-004",
+  "manufacturer": "Asia Pharma", "barcode": "6291000000134",
+  "description": "مضاد حيوي واسع الطيف",
+  "image_url": "http://127.0.0.1:8100/images/products/med-004.jpg",
+  "category": { "id": 3, "name": "مضادات حيوية", "parent": { "id": 1, "name": "أدوية" } },
+  "prices": { "student": {"usd":1.5,"syp":199.5}, "doctor": {"usd":1.55,"syp":206},
+              "pharmacist": {"usd":1.4,"syp":186}, "public": {"usd":1.75,"syp":233} },
+  "stock_quantity": 190, "min_stock_alert": 30, "is_low_stock": false,
+  "is_active": true, "created_at": "2026-12-11T19:59:28+00:00" }
+```
+
+- `barcode`, `description`, `image_url`, `manufacturer` may be `null`.
+- `prices.cost` is sent to admins on `GET /products/{id}`. The app ignores it:
+  it is not a field of `ProductPrices`, so it is never read, shown or cached.
+- `price` (`{tier, tier_label, usd, syp}`) appears only when the list is
+  called with `price_tier`; the app does not send `price_tier` and uses the
+  price-group function instead.
+- Inactive products (`is_active: false`) are hidden from the catalog and the
+  sale.
+
+### Customer
+
+```json
+{ "id": 11, "name": "د. ياسر عبد الله", "shop_name": "صيدلية الحياة",
+  "role": "pharmacist", "role_label": "صيدلي", "phone": "0944999888",
+  "address": "دمشق - المالكي", "notes": null, "created_at": "2026-12-11T19:59:31+00:00" }
+```
+
+`role`: `student | doctor | pharmacist | public`. `shop_name`, `address`,
+`notes` may be `null`. Inside an invoice the customer has only `id, name,
+shop_name, role, role_label, phone`.
+
+### Invoice
+
+```json
+{ "id": 13, "invoice_number": "INV-202612-00013",
+  "status": "final", "status_label": "نهائية",
+  "price_tier": "pharmacist", "price_tier_label": "صيدلي",
+  "exchange_rate": 133,
+  "customer": { "id": 11, "name": "...", "shop_name": "...", "role": "pharmacist", "role_label": "صيدلي", "phone": "..." },
+  "seller": { "id": 3, "name": "سامر (وركر)" },
+  "totals": { "real": {"usd":57.8,"syp":7686}, "adjusted": {"usd":57.8556,"syp":7694} },
+  "payment": { "status": "paid", "paid": {"usd":57.8556,"syp":7694}, "due": {"usd":0,"syp":0},
+               "summary": "دفع 57.86 من 57.86 $ (7694 من 7694 ل.س)", "due_date": null, "is_overdue": false },
+  "returns": { "window_days": 30, "deadline": "2027-01-10T23:59:59+00:00", "is_window_open": true,
+               "returned": {"usd":0,"syp":0} },
+  "reissue": { "reason": null, "reason_label": null, "replaces": null, "replaced_by": null },
+  "notes": "تسليم بكرا",
+  "items": [ { "id": 34, "product_id": 2, "product_name": "بروفين 400 ملغ (30 حبة)",
+               "quantity": 2, "returned_quantity": 0, "returnable_quantity": 2,
+               "real_unit_price": {"usd":1.1,"syp":146}, "adjusted_unit_price": {"usd":1.1278,"syp":150},
+               "real_line_total": {"usd":2.2,"syp":292}, "adjusted_line_total": {"usd":2.2556,"syp":300} } ],
+  "payments": [ { "payment_id": 8, "amount": {"usd":57.8556,"syp":7694}, "currency": "syp",
+                  "original_amount": 7694, "method": "cash",
+                  "paid_at": "2026-12-11T19:59:31+00:00", "is_voided": false } ],
+  "finalized_at": "2026-12-11T19:59:31+00:00", "created_at": "2026-12-11T19:59:31+00:00" }
+```
+
+- `status`: `draft | final | cancelled | replaced`.
+- `price_tier`: `student | doctor | pharmacist | public`.
+- `customer` is `null` for a walk-in sale (tier `public`).
+- `totals.real` = list prices; `totals.adjusted` = after price edits. The
+  amount the customer owes is `adjusted`. A line is edited when
+  `adjusted_unit_price` differs from `real_unit_price`.
+- `payment.status`: `unpaid | partial | paid`. An unknown value shows
+  `payment.summary`.
+- `payment_method` / `payments[].method`: `cash` (default, "نقدي") |
+  `bank_transfer` ("تحويل بنكي"). The app always sends it.
+- `reissue.reason`: `return | settlement`. An unknown value shows
+  `reason_label`. `replaces` and `replaced_by` are `{id, invoice_number}` or
+  `null`.
+- `returns.deadline` is `null` and `is_window_open` `false` on a draft.
+- List items (`GET /invoices`) have the same keys **without** `items` and
+  `payments`.
+
+### Return
+
+```json
+{ "id": 2, "return_number": "RET-202612-00002",
+  "invoice": { "id": 14, "invoice_number": "INV-202612-00014" },
+  "customer": { "id": 2, "name": "د. منى حداد" },
+  "processed_by": { "id": 2, "name": "ريم (الريسبشن)" },
+  "total": {"usd":3,"syp":399},
+  "settlement": { "debt_reduced": {"usd":0,"syp":0}, "store_credit": {"usd":0,"syp":0},
+                  "refund": { "usd": 0, "currency": null, "amount": null, "method": null } },
+  "deferred": true, "reissued_invoice_id": null, "reason": null, "window_overridden": false,
+  "returned_at": "2026-12-11T19:59:32+00:00",
+  "items": [ { "invoice_item_id": 37, "product_id": 9, "product_name": "...", "quantity": 1,
+               "restocked": true, "unit_price": {"usd":3,"syp":399}, "line_total": {"usd":3,"syp":399} } ] }
+```
+
+`settlement.refund` is **not** a MoneyPair: it is its own type
+`RefundModel {usd, currency, amount, method}`. `deferred: true` = tapped,
+waiting for reissue.
+
+### Payment
+
+```json
+{ "id": 10, "currency": "usd", "amount": 5, "value": {"usd":5,"syp":665},
+  "exchange_rate": 133, "method": "cash", "note": null,
+  "paid_at": "2026-12-11T19:59:32+00:00", "is_voided": false, "voided_at": null, "void_reason": null,
+  "allocations": [ { "invoice_id": 16, "invoice_number": "INV-202612-00016", "amount_usd": 5 } ] }
+```
+
+`amount` is in `currency`; `value` is the server's pair.
 
 ## Endpoints
 
-### Objects
-
-`user`:
-
-```json
-{
-  "id": 12,
-  "name": "سامر الخطيب",
-  "email": "worker@demo.local",
-  "role": "worker",
-  "permissions": ["create_sales_invoice", "manage_customers", "create_return"]
-}
-```
-
-- `role`: `worker` or `admin`. Any other value is rejected by the app.
-- `permissions`: the server's list wins. Unknown names are ignored, so the
-  server can add permissions before the app knows them. If the list is
-  missing, the app uses the role's defaults (worker:
-  `create_sales_invoice`, `manage_customers`, `create_return`; admin: all).
-- Permission names: `view_wholesale_price`, `manage_products`,
-  `create_sales_invoice`, `create_purchase_invoice`, `manage_customers`,
-  `edit_credit_limit`, `view_debts`, `delete_customer`, `record_payment`,
-  `sell_below_cost`, `create_return` (Phase 4b), `correct_payment` (Phase 4b,
-  Admin).
-
-### Authentication
-
-#### `POST /auth/login`
-
-No token. Request:
-
-```json
-{ "email": "worker@demo.local", "password": "Worker123!", "device_name": "dental_warehouse_mobile" }
-```
-
-The app checks first that the email is well formed and the password has
-at least 8 characters. There is no password reset in the app: Admin or
-Super Admin resets passwords from the dashboard.
-
-`200`:
-
-```json
-{ "token": "12|plain-text-sanctum-token", "user": { "...": "user" } }
-```
-
-Errors: `422` with `errors.email` for wrong credentials (the message is
-shown to the user as sent), `429` after too many attempts.
-
-#### `GET /auth/me`
-
-Bearer token. `200`: `{ "data": { "...": "user" } }`.
-`401` when the token is expired or revoked: the app deletes its token and
-shows the login screen. Any other failure keeps the token so the user can
-retry.
-
-#### `POST /auth/logout`
-
-Bearer token. Revokes the current token. `204`, no body.
-The app deletes its token whatever the answer is.
-
-### Customers
-
-Every role with `manage_customers` lists, searches, adds and edits
-customers. Credit limits and deleting are Admin-only (permissions
-`view_debts`, `edit_credit_limit`, `delete_customer`); the server enforces
-them with `403`.
-
-`customer`:
-
-```json
-{
-  "id": 1,
-  "name": "عيادة الشفاء التخصصية",
-  "type": "clinic",
-  "phone": "0944123456",
-  "phone2": "0112223344",
-  "address": "دمشق - المزة",
-  "organization": "عيادة الشفاء التخصصية",
-  "notes": null,
-  "credit_limit": { "usd_cents": 150000, "syp": 5000000 }
-}
-```
-
-- `type`: `clinic`, `dentist`, `student` or `other`.
-- `phone`: digits with an optional leading `+`, 7 to 15 digits. The app
-  sends it normalised (no spaces, ASCII digits).
-- `organization`: clinic name for clinics and dentists, university for
-  students.
-- `credit_limit`: **left out** for users without `view_debts`. A `null`
-  amount means no limit in that currency.
-
-#### `GET /customers?q=&page=`
-
-Bearer token. `q` matches name, phone, phone2 or organization. Laravel
-pagination: `{ "data": [customer], "meta": { "current_page": 1, "last_page": 3 } }`.
-
-#### `GET /customers/{id}`
-
-`200`: `{ "data": customer }`. `404` if missing.
-
-#### `POST /customers` and `PATCH /customers/{id}`
-
-Body: `name`, `type`, `phone` (required), `phone2`, `address`,
-`organization`, `notes` (nullable). `200`/`201`: `{ "data": customer }`.
-Errors: `403` without `manage_customers`, `404`, `422` with field errors.
-
-#### `PATCH /customers/{id}/credit-limit`
-
-Body: `{ "usd_cents": 20000, "syp": null }` (non-negative or null).
-`200`: `{ "data": customer }`. `403` without `edit_credit_limit`, `404`,
-`422`.
-
-#### `DELETE /customers/{id}`
-
-`204`. `403` without `delete_customer`, `404`. Deleting a customer with
-open debts is refused with `409` (to be detailed with debts).
-
-### Catalog
-
-Every signed-in role reads the catalog. Adding and editing products comes
-with the Admin product phase.
-
-`product`:
-
-```json
-{
-  "id": 1,
-  "name": "كومبوزيت ضوئي فيلتك Z350 XT لون A2",
-  "sku": "CMP-101",
-  "barcode": "6291000000001",
-  "internal_code": null,
-  "category_id": 1,
-  "brand_id": 1,
-  "unit": "محقنة",
-  "stock_quantity": 40,
-  "low_stock_threshold": 10,
-  "retail_usd_cents": 4500,
-  "student_usd_cents": 4000,
-  "wholesale_usd_cents": 3200
-}
-```
-
-- `barcode`: `null` for products without a manufacturer barcode. GTINs
-  are stored in the form the app looks them up with (see "Product codes"):
-  UPC-A and GTIN-14 with a leading 0 as 13 digits.
-- `internal_code` (Phase 5): the warehouse label, `DW-000123`, or `null`.
-  Every product without `barcode` gets one; others may.
-- `brand_id`: may be `null`.
-- Stock status is derived, never sent: `out` at 0 or below, `low` at or
-  below `low_stock_threshold`, otherwise `in`. `low_stock_threshold` 0
-  means never low.
-- `wholesale_usd_cents` (cost price) is **left out** (key absent, not
-  null) for users without `view_wholesale_price`. The app does not store
-  it on the device.
-- Prices are USD cents, never negative. The app rejects a product with a
-  negative or missing `retail_usd_cents` / `student_usd_cents`.
-
-#### `GET /products?q=&category[]=&brand[]=&stock[]=&barcode=&page=`
-
-Bearer token. Laravel pagination:
-`{ "data": [product], "meta": { "current_page": 1, "last_page": 3, "total": 57 } }`.
-`meta.total` (every match across pages) drives the filter sheet's live count ("عرض 24 منتجاً"); if it is missing the button falls back to "عرض النتائج".
-
-- `q`: every word must appear in the name or SKU (contains), **or** `q`
-  is a prefix of the barcode. Arabic is folded on both sides before
-  comparing: أ إ آ ٱ → ا, ة → ه, ى → ي, diacritics and tatweel removed,
-  Arabic-Indic digits as ASCII, case-insensitive.
-- `category[]`, `brand[]`: ids; several values mean any of them.
-- `stock[]`: `in`, `low`, `out`; several values mean any of them.
-- `barcode`: `has` (only products with a barcode) or `none`.
-- Different filters combine with AND. Missing parameters mean no filter.
-- Search runs on the server (about 800 products); the app only searches on
-  the device when offline, over the products it has seen.
-
-#### `GET /products/{id}`
-
-`200`: `{ "data": product }`. `404` if missing.
-
-#### `GET /catalog/filters`
-
-`200`:
-
-```json
-{
-  "categories": [{ "id": 1, "name": "حشوات وكومبوزيت", "tint": 0 }],
-  "brands": [{ "id": 1, "name": "3M" }]
-}
-```
-
-`tint` picks the thumbnail colour (any non-negative integer). Entries with
-a bad id or a blank name are skipped by the app.
-
-### Product codes and recognition (Phase 5)
-
-#### Internal label codes
-
-For the ~150 products without a manufacturer barcode the warehouse prints
-its own label. The dashboard prints them; the app scans them.
-
-- Format: `DW-` and exactly 6 digits, upper case: `DW-000001` to
-  `DW-999999`. Regex `^DW-\d{6}$`; `DW-000000` is not used.
-- Assigned by the server once, never changed or reused, unique. Separate
-  from `id` and `sku`.
-- Label: Code 128 symbol of the exact text `DW-000123`, the same text
-  printed under the bars, product name above. Fits an 80 mm thermal
-  label.
-- The app reads it case-insensitively and sends it upper case.
-
-#### What the scanner sends (`code`)
-
-The app classifies every scan before asking the server
-(`core/logic/business/recognition/product_code.dart`):
-
-| Scanned | Sent as `code` |
-| --- | --- |
-| `DW-000123` | `DW-000123` |
-| EAN-13 / EAN-8 with a valid check digit | as scanned |
-| UPC-A (12 digits) | `0` + the 12 digits (EAN-13 form) |
-| GTIN-14 starting with `0` | the last 13 digits |
-| GS1 DataMatrix / UDI (`01` + GTIN-14 + lot, expiry …) | the GTIN, as above |
-| Anything else (other Code 128, QR text) | trimmed text |
-
-A GTIN with a wrong check digit, or a broken `DW-` code, is a misread:
-the app asks the worker to scan again and calls nothing.
-
-#### `GET /products/by-code?code=`
-
-Bearer token, every signed-in role. Matches `barcode` or `internal_code`
-exactly. `code` is a query parameter (not a path segment) so scanned text
-with spaces or `/` arrives intact.
-
-- `200`: `{ "data": product }` (wholesale rules as in Catalog).
-- `404`: `{ "message": "...", "code": "product_not_found" }`. The app
-  shows "لم نجد منتجاً بهذا الرمز" with "بحث بالاسم".
-
-Offline, the app looks the code up in its cached catalog instead.
-
-#### `POST /products/recognize`
-
-Bearer token, every signed-in role. Image similarity for a photo of a
-product (the `ImageSimilarityRecognizer`). Not a money record: the app
-never retries it automatically.
-
-Request: `multipart/form-data`
-
-- `image` (required): JPEG, longest side 1024 px, about 80 % quality,
-  at most 1 MB.
-- `ocr_text` (optional): text the phone already read on the box, as a
-  hint. Latin script only (ML Kit).
-
-`200`:
-
-```json
-{
-  "candidates": [
-    { "product_id": 12, "score": 0.86, "reason": "image" },
-    { "product_id": 14, "score": 0.61, "reason": "image+text" }
-  ]
-}
-```
-
-- At most 5 candidates, best first. `score` is a number from 0 to 1.
-  Unknown product ids and bad entries are skipped by the app; an empty
-  list means "no idea" (not an error).
-- `reason` is free text for logs; it is never shown.
-- `413`: image too large. `422` with `code: unreadable_image`: not an
-  image, or too dark / blurred to use.
-
-The app merges these candidates with its own barcode and text results,
-shows the top 3 to 5 and **always asks the worker to confirm** one. The
-server never adds anything to an invoice. Photos are not stored by the
-app after recognition; the server should not keep them either unless
-the warehouse decides otherwise.
+### Auth
+
+| Method | Path | Body | `data` |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | `{email, password}` | `{token, token_type: "Bearer", user: User}` |
+| GET | `/auth/me` | | `User` |
+| POST | `/auth/logout` | | `null` |
+
+- Login with `role = super_admin`: the app calls `POST /auth/logout` with
+  the new token, stores nothing, and shows "هذا الحساب مخصص للوحة التحكم".
+- `401 invalid_credentials` and `429 too_many_requests` are login errors.
 
 ### Exchange rate
 
-#### `GET /exchange-rate`
-
-Bearer token. `200`: `{ "syp_per_usd": 13000, "updated_at": "2026-12-09T08:00:00Z" }`.
-`syp_per_usd` is a positive integer set by the Super Admin. SYP prices are
-`USD × rate`, rounded half away from zero to 1 SYP, only on the device.
-A rate of 0 or below is rejected; the app then shows USD prices.
-
-### Sales invoices
-
-Every role with `create_sales_invoice` sells. A saved invoice is never
-edited: returns and payment corrections are separate documents (Phase 4b).
-
-Invoice amounts are in the invoice's `currency` (`SYP` or `USD`), as
-integer minor units of that currency (SYP: lira, USD: cents). Their names
-end in `_minor`.
-
-`sale_invoice`:
-
-```json
-{
-  "id": 501,
-  "number": "S-000501",
-  "created_at": "2026-12-09T10:00:00Z",
-  "currency": "SYP",
-  "price_tier": "retail",
-  "exchange_rate": 13000,
-  "payment_type": "partial",
-  "total_minor": 1170000,
-  "paid_minor": 500000,
-  "debt_added_minor": 670000,
-  "customer": { "id": 2, "name": "د. ليلى حداد" },
-  "created_by_name": "سامر الخطيب",
-  "lines": [
-    {
-      "product_id": 1,
-      "name": "كومبوزيت ضوئي فيلتك Z350 XT لون A2",
-      "unit": "محقنة",
-      "quantity": 2,
-      "unit_price_minor": 585000,
-      "base_price_minor": 585000,
-      "total_minor": 1170000
-    }
-  ]
-}
-```
-
-- `price_tier`: `retail` or `student` (never `wholesale`).
-- `exchange_rate`: the SYP-per-USD rate locked when the sale was started
-  (the snapshot). Both currencies are derived from it.
-- `payment_type`: `cash`, `credit` or `partial`.
-  `paid_minor + debt_added_minor = total_minor`, and `total_minor` is the
-  sum of the lines' `total_minor`. The debt is recorded in `currency`.
-- `customer`: `null` for a cash sale to "زبون نقدي". The name is a
-  snapshot.
-- `base_price_minor`: the line's tier price in `currency` at
-  `exchange_rate`, as the server computed it when saving (the snapshot).
-  A line is "overridden" (سعر معدّل) when `unit_price_minor` differs from
-  it. The product's own price never changes from a sale.
-- The app rejects an invoice whose amounts are negative or do not add up.
-
-#### `POST /sales-invoices`
-
-Headers: `Idempotency-Key: <uuid v4>` (required). The app generates one
-key per draft and sends it with every attempt to save that draft.
-
-Body:
-
-```json
-{
-  "customer_id": 2,
-  "currency": "SYP",
-  "price_tier": "retail",
-  "exchange_rate": 13000,
-  "payment": { "type": "partial", "paid_minor": 500000 },
-  "lines": [
-    {
-      "product_id": 1,
-      "quantity": 2,
-      "unit_price_minor": 585000,
-      "base_price_minor": 585000
-    }
-  ]
-}
-```
-
-- `customer_id`: always sent; `null` only for a cash sale.
-- `payment.paid_minor`: only for `partial`; more than 0 and less than the
-  total.
-- `base_price_minor`: what the app showed as the base price. The server
-  recomputes the base price from the product and stores its own figure.
-- The server re-checks everything below; the app checks the same rules
-  first, so these errors are rare.
-
-Idempotency:
-
-- The server keeps each key for at least 24 hours, per user.
-- A key the server already **saved** returns that same invoice with `200`
-  (instead of `201`) and changes nothing: no second invoice, no second
-  stock or debt change.
-- A refused attempt (`4xx`) is not remembered, so after the user fixes a
-  line the app saves again with the same key.
-- Because of this the app may resend this POST, with the same key, after
-  a timeout or a dropped connection. It never resends after a `4xx` or a
-  `5xx`.
-
-Answers:
-
-- `201` (new) or `200` (same key): `{ "data": sale_invoice }`. The stock
-  of every line is lowered and the debt is added to the customer.
-- `403` without `create_sales_invoice`.
-- `409` `code: "rate_changed"`: `exchange_rate` is no longer the current
-  rate. The app offers "تحديث الأسعار بسعر الصرف الجديد" and saves again.
-- `422` `code: "invalid_sale"` with these `error_codes`:
-
-| Field | Code | When |
+| Method | Path | `data` |
 | --- | --- | --- |
-| `customer_id` | `customer_required` | `credit` or `partial` without a customer |
-| `customer_id` | `customer_not_found` | the customer does not exist |
-| `payment.paid_minor` | `paid_invalid` | partial paid ≤ 0 or ≥ the total |
-| `lines` | `no_lines` | no lines |
-| `lines.{i}.product_id` | `product_not_found` | the product does not exist |
-| `lines.{i}.quantity` | `invalid_quantity` | quantity below 1 |
-| `lines.{i}.quantity` | `insufficient_stock` | more than the stock now; the message names the stock |
-| `lines.{i}.unit_price_minor` | `below_cost` | under the cost (wholesale at `exchange_rate`) without `sell_below_cost` |
+| GET | `/exchange-rates/current` | `{usd_to_syp: 150, currency: "SYP"}` |
 
-`below_cost` messages never include the cost or any figure
-("السعر أقل من المسموح"): a Worker may not learn the cost price.
+Shown for information only; the app never converts with it. Setting the rate
+is dashboard-only. Changing it reprices open drafts on the server.
 
-#### `GET /customers/{id}/credit-status?currency=SYP`
+### Categories
 
-For the credit-limit warning (a warning, never a block) when a sale would
-add debt. Requires `create_sales_invoice`.
-
-`200`:
-
-```json
-{ "currency": "SYP", "has_limit": true, "headroom_minor": 230000, "limit_minor": 5000000 }
-```
-
-- `has_limit`: whether the customer has a credit limit in `currency`.
-  When `false`, `headroom_minor` is `null`.
-- `headroom_minor`: the limit minus the customer's current debt in
-  `currency`. Negative when they are already over the limit.
-- `limit_minor`: **left out** for users without `view_debts`. A Worker
-  sees only that the sale goes over the limit; an Admin also sees the
-  limit and by how much.
-- `404` if the customer does not exist, `403` without
-  `create_sales_invoice`.
-
-### Invoices list, returns and payment corrections (Phase 4b)
-
-All of these require `create_sales_invoice`; returns also need
-`create_return`, corrections and the audit history `correct_payment`.
-
-#### `GET /sales-invoices`
-
-Query:
-
-| Param | Example | Notes |
+| Method | Path | `data` |
 | --- | --- | --- |
-| `date` | `2026-12-09` | A day in the warehouse's local time. Sent when `q` is not. |
-| `q` | `S-000497` or `ليلى` | Matches the invoice number or the customer name, across **every date** (D8). When set, `date` is left out. |
-| `type[]` | `cash`, `credit`, `partial` | Any of them; none = all. |
-| `status[]` | `partially_returned`, `returned` | Any of them; none = all. |
-| `page` | `1` | 20 per page, newest first. |
+| GET | `/categories?tree=1` | `[ {id, name, type: "category", parent_id: null, description, sort_order, is_active, products_count, subcategories: [ {id, name, type: "subcategory", parent_id, …} ], created_at} ]` |
 
-A request with neither `date` nor `q` is a `422`. Every user who sells
-may list and search every invoice (Workers too, so they can make returns);
-a customer's total debt stays behind `view_debts`.
+The catalog filter is two levels: main category, then subcategory.
+`products_count` of a main category counts only products placed on it
+directly (0 in the examples).
 
-`200`: `{ "data": [sale_invoice_row], "meta": page_meta }`, where:
+### Products
 
-```json
-{
-  "id": 497,
-  "number": "S-000497",
-  "created_at": "2026-12-08T12:00:00Z",
-  "currency": "SYP",
-  "payment_type": "partial",
-  "total_minor": 1170000,
-  "return_status": "partially_returned",
-  "customer": { "id": 3, "name": "أحمد السيد" }
-}
-```
-
-`return_status`: `none`, `partially_returned` or `returned` (every unit
-of every line came back).
-
-#### `GET /sales-invoices/{id}`
-
-`200`: `{ "data": invoice_details }`; `404` if it does not exist.
-
-```json
-{
-  "invoice": sale_invoice,
-  "line_states": [{ "line_id": 9003, "returned_quantity": 1 }],
-  "remaining_debt_minor": 0,
-  "returns": [sale_return],
-  "corrected": false
-}
-```
-
-- `invoice` is the invoice as it stands now (after any payment
-  correction). Its lines, prices and rate are the original snapshot.
-- `line_states` has one entry per line, in the same order. `line_id` is
-  what a return names; `returned_quantity` never exceeds the line's
-  quantity.
-- `remaining_debt_minor`: what this invoice still adds to the customer's
-  debt, after returns. Shown to every role.
-- `corrected`: whether the payment type was ever corrected.
-
-`sale_return` (amounts in the invoice currency):
-
-```json
-{
-  "id": 31,
-  "number": "R-000031",
-  "created_at": "2026-12-09T10:00:00Z",
-  "lines": [{ "line_id": 9003, "quantity": 1 }],
-  "amount_minor": 585000,
-  "debt_reduction_minor": 270000,
-  "cash_refund_minor": 315000,
-  "created_by_name": "سامر الخطيب"
-}
-```
-
-`debt_reduction_minor + cash_refund_minor = amount_minor`, or the app
-rejects it.
-
-#### `POST /sales-invoices/{id}/returns`
-
-Headers: `Idempotency-Key` (required, one per return screen; same rules as
-creating a sale: a saved key answers `200` with the same return).
-
-Body: `{ "lines": [{ "line_id": 9003, "quantity": 1 }] }`.
-
-The server prices the return at the invoice's snapshot unit prices, first
-lowers what the invoice still owes (`remaining_debt_minor`, and the
-customer's debt with it) and refunds the rest in cash, and puts the
-quantities back into stock. The invoice itself is never edited.
-
-Answers:
-
-- `201`/`200`: `{ "data": sale_return, "currency": "SYP" }`.
-- `403` without `create_return`; `404` unknown invoice.
-- `422` `code: "invalid_return"`, `error_codes`:
-
-| Field | Code | When |
+| Method | Path | `data` |
 | --- | --- | --- |
-| `lines` | `nothing_picked` | no line, or every quantity is 0 |
-| `lines.{i}.quantity` | `over_return` | below 1, an unknown line, or more than sold minus already returned (also when another return got there first: the app reloads the invoice) |
+| GET | `/products?search=&category_id=&manufacturer=&low_stock=0\|1&per_page=&page=` | `PageData<Product>` |
+| GET | `/products/{id}` | `Product` |
+| GET | `/products/barcode/{code}` | `Product` (404 `product_not_found`) |
+| POST | `/products/identify` (multipart) | `Identification` |
 
-#### `POST /sales-invoices/{id}/payment-corrections`
+- `search` matches name, product_code, barcode and manufacturer.
+  `category_id` of a main category includes its subcategories.
+- Manufacturer filter options are built from the cached catalog until
+  Laravel adds a manufacturers endpoint.
+- `/products/barcode/{code}` accepts a barcode or a product_code. The app
+  URL-encodes `code` as one path segment.
+- Product create / update / delete, purchases and stock adjustments are
+  dashboard-only; they are not in the app.
 
-Admin (`correct_payment`). Headers: `Idempotency-Key` (required).
-
-Body:
+`POST /products/identify`, multipart: `image` (file) or `barcode` (text).
 
 ```json
-{ "payment": { "type": "partial", "paid_minor": 500000 }, "reason": "دفع بشيك مرتجع" }
+{ "found": true, "method": "image", "confidence": 0.91, "barcode_read": null,
+  "reason": "العلبة والاسم مطابقان للمنتج",
+  "product": { …Product without category… },
+  "candidates": [],
+  "matches": [ { "rank": 1, "product_id": 1, "name": "...", "product_code": "MED-001",
+                 "manufacturer": "GSK", "barcode": "6291000000103", "confidence": 1,
+                 "stock_quantity": 218, "prices": { … }, "image_url": "..." } ] }
 ```
 
-Changes how the invoice was paid, never its lines or total, and adjusts
-the customer's debt by the difference. The server keeps the before/after
-and the reason in the audit history.
+- `method`: `barcode | image`. `confidence` is 0..1.
+- The app lists `matches` (ranked) only and the worker confirms one; it
+  never adds a product automatically. No match: "لم نتعرّف على المنتج" with
+  a "بحث بالاسم" action.
+- `503 service_busy`: recognition is down; barcode scanning still works.
+- `422 validation_failed` when neither `image` nor `barcode` is sent.
 
-Answers:
+### Customers
 
-- `200`: `{ "data": invoice_details }` (as it stands after).
-- `403` without `correct_payment`; `404` unknown invoice.
-- `422` `code: "invalid_correction"`, `error_codes`:
+| Method | Path | Body | `data` |
+| --- | --- | --- | --- |
+| GET | `/customers?search=&role=&per_page=&page=` | | `PageData<Customer>` |
+| GET | `/customers/{id}` | | `Customer` |
+| POST | `/customers` | `{name, role, shop_name?, phone, address?, notes?}` | `Customer` (201) |
+| PUT | `/customers/{id}` | same as POST | `Customer` |
+| DELETE | `/customers/{id}` | | `null` |
 
-| Field | Code | When |
+- `search` matches name, shop_name and phone; `role` filters.
+- Workers add and edit customers; on `403` from `PUT` the app shows
+  "تعديل الزبون غير متاح لحسابك حالياً". Delete is admin-only.
+
+| Method | Path | `data` |
 | --- | --- | --- |
-| `reason` | `reason_required` | blank reason |
-| `invoice` | `has_returns` | the invoice already has a return |
-| `payment.type` | `unchanged` | the same type (and paid amount) as now |
-| `customer_id` | `customer_required` | `credit`/`partial` on a sale without a customer |
-| `payment.paid_minor` | `paid_invalid` | partial paid ≤ 0 or ≥ the total |
+| GET | `/customers/{id}/account` (admin, on customer details) | `{customer, invoiced, paid, outstanding_debt, overdue_debt, credit, net_balance, open_invoices_count, open_invoices: [{id, invoice_number, finalized_at, due_date, is_overdue, payment_status, total, paid, due}]}` (amounts are MoneyPairs) |
 
-#### `GET /sales-invoices/{id}/audit`
+### Sale (server draft)
 
-Admin (`correct_payment`). `200`, oldest first:
+| Step | Method | Path | Body |
+| --- | --- | --- | --- |
+| Open | POST | `/invoices/draft` | `{customer_id?, price_tier?, notes?}` |
+| Add item | POST | `/invoices/{id}/items` | `{product_id, quantity}` or `{barcode, quantity}` |
+| Change quantity | PATCH | `/invoices/{id}/items/{item_id}` | `{quantity}` |
+| Remove item | DELETE | `/invoices/{id}/items/{item_id}` (to confirm with backend; the quantity goes back to stock) | |
+| Change tier / notes | PATCH | `/invoices/{id}` | `{price_tier?, notes?}` |
+| Change customer | PATCH | `/invoices/{id}` | `{customer_id}` |
+| Edit prices | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` (price per unit, in `currency`) |
+| Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode, paid_amount?, payment_currency, payment_method?, due_date?}` |
+| Cancel | POST | `/invoices/{id}/cancel` | |
 
-```json
-{
-  "currency": "SYP",
-  "data": [
-    {
-      "at": "2026-12-09T10:00:00Z",
-      "by_name": "مدير المستودع",
-      "reason": "دفع بشيك مرتجع",
-      "before": { "payment_type": "partial", "paid_minor": 900000, "debt_added_minor": 270000 },
-      "after": { "payment_type": "credit", "paid_minor": 0, "debt_added_minor": 1170000 }
-    }
-  ]
-}
-```
+- Every step returns the whole `Invoice`; the sale screen renders it as is.
+- `price_tier` defaults to the customer's role (`public` with no customer).
+  Changing it reprices lines still on list price.
+- `payment_mode`: `full | partial | debt`. `paid_amount` is in
+  `payment_currency` (`usd | syp`). Paying in SYP uses the rounded SYP
+  total. Partial and debt need a customer (`customer_required`).
+- Errors: `insufficient_stock` (key `quantity`), `below_cost`,
+  `draft_not_found`, `customer_required`, `403` on prices for workers.
+- Changing the customer (`PATCH {customer_id}`): the app also sends
+  `price_tier` = the new customer's role, unless the user changed the tier by
+  hand in this draft.
+- The device stores only the draft id (Hive, per user). Offline: the sale is
+  read-only.
+- `POST /invoices` (whole invoice in one request) exists; the app uses the
+  draft flow only.
+
+### Invoices
+
+| Method | Path | `data` |
+| --- | --- | --- |
+| GET | `/invoices?status=&customer_name=&search=&date_from=&date_to=&per_page=&page=` | `PageData<Invoice>` (no items / payments), newest first |
+| GET | `/invoices/{id}` | `Invoice` |
+| GET | `/invoices/number/{invoice_number}` | `Invoice` (404 `not_found`) |
+
+- Workers get only their own invoices (any `seller_id` is ignored). Admins
+  get all.
+- `customer_name` matches customer name and shop name; `search` also matches
+  the invoice number.
+- A worker opening another worker's invoice gets `403 forbidden`: the app
+  shows "هذه الفاتورة لبائع آخر".
+- `date_from` / `date_to` (`YYYY-MM-DD`) are an optional range filter.
+
+### Returns
+
+| Step | Method | Path | Body | `data` |
+| --- | --- | --- | --- | --- |
+| Tap an item | POST | `/invoices/{id}/items/{item_id}/return` | `{quantity?}` (default: all remaining; `restock` defaults to true) | `{return: Return, invoice: Invoice}` |
+| Reissue | POST | `/invoices/{id}/reissue` | `{settlement: "store_credit"\|"refund", refund_currency?, refund_method?, reason?}` | new `Invoice` (201) |
+| Returns of an invoice | GET | `/invoices/{id}/returns` | | `[Return]` |
+
+- After reissue the old invoice is `replaced` (`reissue.replaced_by`) and the
+  app opens the new one (`reissue.replaces` points back).
+- Reissuing a replaced invoice: `422 validation_failed` (key `invoice`).
+- Settlement order: the server reduces the debt first, then gives store
+  credit or a refund. After reissue the app shows the settlement from
+  `GET /invoices/{old_id}/returns`.
+
+### Debts
+
+| Method | Path | Body | `data` |
+| --- | --- | --- | --- |
+| POST | `/invoices/{id}/payments` | `{amount, currency, method}` | `Payment` (201) |
+
+- "تسديد دين" uses `POST /invoices/{id}/payments`; the invoice keeps its
+  number.
+- Paying more than due: `422 validation_failed` (key `amount`).
+- `POST /invoices/{id}/settle` (issues a new invoice) is not used for now.
+
+## Not used by the app
+
+Dashboard-only in the collection: set exchange rate and its history,
+category create/update/delete, product create/update/delete, stock
+adjustments and movements, `POST /invoices` (one request), returns list,
+`/invoices/{id}/settle`, customer payments / pay on account / apply credit,
+debts list, payments list and void, reports, users.
+
+## Backend follow-ups
+
+What Laravel should change. The app already handles today's behaviour.
+
+- Workers get `403` on: price adjust (`PUT /invoices/{id}/prices`), item
+  return, customer update, draft cancel, and opening another worker's
+  invoice (needed for the return and debt search). Laravel should allow
+  these.
+- **HIGH PRIORITY:** workers cannot cancel their drafts and drafts never
+  expire, so stock stays reserved. Allow workers to cancel their own drafts,
+  and auto-cancel drafts after a timeout.
+- Add `price_group` (`dental | pharmacy`) on main categories and apply the
+  customer price rule on the server. Until then the app uses
+  `k_price_groups.dart`.
+- Round amounts on the server: SYP integer, USD 2 decimals.
+- `Idempotency-Key` on money POSTs (draft finalize, payments, returns,
+  reissue). Until then the app never auto-retries POST / PUT / PATCH /
+  DELETE.
+- A manufacturers list endpoint.
+- Confirm `DELETE /invoices/{id}/items/{item}`.
+- Exchange-rate edit permission: to be decided later.
