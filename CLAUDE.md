@@ -13,8 +13,8 @@ The app is **Arabic-first, RTL**. One app, role-based UI:
 
 | Role | Can do |
 |---|---|
-| Worker (`worker`) | Browse/search/filter products, sell through the server draft flow, recognize products by camera, print, add customers, see **only their own** invoices, start returns and debt payments from the invoice search |
-| Admin (`admin`) | Everything Worker can + see **all** invoices, edit/delete customers, take payments and settle debts |
+| Worker (`worker`) | Browse/search/filter products, sell through the server draft flow, recognize products by camera, print, add and edit customers, see **only their own** invoices, start returns and debt payments from the invoice search |
+| Admin (`admin`) | Everything Worker can + see **all** invoices, delete customers, see a customer's account (balance + open invoices) |
 | Super Admin (`super_admin`) | Uses the web dashboard only. After login the app revokes the token (`POST /auth/logout`), stores nothing and shows "هذا الحساب مخصص للوحة التحكم" |
 
 The API contract is the backend's Postman collection, written down in `docs/api_contract.md`
@@ -24,15 +24,15 @@ Business rules:
 
 - Login is **email + password**. No self-service password reset; the dashboard resets passwords.
 - Permissions are derived from the role in **one place** (`core/logic/business/permissions/`); there is no server permission list.
-- Where the app allows something Laravel still answers `403` to, keep the action and show a clear message: price editing for workers "تعديل السعر غير متاح لحسابك حالياً"; another worker's invoice "هذه الفاتورة لبائع آخر".
-- Every product has 4 prices, each a `MoneyPair {usd, syp}` from the server: `student`, `doctor`, `pharmacist`, `public`. **Cost is never read, shown or cached, for any role.**
+- Where the app allows something Laravel still answers `403` to, keep the action and show a clear message on that `403`: price edit "تعديل السعر غير متاح لحسابك حالياً"; item return "الإرجاع غير متاح لحسابك حالياً"; customer edit "تعديل الزبون غير متاح لحسابك حالياً"; draft cancel "إلغاء الفاتورة غير متاح لحسابك حالياً"; another worker's invoice "هذه الفاتورة لبائع آخر". Backend follow-ups are listed in `docs/api_contract.md`.
+- Every product has 4 prices, each a `MoneyPair {usd, syp}` from the server: `student`, `doctor`, `pharmacist`, `public`. **Cost is never read, shown or cached, for any role.** Inactive products are hidden from the catalog and the sale.
 - Price groups: `dental` (all its subcategories) shows student + doctor; `pharmacy` shows pharmacist + public. The group comes from `category.price_group` when sent, otherwise from the main-category map in `core/constants/design/k_price_groups.dart`; an unknown group shows all four.
 - Price for a customer (display only, one pure function): dental: student → student, doctor → doctor, pharmacist/public → doctor; pharmacy: pharmacist → pharmacist, public → public, student/doctor → public.
-- A sale is a **server draft** (`/invoices/draft`): items, price tier and line prices change on the server; the screen renders only server totals; the device keeps only the draft id; offline disables editing. The tier defaults to the customer's role.
-- Finalize: `payment_mode` full | partial (`paid_amount`) | debt, in `payment_currency` usd | syp. Partial and debt need a customer (`customer_required`).
+- A sale is a **server draft** (`/invoices/draft`): items, price tier and line prices change on the server; the screen renders only server totals; the device keeps only the draft id; offline disables editing. The tier defaults to the customer's role and follows a customer change unless the user set the tier by hand.
+- Finalize: `payment_mode` full | partial (`paid_amount`) | debt, in `payment_currency` usd | syp, `payment_method` cash (default) | bank_transfer. Partial and debt need a customer (`customer_required`).
 - Below-cost prices, stock limits and the return window are enforced by the server (`below_cost`, `insufficient_stock`, `return_window_closed`); the app shows the message.
-- Returns: tap items to return, then reissue with a settlement (`store_credit` | `refund` + currency). The old invoice becomes `replaced`; the app opens the new one.
-- Debts: pay an invoice (`/payments`) or settle it (`/settle`, which issues a new invoice).
+- Returns: tap items to return, then reissue with a settlement (`store_credit` | `refund` + currency); the server reduces debt first. The app shows the settlement from `GET /invoices/{id}/returns`. The old invoice becomes `replaced`; the app opens the new one.
+- Debts: "تسديد دين" pays an invoice with `POST /invoices/{id}/payments` (the invoice keeps its number). `/settle` is not used for now.
 - Customer fields: name, role [student | doctor | pharmacist | public], shop name, phone, address, notes. No credit limit.
 - ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), or by photo (`/products/identify`).
 - 80 mm Bluetooth thermal printer (ESC/POS). Arabic is printed by **rendering the receipt widget to an image** and printing the bitmap.
@@ -168,6 +168,7 @@ Pragmatism: no abstraction for something with one implementation that will never
 Money (pure Dart, `core/logic/business/money/`):
 - **The server computes and rounds every amount.** No invoice, return, payment or exchange-rate maths in `lib/` (fakes for dev/tests may compute).
 - Every amount is a `MoneyPair {usd, syp}` exactly as sent. Parse JSON numbers through their decimal text into integers, **never `double`**; `Money` only parses and formats (no `+`, `*`, conversion or rounding). Exchange rate = `usdToSyp`.
+- Display formatting only: USD with 2 decimals, SYP with no decimals.
 
 ---
 

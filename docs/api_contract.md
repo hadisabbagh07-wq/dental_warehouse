@@ -3,9 +3,9 @@
 Source of truth: the backend's Postman collection "Medical Warehouse API
 Copy 2" (2026-12-11). This file writes down the part the mobile app uses, with
 the exact Laravel names. If this file and the collection differ, the
-collection wins and this file is fixed. Decisions: ADR-0005. Items marked
-**(open Qn)** wait for an answer from Saleh (see the PR plan); the app does not
-guess them.
+collection wins and this file is fixed. Decisions: ADR-0005 (answers from
+Saleh, 2026-12-13). What Laravel still has to change is listed under
+"Backend follow-ups" at the end.
 
 Contract tests feed the collection's example responses to every `RepoImpl`
 as JSON fixtures (`test/fixtures/api/`; example tokens replaced by
@@ -66,7 +66,10 @@ Every amount is sent in both currencies:
   adds, multiplies or rounds them.
 - Values are JSON numbers. USD has up to 4 decimals (`1.0526`); SYP may have
   decimals (`332.5`). The app parses each through its decimal text into an
-  integer, never through `double`. Display precision: **(open Q1)**.
+  integer, never through `double`.
+- Display only: USD with 2 decimals (`$57.86`), SYP with no decimals
+  (`7,694 ل.س`). This is formatting, not rounding of the value; there is no
+  money arithmetic in `lib/`. Laravel will round on the server later.
 - Dart: `MoneyPair { Money usd; Money syp }`.
 
 ## Errors
@@ -98,7 +101,9 @@ App-specific `403` texts while Laravel forbids actions the app allows:
 | --- | --- |
 | Worker edits a price in a draft (`PUT /invoices/{id}/prices`) | "تعديل السعر غير متاح لحسابك حالياً" |
 | Worker opens another worker's invoice (`GET /invoices/{id}`, `/invoices/number/{n}`) | "هذه الفاتورة لبائع آخر" |
-| Worker returns an item, edits a customer, cancels a draft | **(open Q4, Q5, Q6)** |
+| Worker returns an item (`POST /invoices/{id}/items/{item}/return`) | "الإرجاع غير متاح لحسابك حالياً" |
+| Worker edits a customer (`PUT /customers/{id}`) | "تعديل الزبون غير متاح لحسابك حالياً" |
+| Worker cancels a draft (`POST /invoices/{id}/cancel`) | "إلغاء الفاتورة غير متاح لحسابك حالياً" |
 
 Retry: GET only, on timeout / connection / 5xx. Never POST, PUT, PATCH or
 DELETE (no `Idempotency-Key` support).
@@ -144,7 +149,8 @@ main category id in `k_price_groups.dart`.
 - `price` (`{tier, tier_label, usd, syp}`) appears only when the list is
   called with `price_tier`; the app does not send `price_tier` and uses the
   price-group function instead.
-- Inactive products (`is_active: false`): **(open Q10)**.
+- Inactive products (`is_active: false`) are hidden from the catalog and the
+  sale.
 
 ### Customer
 
@@ -190,11 +196,13 @@ shop_name, role, role_label, phone`.
 - `totals.real` = list prices; `totals.adjusted` = after price edits. The
   amount the customer owes is `adjusted`. A line is edited when
   `adjusted_unit_price` differs from `real_unit_price`.
-- `payment.status`: `unpaid | partial | paid` seen; full list **(open Q11)**.
-- `payments[].method` and finalize `payment_method`: only `cash` seen
-  **(open Q12)**.
-- `reissue.reason`: `return | settlement` seen **(open Q13)**. `replaces` and
-  `replaced_by` are `{id, invoice_number}` or `null`.
+- `payment.status`: `unpaid | partial | paid`. An unknown value shows
+  `payment.summary`.
+- `payment_method` / `payments[].method`: `cash` (default, "نقدي") |
+  `bank_transfer` ("تحويل بنكي"). The app always sends it.
+- `reissue.reason`: `return | settlement`. An unknown value shows
+  `reason_label`. `replaces` and `replaced_by` are `{id, invoice_number}` or
+  `null`.
 - `returns.deadline` is `null` and `is_window_open` `false` on a draft.
 - List items (`GET /invoices`) have the same keys **without** `items` and
   `payments`.
@@ -215,8 +223,9 @@ shop_name, role, role_label, phone`.
                "restocked": true, "unit_price": {"usd":3,"syp":399}, "line_total": {"usd":3,"syp":399} } ] }
 ```
 
-`settlement.refund` is **not** a MoneyPair: `{usd, currency, amount,
-method}` **(open Q7)**. `deferred: true` = tapped, waiting for reissue.
+`settlement.refund` is **not** a MoneyPair: it is its own type
+`RefundModel {usd, currency, amount, method}`. `deferred: true` = tapped,
+waiting for reissue.
 
 ### Payment
 
@@ -273,11 +282,12 @@ directly (0 in the examples).
 
 - `search` matches name, product_code, barcode and manufacturer.
   `category_id` of a main category includes its subcategories.
-- Manufacturer filter options: **(open Q9)**.
+- Manufacturer filter options are built from the cached catalog until
+  Laravel adds a manufacturers endpoint.
 - `/products/barcode/{code}` accepts a barcode or a product_code. The app
   URL-encodes `code` as one path segment.
-- Create / update / delete product and stock movements are in the
-  collection (admin) but not in the app **(open Q14)**.
+- Product create / update / delete, purchases and stock adjustments are
+  dashboard-only; they are not in the app.
 
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).
 
@@ -292,9 +302,9 @@ directly (0 in the examples).
 ```
 
 - `method`: `barcode | image`. `confidence` is 0..1.
-- The app lists `matches` (ranked) and the worker confirms one; it never adds
-  a product automatically. `candidates` and the `found: false` shape:
-  **(open Q8)**.
+- The app lists `matches` (ranked) only and the worker confirms one; it
+  never adds a product automatically. No match: "لم نتعرّف على المنتج" with
+  a "بحث بالاسم" action.
 - `503 service_busy`: recognition is down; barcode scanning still works.
 - `422 validation_failed` when neither `image` nor `barcode` is sent.
 
@@ -309,9 +319,12 @@ directly (0 in the examples).
 | DELETE | `/customers/{id}` | | `null` |
 
 - `search` matches name, shop_name and phone; `role` filters.
-- Workers get `403` on `PUT` **(open Q5)**. Delete is admin-only.
-- `GET /customers/{id}/account` (balance, open invoices) exists; its use in
-  the app: **(open Q15)**.
+- Workers add and edit customers; on `403` from `PUT` the app shows
+  "تعديل الزبون غير متاح لحسابك حالياً". Delete is admin-only.
+
+| Method | Path | `data` |
+| --- | --- | --- |
+| GET | `/customers/{id}/account` (admin, on customer details) | `{customer, invoiced, paid, outstanding_debt, overdue_debt, credit, net_balance, open_invoices_count, open_invoices: [{id, invoice_number, finalized_at, due_date, is_overdue, payment_status, total, paid, due}]}` (amounts are MoneyPairs) |
 
 ### Sale (server draft)
 
@@ -320,9 +333,10 @@ directly (0 in the examples).
 | Open | POST | `/invoices/draft` | `{customer_id?, price_tier?, notes?}` |
 | Add item | POST | `/invoices/{id}/items` | `{product_id, quantity}` or `{barcode, quantity}` |
 | Change quantity | PATCH | `/invoices/{id}/items/{item_id}` | `{quantity}` |
-| Remove item | **(open Q2)** | | |
+| Remove item | DELETE | `/invoices/{id}/items/{item_id}` (to confirm with backend; the quantity goes back to stock) | |
 | Change tier / notes | PATCH | `/invoices/{id}` | `{price_tier?, notes?}` |
-| Edit prices | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` **(open Q3)** |
+| Change customer | PATCH | `/invoices/{id}` | `{customer_id}` |
+| Edit prices | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` (price per unit, in `currency`) |
 | Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode, paid_amount?, payment_currency, payment_method?, due_date?}` |
 | Cancel | POST | `/invoices/{id}/cancel` | |
 
@@ -334,7 +348,9 @@ directly (0 in the examples).
   total. Partial and debt need a customer (`customer_required`).
 - Errors: `insufficient_stock` (key `quantity`), `below_cost`,
   `draft_not_found`, `customer_required`, `403` on prices for workers.
-- How the draft's customer is set or changed after opening: **(open Q16)**.
+- Changing the customer (`PATCH {customer_id}`): the app also sends
+  `price_tier` = the new customer's role, unless the user changed the tier by
+  hand in this draft.
 - The device stores only the draft id (Hive, per user). Offline: the sale is
   read-only.
 - `POST /invoices` (whole invoice in one request) exists; the app uses the
@@ -344,7 +360,7 @@ directly (0 in the examples).
 
 | Method | Path | `data` |
 | --- | --- | --- |
-| GET | `/invoices?status=&customer_name=&search=&per_page=&page=` | `PageData<Invoice>` (no items / payments) |
+| GET | `/invoices?status=&customer_name=&search=&date_from=&date_to=&per_page=&page=` | `PageData<Invoice>` (no items / payments), newest first |
 | GET | `/invoices/{id}` | `Invoice` |
 | GET | `/invoices/number/{invoice_number}` | `Invoice` (404 `not_found`) |
 
@@ -354,7 +370,7 @@ directly (0 in the examples).
   the invoice number.
 - A worker opening another worker's invoice gets `403 forbidden`: the app
   shows "هذه الفاتورة لبائع آخر".
-- Date filter for the list: **(open Q17)**.
+- `date_from` / `date_to` (`YYYY-MM-DD`) are an optional range filter.
 
 ### Returns
 
@@ -367,24 +383,47 @@ directly (0 in the examples).
 - After reissue the old invoice is `replaced` (`reissue.replaced_by`) and the
   app opens the new one (`reissue.replaces` points back).
 - Reissuing a replaced invoice: `422 validation_failed` (key `invoice`).
-- How debt is reduced before credit/refund, and where the app reads the
-  settlement after reissue: **(open Q7)**.
+- Settlement order: the server reduces the debt first, then gives store
+  credit or a refund. After reissue the app shows the settlement from
+  `GET /invoices/{old_id}/returns`.
 
 ### Debts
 
 | Method | Path | Body | `data` |
 | --- | --- | --- | --- |
 | POST | `/invoices/{id}/payments` | `{amount, currency, method}` | `Payment` (201) |
-| POST | `/invoices/{id}/settle` | `{amount?, currency, method?}` (no amount = all remaining) | new `Invoice` (201), the old one `replaced` |
 
+- "تسديد دين" uses `POST /invoices/{id}/payments`; the invoice keeps its
+  number.
 - Paying more than due: `422 validation_failed` (key `amount`).
-- Settling a paid invoice: `422 validation_failed` (key `invoice`).
-- Which of the two the "تسديد دين" button uses: **(open Q15)**.
+- `POST /invoices/{id}/settle` (issues a new invoice) is not used for now.
 
 ## Not used by the app
 
 Dashboard-only in the collection: set exchange rate and its history,
 category create/update/delete, product create/update/delete, stock
 adjustments and movements, `POST /invoices` (one request), returns list,
-customer payments / pay on account / apply credit, debts list, payments list
-and void, reports, users.
+`/invoices/{id}/settle`, customer payments / pay on account / apply credit,
+debts list, payments list and void, reports, users.
+
+## Backend follow-ups
+
+What Laravel should change. The app already handles today's behaviour.
+
+- Workers get `403` on: price adjust (`PUT /invoices/{id}/prices`), item
+  return, customer update, draft cancel, and opening another worker's
+  invoice (needed for the return and debt search). Laravel should allow
+  these.
+- **HIGH PRIORITY:** workers cannot cancel their drafts and drafts never
+  expire, so stock stays reserved. Allow workers to cancel their own drafts,
+  and auto-cancel drafts after a timeout.
+- Add `price_group` (`dental | pharmacy`) on main categories and apply the
+  customer price rule on the server. Until then the app uses
+  `k_price_groups.dart`.
+- Round amounts on the server: SYP integer, USD 2 decimals.
+- `Idempotency-Key` on money POSTs (draft finalize, payments, returns,
+  reissue). Until then the app never auto-retries POST / PUT / PATCH /
+  DELETE.
+- A manufacturers list endpoint.
+- Confirm `DELETE /invoices/{id}/items/{item}`.
+- Exchange-rate edit permission: to be decided later.
