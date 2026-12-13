@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/logic/business/permissions/role_permission
 import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/repo/fake_products.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
@@ -201,4 +202,52 @@ void main() {
     },
     expect: () => [isA<BarcodeScanDone>()],
   );
+
+  group('a product confirmed on the photo screen', () {
+    final p9 = fakeProducts.firstWhere((p) => p.id.value == 9);
+
+    blocTest<BarcodeScanCubit, BarcodeScanState>(
+      'sale: added like a scanned code, twice is two',
+      build: sale,
+      act: (c) => c
+        ..onPicked(p9)
+        ..onPicked(p9),
+      expect: () => [
+        scanning(quantities: [1]),
+        scanning(quantities: [2]).having(
+          (s) => s.notice,
+          'notice',
+          isA<ScanNoticeAdded>().having((n) => n.product.id.value, 'id', 9),
+        ),
+      ],
+    );
+
+    blocTest<BarcodeScanCubit, BarcodeScanState>(
+      'sale: stops at the stock',
+      build: () => sale(inCart: {p9.id: p9.stockQuantity}),
+      act: (c) => c.onPicked(p9),
+      expect: () => [
+        scanning().having(
+          (s) => s.notice,
+          'notice',
+          isA<ScanNoticeStockLimit>(),
+        ),
+      ],
+    );
+
+    blocTest<BarcodeScanCubit, BarcodeScanState>(
+      'catalog: closes with it to open',
+      build: () => BarcodeScanCubit(reader, const ScanRequestModel.catalog()),
+      act: (c) => c
+        ..onPicked(p9)
+        ..onPicked(p9),
+      expect: () => [
+        isA<BarcodeScanDone>().having(
+          (s) => s.outcome.open?.id.value,
+          'open',
+          9,
+        ),
+      ],
+    );
+  });
 }

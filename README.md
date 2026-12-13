@@ -14,6 +14,12 @@ products, prices, purchases and customer debts. The backend is Laravel
   builds, `permission_handler` also needs `PERMISSION_CAMERA=1` in the
   Podfile `post_install` (`GCC_PREPROCESSOR_DEFINITIONS`), otherwise the
   camera always reads as refused.
+- Photo recognition (Phase 5): `camera` takes the photo, ML Kit
+  (`google_mlkit_text_recognition`, Latin only) reads its text on the
+  device, `mobile_scanner` looks for a code on it, and `image` shrinks
+  the upload to a 1024 px JPEG. The photo and its copy are deleted when
+  the analysis ends. iOS: ML Kit needs `platform :ios, '15.5'` (or later)
+  in the Podfile once one is generated; Android needs nothing extra.
 
 ## Setup
 
@@ -123,7 +129,7 @@ lib/
     exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
     products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
     invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator, CustomerCreditRepo, InvoiceReader, ReturnCreator, PaymentCorrector, InvoiceAuditReader: one InvoicesRepoImpl / FakeInvoicesRepo; SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit, InvoicesListCubit, InvoiceDetailsCubit, SaleReturnCubit, PaymentCorrectionCubit, InvoiceAuditCubit), ui/screens (new sale, receipt at /invoices/:id/receipt, invoices list tab, details /invoices/:id, return /invoices/:id/return + receipt, correction /invoices/:id/correct, audit /invoices/:id/audit)
-    scan/                         data/models (RecognitionResponseModel), web_services (POST /products/recognize, multipart), repo/ (RecognitionRepo: RecognitionRepoImpl / FakeRecognitionRepo). Barcode lookup is ProductsReader.byCode (products/).
+    scan/                         data/models (RecognitionResponseModel, ScanRequestModel, PhotoRecognitionModel), web_services (POST /products/recognize, multipart), repo/ (RecognitionRepo: RecognitionRepoImpl / FakeRecognitionRepo; BarcodeRecognizer, OcrRecognizer, ImageSimilarityRecognizer; device readers PhotoTextReader / PhotoBarcodeReader / PhotoFiles / OcrCatalogSource), providers (BarcodeScanCubit, CameraPermissionCubit, PhotoRecognitionCubit), ui (/scan, /scan/photo). Barcode lookup is ProductsReader.byCode (products/).
     home/, purchases/, settings/  ui/screens (placeholders until their phase)
     gallery/                      dev-only component gallery
 ```
