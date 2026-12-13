@@ -28,7 +28,7 @@ abstract final class EndPoints {
   static const products = '/products';
   static const product = '/products/{id}';
   static const productByCode = '/products/by-code';
-  static const productsRecognize = '/products/recognize';
+  static const productsIdentify = '/products/identify';
   static const catalogFilters = '/catalog/filters';
 
   // Laravel catalog (ADR-0005). `{code}` is URL-encoded by the repo.

@@ -254,7 +254,7 @@ void _registerScan({required bool real}) {
         () => RecognitionRepoImpl(sl<ScanWebServices>()),
       )
       ..registerLazySingleton<OcrCatalogSource>(
-        () => CachedOcrCatalog(CatalogCache(sl<CachingServices>())),
+        () => CachedOcrCatalog(ProductsCache(sl<CachingServices>())),
       );
   }
   sl
@@ -286,7 +286,7 @@ void registerScanCubits(GetIt sl) {
   sl
     ..registerFactory<RecognitionPipeline>(
       () => RecognitionPipeline([
-        BarcodeRecognizer(sl<PhotoBarcodeReader>(), sl<ProductsReader>()),
+        BarcodeRecognizer(sl<PhotoBarcodeReader>(), sl<CatalogReader>()),
         OcrRecognizer(sl<OcrCatalogSource>()),
         ImageSimilarityRecognizer(sl<RecognitionRepo>(), sl<PhotoFiles>()),
       ]),
@@ -295,7 +295,7 @@ void registerScanCubits(GetIt sl) {
       () => PhotoRecognitionCubit(
         sl<RecognitionPipeline>(),
         sl<PhotoTextReader>(),
-        sl<ProductsReader>(),
+        sl<CatalogReader>(),
         sl<PhotoFiles>(),
       ),
     )
@@ -303,7 +303,7 @@ void registerScanCubits(GetIt sl) {
       () => CameraPermissionCubit(sl<CameraPermissionService>()),
     )
     ..registerFactoryParam<BarcodeScanCubit, ScanRequestModel, void>(
-      (request, _) => BarcodeScanCubit(sl<ProductsReader>(), request),
+      (request, _) => BarcodeScanCubit(sl<CatalogReader>(), request),
     );
 }
 
@@ -345,6 +345,7 @@ void registerInvoiceCubits(
         sl<ExchangeRateRepo>(),
         user: args.user,
         permissions: args.permissions,
+        products: sl<ProductsReader>(),
       ),
     )
     ..registerFactory<SaleProductSearchCubit>(

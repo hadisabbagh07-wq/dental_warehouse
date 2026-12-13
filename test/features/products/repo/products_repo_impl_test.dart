@@ -121,7 +121,7 @@ void main() {
   });
 
   test('byCode sends the scanned value as the code parameter', () async {
-    await repo.byCode(ProductCode.parse('dw-000009'));
+    await repo.byCode(ProductCode.parse('DW-000009'));
     expect(server.requests.last.uri.path, '/products/by-code');
     expect(server.requests.last.uri.queryParameters, {'code': 'DW-000009'});
     await repo.byCode(const OtherProductCode('REF 6020/A'));
@@ -146,17 +146,12 @@ void main() {
     );
   });
 
-  test('a bad internal_code is an error, never a crash', () async {
-    server.patch = {'internal_code': 'DW-12'};
-    expect(
-      (await repo.get(const ProductId(1))).errorOrNull?.type,
-      ApiErrorType.unknown,
-    );
-    server.patch = {'internal_code': ' dw-000001 '};
+  test('internal_code is kept trimmed, as sent', () async {
+    server.patch = {'internal_code': ' DW-12 '};
     expect(
       (await repo.get(const ProductId(1))).dataOrNull?.internalCode,
-      'DW-000001',
-      reason: 'trimmed and upper-cased',
+      'DW-12',
+      reason: 'labels are no longer checked (ADR-0005)',
     );
   });
 

@@ -217,7 +217,7 @@ void runContract(String name, Factory create) {
       });
 
       test('an internal label finds a product without barcode', () async {
-        final found = (await scan('dw-000009')).dataOrNull!;
+        final found = (await scan('DW-000009')).dataOrNull!;
         expect(found.id, const ProductId(9));
         expect(found.barcode, isNull);
         expect(found.internalCode, 'DW-000009');

@@ -15,6 +15,7 @@ import 'package:dental_warehouse/features/invoices/data/models/sale_rejection_mo
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
@@ -30,6 +31,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     required this.permissions,
     Random? random,
     DateTime Function()? clock,
+    this._products,
   }) : _random = random ?? Random.secure(),
        _clock = clock ?? DateTime.now,
        super(const SaleDraftState.starting());
@@ -43,6 +45,10 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   final Set<Permission> permissions;
   final Random _random;
   final DateTime Function() _clock;
+
+  /// Loads scanned products into this (old, app-priced) sale. Goes away
+  /// with it when the sale moves to the server draft (PR 39).
+  final ProductsReader? _products;
 
   /// Restores the saved draft, or starts a new one at the current rate.
   Future<void> start() async {
@@ -93,6 +99,18 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
 
   /// The server saved the sale: the draft is done (D5: cleared only now).
   Future<void> finish() => _store.clear(user);
+
+  /// A product the scanner read (catalog id), added like [addProduct].
+  /// A product this sale cannot load is skipped.
+  Future<void> addScanned(int productId, {int quantity = 1}) async {
+    final reader = _products;
+    if (reader == null) return;
+    final result = await reader.get(ProductId(productId));
+    if (isClosed) return;
+    if (result case Success(:final data)) {
+      await addProduct(data, quantity: quantity);
+    }
+  }
 
   /// Adds [quantity] (one by default) of [product], or that many more if
   /// it is already on the sale. Never above the stock; an out-of-stock

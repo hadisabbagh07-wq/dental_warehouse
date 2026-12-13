@@ -1,11 +1,9 @@
-import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/product_recognizer.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/scan/repo/barcode_recognizer.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
@@ -15,20 +13,17 @@ import 'package:dental_warehouse/features/scan/repo/ocr_recognizer.dart';
 import 'package:dental_warehouse/features/scan/repo/recognizer_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/catalog_app.dart';
 import '../../../helpers/fake_caching_services.dart';
 import '../../../helpers/scan_fakes.dart';
-import '../../../helpers/scripted_products_repo.dart';
 
 const _photo = CapturedImage(path: '/fake/photo-1.jpg');
 
 void main() {
-  late ScriptedProductsRepo products;
+  late ScriptedCatalogRepo products;
 
   setUp(() {
-    final perms = defaultPermissionsFor(Role.worker);
-    products = ScriptedProductsRepo(
-      FakeProductsRepo(permissions: () async => perms, latency: Duration.zero),
-    );
+    products = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
   });
 
   group('BarcodeRecognizer', () {
@@ -41,7 +36,7 @@ void main() {
     });
 
     test('a known code on the photo is a sure match', () async {
-      codes.codes = ['6291000000013', 'DW-000009'];
+      codes.codes = ['6291000000013', 'CMP-109'];
       final found = await recognizer.recognize(_photo);
       expect(found.map((c) => c.productId), [1, 9]);
       expect(found.map((c) => c.score), [1, 1]);
@@ -50,12 +45,7 @@ void main() {
     });
 
     test('misread and unknown codes are skipped, repeats read once', () async {
-      codes.codes = [
-        '6291000000014',
-        '4006381333931',
-        'DW-000009',
-        'DW-000009',
-      ];
+      codes.codes = ['6291000000014', '4006381333931', 'CMP-109', 'CMP-109'];
       final found = await recognizer.recognize(_photo);
       expect(found.map((c) => c.productId), [9]);
     });
@@ -65,7 +55,7 @@ void main() {
     });
 
     test('a failed lookup fails the recognizer', () async {
-      codes.codes = ['DW-000009'];
+      codes.codes = ['CMP-109'];
       products.failure = const ApiError(ApiErrorType.server, statusCode: 500);
       await expectLater(
         recognizer.recognize(_photo),
@@ -140,18 +130,20 @@ void main() {
   });
 
   group('OcrCatalogSource', () {
-    test('the fake one is the fake catalog with brand names', () async {
-      final entries = await const FakeOcrCatalog().entries();
-      expect(entries, hasLength(fakeProducts.length));
-      expect(entries.first.brand, '3M');
-      expect(entries.first.sku, 'CMP-101');
-    });
+    test(
+      'the fake one is the active fake catalog with manufacturers',
+      () async {
+        final entries = await const FakeOcrCatalog().entries();
+        expect(entries, hasLength(fakeCatalog.where((p) => p.isActive).length));
+        expect(entries.first.brand, '3M');
+        expect(entries.first.sku, 'CMP-101');
+      },
+    );
 
     test('the cached one is what this device has seen', () async {
-      final cache = CatalogCache(FakeCachingServices());
+      final cache = ProductsCache(FakeCachingServices());
       expect(await CachedOcrCatalog(cache).entries(), isEmpty);
-      await cache.saveProducts(fakeProducts.take(3));
-      await cache.saveFilters(fakeCatalogFilters);
+      await cache.saveProducts(fakeCatalog.take(3));
       final entries = await CachedOcrCatalog(cache).entries();
       expect(entries.map((e) => e.productId), [1, 2, 3]);
       expect(entries.first.brand, '3M');

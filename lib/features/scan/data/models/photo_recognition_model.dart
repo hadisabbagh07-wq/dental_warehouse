@@ -1,5 +1,5 @@
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:meta/meta.dart';
 
 /// One product the photo may show, for the worker to confirm.

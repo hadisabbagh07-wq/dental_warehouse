@@ -1,5 +1,4 @@
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/scan/data/models/photo_recognition_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -21,7 +20,7 @@ sealed class PhotoRecognitionState with _$PhotoRecognitionState {
   const factory results({
     required List<PhotoCandidateModel> candidates,
     required Set<RecognitionSource> failed,
-    ProductId? selected,
+    int? selected,
   }) = PhotoRecognitionResults;
 
   /// Nothing matched.

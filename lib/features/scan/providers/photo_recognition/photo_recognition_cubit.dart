@@ -2,8 +2,7 @@ import 'package:dental_warehouse/core/logic/business/recognition/product_recogni
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/scan/data/models/photo_recognition_model.dart';
 import 'package:dental_warehouse/features/scan/providers/photo_recognition/photo_recognition_state.dart';
 import 'package:dental_warehouse/features/scan/repo/photo_files.dart';
@@ -28,7 +27,7 @@ class PhotoRecognitionCubit extends Cubit<PhotoRecognitionState> {
 
   final RecognitionPipeline _pipeline;
   final PhotoTextReader _text;
-  final ProductsReader _products;
+  final CatalogReader _products;
   final PhotoFiles _files;
 
   /// The photo at [path] was taken.
@@ -57,8 +56,7 @@ class PhotoRecognitionCubit extends Cubit<PhotoRecognitionState> {
         return;
       }
       final loaded = await Future.wait([
-        for (final c in result.candidates)
-          _products.get(ProductId(c.productId)),
+        for (final c in result.candidates) _products.product(c.productId),
       ]);
       final candidates = [
         for (final (i, c) in result.candidates.indexed)
@@ -90,7 +88,7 @@ class PhotoRecognitionCubit extends Cubit<PhotoRecognitionState> {
   }
 
   /// The worker tapped a candidate (tapping it again clears the choice).
-  void select(ProductId id) {
+  void select(int id) {
     if (state case final PhotoRecognitionResults s) {
       emit(s.copyWith(selected: s.selected == id ? null : id));
     }

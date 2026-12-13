@@ -1517,7 +1517,7 @@
   "@scanCodeLabel": {
     "description": "Phase 5 scan screen."
   },
-  "scanCodeHint": "مثال: DW-000123",
+  "scanCodeHint": "مثال: MED-001 أو رقم الباركود",
   "@scanCodeHint": {
     "description": "Phase 5 scan screen."
   },
@@ -1696,7 +1696,7 @@
   "@photoConfidenceLow": {
     "description": "Phase 5 photo recognition."
   },
-  "photoDeviceOnly": "لا اتصال بالخادم: النتائج من قراءة الجهاز فقط وقد تكون ناقصة.",
+  "photoDeviceOnly": "خدمة التعرّف بالصورة غير متاحة الآن: النتائج من قراءة الجهاز فقط وقد تكون ناقصة.",
   "@photoDeviceOnly": {
     "description": "Phase 5 photo recognition."
   },
@@ -1712,7 +1712,7 @@
   "@photoEmptyMessage": {
     "description": "Phase 5 photo recognition."
   },
-  "photoEmptyOfflineMessage": "لا اتصال بالخادم، والجهاز لم يجد تطابقاً. ابحث عن المنتج باسمه أو حاول لاحقاً.",
+  "photoEmptyOfflineMessage": "خدمة التعرّف بالصورة غير متاحة الآن، والجهاز لم يجد تطابقاً. امسح الباركود أو ابحث عن المنتج باسمه.",
   "@photoEmptyOfflineMessage": {
     "description": "Phase 5 photo recognition."
   },

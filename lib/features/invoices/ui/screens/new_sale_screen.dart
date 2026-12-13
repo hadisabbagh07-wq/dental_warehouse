@@ -246,13 +246,14 @@ class _SaleBodyState extends State<_SaleBody> {
       Routes.scanName,
       extra: ScanRequestModel.sale(
         inCart: {
-          for (final l in widget.state.draft.lines) l.productId: l.quantity,
+          for (final l in widget.state.draft.lines)
+            l.productId.value: l.quantity,
         },
       ),
     );
     if (outcome == null || !mounted) return;
     for (final line in outcome.added) {
-      await cubit.addProduct(line.product, quantity: line.quantity);
+      await cubit.addScanned(line.product.id, quantity: line.quantity);
     }
     if (outcome.searchByName && mounted) _searchFocus.requestFocus();
   }

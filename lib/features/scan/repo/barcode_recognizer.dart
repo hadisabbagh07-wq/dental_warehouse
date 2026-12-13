@@ -1,8 +1,9 @@
 import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/product_recognizer.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/scan/repo/photo_barcode_reader.dart';
 import 'package:dental_warehouse/features/scan/repo/recognizer_failure.dart';
 
@@ -13,7 +14,7 @@ final class BarcodeRecognizer implements ProductRecognizer {
   const new(this._codes, this._products);
 
   final PhotoBarcodeReader _codes;
-  final ProductsReader _products;
+  final CatalogReader _products;
 
   @override
   RecognitionSource get source => RecognitionSource.barcode;
@@ -25,11 +26,11 @@ final class BarcodeRecognizer implements ProductRecognizer {
     for (final text in texts) {
       final code = ProductCode.parse(text);
       if (code is InvalidProductCode) continue;
-      switch (await _products.byCode(code)) {
+      switch (await _products.byCode(code.value)) {
         case Success(:final data):
           found.add(
             RecognitionCandidate(
-              productId: data.id.value,
+              productId: data.id,
               score: 1,
               source: source,
               reason: code.value,
@@ -37,7 +38,7 @@ final class BarcodeRecognizer implements ProductRecognizer {
           );
         case Failure(:final error)
             when error.type == ApiErrorType.notFound ||
-                error.code == ProductCodeErrors.misread:
+                error.code == ApiCodes.misreadCode:
           continue;
         case Failure(:final error):
           throw RecognizerFailure(error);

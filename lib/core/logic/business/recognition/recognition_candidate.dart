@@ -8,7 +8,7 @@ enum RecognitionSource {
   /// Text read on the device, matched against the catalog.
   ocr,
 
-  /// The server's image similarity (`POST /products/recognize`).
+  /// The server's image similarity (`POST /products/identify`).
   similarity,
 }
 

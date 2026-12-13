@@ -156,7 +156,8 @@ void main() {
       await _takePhoto(tester);
       expect(
         find.text(
-          'لا اتصال بالخادم: النتائج من قراءة الجهاز فقط وقد تكون ناقصة.',
+          'خدمة التعرّف بالصورة غير متاحة الآن: '
+          'النتائج من قراءة الجهاز فقط وقد تكون ناقصة.',
         ),
         findsOneWidget,
       );
@@ -183,7 +184,7 @@ void main() {
       await _openPhoto(tester);
       await _takePhoto(tester);
       expect(
-        find.textContaining('لا اتصال بالخادم، والجهاز لم يجد تطابقاً'),
+        find.textContaining('غير متاحة الآن، والجهاز لم يجد تطابقاً'),
         findsOneWidget,
       );
     });

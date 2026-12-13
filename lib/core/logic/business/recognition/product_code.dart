@@ -2,16 +2,12 @@ import 'package:meta/meta.dart';
 
 /// What a scanned code is, before any lookup.
 ///
-/// * [InternalProductCode]: the warehouse's own printed label, `DW-` and
-///   exactly 6 digits (`DW-000123`), for products without a manufacturer
-///   barcode. The server assigns it once; see docs/api_contract.md.
 /// * [EanProductCode]: a manufacturer GTIN whose GS1 check digit is right
 ///   (EAN-8, EAN-13, UPC-A, GTIN-14, or the GTIN inside a GS1 DataMatrix).
-/// * [OtherProductCode]: anything else readable; the server may still
-///   know it.
-/// * [InvalidProductCode]: blank, a broken `DW-` label, or a GTIN with a
-///   wrong check digit (a misread): the scanner says so instead of
-///   "not found".
+/// * [OtherProductCode]: anything else readable, such as a `product_code`
+///   (`MED-001`); the server may still know it.
+/// * [InvalidProductCode]: blank, or a GTIN with a wrong check digit (a
+///   misread): the scanner says so instead of "not found".
 @immutable
 sealed class ProductCode {
   const new();
@@ -21,13 +17,6 @@ sealed class ProductCode {
     final text = raw.trim();
     if (text.isEmpty) {
       return const InvalidProductCode('', InvalidCodeReason.empty);
-    }
-    if (text.toUpperCase().startsWith(InternalProductCode.prefix)) {
-      final match = _internal.firstMatch(text.toUpperCase());
-      final number = match == null ? 0 : int.parse(match.group(1)!);
-      return number == 0
-          ? InvalidProductCode(text, InvalidCodeReason.badInternal)
-          : InternalProductCode(number);
     }
     final gs1 = _gs1Gtin(text);
     if (gs1 != null) return _gtin(gs1, gs1);
@@ -46,40 +35,8 @@ sealed class ProductCode {
     return OtherProductCode(text);
   }
 
-  /// The text used to look the product up (`GET /products/by-code?code=`).
+  /// The text used to look the product up (`GET /products/barcode/{code}`).
   String get value;
-}
-
-final class InternalProductCode extends ProductCode {
-  const new(this.number);
-
-  static const prefix = 'DW-';
-  static const digits = 6;
-  static const maxNumber = 999999;
-
-  /// The label number, 1 to [maxNumber].
-  final int number;
-
-  /// The label text for [number] (`DW-000123`), as the dashboard prints it.
-  static String labelFor(int number) {
-    if (number < 1 || number > maxNumber) {
-      throw ArgumentError.value(number, 'number', 'must be 1..$maxNumber');
-    }
-    return '$prefix${number.toString().padLeft(digits, '0')}';
-  }
-
-  @override
-  String get value => labelFor(number);
-
-  @override
-  bool operator ==(Object other) =>
-      other is InternalProductCode && other.number == number;
-
-  @override
-  int get hashCode => number.hashCode;
-
-  @override
-  String toString() => 'InternalProductCode($value)';
 }
 
 final class EanProductCode extends ProductCode {
@@ -123,7 +80,7 @@ final class OtherProductCode extends ProductCode {
   String toString() => 'OtherProductCode($text)';
 }
 
-enum InvalidCodeReason { empty, badInternal, badChecksum }
+enum InvalidCodeReason { empty, badChecksum }
 
 final class InvalidProductCode extends ProductCode {
   const new(this.raw, this.reason);
@@ -157,7 +114,6 @@ bool gs1CheckDigitOk(String digits) {
   return (10 - sum % 10) % 10 == digits.codeUnitAt(digits.length - 1) - 0x30;
 }
 
-final RegExp _internal = RegExp(r'^DW-(\d{6})$');
 final RegExp _digits = RegExp(r'^\d+$');
 
 /// GS1 element strings: `01` + 14-digit GTIN at the start, raw (FNC1 as

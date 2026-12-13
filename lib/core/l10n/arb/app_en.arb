@@ -242,7 +242,7 @@
   "scanTorchOff": "Turn off flash",
   "scanTypeCode": "Type the code",
   "scanCodeLabel": "Code",
-  "scanCodeHint": "For example: DW-000123",
+  "scanCodeHint": "For example: MED-001 or the barcode number",
   "scanFind": "Find",
   "scanDone": "Done",
   "scanAddedCount": "{count, plural, =0{Nothing added yet} =1{1 product added} other{{count} products added}}",

@@ -1,38 +1,31 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/scripted_products_repo.dart';
+import '../../../helpers/catalog_app.dart';
 
 const _p1 = '6291000000013';
 const _p3 = '6291000000037';
 
 void main() {
-  late ScriptedProductsRepo reader;
+  late ScriptedCatalogRepo reader;
   late DateTime now;
 
   setUp(() {
-    final perms = defaultPermissionsFor(Role.worker);
-    reader = ScriptedProductsRepo(
-      FakeProductsRepo(permissions: () async => perms, latency: Duration.zero),
-    );
+    reader = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
     now = DateTime.utc(2026, 12, 10, 9);
   });
 
-  BarcodeScanCubit sale({Map<ProductId, int> inCart = const {}}) =>
-      BarcodeScanCubit(
-        reader,
-        ScanRequestModel.sale(inCart: inCart),
-        clock: () => now,
-      );
+  BarcodeScanCubit sale({Map<int, int> inCart = const {}}) => BarcodeScanCubit(
+    reader,
+    ScanRequestModel.sale(inCart: inCart),
+    clock: () => now,
+  );
 
   TypeMatcher<BarcodeScanScanning> scanning({
     bool busy = false,
@@ -95,8 +88,8 @@ void main() {
   blocTest<BarcodeScanCubit, BarcodeScanState>(
     'stock already on the sale counts against the scan',
     build: () {
-      final stock = reader.inner.peek(const ProductId(1))!.stockQuantity;
-      return sale(inCart: {const ProductId(1): stock});
+      final stock = fakeCatalog.firstWhere((p) => p.id == 1).stockQuantity;
+      return sale(inCart: {1: stock});
     },
     act: (c) => c.onCode(_p1),
     expect: () => [
@@ -154,14 +147,10 @@ void main() {
   blocTest<BarcodeScanCubit, BarcodeScanState>(
     'catalog: the first known code finishes with the product',
     build: () => BarcodeScanCubit(reader, const ScanRequestModel.catalog()),
-    act: (c) => c.onCode('DW-000009'),
+    act: (c) => c.onCode('CMP-109'),
     expect: () => [
       scanning(busy: true),
-      isA<BarcodeScanDone>().having(
-        (s) => s.outcome.open?.id,
-        'open',
-        const ProductId(9),
-      ),
+      isA<BarcodeScanDone>().having((s) => s.outcome.open?.id, 'open', 9),
     ],
   );
 
@@ -204,7 +193,7 @@ void main() {
   );
 
   group('a product confirmed on the photo screen', () {
-    final p9 = fakeProducts.firstWhere((p) => p.id.value == 9);
+    final p9 = fakeCatalog.firstWhere((p) => p.id == 9);
 
     blocTest<BarcodeScanCubit, BarcodeScanState>(
       'sale: added like a scanned code, twice is two',
@@ -217,7 +206,7 @@ void main() {
         scanning(quantities: [2]).having(
           (s) => s.notice,
           'notice',
-          isA<ScanNoticeAdded>().having((n) => n.product.id.value, 'id', 9),
+          isA<ScanNoticeAdded>().having((n) => n.product.id, 'id', 9),
         ),
       ],
     );
@@ -242,11 +231,7 @@ void main() {
         ..onPicked(p9)
         ..onPicked(p9),
       expect: () => [
-        isA<BarcodeScanDone>().having(
-          (s) => s.outcome.open?.id.value,
-          'open',
-          9,
-        ),
+        isA<BarcodeScanDone>().having((s) => s.outcome.open?.id, 'open', 9),
       ],
     );
   });

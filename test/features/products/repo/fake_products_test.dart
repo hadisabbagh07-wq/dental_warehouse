@@ -48,7 +48,7 @@ void main() {
     for (final p in fakeProducts) {
       final barcode = p.barcode;
       if (barcode == null) {
-        expect(ProductCode.parse(p.internalCode!), isA<InternalProductCode>());
+        expect(p.internalCode, matches(RegExp(r'^DW-\d{6}$')));
       } else {
         expect(
           ProductCode.parse(barcode),

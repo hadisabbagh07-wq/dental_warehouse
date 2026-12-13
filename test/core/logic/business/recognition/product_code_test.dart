@@ -2,34 +2,15 @@ import 'package:dental_warehouse/core/logic/business/recognition/product_code.da
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('internal codes (DW- + 6 digits)', () {
-    test('a printed label is internal', () {
-      expect(ProductCode.parse('DW-000123'), const InternalProductCode(123));
+  group('product codes (no app-side labels, ADR-0005)', () {
+    test('a product_code passes through as other, trimmed', () {
+      expect(ProductCode.parse(' MED-001 '), const OtherProductCode('MED-001'));
     });
 
-    test('lower case and spaces around are accepted', () {
-      expect(ProductCode.parse('  dw-000123 '), const InternalProductCode(123));
-    });
-
-    test('value is the canonical label text', () {
-      expect(const InternalProductCode(7).value, 'DW-000007');
-      expect(const InternalProductCode(999999).value, 'DW-999999');
-    });
-
-    test('DW- with the wrong number of digits is invalid', () {
-      for (final raw in ['DW-123', 'DW-0001234', 'DW-00012A', 'DW-']) {
-        expect(
-          ProductCode.parse(raw),
-          InvalidProductCode(raw.trim(), InvalidCodeReason.badInternal),
-          reason: raw,
-        );
-      }
-    });
-
-    test('DW-000000 is not a product number', () {
+    test('an old DW- label is just other text for the server', () {
       expect(
-        ProductCode.parse('DW-000000'),
-        const InvalidProductCode('DW-000000', InvalidCodeReason.badInternal),
+        ProductCode.parse('DW-000123'),
+        const OtherProductCode('DW-000123'),
       );
     });
   });
@@ -141,18 +122,11 @@ void main() {
     expect(gs1CheckDigitOk('40063813339A1'), isFalse);
   });
 
-  test('labelFor makes the code the dashboard prints', () {
-    expect(InternalProductCode.labelFor(123), 'DW-000123');
-    expect(() => InternalProductCode.labelFor(0), throwsArgumentError);
-    expect(() => InternalProductCode.labelFor(1000000), throwsArgumentError);
-  });
-
   test('codes compare, hash and print by value', () {
     final codes = <ProductCode>[
-      const InternalProductCode(5),
       const EanProductCode('4006381333931'),
       const OtherProductCode('REF 1'),
-      const InvalidProductCode('DW-1', InvalidCodeReason.badInternal),
+      const InvalidProductCode('4006381333930', InvalidCodeReason.badChecksum),
     ];
     for (final c in codes) {
       expect(
@@ -163,8 +137,11 @@ void main() {
       expect(c.toString(), contains(c.value));
     }
     expect(
-      const InvalidProductCode('DW-1', InvalidCodeReason.badInternal).value,
-      'DW-1',
+      const InvalidProductCode(
+        '4006381333930',
+        InvalidCodeReason.badChecksum,
+      ).value,
+      '4006381333930',
     );
   });
 }
