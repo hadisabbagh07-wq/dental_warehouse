@@ -31,6 +31,11 @@ abstract final class ErrorHandler {
       // ignore: avoid_catching_errors
     } on TypeError catch (e) {
       return Failure(ApiError(ApiErrorType.unknown, cause: e));
+      // json_serializable throws ArgumentError for an enum value the app does
+      // not know (`@JsonEnum`); that is bad server data too.
+      // ignore: avoid_catching_errors
+    } on ArgumentError catch (e) {
+      return Failure(ApiError(ApiErrorType.unknown, cause: e));
     }
   }
 

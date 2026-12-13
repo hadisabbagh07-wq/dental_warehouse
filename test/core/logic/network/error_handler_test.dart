@@ -194,6 +194,11 @@ void main() {
         expect(result.errorOrNull?.type, ApiErrorType.unknown);
         expect(result.errorOrNull?.cause, thrown);
       }
+      final badEnum = ArgumentError('`owner` is not a supported value');
+      expect(
+        (await ErrorHandler.guard<int>(() => throw badEnum)).errorOrNull,
+        ApiError(ApiErrorType.unknown, cause: badEnum),
+      );
       final badCast = await ErrorHandler.guard<int>(() async {
         const Object raw = 'not a map';
         return (raw as Map<String, Object?>).length;

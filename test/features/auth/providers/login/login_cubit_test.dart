@@ -120,6 +120,20 @@ void main() {
   );
 
   blocTest<LoginCubit, LoginState>(
+    'a super admin gets the dashboard-only failure and no session',
+    build: build,
+    act: (cubit) => cubit.submit(
+      email: DemoAccounts.superAdminEmail,
+      password: DemoAccounts.superAdminPassword,
+    ),
+    expect: () => const [
+      LoginState.submitting(),
+      LoginState.failure(error: AuthRepo.dashboardOnlyError),
+    ],
+    verify: (_) => expect(session.state.user, isNull),
+  );
+
+  blocTest<LoginCubit, LoginState>(
     'offline is a form-level failure that clears on edit',
     setUp: () => repo.offline = true,
     build: build,

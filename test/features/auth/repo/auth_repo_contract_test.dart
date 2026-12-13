@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/constants/server/request_configuration.dar
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
@@ -87,16 +88,24 @@ void runContract(String name, Harness Function() create) {
       expect(user.permissions, Permission.values.toSet());
     });
 
-    test('a wrong password is a validation failure on email', () async {
+    test('a wrong password is invalid_credentials, not an expiry', () async {
       final result = await h.repo.login(
         creds(DemoAccounts.workerEmail, 'WrongPass1'),
       );
       final failure = result.errorOrNull!;
-      expect(failure.type, ApiErrorType.validation);
-      expect(failure.errorsFor(Credentials.emailField), [
-        FakeAuthRepo.wrongCredentialsMessage,
-      ]);
+      expect(failure.type, ApiErrorType.unauthorized);
+      expect(failure.code, ApiCodes.invalidCredentials);
+      expect(failure.message, FakeAuthRepo.wrongCredentialsMessage);
       expect(await h.tokens.read(), isNull);
+    });
+
+    test('a super admin is refused and nothing is stored', () async {
+      final result = await h.repo.login(
+        creds(DemoAccounts.superAdminEmail, DemoAccounts.superAdminPassword),
+      );
+      expect(result.errorOrNull, AuthRepo.dashboardOnlyError);
+      expect(await h.tokens.read(), isNull);
+      expect((await h.repo.currentUser()).dataOrNull, isNull);
     });
 
     test('signing out ends the session', () async {

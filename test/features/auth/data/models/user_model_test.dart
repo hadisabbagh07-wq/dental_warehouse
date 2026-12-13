@@ -1,24 +1,26 @@
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
-import 'package:dental_warehouse/features/auth/data/models/permission_wire.dart';
+import 'package:dental_warehouse/features/auth/data/models/login_response_model.dart';
 import 'package:dental_warehouse/features/auth/data/models/user_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../helpers/api_fixtures.dart';
 
 Map<String, Object?> json({
   Object? id = 5,
   Object? role = 'admin',
-  Object? permissions = const ['view_debts', 'manage_customers'],
   Object? name = ' هبة ',
 }) => {
   'id': id,
   'name': name,
-  'email': 'heba@demo.local',
+  'email': 'heba@example.com',
+  'phone': '0933000002',
   'role': role,
-  'permissions': ?permissions,
+  'role_label': 'أدمن',
+  'is_active': true,
 };
 
 Future<ApiError?> parseFailure(Map<String, Object?> j) async =>
@@ -26,33 +28,54 @@ Future<ApiError?> parseFailure(Map<String, Object?> j) async =>
         .errorOrNull;
 
 void main() {
-  test('maps a valid user', () {
-    final user = UserModel.fromJson(json()).toAppUser();
+  test('maps a valid user; permissions come from the role only', () {
+    final model = UserModel.fromJson(json());
+    expect(model.roleLabel, 'أدمن');
+    expect(model.phone, '0933000002');
+    final user = model.toAppUser();
     expect(user.id, const UserId(5));
     expect(user.name, 'هبة');
     expect(user.role, Role.admin);
-    expect(user.permissions, {
-      Permission.viewDebts,
-      Permission.manageCustomers,
-    });
+    expect(user.permissions, defaultPermissionsFor(Role.admin));
   });
 
-  test('unknown permission names are ignored', () {
-    final user = UserModel.fromJson(
-      json(permissions: ['manage_customers', 'fly_to_moon']),
-    ).toAppUser();
-    expect(user.permissions, {Permission.manageCustomers});
+  test('roles use the exact Laravel values', () {
+    expect(UserModel.fromJson(json(role: 'worker')).role, Role.worker);
+    expect(UserModel.fromJson(json()).role, Role.admin);
+    expect(UserModel.fromJson(json(role: 'super_admin')).role, Role.superAdmin);
+    expect(
+      UserModel.fromJson(json(role: 'super_admin')).toJson()['role'],
+      'super_admin',
+    );
+    expect(Role.superAdmin.usesApp, isFalse);
+    expect(Role.worker.usesApp && Role.admin.usesApp, isTrue);
+    expect(defaultPermissionsFor(Role.superAdmin), isEmpty);
   });
 
-  test('without a permission list the role defaults apply', () {
-    final user = UserModel.fromJson(json(role: 'worker', permissions: null))
-        .toAppUser();
-    expect(user.permissions, defaultPermissionsFor(Role.worker));
+  test('the collection login and me examples parse', () {
+    for (final (name, role) in [
+      ('login_admin_reception__success_200', Role.admin),
+      ('login_super_admin__success_200', Role.superAdmin),
+      ('login_worker__success_200', Role.worker),
+      ('login_worker_2__success_200', Role.worker),
+    ]) {
+      final login = LoginResponseModel.fromJson(
+        apiData('01_auth/$name')! as Map<String, Object?>,
+      );
+      expect(login.token, 'test-token', reason: name);
+      expect(login.tokenType, 'Bearer', reason: name);
+      expect(login.user.role, role, reason: name);
+      expect(login.user.roleLabel, isNotEmpty, reason: name);
+    }
+    final me = UserModel.fromJson(
+      apiData('01_auth/my_profile__success_200')! as Map<String, Object?>,
+    );
+    expect((me.id, me.role, me.isActive), (3, Role.worker, true));
   });
 
   test('bad data becomes an unknown ApiError, never a crash', () async {
     for (final bad in [
-      json(role: 'super_admin'),
+      json(role: 'owner'),
       json(id: 0),
       json(id: 'x'),
       json(name: '  '),
@@ -64,17 +87,5 @@ void main() {
         reason: '$bad',
       );
     }
-  });
-
-  test('every permission has a unique wire name that round-trips', () {
-    final names = Permission.values.map(permissionToWire).toSet();
-    expect(names, hasLength(Permission.values.length));
-    for (final p in Permission.values) {
-      expect(permissionFromWire(permissionToWire(p)), p);
-    }
-    for (final r in Role.values) {
-      expect(roleFromWire(roleToWire(r)), r);
-    }
-    expect(roleFromWire('owner'), isNull);
   });
 }

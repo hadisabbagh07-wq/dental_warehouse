@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/features/auth/providers/login/login_state.dart';
@@ -33,6 +34,16 @@ class LoginCubit extends Cubit<LoginState> {
       case Success(:final data):
         emit(const LoginState.success());
         _session.signedIn(data);
+      // Wrong email or password (401 invalid_credentials): shown under the
+      // email field, like a validation error. Never a session expiry.
+      case Failure(:final error) when error.code == ApiCodes.invalidCredentials:
+        emit(
+          LoginState.failure(
+            fieldErrors: {
+              Credentials.emailField: [?error.message],
+            },
+          ),
+        );
       case Failure(:final error)
           when error.type == ApiErrorType.validation &&
               error.fieldErrors.isNotEmpty:
