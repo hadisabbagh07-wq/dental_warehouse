@@ -16,6 +16,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
@@ -111,6 +113,10 @@ final class AuthHarness {
       // Products tab: the 60 fake products and the 13,000 rate, no latency.
       ..registerSingleton<ProductsReader>(products)
       ..registerSingleton<CatalogFiltersRepo>(products)
+      // The Laravel catalog (products tab): 67 active fake products.
+      ..registerSingleton<CatalogReader>(
+        FakeCatalogRepo(latency: Duration.zero),
+      )
       ..registerSingleton<ExchangeRateRepo>(
         FakeExchangeRateRepo(latency: Duration.zero),
       );

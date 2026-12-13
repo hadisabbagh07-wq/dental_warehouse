@@ -12,9 +12,9 @@ import '../../../../../helpers/catalog_app.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
 
-/// Product details for each role (the Worker-vs-Admin pair proves the cost
-/// card is Admin-only), light and dark, plus every state and text scale
-/// 1.3. These images are the PR screenshots.
+/// Product details for each role (Worker and Admin see the same prices,
+/// no cost for anyone), dental and pharmacy, light and dark, plus every
+/// state and text scale 1.3. These images are the PR screenshots.
 /// Generate on Linux only: flutter test --update-goldens --tags golden
 void main() {
   Future<void> golden(
@@ -25,8 +25,7 @@ void main() {
     bool dark = false,
     double textScale = 1,
     Currency currency = Currency.syp,
-    bool rateOffline = false,
-    void Function(ScriptedProductsRepo repo)? setup,
+    void Function(ScriptedCatalogRepo repo)? setup,
     Future<void> Function()? act,
   }) async {
     await pumpCatalogApp(
@@ -36,7 +35,6 @@ void main() {
       dark: dark,
       textScale: textScale,
       currency: currency,
-      rateOffline: rateOffline,
       setup: setup,
     );
     await act?.call();
@@ -65,20 +63,19 @@ void main() {
     }
   }
 
-  for (final (theme, dark) in [('light', false), ('dark', true)]) {
-    testWidgets('Admin with the cost shown $theme', (tester) async {
-      await golden(
-        tester,
-        'product_details_admin_cost_shown_$theme',
-        token: adminToken,
-        dark: dark,
-        act: () async {
-          await tester.tap(find.byTooltip('إظهار سعر التكلفة'));
-          await settle(tester);
-        },
-      );
-    });
-  }
+  testWidgets('pharmacy product: pharmacist and public', (tester) async {
+    await golden(tester, 'product_details_pharmacy_light', id: 63);
+  });
+
+  testWidgets('pharmacy product: stock, codes and description', (tester) async {
+    await golden(
+      tester,
+      'product_details_pharmacy_end_dark',
+      id: 63,
+      dark: true,
+      act: () => scrollToEnd(tester),
+    );
+  });
 
   testWidgets('Admin in USD', (tester) async {
     await golden(
@@ -136,15 +133,6 @@ void main() {
       'product_details_offline_dark',
       dark: true,
       setup: (r) => r.failure = networkError,
-    );
-  });
-
-  testWidgets('no exchange rate: USD with a note', (tester) async {
-    await golden(
-      tester,
-      'product_details_no_rate_light',
-      token: adminToken,
-      rateOffline: true,
     );
   });
 

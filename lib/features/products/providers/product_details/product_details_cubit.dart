@@ -1,60 +1,27 @@
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_state.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// One product's details. Wholesale is in the product only when the server
-/// sent it (users with `viewWholesalePrice`); the page decides nothing else.
+/// One product's details. The product carries its category (and parent)
+/// and the four server prices; the page shows the ones of its price group.
+/// There is no cost price for any role.
 class ProductDetailsCubit extends Cubit<ProductDetailsState> {
-  new(this._products, this._filters, this.id)
-    : super(const ProductDetailsState.initial());
+  new(this._reader, this.id) : super(const ProductDetailsState.initial());
 
-  final ProductsReader _products;
-  final CatalogFiltersRepo _filters;
-  final ProductId id;
+  final CatalogReader _reader;
+  final int id;
 
-  /// Loads (or retries) the product, with its category and brand names.
+  /// Loads (or retries) the product.
   Future<void> load() async {
     emit(const ProductDetailsState.loading());
-    final (product, filters) = await (
-      _products.get(id),
-      _filters.filters(),
-    ).wait;
+    final result = await _reader.product(id);
     if (isClosed) return;
-    emit(switch (product) {
-      Success(:final data) => ProductDetailsState.success(
-        product: data,
-        category: switch (filters) {
-          Success(data: final f) =>
-            f.categories.where((c) => c.id == data.categoryId).firstOrNull,
-          Failure() => null,
-        },
-        brand: switch (filters) {
-          Success(data: final f) =>
-            f.brands.where((b) => b.id == data.brandId).firstOrNull,
-          Failure() => null,
-        },
-      ),
+    emit(switch (result) {
+      Success(:final data) => ProductDetailsState.success(product: data),
       Failure(:final error) when error.type == ApiErrorType.notFound =>
         const ProductDetailsState.notFound(),
       Failure(:final error) => ProductDetailsState.failure(error),
     });
-  }
-
-  /// Shows or hides the cost price (only when there is one to show).
-  void toggleCost() {
-    if (state case final ProductDetailsSuccess s
-        when s.product.prices.wholesale != null) {
-      emit(s.copyWith(costVisible: !s.costVisible));
-    }
-  }
-
-  /// Hides the cost price: the page was left (another tab, the app in the
-  /// background) or is closing.
-  void hideCost() {
-    if (state case final ProductDetailsSuccess s when s.costVisible) {
-      emit(s.copyWith(costVisible: false));
-    }
   }
 }

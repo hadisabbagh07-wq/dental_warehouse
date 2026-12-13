@@ -4,9 +4,8 @@ import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
-import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
-import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_options_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_search_model.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,11 +14,11 @@ import 'package:material_ui/material_ui.dart';
 /// Opens the filter sheet on [current]. Resolves to the chosen filters
 /// (the primary button, which shows the live count), or null when
 /// dismissed.
-Future<CatalogQueryModel?> showCatalogFilterSheet({
+Future<CatalogSearchModel?> showCatalogFilterSheet({
   required BuildContext context,
-  required CatalogFiltersModel options,
-  required CatalogQueryModel current,
-}) => showAppSheet<CatalogQueryModel>(
+  required CatalogOptionsModel options,
+  required CatalogSearchModel current,
+}) => showAppSheet<CatalogSearchModel>(
   context: context,
   builder: (_) => BlocProvider(
     create: (_) => sl<FilterCountCubit>()..count(current),
@@ -34,8 +33,8 @@ Future<CatalogQueryModel?> showCatalogFilterSheet({
 class CatalogFilterSheetWidget extends StatefulWidget {
   const new({required this.options, required this.initial, super.key});
 
-  final CatalogFiltersModel options;
-  final CatalogQueryModel initial;
+  final CatalogOptionsModel options;
+  final CatalogSearchModel initial;
 
   @override
   State<CatalogFilterSheetWidget> createState() =>
@@ -43,15 +42,12 @@ class CatalogFilterSheetWidget extends StatefulWidget {
 }
 
 class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
-  late CatalogQueryModel _draft = widget.initial;
+  late CatalogSearchModel _draft = widget.initial;
 
-  void _change(CatalogQueryModel next) {
+  void _change(CatalogSearchModel next) {
     setState(() => _draft = next);
     context.read<FilterCountCubit>().count(next);
   }
-
-  Set<T> _toggle<T>(Set<T> set, T value) =>
-      set.contains(value) ? ({...set}..remove(value)) : {...set, value};
 
   @override
   Widget build(BuildContext context) {
@@ -92,53 +88,55 @@ class _CatalogFilterSheetWidgetState extends State<CatalogFilterSheetWidget> {
 
   Widget _choices(BuildContext context, Widget gap) {
     final l10n = context.l10n;
+    final options = widget.options;
+    final subcategories = options.subcategoriesOf(_draft.mainCategoryId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        MultiChoiceChips<CategoryId>(
-          label: l10n.filterCategories,
+        ChoiceChips<int?>(
+          label: l10n.filterMainCategory,
           options: [
-            for (final c in widget.options.categories)
-              (value: c.id, label: c.name),
+            (value: null, label: l10n.allCategories),
+            for (final c in options.categories) (value: c.id, label: c.name),
           ],
-          selected: _draft.categories,
-          onToggled: (id) => _change(
-            _draft.copyWith(categories: _toggle(_draft.categories, id)),
+          selected: _draft.mainCategoryId,
+          onSelected: (id) =>
+              _change(_draft.copyWith(mainCategoryId: id, subcategoryId: null)),
+        ),
+        if (subcategories.isNotEmpty) ...[
+          gap,
+          ChoiceChips<int?>(
+            label: l10n.filterSubcategory,
+            options: [
+              (value: null, label: l10n.allSubcategories),
+              for (final c in subcategories) (value: c.id, label: c.name),
+            ],
+            selected: _draft.subcategoryId,
+            onSelected: (id) => _change(_draft.copyWith(subcategoryId: id)),
           ),
-        ),
+        ],
+        if (options.manufacturers.isNotEmpty) ...[
+          gap,
+          ChoiceChips<String?>(
+            label: l10n.filterManufacturer,
+            options: [
+              (value: null, label: l10n.anyManufacturer),
+              for (final m in options.manufacturers) (value: m, label: m),
+            ],
+            selected: _draft.manufacturer,
+            onSelected: (m) => _change(_draft.copyWith(manufacturer: m)),
+          ),
+        ],
         gap,
-        MultiChoiceChips<BrandId>(
-          label: l10n.filterBrands,
-          options: [
-            for (final b in widget.options.brands) (value: b.id, label: b.name),
-          ],
-          selected: _draft.brands,
-          onToggled: (id) =>
-              _change(_draft.copyWith(brands: _toggle(_draft.brands, id))),
-        ),
-        gap,
-        MultiChoiceChips<StockStatus>(
+        ChoiceChips<bool>(
           label: l10n.filterStock,
           options: [
-            (value: StockStatus.inStock, label: l10n.stockFilterIn),
-            (value: StockStatus.low, label: l10n.stockFilterLow),
-            (value: StockStatus.out, label: l10n.stockFilterOut),
+            (value: false, label: l10n.stockFilterAny),
+            (value: true, label: l10n.stockFilterLowOrOut),
           ],
-          selected: _draft.stock,
-          onToggled: (s) =>
-              _change(_draft.copyWith(stock: _toggle(_draft.stock, s))),
-        ),
-        gap,
-        ChoiceChips<BarcodeFilter>(
-          label: l10n.filterBarcode,
-          options: [
-            (value: BarcodeFilter.any, label: l10n.barcodeAny),
-            (value: BarcodeFilter.has, label: l10n.barcodeHas),
-            (value: BarcodeFilter.none, label: l10n.barcodeNone),
-          ],
-          selected: _draft.barcode,
-          onSelected: (b) => _change(_draft.copyWith(barcode: b)),
+          selected: _draft.lowStock,
+          onSelected: (low) => _change(_draft.copyWith(lowStock: low)),
         ),
       ],
     );

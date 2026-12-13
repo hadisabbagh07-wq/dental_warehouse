@@ -10,7 +10,7 @@ import 'package:dental_warehouse/features/scan/data/models/scan_request_model.da
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/catalog_app.dart';
+import '../../../helpers/scripted_products_repo.dart';
 
 const _p1 = '6291000000013';
 const _p3 = '6291000000037';

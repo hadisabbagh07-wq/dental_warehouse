@@ -23,7 +23,6 @@ import 'package:dental_warehouse/features/invoices/ui/screens/payment_correction
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/return_receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
@@ -214,15 +213,15 @@ final class AppRouter {
       SaleInvoiceId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
 
   /// A malformed id becomes 0, which the repo answers with "not found".
-  static ProductId _productId(GoRouterState state) =>
-      ProductId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
+  static int _productId(GoRouterState state) =>
+      int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
 
   static Widget _tab(BuildContext context, NavDestination d) => switch (d) {
     NavDestination.home => const HomeScreen(),
     NavDestination.products => ProductsScreen(
-      onOpen: (p) => context.goNamed(
+      onOpen: (id) => context.goNamed(
         Routes.productDetailsName,
-        pathParameters: {'id': '${p.id.value}'},
+        pathParameters: {'id': '$id'},
       ),
     ),
     NavDestination.invoices => const InvoicesScreen(),

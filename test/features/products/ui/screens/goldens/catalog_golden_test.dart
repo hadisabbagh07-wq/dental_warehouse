@@ -13,7 +13,8 @@ import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
 
 /// The catalog for each role, light and dark, plus every state, the
-/// filter sheet and text scale 1.3. These images are the PR screenshots.
+/// filter sheet, pharmacy prices and text scale 1.3.
+/// These images are the PR screenshots.
 /// Generate on Linux only: flutter test --update-goldens --tags golden
 void main() {
   Future<void> golden(
@@ -23,9 +24,8 @@ void main() {
     bool dark = false,
     double textScale = 1,
     Currency currency = Currency.syp,
-    bool rateOffline = false,
     bool empty = false,
-    void Function(ScriptedProductsRepo repo)? setup,
+    void Function(ScriptedCatalogRepo repo)? setup,
     Future<void> Function()? act,
   }) async {
     await pumpCatalogApp(
@@ -34,7 +34,6 @@ void main() {
       dark: dark,
       textScale: textScale,
       currency: currency,
-      rateOffline: rateOffline,
       seed: empty ? const [] : null,
       setup: setup,
     );
@@ -76,8 +75,9 @@ void main() {
         dark: dark,
         act: () async {
           await openSheet(tester);
-          await tester.tap(find.text('مواد طبع'));
-          await tester.tap(find.text('3M'));
+          await tester.tap(find.text('صيدلية').last);
+          await settle(tester);
+          await tester.tap(find.text('مضادات حيوية'));
           // Past the count's debounce, so the footer shows the real count.
           await settle(tester);
         },
@@ -104,7 +104,7 @@ void main() {
         await tester.enterText(find.byType(TextField).last, 'فيلتك');
         await settle(tester);
         await openSheet(tester);
-        await tester.tap(find.text('مواد طبع'));
+        await tester.tap(find.text('صيدلية').last);
         await settle(tester);
       },
     );
@@ -115,7 +115,7 @@ void main() {
       tester,
       'catalog_filtered_light',
       act: () async {
-        await tester.tap(find.text('أدوات حفر وسنابل'));
+        await tester.tap(find.text('صيدلية'));
         await settle(tester);
       },
     );
@@ -167,8 +167,15 @@ void main() {
     );
   });
 
-  testWidgets('no exchange rate: USD with a note', (tester) async {
-    await golden(tester, 'catalog_no_rate_light', rateOffline: true);
+  testWidgets('pharmacy prices: pharmacist and public', (tester) async {
+    await golden(
+      tester,
+      'catalog_pharmacy_light',
+      act: () async {
+        await tester.enterText(find.byType(TextField).last, 'MED');
+        await settle(tester);
+      },
+    );
   });
 
   testWidgets('text scale 1.3', (tester) async {

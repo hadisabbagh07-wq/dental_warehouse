@@ -8,7 +8,6 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/catalog_filter_sheet_widget.dart';
-import 'package:dental_warehouse/features/products/ui/widgets/category_chips_bar_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,19 +31,38 @@ Future<void> _type(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('retail and student prices in SYP at 13,000, no wholesale', (
+  testWidgets('dental cards show student and doctor prices from the server', (
     tester,
   ) async {
-    // An admin may see wholesale, but never on the catalog cards.
     await pumpCatalogApp(tester, token: adminToken);
     expect(find.text(_composite), findsOneWidget);
     expect(find.text('CMP-101'), findsOneWidget);
-    expect(find.text('585,000 ل.س'), findsWidgets, reason: r'$45.00 retail');
-    expect(find.text('520,000 ل.س'), findsWidgets, reason: r'$40.00 student');
-    expect(find.text('416,000 ل.س'), findsNothing, reason: r'$32.00 cost');
-    expect(find.text('مفرق'), findsWidgets);
-    expect(find.text('طلاب'), findsWidgets);
+    expect(find.text('520,000 ل.س'), findsWidgets, reason: 'student');
+    expect(find.text('585,000 ل.س'), findsWidgets, reason: 'doctor');
+    expect(find.text('672,750 ل.س'), findsNothing, reason: 'public: pharmacy');
+    expect(find.text('طالب'), findsWidgets);
+    expect(find.text('طبيب'), findsWidgets);
+    expect(find.text('عموم'), findsNothing);
     await tester.expectAccessible();
+  });
+
+  testWidgets('pharmacy cards show pharmacist and public prices', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester);
+    await _type(tester, 'أموكسيسيلين');
+    expect(find.text('MED-004'), findsOneWidget);
+    expect(find.text('صيدلي'), findsOneWidget);
+    expect(find.text('18,200 ل.س'), findsOneWidget);
+    expect(find.text('عموم'), findsOneWidget);
+    expect(find.text('22,750 ل.س'), findsOneWidget);
+    expect(find.text('طالب'), findsNothing);
+  });
+
+  testWidgets('inactive products are never listed', (tester) async {
+    await pumpCatalogApp(tester);
+    await _type(tester, 'متوقف');
+    expect(find.text('لا منتجات مطابقة'), findsOneWidget);
   });
 
   testWidgets('the currency toggle switches every price and is remembered', (
@@ -73,10 +91,14 @@ void main() {
     expect(find.text('مسح الباركود'), findsOneWidget);
   });
 
-  testWidgets('search by name, SKU or barcode', (tester) async {
+  testWidgets('search by name, product code, manufacturer or barcode', (
+    tester,
+  ) async {
     await pumpCatalogApp(tester);
     await _type(tester, 'فوجي');
     expect(find.byType(ProductCard), findsNWidgets(2));
+    await _type(tester, 'Sensodyne');
+    expect(find.text('معجون أسنان للحساسية (75 مل)'), findsOneWidget);
     await _type(tester, 'END-137');
     expect(find.text('معجون حشو أقنية AH Plus'), findsOneWidget);
     await _type(tester, '6291000000532');
@@ -84,63 +106,67 @@ void main() {
     expect(find.byType(ProductCard), findsOneWidget);
   });
 
-  testWidgets('category chips pick one category; "الكل" shows all', (
+  testWidgets('category chips pick a main category; "الكل" shows all', (
     tester,
   ) async {
-    await pumpCatalogApp(tester);
-    await tester.scrollUntilVisible(
-      find.text('تقويم'),
-      100,
-      scrollable: find.descendant(
-        of: find.byType(CategoryChipsBarWidget),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.tap(find.text('تقويم'));
+    final repo = await pumpCatalogApp(tester);
+    await tester.tap(find.text('صيدلية'));
     await settle(tester);
-    expect(find.text('براكيتات معدنية روث 0.022'), findsOneWidget);
+    expect(find.text('باراسيتامول 500 ملغ (20 حبة)'), findsOneWidget);
     expect(find.text(_composite), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('الكل'),
-      -100,
-      scrollable: find.descendant(
-        of: find.byType(CategoryChipsBarWidget),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.tap(find.text('الكل'));
+    expect(repo.queries.last.categoryId, 200);
+    await tester.tap(find.text('الكل').first);
     await settle(tester);
     expect(find.text(_composite), findsOneWidget);
+    expect(repo.queries.last.categoryId, isNull);
   });
 
   Future<void> tapInSheet(WidgetTester tester, String label) async {
-    await tester.scrollUntilVisible(
-      find.text(label),
-      150,
-      scrollable: find.byType(Scrollable).last,
+    final target = find.descendant(
+      of: find.byType(CatalogFilterSheetWidget),
+      matching: find.text(label),
     );
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -150));
+    // To the top of the sheet's list, clear of its sticky footer.
+    await tester.ensureVisible(target);
     await tester.pump();
-    await tester.tap(find.text(label));
+    await tester.tap(target);
     await settle(tester);
   }
 
-  testWidgets('the filter sheet counts live and applies the filters', (
+  testWidgets('the filter sheet: subcategory, manufacturer, live count', (
     tester,
   ) async {
-    await pumpCatalogApp(tester);
+    final repo = await pumpCatalogApp(tester);
     await tester.tap(find.byTooltip('الفلاتر'));
     await settle(tester);
     // The footer is sticky: the count is visible before any scrolling.
-    expect(find.text('عرض 60 منتجاً'), findsOneWidget);
-    await tapInSheet(tester, 'نفد');
-    expect(find.text('عرض 5 منتجات'), findsOneWidget);
-    await tester.tap(find.text('عرض 5 منتجات'));
+    expect(find.text('عرض 67 منتجاً'), findsOneWidget);
+    expect(find.text('التصنيف الفرعي'), findsNothing);
+    await tapInSheet(tester, 'صيدلية');
+    expect(find.text('عرض 7 منتجات'), findsOneWidget);
+    await tapInSheet(tester, 'مضادات حيوية');
+    expect(find.text('عرض منتجين'), findsOneWidget);
+    await tapInSheet(tester, 'Hayat Pharma');
+    expect(find.text('عرض منتج واحد'), findsOneWidget);
+    await tester.tap(find.text('عرض منتج واحد'));
     await settle(tester);
-    expect(find.text('غلاس أينومر فوجي II LC'), findsOneWidget);
+    expect(find.text('أزيترومايسين 500 ملغ (3 حبات)'), findsOneWidget);
+    expect(find.byType(ProductCard), findsOneWidget);
+    expect(repo.queries.last.categoryId, 202);
+    expect(repo.queries.last.manufacturer, 'Hayat Pharma');
+    expect(find.text('2'), findsOneWidget, reason: 'badge');
+    expect(find.bySemanticsLabel(RegExp('2 فلاتر مفعّلة')), findsOneWidget);
+  });
+
+  testWidgets('low stock includes products that are out', (tester) async {
+    await pumpCatalogApp(tester);
+    await tester.tap(find.byTooltip('الفلاتر'));
+    await settle(tester);
+    await tapInSheet(tester, 'منخفض أو نافد');
+    await tester.tap(find.textContaining(RegExp('^عرض')));
+    await settle(tester);
+    expect(find.text('غلاس أينومر فوجي II LC'), findsOneWidget, reason: 'out');
     expect(find.text(_composite), findsNothing, reason: 'in stock');
-    expect(find.text('1'), findsOneWidget, reason: 'badge');
-    expect(find.bySemanticsLabel(RegExp('1 فلاتر مفعّلة')), findsOneWidget);
   });
 
   testWidgets('"مسح الكل" unselects every filter and keeps the sheet open', (
@@ -151,11 +177,11 @@ void main() {
     await settle(tester);
     final clear = find.widgetWithText(AppButton, 'مسح الكل');
     expect(tester.widget<AppButton>(clear).onPressed, isNull);
-    await tapInSheet(tester, 'منخفض');
-    expect(find.text('عرض 8 منتجات'), findsOneWidget);
+    await tapInSheet(tester, 'صيدلية');
+    expect(find.text('عرض 7 منتجات'), findsOneWidget);
     await tester.tap(clear);
     await settle(tester);
-    expect(find.text('عرض 60 منتجاً'), findsOneWidget);
+    expect(find.text('عرض 67 منتجاً'), findsOneWidget);
     expect(find.byType(CatalogFilterSheetWidget), findsOneWidget);
   });
 
@@ -167,7 +193,7 @@ void main() {
     await tester.tap(find.byTooltip('الفلاتر'));
     await settle(tester);
     expect(find.text('عرض منتجين'), findsOneWidget);
-    await tapInSheet(tester, 'نفد');
+    await tapInSheet(tester, 'صيدلية');
     expect(find.text('لا توجد نتائج'), findsOneWidget);
     final apply = find.widgetWithText(AppButton, 'لا توجد نتائج');
     expect(tester.widget<AppButton>(apply).onPressed, isNull);
@@ -225,13 +251,12 @@ void main() {
     expect(find.text(_composite), findsOneWidget);
   });
 
-  testWidgets('without an exchange rate prices stay in USD with a note', (
+  testWidgets('SYP comes from the server, with no exchange rate needed', (
     tester,
   ) async {
-    await pumpCatalogApp(tester, rateOffline: true);
-    expect(find.text('الأسعار بالدولار: تعذّر جلب سعر الصرف.'), findsOneWidget);
-    expect(find.text(r'$45.00'), findsWidgets);
-    expect(find.textContaining('ل.س'), findsNothing);
+    await pumpCatalogApp(tester);
+    expect(find.text('الأسعار بالدولار: تعذّر جلب سعر الصرف.'), findsNothing);
+    expect(find.text('585,000 ل.س'), findsWidgets);
   });
 
   testWidgets('fits at text scale 1.3', (tester) async {

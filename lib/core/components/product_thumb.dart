@@ -21,9 +21,25 @@ class ProductThumb extends StatelessWidget {
   final ImageProvider? image;
   final double size;
 
+  /// The first letter of up to two words. Words that start with a digit or
+  /// a symbol ("500", "(16") are skipped, so "باراسيتامول 500 ملغ" gives
+  /// "بم", not "ب5".
   static String initialsOf(String name) {
-    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final words = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && _letter.hasMatch(w));
     return words.take(2).map((w) => String.fromCharCode(w.runes.first)).join();
+  }
+
+  static final _letter = RegExp(r'^\p{L}', unicode: true);
+
+  /// The product's `image_url` as an image, or `null` (initials on the
+  /// tint) when it is missing or blank. A URL that fails to load also
+  /// falls back to the initials.
+  static ImageProvider? imageFor(String? url) {
+    final trimmed = url?.trim() ?? '';
+    return trimmed.isEmpty ? null : NetworkImage(trimmed);
   }
 
   @override
