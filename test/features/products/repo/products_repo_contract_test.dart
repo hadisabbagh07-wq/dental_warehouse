@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/constants/server/request_configuration.dar
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
@@ -100,8 +101,8 @@ void runContract(String name, Factory create) {
       expect(await find('فوجي'), [4, 5]);
       expect(await find('CMP-101'), [1]);
       expect(await find('cmp-10'), hasLength(9), reason: 'SKU contains');
-      expect(await find('6291000000015'), [15], reason: 'exact barcode');
-      expect(await find('629100000001'), [10, 11, 12, 15, 16, 17, 18, 19]);
+      expect(await find('6291000000150'), [15], reason: 'exact barcode');
+      expect(await find('62910000001'), [10, 11, 12, 15, 16, 17, 18, 19]);
       expect(await find('لا يوجد شيء كهذا'), isEmpty);
     });
 
@@ -198,6 +199,63 @@ void runContract(String name, Factory create) {
       final f = (await create(worker, 20).filters.filters()).dataOrNull!;
       expect(f.categories, fakeCategories);
       expect(f.brands, fakeBrands);
+    });
+
+    group('byCode', () {
+      Future<ApiResult<ProductModel>> scan(String raw, {Set<Permission>? as}) =>
+          create(as ?? worker, 20).reader.byCode(ProductCode.parse(raw));
+
+      test('a manufacturer barcode finds its product', () async {
+        final found = (await scan('6291000000068')).dataOrNull!;
+        expect(found.id, const ProductId(6));
+        expect(found.prices.wholesale, isNull, reason: 'worker');
+      });
+
+      test('an admin gets wholesale, as with get', () async {
+        final found = (await scan('6291000000372', as: admin)).dataOrNull!;
+        expect(found.prices.wholesale, isNotNull);
+      });
+
+      test('an internal label finds a product without barcode', () async {
+        final found = (await scan('dw-000009')).dataOrNull!;
+        expect(found.id, const ProductId(9));
+        expect(found.barcode, isNull);
+        expect(found.internalCode, 'DW-000009');
+      });
+
+      test('every product without a barcode has a label', () async {
+        final all = (await create(worker, 100).reader.list(
+          const CatalogQueryModel(barcode: BarcodeFilter.none),
+        )).dataOrNull!.products;
+        expect(all, isNotEmpty);
+        expect(all.every((p) => p.internalCode != null), isTrue);
+      });
+
+      test('an unknown code is notFound with product_not_found', () async {
+        final error = (await scan('4006381333931')).errorOrNull!;
+        expect(error.type, ApiErrorType.notFound);
+        expect(error.code, ProductCodeErrors.notFound);
+        expect(
+          (await scan('DW-999999')).errorOrNull?.code,
+          ProductCodeErrors.notFound,
+        );
+      });
+
+      test('a misread never reaches the server', () async {
+        final error = (await scan('6291000000069')).errorOrNull!;
+        expect(error.type, ApiErrorType.validation);
+        expect(error.code, ProductCodeErrors.misread);
+      });
+
+      test('offline with nothing cached is a network error', () async {
+        final h = create(worker, 20)..setOffline(offline: true);
+        expect(
+          (await h.reader.byCode(ProductCode.parse('6291000000068')))
+              .errorOrNull
+              ?.type,
+          ApiErrorType.network,
+        );
+      });
     });
 
     test('offline with nothing cached is a network error', () async {

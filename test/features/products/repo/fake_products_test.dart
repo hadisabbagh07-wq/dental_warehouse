@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,21 @@ void main() {
           1,
     );
     expect(spanning.length, greaterThanOrEqualTo(4));
+  });
+
+  test('every barcode is a valid GTIN, every other product a label', () {
+    for (final p in fakeProducts) {
+      final barcode = p.barcode;
+      if (barcode == null) {
+        expect(ProductCode.parse(p.internalCode!), isA<InternalProductCode>());
+      } else {
+        expect(
+          ProductCode.parse(barcode),
+          isA<EanProductCode>(),
+          reason: barcode,
+        );
+      }
+    }
   });
 
   test('enough products without barcode, low and out of stock', () {

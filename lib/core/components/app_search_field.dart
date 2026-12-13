@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 class AppSearchField extends StatefulWidget {
   const new({
     this.controller,
+    this.focusNode,
     this.hintText,
     this.onChanged,
     this.onSubmitted,
@@ -19,6 +20,9 @@ class AppSearchField extends StatefulWidget {
   });
 
   final TextEditingController? controller;
+
+  /// To focus the field from outside ("بحث بالاسم" after a scan).
+  final FocusNode? focusNode;
 
   /// Defaults to "ابحث باسم المنتج أو الرمز".
   final String? hintText;
@@ -80,6 +84,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
     final hasText = _controller.text.isNotEmpty;
     final field = TextField(
       controller: _controller,
+      focusNode: widget.focusNode,
       enabled: widget.enabled,
       autofocus: widget.autofocus,
       onChanged: widget.onChanged,

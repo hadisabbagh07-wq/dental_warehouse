@@ -30,6 +30,15 @@ abstract final class Routes {
   /// Right after a return is saved; the return travels as `extra`.
   static const returnReceipt = '/invoices/:id/return/receipt';
   static const newPurchase = '/purchases/new';
+
+  /// The barcode scanner, over everything. A `ScanRequestModel` travels
+  /// as `extra`; it closes with a `ScanOutcomeModel`.
+  static const scan = '/scan';
+
+  /// Recognize a product from a photo, opened from the scanner. A
+  /// `ScanRequestModel` travels as `extra`; it closes with a
+  /// `PhotoOutcomeModel`.
+  static const scanPhoto = '/scan/photo';
   static const splash = '/splash';
   static const login = '/login';
 
@@ -54,6 +63,8 @@ abstract final class Routes {
   static const invoiceAuditName = 'invoiceAudit';
   static const returnReceiptName = 'returnReceipt';
   static const newPurchaseName = 'newPurchase';
+  static const scanName = 'scan';
+  static const scanPhotoName = 'scanPhoto';
   static const splashName = 'splash';
   static const loginName = 'login';
   static const galleryName = 'gallery';

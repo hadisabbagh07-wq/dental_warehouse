@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_response_model.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_response_model.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_search.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products.dart';
+import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dio/dio.dart';
 
 /// A small stand-in for the Laravel catalog endpoints
@@ -44,6 +46,9 @@ final class FakeLaravelProducts implements HttpClientAdapter {
     final segments = Uri.parse(options.path).pathSegments;
     return switch (segments) {
       ['products'] => _list(options.queryParameters),
+      ['products', 'by-code'] => _byCode(
+        options.queryParameters['code'] as String? ?? '',
+      ),
       ['products', final id] => _one(int.tryParse(id)),
       ['catalog', 'filters'] => _json(
         200,
@@ -97,6 +102,15 @@ final class FakeLaravelProducts implements HttpClientAdapter {
     final p = fakeProducts.where((p) => p.id.value == id).firstOrNull;
     return p == null
         ? _json(404, {'message': 'not found'})
+        : _json(200, {'data': _row(p)});
+  }
+
+  ResponseBody _byCode(String code) {
+    final p = fakeProducts
+        .where((p) => productHasCode(p, ProductCode.parse(code)))
+        .firstOrNull;
+    return p == null
+        ? _json(404, {'message': 'لا يوجد', 'code': 'product_not_found'})
         : _json(200, {'data': _row(p)});
   }
 

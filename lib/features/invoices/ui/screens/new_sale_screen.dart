@@ -9,7 +9,6 @@ import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/hero_summary_card.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
-import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/components/section_header.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
@@ -18,7 +17,6 @@ import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
-import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
@@ -32,6 +30,7 @@ import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_search_results_widget.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -230,11 +229,32 @@ class _SaleBody extends StatefulWidget {
 
 class _SaleBodyState extends State<_SaleBody> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
 
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// The scanner adds what it read when it closes; "بحث بالاسم" comes
+  /// back to the search field.
+  Future<void> _scan() async {
+    final cubit = context.read<SaleDraftCubit>();
+    final outcome = await context.pushNamed<ScanOutcomeModel>(
+      Routes.scanName,
+      extra: ScanRequestModel.sale(
+        inCart: {
+          for (final l in widget.state.draft.lines) l.productId: l.quantity,
+        },
+      ),
+    );
+    if (outcome == null || !mounted) return;
+    for (final line in outcome.added) {
+      await cubit.addProduct(line.product, quantity: line.quantity);
+    }
+    if (outcome.searchByName && mounted) _searchFocus.requestFocus();
   }
 
   void _add(ProductModel product) {
@@ -292,30 +312,12 @@ class _SaleBodyState extends State<_SaleBody> {
           onTier: (t) => unawaited(cubit.setTier(t)),
         ),
         gap,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: AppSearchField(
-                controller: _search,
-                hintText: l10n.saleSearchHint,
-                onChanged: context.read<SaleProductSearchCubit>().textChanged,
-              ),
-            ),
-            const SizedBox(width: KSpacing.s8),
-            Column(
-              children: [
-                // The camera arrives in Phase 5.
-                const ScanButton(onPressed: null),
-                Text(
-                  l10n.scanSoon,
-                  style: context.typo.label.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ],
+        AppSearchField(
+          controller: _search,
+          focusNode: _searchFocus,
+          hintText: l10n.saleSearchHint,
+          onChanged: context.read<SaleProductSearchCubit>().textChanged,
+          onScan: () => unawaited(_scan()),
         ),
         gap,
         if (search is! SaleSearchIdle)

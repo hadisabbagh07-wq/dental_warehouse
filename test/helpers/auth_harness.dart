@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -17,10 +18,19 @@ import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
+import 'package:dental_warehouse/features/scan/repo/photo_barcode_reader.dart';
+import 'package:dental_warehouse/features/scan/repo/photo_files.dart';
+import 'package:dental_warehouse/features/scan/repo/photo_text_reader.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/photo_camera_widget.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_caching_services.dart';
+import 'scan_fakes.dart';
 import 'test_app.dart';
 
 /// A fake auth backend (no latency) wired like `setupDI()` does it: config,
@@ -48,6 +58,19 @@ final class AuthHarness {
 
   /// Where sale drafts are kept (in memory); seed it to test a restore.
   final FakeCachingServices draftCache = FakeCachingServices();
+
+  /// The camera permission (granted unless a test says otherwise).
+  final FakeCameraPermission camera = FakeCameraPermission();
+
+  /// The still camera: `scanner.read(code)` plays a barcode.
+  final FakeScannerViewFactory scanner = FakeScannerViewFactory();
+
+  /// Photo recognition without a device: the still photo camera, the
+  /// text and barcodes "read" on it, and its files.
+  final FakePhotoCameraViewFactory photoCamera = FakePhotoCameraViewFactory();
+  final FakePhotoTextReader photoText = FakePhotoTextReader();
+  final FakePhotoBarcodeReader photoCodes = FakePhotoBarcodeReader();
+  final FakePhotoFiles photoFiles = FakePhotoFiles();
 
   /// The session of the last [install].
   late SessionCubit session;
@@ -107,10 +130,22 @@ final class AuthHarness {
       ..registerSingleton<InvoiceReader>(invoices)
       ..registerSingleton<ReturnCreator>(invoices)
       ..registerSingleton<PaymentCorrector>(invoices)
-      ..registerSingleton<InvoiceAuditReader>(invoices);
+      ..registerSingleton<InvoiceAuditReader>(invoices)
+      // Scan: image similarity over the same fake catalog, no latency.
+      ..registerSingleton<RecognitionRepo>(
+        FakeRecognitionRepo(latency: Duration.zero),
+      )
+      ..registerSingleton<CameraPermissionService>(camera)
+      ..registerSingleton<ScannerViewFactory>(scanner)
+      ..registerSingleton<PhotoCameraViewFactory>(photoCamera)
+      ..registerSingleton<PhotoTextReader>(photoText)
+      ..registerSingleton<PhotoBarcodeReader>(photoCodes)
+      ..registerSingleton<PhotoFiles>(photoFiles)
+      ..registerSingleton<OcrCatalogSource>(const FakeOcrCatalog());
     registerCustomerCubits(sl);
     registerCatalogCubits(sl);
     registerInvoiceCubits(sl, clock: () => DateTime.utc(2026, 12, 9, 10, 15));
+    registerScanCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),

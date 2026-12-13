@@ -1,10 +1,12 @@
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 
 /// Realistic sample catalog for fake-data runs and tests: 8 categories,
 /// 10 brands, 60 products. Plausible names and prices, not a real price
-/// list. `fake_products_test.dart` checks the rules the filters rely on
+/// list; every barcode has a valid GS1 check digit, so the scanner reads
+/// them. `fake_products_test.dart` checks the rules the filters rely on
 /// (unique ids/SKUs/barcodes, counts, price order).
 const fakeCategories = [
   CategoryModel(id: CategoryId(1), name: 'حشوات وكومبوزيت', tintIndex: 0),
@@ -50,7 +52,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     4500,
     4000,
     3200,
-    '6291000000001',
+    '6291000000013',
   ),
   _p(
     2,
@@ -64,7 +66,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     4500,
     4000,
     3200,
-    '6291000000002',
+    '6291000000020',
   ),
   _p(
     3,
@@ -78,7 +80,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     3800,
     3400,
     2700,
-    '6291000000003',
+    '6291000000037',
   ),
   _p(
     4,
@@ -92,7 +94,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     5200,
     4700,
     3900,
-    '6291000000004',
+    '6291000000044',
   ),
   _p(
     5,
@@ -106,7 +108,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     6100,
     5500,
     4600,
-    '6291000000005',
+    '6291000000051',
   ),
   _p(
     6,
@@ -120,7 +122,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     7800,
     7000,
     5900,
-    '6291000000006',
+    '6291000000068',
   ),
   _p(
     7,
@@ -134,7 +136,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     6900,
     6300,
     5200,
-    '6291000000007',
+    '6291000000075',
   ),
   _p(
     8,
@@ -148,7 +150,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     2900,
     2600,
     2100,
-    '6291000000008',
+    '6291000000082',
   ),
   _p(
     9,
@@ -176,7 +178,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     9500,
     8800,
     7400,
-    '6291000000010',
+    '6291000000105',
   ),
   _p(
     11,
@@ -190,7 +192,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1200,
     1000,
     700,
-    '6291000000011',
+    '6291000000112',
   ),
   _p(
     12,
@@ -204,7 +206,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1200,
     1000,
     700,
-    '6291000000012',
+    '6291000000129',
   ),
   _p(
     13,
@@ -246,7 +248,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     18500,
     17500,
     14200,
-    '6291000000015',
+    '6291000000150',
   ),
   _p(
     16,
@@ -260,7 +262,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     12000,
     11200,
     9100,
-    '6291000000016',
+    '6291000000167',
   ),
   _p(
     17,
@@ -274,7 +276,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1800,
     1600,
     1200,
-    '6291000000017',
+    '6291000000174',
   ),
   _p(
     18,
@@ -288,7 +290,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     3400,
     3000,
     2400,
-    '6291000000018',
+    '6291000000181',
   ),
   _p(
     19,
@@ -302,7 +304,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     900,
     800,
     600,
-    '6291000000019',
+    '6291000000198',
   ),
   _p(
     20,
@@ -330,7 +332,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     8800,
     8000,
     6700,
-    '6291000000021',
+    '6291000000211',
   ),
   _p(
     22,
@@ -344,7 +346,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     5600,
     5100,
     4200,
-    '6291000000022',
+    '6291000000228',
   ),
   _p(
     23,
@@ -386,7 +388,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     700,
     600,
     450,
-    '6291000000025',
+    '6291000000259',
   ),
   _p(
     26,
@@ -400,7 +402,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     3500,
     3000,
     2300,
-    '6291000000026',
+    '6291000000266',
   ),
   _p(
     27,
@@ -414,7 +416,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1500,
     1300,
     950,
-    '6291000000027',
+    '6291000000273',
   ),
   _p(
     28,
@@ -428,7 +430,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1100,
     950,
     700,
-    '6291000000028',
+    '6291000000280',
   ),
   _p(
     29,
@@ -456,7 +458,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     900,
     800,
     600,
-    '6291000000030',
+    '6291000000303',
   ),
   _p(
     31,
@@ -470,7 +472,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     6500,
     5900,
     4900,
-    '6291000000031',
+    '6291000000310',
   ),
   _p(
     32,
@@ -484,7 +486,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     650,
     550,
     400,
-    '6291000000032',
+    '6291000000327',
   ),
   _p(
     33,
@@ -498,7 +500,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     650,
     550,
     400,
-    '6291000000033',
+    '6291000000334',
   ),
   _p(
     34,
@@ -512,7 +514,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     7200,
     6600,
     5400,
-    '6291000000034',
+    '6291000000341',
   ),
   _p(
     35,
@@ -526,7 +528,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     450,
     400,
     280,
-    '6291000000035',
+    '6291000000358',
   ),
   _p(
     36,
@@ -554,7 +556,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     6800,
     6200,
     5100,
-    '6291000000037',
+    '6291000000372',
   ),
   _p(
     38,
@@ -582,7 +584,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     3200,
     2900,
     2400,
-    '6291000000039',
+    '6291000000396',
   ),
   _p(
     40,
@@ -596,7 +598,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     2600,
     2300,
     1900,
-    '6291000000040',
+    '6291000000402',
   ),
   _p(
     41,
@@ -610,7 +612,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     900,
     800,
     600,
-    '6291000000041',
+    '6291000000419',
   ),
   _p(
     42,
@@ -624,7 +626,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     950,
     850,
     650,
-    '6291000000042',
+    '6291000000426',
   ),
   _p(
     43,
@@ -638,7 +640,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     600,
     550,
     400,
-    '6291000000043',
+    '6291000000433',
   ),
   _p(
     44,
@@ -680,7 +682,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1100,
     1000,
     750,
-    '6291000000046',
+    '6291000000464',
   ),
   _p(
     47,
@@ -694,7 +696,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1400,
     1250,
     950,
-    '6291000000047',
+    '6291000000471',
   ),
   _p(
     48,
@@ -708,7 +710,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     800,
     700,
     500,
-    '6291000000048',
+    '6291000000488',
   ),
   _p(
     49,
@@ -722,7 +724,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1600,
     1450,
     1100,
-    '6291000000049',
+    '6291000000495',
   ),
   _p(
     50,
@@ -736,7 +738,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1900,
     1700,
     1300,
-    '6291000000050',
+    '6291000000501',
   ),
   _p(
     51,
@@ -750,7 +752,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     500,
     450,
     300,
-    '6291000000051',
+    '6291000000518',
   ),
   _p(
     52,
@@ -764,7 +766,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     1300,
     1150,
     850,
-    '6291000000052',
+    '6291000000525',
   ),
   _p(
     53,
@@ -778,7 +780,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     45000,
     42000,
     36000,
-    '6291000000053',
+    '6291000000532',
   ),
   _p(
     54,
@@ -792,7 +794,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     32000,
     30000,
     25500,
-    '6291000000054',
+    '6291000000549',
   ),
   _p(
     55,
@@ -806,7 +808,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     28000,
     26000,
     22000,
-    '6291000000055',
+    '6291000000556',
   ),
   _p(
     56,
@@ -820,7 +822,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     39000,
     36500,
     31000,
-    '6291000000056',
+    '6291000000563',
   ),
   _p(
     57,
@@ -834,7 +836,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     2400,
     2100,
     1600,
-    '6291000000057',
+    '6291000000570',
   ),
   _p(
     58,
@@ -848,7 +850,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     21000,
     19500,
     16500,
-    '6291000000058',
+    '6291000000587',
   ),
   _p(
     59,
@@ -876,7 +878,7 @@ final List<ProductModel> fakeProducts = List.unmodifiable([
     6500,
     5900,
     4800,
-    '6291000000060',
+    '6291000000600',
   ),
 ]);
 
@@ -903,6 +905,7 @@ ProductModel _p(
   stockQuantity: stock,
   lowStockThreshold: low,
   barcode: barcode,
+  internalCode: barcode == null ? InternalProductCode.labelFor(id) : null,
   prices: ProductPrices.validate(
     retail: Money.usdCents(retail),
     student: Money.usdCents(student),

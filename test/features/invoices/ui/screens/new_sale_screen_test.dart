@@ -37,15 +37,18 @@ void main() {
     expect(saveButton(tester).onPressed, isNull);
   });
 
-  testWidgets('the camera button is shown, disabled, marked soon', (
+  testWidgets('the camera button is live and opens the scanner', (
     tester,
   ) async {
     await pumpSaleApp(tester);
     expect(
       tester.widget<ScanButton>(find.byType(ScanButton)).onPressed,
-      isNull,
+      isNotNull,
     );
-    expect(find.text('قريباً'), findsOneWidget);
+    expect(find.text('قريباً'), findsNothing);
+    await tester.tap(find.byType(ScanButton));
+    await settle(tester);
+    expect(find.text('مسح الباركود'), findsOneWidget);
   });
 
   testWidgets('search, tap to add; the search clears; save is enabled', (

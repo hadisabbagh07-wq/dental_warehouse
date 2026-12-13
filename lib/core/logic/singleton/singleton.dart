@@ -6,7 +6,9 @@ import 'package:dental_warehouse/core/constants/server/request_configuration.dar
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
@@ -54,6 +56,23 @@ import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart'
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
+import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
+import 'package:dental_warehouse/features/scan/providers/camera_permission/camera_permission_cubit.dart';
+import 'package:dental_warehouse/features/scan/providers/photo_recognition/photo_recognition_cubit.dart';
+import 'package:dental_warehouse/features/scan/repo/barcode_recognizer.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/image_similarity_recognizer.dart';
+import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
+import 'package:dental_warehouse/features/scan/repo/ocr_recognizer.dart';
+import 'package:dental_warehouse/features/scan/repo/photo_barcode_reader.dart';
+import 'package:dental_warehouse/features/scan/repo/photo_files.dart';
+import 'package:dental_warehouse/features/scan/repo/photo_text_reader.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/photo_camera_widget.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
+import 'package:dental_warehouse/features/scan/web_services/scan_web_services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -112,6 +131,7 @@ Future<void> setupDI({
   _registerCustomers(config);
   _registerCatalog(config);
   _registerInvoices(config);
+  _registerScan(config);
 }
 
 void _registerAuth(AppConfig config) {
@@ -210,6 +230,70 @@ void _registerInvoices(AppConfig config) {
       () => SaleDraftStore(sl<CachingServices>()),
     );
   registerInvoiceCubits(sl);
+}
+
+void _registerScan(AppConfig config) {
+  sl
+    ..registerLazySingleton<ScanWebServices>(() => ScanWebServices(sl<Dio>()))
+    // Image similarity: the fake ranks the fake catalog until the server
+    // endpoint exists (docs/api_contract.md).
+    ..registerLazySingleton<RecognitionRepo>(
+      () => config.useFakeData
+          ? FakeRecognitionRepo()
+          : RecognitionRepoImpl(sl<ScanWebServices>()),
+    )
+    ..registerLazySingleton<CameraPermissionService>(
+      () => const DeviceCameraPermission(),
+    )
+    ..registerLazySingleton<ScannerViewFactory>(
+      () => const MobileScannerViewFactory(),
+    )
+    // Photo recognition: device camera, ML Kit text, image resizing.
+    ..registerLazySingleton<PhotoCameraViewFactory>(
+      () => const DevicePhotoCameraViewFactory(),
+    )
+    ..registerLazySingleton<PhotoTextReader>(
+      MlKitTextReader.new,
+      dispose: (reader) => (reader as MlKitTextReader).close(),
+    )
+    ..registerLazySingleton<PhotoBarcodeReader>(
+      MobileScannerPhotoReader.new,
+      dispose: (reader) => (reader as MobileScannerPhotoReader).close(),
+    )
+    ..registerLazySingleton<PhotoFiles>(() => const DevicePhotoFiles())
+    ..registerLazySingleton<OcrCatalogSource>(
+      () => config.useFakeData
+          ? const FakeOcrCatalog()
+          : CachedOcrCatalog(CatalogCache(sl<CachingServices>())),
+    );
+  registerScanCubits(sl);
+}
+
+/// Scan cubits and the recognition pipeline. The test harness calls
+/// this too, over its fakes.
+void registerScanCubits(GetIt sl) {
+  sl
+    ..registerFactory<RecognitionPipeline>(
+      () => RecognitionPipeline([
+        BarcodeRecognizer(sl<PhotoBarcodeReader>(), sl<ProductsReader>()),
+        OcrRecognizer(sl<OcrCatalogSource>()),
+        ImageSimilarityRecognizer(sl<RecognitionRepo>(), sl<PhotoFiles>()),
+      ]),
+    )
+    ..registerFactory<PhotoRecognitionCubit>(
+      () => PhotoRecognitionCubit(
+        sl<RecognitionPipeline>(),
+        sl<PhotoTextReader>(),
+        sl<ProductsReader>(),
+        sl<PhotoFiles>(),
+      ),
+    )
+    ..registerFactory<CameraPermissionCubit>(
+      () => CameraPermissionCubit(sl<CameraPermissionService>()),
+    )
+    ..registerFactoryParam<BarcodeScanCubit, ScanRequestModel, void>(
+      (request, _) => BarcodeScanCubit(sl<ProductsReader>(), request),
+    );
 }
 
 /// Arguments of [SaleDraftCubit]: the signed-in seller.

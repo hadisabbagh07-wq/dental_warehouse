@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
@@ -89,6 +90,34 @@ final class ProductsRepoImpl implements ProductsReader, CatalogFiltersRepo {
         return result;
     }
   }
+
+  @override
+  Future<ApiResult<ProductModel>> byCode(ProductCode code) async {
+    if (code is InvalidProductCode) return const Failure(misreadError);
+    final result = await ErrorHandler.guard(
+      () async => (await _api.byCode(code.value)).data.toProduct(),
+    );
+    switch (result) {
+      case Success(:final data):
+        await _cache.saveProducts([data]);
+        return result;
+      case Failure(:final error) when _offline(error):
+        final cached = _cache
+            .cachedProducts()
+            ?.products
+            .where((p) => productHasCode(p, code))
+            .firstOrNull;
+        return cached == null ? result : Success(cached);
+      case Failure():
+        return result;
+    }
+  }
+
+  /// A scan that cannot be a real code (`InvalidProductCode`).
+  static const misreadError = ApiError(
+    ApiErrorType.validation,
+    code: ProductCodeErrors.misread,
+  );
 
   @override
   Future<ApiResult<CatalogFiltersModel>> filters() async {
