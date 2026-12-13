@@ -31,9 +31,13 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/invoices/data/models/new_sale_model.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
+    as sales;
+import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
@@ -268,6 +272,10 @@ void main() {
     expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
     expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
     expect(sl<SaleDraftStore>(), same(sl<SaleDraftStore>()));
+    expect(sl<sales.SaleDraftRepo>(), isA<FakeSalesRepo>());
+    expect(sl<sales.InvoiceReader>(), same(sl<sales.SaleDraftRepo>()));
+    expect(sl<sales.ReturnsRepo>(), same(sl<sales.SaleDraftRepo>()));
+    expect(sl<sales.DebtsRepo>(), same(sl<sales.SaleDraftRepo>()));
     await sl.reset();
     await Hive.close();
 
@@ -282,6 +290,10 @@ void main() {
     expect(sl<ReturnCreator>(), same(sl<InvoiceCreator>()));
     expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
     expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
+    expect(sl<sales.SaleDraftRepo>(), isA<SalesRepoImpl>());
+    expect(sl<sales.InvoiceReader>(), same(sl<sales.SaleDraftRepo>()));
+    expect(sl<sales.ReturnsRepo>(), same(sl<sales.SaleDraftRepo>()));
+    expect(sl<sales.DebtsRepo>(), same(sl<sales.SaleDraftRepo>()));
   });
 
   test('scan: recognition repo is the fake or the Retrofit one', () async {

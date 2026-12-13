@@ -41,7 +41,13 @@ import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_re
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
+// The Laravel invoices (ADR-0005). Prefixed until PR 40 removes the old
+// InvoiceReader of the same name.
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
+    as sales;
+import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/web_services/invoices_web_services.dart';
+import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
@@ -218,12 +224,28 @@ void _registerInvoices({required bool real}) {
   sl.registerLazySingleton<InvoicesWebServices>(
     () => InvoicesWebServices(sl<Dio>()),
   );
+  sl.registerLazySingleton<SalesWebServices>(() => SalesWebServices(sl<Dio>()));
   if (real) {
     // One instance serves every invoices interface.
-    sl.registerLazySingleton<InvoiceCreator>(
-      () => InvoicesRepoImpl(sl<InvoicesWebServices>()),
-    );
+    sl
+      ..registerLazySingleton<InvoiceCreator>(
+        () => InvoicesRepoImpl(sl<InvoicesWebServices>()),
+      )
+      ..registerLazySingleton<sales.SaleDraftRepo>(
+        () => SalesRepoImpl(sl<SalesWebServices>()),
+      );
   }
+  // One Laravel invoices instance serves its four interfaces too.
+  sl
+    ..registerLazySingleton<sales.InvoiceReader>(
+      () => sl<sales.SaleDraftRepo>() as sales.InvoiceReader,
+    )
+    ..registerLazySingleton<sales.ReturnsRepo>(
+      () => sl<sales.SaleDraftRepo>() as sales.ReturnsRepo,
+    )
+    ..registerLazySingleton<sales.DebtsRepo>(
+      () => sl<sales.SaleDraftRepo>() as sales.DebtsRepo,
+    );
   sl
     ..registerLazySingleton<CustomerCreditRepo>(
       () => sl<InvoiceCreator>() as CustomerCreditRepo,

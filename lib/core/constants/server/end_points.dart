@@ -16,6 +16,23 @@ abstract final class EndPoints {
   static const customer = '/customers/{id}';
   static const customerCreditStatus = '/customers/{id}/credit-status';
 
+  // Laravel invoices (server draft flow, docs/api_contract.md). Never
+  // retried automatically except GET.
+  static const invoices = '/invoices';
+  static const invoice = '/invoices/{id}';
+  static const invoiceByNumber = '/invoices/number/{number}';
+  static const invoiceDraft = '/invoices/draft';
+  static const invoiceItems = '/invoices/{id}/items';
+  static const invoiceItem = '/invoices/{id}/items/{item}';
+  static const invoicePrices = '/invoices/{id}/prices';
+  static const invoiceFinalize = '/invoices/{id}/finalize';
+  static const invoiceCancel = '/invoices/{id}/cancel';
+  static const invoiceItemReturn = '/invoices/{id}/items/{item}/return';
+  static const invoiceReissue = '/invoices/{id}/reissue';
+  static const invoiceReturns = '/invoices/{id}/returns';
+  static const invoicePayments = '/invoices/{id}/payments';
+  static const customerAccount = '/customers/{id}/account';
+
   // Sales invoices. Every POST carries an `Idempotency-Key` header.
   static const salesInvoices = '/sales-invoices';
   static const salesInvoice = '/sales-invoices/{id}';

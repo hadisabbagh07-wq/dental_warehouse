@@ -1,0 +1,138 @@
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:json_annotation/json_annotation.dart';
+
+part 'sale_draft_request.g.dart';
+
+/// Bodies of the server draft flow (docs/api_contract.md "Sale"). Amounts
+/// the user typed are sent as their decimal text's number, never computed.
+
+/// `POST /invoices/draft`.
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class OpenDraftRequest {
+  const new({this.customerId, this.priceTier, this.notes});
+
+  final int? customerId;
+  final PricingTier? priceTier;
+  final String? notes;
+
+  Map<String, Object?> toJson() => _$OpenDraftRequestToJson(this);
+}
+
+/// `POST /invoices/{id}/items`: by [productId] or by [barcode].
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class AddItemRequest {
+  const new product(int this.productId, {required this.quantity})
+    : barcode = null;
+
+  const new barcode(String this.barcode, {required this.quantity})
+    : productId = null;
+
+  final int? productId;
+  final String? barcode;
+  final int quantity;
+
+  Map<String, Object?> toJson() => _$AddItemRequestToJson(this);
+}
+
+/// `PATCH /invoices/{id}/items/{item_id}`, and the `quantity` of an item
+/// return.
+@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+final class QuantityRequest {
+  const new(this.quantity);
+
+  final int quantity;
+
+  Map<String, Object?> toJson() => _$QuantityRequestToJson(this);
+}
+
+/// `PATCH /invoices/{id}`: only the keys that change are sent.
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class UpdateDraftRequest {
+  const new({this.customerId, this.priceTier, this.notes});
+
+  final int? customerId;
+  final PricingTier? priceTier;
+  final String? notes;
+
+  Map<String, Object?> toJson() => _$UpdateDraftRequestToJson(this);
+}
+
+/// `PUT /invoices/{id}/prices`: unit prices in [currency].
+@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+final class EditPricesRequest {
+  const new({required this.currency, required this.items});
+
+  final MoneyCurrency currency;
+  final List<EditedPriceRequest> items;
+
+  Map<String, Object?> toJson() => _$EditPricesRequestToJson(this);
+}
+
+/// One line of [EditPricesRequest].
+@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+final class EditedPriceRequest {
+  const new({required this.id, required this.adjustedUnitPrice});
+
+  final int id;
+
+  @JsonKey(toJson: amountJson)
+  final MoneyValue adjustedUnitPrice;
+
+  Map<String, Object?> toJson() => _$EditedPriceRequestToJson(this);
+}
+
+/// `POST /invoices/{id}/finalize`.
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class FinalizeRequest {
+  const new({
+    required this.paymentMode,
+    required this.paymentCurrency,
+    this.paidAmount,
+    this.paymentMethod = PaymentMethod.cash,
+    this.dueDate,
+  });
+
+  final PaymentMode paymentMode;
+
+  /// Only with [PaymentMode.partial], in [paymentCurrency].
+  @JsonKey(toJson: amountJsonOrNull)
+  final MoneyValue? paidAmount;
+  final MoneyCurrency paymentCurrency;
+  final PaymentMethod paymentMethod;
+
+  @JsonKey(toJson: dateJson)
+  final DateTime? dueDate;
+
+  Map<String, Object?> toJson() => _$FinalizeRequestToJson(this);
+}
+
+/// An amount as JSON: the number of its exact decimal text.
+num amountJson(MoneyValue value) => num.parse(value.toDecimalString());
+
+num? amountJsonOrNull(MoneyValue? value) =>
+    value == null ? null : amountJson(value);
+
+/// `YYYY-MM-DD`.
+String? dateJson(DateTime? date) => date == null
+    ? null
+    : '${date.year.toString().padLeft(4, '0')}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
