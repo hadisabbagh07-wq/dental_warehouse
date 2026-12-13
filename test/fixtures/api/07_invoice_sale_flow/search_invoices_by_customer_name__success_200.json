@@ -1,0 +1,143 @@
+{
+  "method": "GET",
+  "path": "/invoices?customer_name=منى&per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 14,
+          "invoice_number": "INV-202612-00014",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "doctor",
+          "price_tier_label": "طبيب",
+          "exchange_rate": 133,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "role": "doctor",
+            "role_label": "طبيب",
+            "phone": "0500000001"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 29,
+              "syp": 3857
+            },
+            "adjusted": {
+              "usd": 29,
+              "syp": 3857
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 15.0376,
+              "syp": 2000
+            },
+            "due": {
+              "usd": 13.9624,
+              "syp": 1857
+            },
+            "summary": "دفع 15.04 من 29 $ (2000 من 3857 ل.س)",
+            "due_date": "2026-12-31",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-10T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": null,
+          "finalized_at": "2026-12-11T19:59:31+00:00",
+          "created_at": "2026-12-11T19:59:31+00:00"
+        },
+        {
+          "id": 3,
+          "invoice_number": "INV-202612-00003",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "doctor",
+          "price_tier_label": "طبيب",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "role": "doctor",
+            "role_label": "طبيب",
+            "phone": "0500000001"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 35,
+              "syp": 5250
+            },
+            "adjusted": {
+              "usd": 35,
+              "syp": 5250
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 20,
+              "syp": 3000
+            },
+            "due": {
+              "usd": 15,
+              "syp": 2250
+            },
+            "summary": "دفع 20 من 35 $ (3000 من 5250 ل.س)",
+            "due_date": "2026-12-31",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-03T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-04T17:15:00+00:00",
+          "created_at": "2026-12-04T17:15:00+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 2
+      }
+    }
+  }
+}

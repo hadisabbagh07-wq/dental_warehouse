@@ -104,13 +104,13 @@ pass "no cross-feature ui/ or providers/ imports"
 
 step "Prod build: no dev-only code, no demo-account UI"
 dart run tool/prod_import_audit.dart || fail "main_prod.dart reaches dev-only code"
-# Demo credentials may only live in the fake auth repo; the login screen may
-# only read them through DemoAccounts inside its dev-only widget.
+# Demo credentials may only live in the fake auth repo. DemoAccounts may be
+# read only by fake_* files (dev-only: the audit above keeps them out of prod),
+# which hand them to the login screen as a DemoLoginsModel.
 demo_hits=$(grep -rnE "demo\.local|Worker123!|Admin123!" --include='*.dart' lib \
   | grep -vE "^lib/features/auth/repo/fake_auth_repo[a-z_]*\.dart:" || true)
 demo_refs=$(grep -rln "DemoAccounts\." --include='*.dart' lib \
-  | grep -vE "^lib/features/auth/repo/fake_auth_repo[a-z_]*\.dart$" \
-  | grep -vE "^lib/features/auth/ui/(screens|widgets)/login_[a-z_]+\.dart$" || true)
+  | grep -vE "(^|/)fake_[a-z_]*\.dart$" || true)
 if [[ -n "$demo_hits$demo_refs" ]]; then
   printf '%s\n' "$demo_hits" "$demo_refs"
   fail "demo credentials outside the fake auth repo / dev-only login widget"

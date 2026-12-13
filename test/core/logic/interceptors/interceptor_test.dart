@@ -15,12 +15,16 @@ void main() {
     useFakeData: false,
   );
 
-  Future<int> callsAfter401(String path, {String? token}) async {
+  Future<int> callsAfter401(
+    String path, {
+    String? token,
+    Object? body = const {'message': 'x'},
+  }) async {
     var calls = 0;
     final dio = RequestConfiguration.createDio(
       config: config,
       tokens: InMemoryTokenService(token),
-      adapter: FakeAdapter(status: 401, body: const {'message': 'x'}),
+      adapter: FakeAdapter(status: 401, body: body),
       onUnauthorized: () => calls++,
     );
     await expectLater(dio.get<void>(path), throwsA(isA<DioException>()));
@@ -29,6 +33,31 @@ void main() {
 
   test('a 401 on a normal authenticated call reports expiry', () async {
     expect(await callsAfter401('/customers', token: '1|t'), 1);
+  });
+
+  test('401 invalid_credentials is wrong credentials, not expiry', () async {
+    Map<String, Object?> envelope(String code) => {
+      'success': false,
+      'code': 401,
+      'message': 'm',
+      'data': {'error_code': code},
+    };
+    expect(
+      await callsAfter401(
+        '/customers',
+        token: '1|t',
+        body: envelope('invalid_credentials'),
+      ),
+      0,
+    );
+    expect(
+      await callsAfter401(
+        '/customers',
+        token: '1|t',
+        body: envelope('unauthenticated'),
+      ),
+      1,
+    );
   });
 
   test('session endpoints and anonymous calls are ignored', () async {

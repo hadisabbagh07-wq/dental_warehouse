@@ -7,6 +7,7 @@ import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/barcode_recognizer.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/image_similarity_recognizer.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';

@@ -1,0 +1,20 @@
+{
+  "method": "GET",
+  "path": "/auth/me",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "id": 3,
+      "name": "سامر (وركر)",
+      "email": "field@example.com",
+      "phone": "0933000003",
+      "role": "worker",
+      "role_label": "وركر (بائع)",
+      "is_active": true
+    }
+  }
+}

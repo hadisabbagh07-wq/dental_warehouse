@@ -1,0 +1,39 @@
+{
+  "method": "GET",
+  "path": "/exchange-rates?per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 2,
+          "usd_to_syp": 133,
+          "set_by": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "created_at": "2026-12-11T19:59:30+00:00"
+        },
+        {
+          "id": 1,
+          "usd_to_syp": 150,
+          "set_by": {
+            "id": 1,
+            "name": "Super Admin"
+          },
+          "created_at": "2026-12-11T19:59:28+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 10,
+        "total": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/invoices/999999/items",
+  "request_body": {
+    "product_id": 1,
+    "quantity": 1
+  },
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "الفاتورة غير موجودة.",
+    "data": {
+      "error_code": "draft_not_found"
+    }
+  }
+}

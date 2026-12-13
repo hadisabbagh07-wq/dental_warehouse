@@ -13,7 +13,7 @@ abstract final class RequestConfiguration {
   static const receiveTimeout = Duration(seconds: 30);
 
   /// Interceptor order: [AppInterceptor] (auth, locale, offline, 401), then
-  /// [RetryInterceptor] (GET, and POST with an idempotency key), then safe
+  /// [RetryInterceptor] (GET only), then safe
   /// logging (dev only). Repos map failures with `ErrorHandler.guard`.
   static Dio createDio({
     required AppConfig config,
@@ -53,11 +53,10 @@ abstract final class RequestConfiguration {
 /// Retries a failed request, but only when that is safe:
 ///
 /// - `GET` requests, on timeouts, connection errors and 5xx;
-/// - a `POST` that carries an [idempotencyHeader] (a money record such as
-///   a sales invoice), only on timeouts and connection errors: the server
-///   answers a repeated key with the record it already made, so a retry
-///   can never create a duplicate. The same key is sent again;
-/// - never another POST, PATCH or DELETE, and never a 4xx;
+/// - never a POST, PUT, PATCH or DELETE, even with an [idempotencyHeader]:
+///   the backend does not honour the key yet, so a retry could create a
+///   duplicate invoice, payment or return (ADR-0005);
+/// - never a 4xx;
 /// - at most [maxRetries] times, waiting `backoff * 2^attempt` between.
 final class RetryInterceptor extends Interceptor {
   new(
@@ -75,8 +74,9 @@ final class RetryInterceptor extends Interceptor {
   final Duration backoff;
   final Future<void> Function(Duration delay) _wait;
 
-  /// The header that makes a create POST safe to repeat
-  /// (docs/api_contract.md).
+  /// The header that will make a money POST safe to repeat once the backend
+  /// honours it (docs/api_contract.md, "Backend follow-ups"). Sending it is
+  /// harmless; it does not enable a retry.
   static const idempotencyHeader = 'Idempotency-Key';
 
   /// Whether [err] may be retried, ignoring the attempt count. Pure.
@@ -95,18 +95,9 @@ final class RetryInterceptor extends Interceptor {
             (err.type == DioExceptionType.badResponse &&
                 status >= 500 &&
                 status < 600),
-      'POST' => transient && _hasIdempotencyKey(err.requestOptions),
       _ => false,
     };
   }
-
-  static bool _hasIdempotencyKey(RequestOptions options) =>
-      options.headers.entries.any(
-        (h) =>
-            h.key.toLowerCase() == idempotencyHeader.toLowerCase() &&
-            h.value is String &&
-            (h.value as String).isNotEmpty,
-      );
 
   @override
   Future<void> onError(

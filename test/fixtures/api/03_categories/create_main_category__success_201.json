@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/categories",
+  "request_body": {
+    "name": "مستحضرات أطفال",
+    "description": "حليب وحفاضات وعناية",
+    "sort_order": 5
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تمت الإضافة بنجاح.",
+    "data": {
+      "id": 18,
+      "name": "مستحضرات أطفال",
+      "type": "category",
+      "parent_id": null,
+      "parent": null,
+      "description": "حليب وحفاضات وعناية",
+      "sort_order": 5,
+      "is_active": true,
+      "products_count": 0,
+      "subcategories": [],
+      "created_at": "2026-12-11T19:59:30+00:00"
+    }
+  }
+}

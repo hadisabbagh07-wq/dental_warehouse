@@ -8,8 +8,8 @@ import 'package:dental_warehouse/core/logic/business/validation/credentials.dart
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:dental_warehouse/features/auth/data/models/demo_logins_model.dart';
 import 'package:dental_warehouse/features/auth/providers/login/login_cubit.dart';
-import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,7 +68,7 @@ class _LoginFormState extends State<_LoginForm> {
     final state = context.watch<LoginCubit>().state;
     final controller = context.read<LoginCubit>();
     final config = Statics.config;
-    final showDemo = config.isDev && config.useFakeData;
+    final demo = config.isDev && config.useFakeData ? Statics.demoLogins : null;
 
     String? errorFor(String field) {
       final errors = state.fieldErrors[field];
@@ -168,18 +168,15 @@ class _LoginFormState extends State<_LoginForm> {
                       textAlign: TextAlign.center,
                       style: typo.label.copyWith(color: colors.muted),
                     ),
-                    if (showDemo) ...[
+                    if (demo != null) ...[
                       const SizedBox(height: KSpacing.s32),
                       _DemoAccounts(
                         enabled: !state.isSubmitting,
-                        onWorker: () => _fill(
-                          DemoAccounts.workerEmail,
-                          DemoAccounts.workerPassword,
-                        ),
-                        onAdmin: () => _fill(
-                          DemoAccounts.adminEmail,
-                          DemoAccounts.adminPassword,
-                        ),
+                        demo: demo,
+                        onWorker: () =>
+                            _fill(demo.worker.email, demo.worker.password),
+                        onAdmin: () =>
+                            _fill(demo.admin.email, demo.admin.password),
                       ),
                     ],
                   ],
@@ -230,11 +227,13 @@ class _InlineAlert extends StatelessWidget {
 class _DemoAccounts extends StatelessWidget {
   const new({
     required this.enabled,
+    required this.demo,
     required this.onWorker,
     required this.onAdmin,
   });
 
   final bool enabled;
+  final DemoLoginsModel demo;
   final VoidCallback onWorker;
   final VoidCallback onAdmin;
 
@@ -256,8 +255,8 @@ class _DemoAccounts extends StatelessWidget {
           Text(l10n.demoAccountsTitle, style: typo.bodyStrong),
           const SizedBox(height: KSpacing.s4),
           Text(
-            '${DemoAccounts.workerEmail} · ${DemoAccounts.workerPassword}\n'
-            '${DemoAccounts.adminEmail} · ${DemoAccounts.adminPassword}',
+            '${demo.worker.email} · ${demo.worker.password}\n'
+            '${demo.admin.email} · ${demo.admin.password}',
             textDirection: TextDirection.ltr,
             textAlign: TextAlign.end,
             style: typo.label.copyWith(color: colors.muted),

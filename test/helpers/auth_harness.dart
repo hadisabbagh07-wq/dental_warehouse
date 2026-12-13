@@ -18,6 +18,7 @@ import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
 import 'package:dental_warehouse/features/scan/repo/photo_barcode_reader.dart';

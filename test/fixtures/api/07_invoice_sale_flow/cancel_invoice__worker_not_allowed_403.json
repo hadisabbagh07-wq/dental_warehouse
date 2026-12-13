@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{cancel_invoice_id}}/cancel",
+  "request_body": null,
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

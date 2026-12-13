@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{return_invoice_id}}/items/{{return_item_id}}/return",
+  "request_body": {
+    "quantity": 1
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

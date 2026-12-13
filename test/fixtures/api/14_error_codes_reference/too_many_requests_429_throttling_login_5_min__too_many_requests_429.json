@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/auth/login",
+  "request_body": {
+    "email": "x@example.com",
+    "password": "test-password"
+  },
+  "status": 429,
+  "response": {
+    "success": false,
+    "code": 429,
+    "message": "طلبات كثيرة جداً، انتظر قليلاً ثم حاول مجدداً.",
+    "data": {
+      "error_code": "too_many_requests"
+    }
+  }
+}

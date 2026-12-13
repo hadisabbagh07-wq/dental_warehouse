@@ -1,0 +1,82 @@
+{
+  "method": "POST",
+  "path": "/products/identify",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم العثور على المنتج «بانادول 500 ملغ (24 مضغوطة)».",
+    "data": {
+      "found": true,
+      "method": "image",
+      "confidence": 0.91,
+      "barcode_read": null,
+      "reason": "العلبة والاسم مطابقان للمنتج",
+      "product": {
+        "id": 1,
+        "name": "بانادول 500 ملغ (24 مضغوطة)",
+        "product_code": "MED-001",
+        "manufacturer": "GSK",
+        "barcode": "6291000000103",
+        "description": "باراسيتامول لتسكين الألم وخفض الحرارة",
+        "image_url": "http://127.0.0.1:8100/images/products/med-001.jpg",
+        "prices": {
+          "student": {
+            "usd": 0.8,
+            "syp": 106
+          },
+          "doctor": {
+            "usd": 0.85,
+            "syp": 113
+          },
+          "pharmacist": {
+            "usd": 0.75,
+            "syp": 100
+          },
+          "public": {
+            "usd": 0.95,
+            "syp": 126
+          }
+        },
+        "stock_quantity": 218,
+        "min_stock_alert": 40,
+        "is_low_stock": false,
+        "is_active": true,
+        "created_at": "2026-12-11T19:59:28+00:00"
+      },
+      "candidates": [],
+      "matches": [
+        {
+          "rank": 1,
+          "product_id": 1,
+          "name": "بانادول 500 ملغ (24 مضغوطة)",
+          "product_code": "MED-001",
+          "manufacturer": "GSK",
+          "barcode": "6291000000103",
+          "confidence": 0.91,
+          "stock_quantity": 218,
+          "prices": {
+            "student": {
+              "usd": 0.8,
+              "syp": 106
+            },
+            "doctor": {
+              "usd": 0.85,
+              "syp": 113
+            },
+            "pharmacist": {
+              "usd": 0.75,
+              "syp": 100
+            },
+            "public": {
+              "usd": 0.95,
+              "syp": 126
+            }
+          },
+          "image_url": "http://127.0.0.1:8100/images/products/med-001.jpg"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/products/4",
+  "request_body": null,
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "المنتج غير موجود.",
+    "data": {
+      "error_code": "product_not_found"
+    }
+  }
+}

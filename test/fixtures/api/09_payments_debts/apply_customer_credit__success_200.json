@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/customers/10/apply-credit",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تمت العملية بنجاح.",
+    "data": {
+      "applied": {
+        "usd": 0,
+        "syp": 0
+      },
+      "invoices_touched": 0
+    }
+  }
+}

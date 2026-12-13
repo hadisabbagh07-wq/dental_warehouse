@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/products/barcode/MED-001",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "id": 13,
+      "name": "قفازات طبية نتريل (علبة 100)",
+      "product_code": "SUP-001",
+      "manufacturer": "Medline",
+      "barcode": "6291000000011",
+      "description": "قفازات بدون بودرة مقاس M",
+      "image_url": "http://127.0.0.1:8100/images/products/sup-001.jpg",
+      "category": {
+        "id": 8,
+        "name": "قفازات وكمامات",
+        "parent": {
+          "id": 7,
+          "name": "مستلزمات طبية"
+        }
+      },
+      "prices": {
+        "student": {
+          "usd": 4.2,
+          "syp": 559
+        },
+        "doctor": {
+          "usd": 4.4,
+          "syp": 585
+        },
+        "pharmacist": {
+          "usd": 4,
+          "syp": 532
+        },
+        "public": {
+          "usd": 5.5,
+          "syp": 731.5
+        }
+      },
+      "stock_quantity": 76,
+      "min_stock_alert": 10,
+      "is_low_stock": false,
+      "is_active": true,
+      "created_at": "2026-12-11T19:59:28+00:00"
+    }
+  }
+}

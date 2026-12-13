@@ -1,0 +1,32 @@
+{
+  "method": "PUT",
+  "path": "/categories/{{subcategory_id}}",
+  "request_body": {
+    "name": "حليب أطفال وأغذية",
+    "parent_id": "{{category_id}}",
+    "sort_order": 1,
+    "is_active": true
+  },
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم التعديل بنجاح.",
+    "data": {
+      "id": 19,
+      "name": "حليب أطفال وأغذية",
+      "type": "subcategory",
+      "parent_id": 18,
+      "parent": {
+        "id": 18,
+        "name": "مستحضرات أطفال"
+      },
+      "description": null,
+      "sort_order": 1,
+      "is_active": true,
+      "products_count": 0,
+      "subcategories": [],
+      "created_at": "2026-12-11T19:59:30+00:00"
+    }
+  }
+}

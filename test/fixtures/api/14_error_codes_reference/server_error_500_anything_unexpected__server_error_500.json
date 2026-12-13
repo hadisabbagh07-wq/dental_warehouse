@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/reports/dashboard",
+  "request_body": null,
+  "status": 500,
+  "response": {
+    "success": false,
+    "code": 500,
+    "message": "حدث خطأ في الخادم، حاول لاحقاً.",
+    "data": {
+      "error_code": "server_error"
+    }
+  }
+}

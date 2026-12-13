@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/payments/{{payment_id}}/void",
+  "request_body": {
+    "reason": "خطأ بالإدخال"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

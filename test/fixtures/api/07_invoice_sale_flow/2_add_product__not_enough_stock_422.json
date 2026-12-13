@@ -1,0 +1,22 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{invoice_id}}/items",
+  "request_body": {
+    "product_id": 4,
+    "quantity": 3
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "المخزون غير كافٍ للمنتج «أموكسيسيلين 500 ملغ (16 كبسولة)» (المتاح: 187).",
+    "data": {
+      "error_code": "insufficient_stock",
+      "errors": {
+        "quantity": [
+          "المتاح: 187"
+        ]
+      }
+    }
+  }
+}

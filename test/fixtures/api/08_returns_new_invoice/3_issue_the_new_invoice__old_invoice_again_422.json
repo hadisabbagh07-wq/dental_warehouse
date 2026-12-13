@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{return_invoice_id}}/reissue",
+  "request_body": {
+    "settlement": "store_credit"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "invoice": [
+          "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة."
+        ]
+      }
+    }
+  }
+}

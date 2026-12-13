@@ -17,6 +17,17 @@ void main() {
       );
     });
 
+    test('main_dev.dart reaches the fake repos; main_prod.dart does not', () {
+      expect(
+        devOnlyReachedFrom('lib/main_dev.dart'),
+        containsAll([
+          'lib/core/logic/singleton/fake_repos.dart',
+          'lib/features/auth/repo/fake_auth_repo.dart',
+          'lib/features/products/repo/fake_products.dart',
+        ]),
+      );
+    });
+
     test('the walk follows the whole app, not just the entrypoint', () {
       final reached = reachableFrom('lib/main_prod.dart');
       expect(reached, contains('lib/core/utils/routes/router.dart'));
@@ -44,5 +55,12 @@ void main() {
     expect(devOnlyReachedFrom('lib/main_prod.dart', root: root.path), [
       'lib/features/gallery/g.dart',
     ]);
+  });
+
+  test('fake_* files are dev-only wherever they live', () {
+    expect(isDevOnly('lib/features/x/repo/fake_x_repo.dart'), isTrue);
+    expect(isDevOnly('lib/core/logic/singleton/fake_repos.dart'), isTrue);
+    expect(isDevOnly('lib/features/x/repo/x_repo_impl.dart'), isFalse);
+    expect(isDevOnly('lib/features/fake_dir/x.dart'), isFalse);
   });
 }

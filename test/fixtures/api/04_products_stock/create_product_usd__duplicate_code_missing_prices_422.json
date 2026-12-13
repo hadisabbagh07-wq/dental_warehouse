@@ -1,0 +1,34 @@
+{
+  "method": "POST",
+  "path": "/products",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "رمز المنتج مستخدم لمنتج آخر.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "product_code": [
+          "رمز المنتج مستخدم لمنتج آخر."
+        ],
+        "cost_price": [
+          "السعر يلي جبت فيه المنتج مطلوب."
+        ],
+        "student_price": [
+          "سعر الطالب مطلوب."
+        ],
+        "doctor_price": [
+          "سعر الطبيب مطلوب."
+        ],
+        "pharmacist_price": [
+          "سعر الصيدلي مطلوب."
+        ],
+        "public_price": [
+          "سعر العموم مطلوب."
+        ]
+      }
+    }
+  }
+}

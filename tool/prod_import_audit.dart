@@ -35,12 +35,15 @@ Set<String> reachableFrom(String entry, {String root = '.'}) {
   return seen;
 }
 
+/// Whether [path] is dev-only: inside [devOnlyFolders], or a `fake_*` file
+/// (fake repos and fake data; CLAUDE.md section 3, ADR-0005).
+bool isDevOnly(String path) =>
+    devOnlyFolders.any(path.startsWith) ||
+    path.substring(path.lastIndexOf('/') + 1).startsWith('fake_');
+
 /// Dev-only files that [entry] reaches.
 List<String> devOnlyReachedFrom(String entry, {String root = '.'}) =>
-    reachableFrom(
-      entry,
-      root: root,
-    ).where((path) => devOnlyFolders.any(path.startsWith)).toList()..sort();
+    reachableFrom(entry, root: root).where(isDevOnly).toList()..sort();
 
 String? _resolve(String from, String uri) {
   const prefix = 'package:$packageName/';

@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/invoices",
+  "request_body": {
+    "items": [
+      {
+        "product_id": 1,
+        "quantity": 1,
+        "adjusted_unit_price": 0.01
+      }
+    ],
+    "payment_mode": "full"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "السعر أقل من سعر التكلفة، وما عندك صلاحية تبيع بأقل من التكلفة.",
+    "data": {
+      "error_code": "below_cost",
+      "errors": {
+        "items.0.adjusted_unit_price": [
+          "السعر أقل من سعر التكلفة، وما عندك صلاحية تبيع بأقل من التكلفة."
+        ]
+      }
+    }
+  }
+}

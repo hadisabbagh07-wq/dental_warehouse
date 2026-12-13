@@ -1,0 +1,692 @@
+{
+  "method": "GET",
+  "path": "/invoices?per_page=15&status=final",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 14,
+          "invoice_number": "INV-202612-00014",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "doctor",
+          "price_tier_label": "طبيب",
+          "exchange_rate": 133,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "role": "doctor",
+            "role_label": "طبيب",
+            "phone": "0500000001"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 29,
+              "syp": 3857
+            },
+            "adjusted": {
+              "usd": 29,
+              "syp": 3857
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 15.0376,
+              "syp": 2000
+            },
+            "due": {
+              "usd": 13.9624,
+              "syp": 1857
+            },
+            "summary": "دفع 15.04 من 29 $ (2000 من 3857 ل.س)",
+            "due_date": "2026-12-31",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-10T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": null,
+          "finalized_at": "2026-12-11T19:59:31+00:00",
+          "created_at": "2026-12-11T19:59:31+00:00"
+        },
+        {
+          "id": 13,
+          "invoice_number": "INV-202612-00013",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "pharmacist",
+          "price_tier_label": "صيدلي",
+          "exchange_rate": 133,
+          "customer": {
+            "id": 11,
+            "name": "د. ياسر عبد الله",
+            "shop_name": "صيدلية الحياة الجديدة",
+            "role": "pharmacist",
+            "role_label": "صيدلي",
+            "phone": "0944999888"
+          },
+          "seller": {
+            "id": 3,
+            "name": "سامر (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 57.8,
+              "syp": 7686
+            },
+            "adjusted": {
+              "usd": 57.8556,
+              "syp": 7694
+            }
+          },
+          "payment": {
+            "status": "paid",
+            "paid": {
+              "usd": 57.8556,
+              "syp": 7694
+            },
+            "due": {
+              "usd": 0,
+              "syp": 0
+            },
+            "summary": "دفع 57.86 من 57.86 $ (7694 من 7694 ل.س)",
+            "due_date": null,
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-10T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "تسليم بكرا",
+          "finalized_at": "2026-12-11T19:59:31+00:00",
+          "created_at": "2026-12-11T19:59:31+00:00"
+        },
+        {
+          "id": 11,
+          "invoice_number": "INV-202612-00011",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "public",
+          "price_tier_label": "عموم",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 10,
+            "name": "سعاد قاسم",
+            "shop_name": "محل سعاد للمستلزمات",
+            "role": "public",
+            "role_label": "عموم",
+            "phone": "0988777555"
+          },
+          "seller": {
+            "id": 3,
+            "name": "سامر (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 36.45,
+              "syp": 5467.5
+            },
+            "adjusted": {
+              "usd": 36.45,
+              "syp": 5467.5
+            }
+          },
+          "payment": {
+            "status": "paid",
+            "paid": {
+              "usd": 36.45,
+              "syp": 5467.5
+            },
+            "due": {
+              "usd": 0,
+              "syp": 0
+            },
+            "summary": "دفع 36.45 من 36.45 $ (5467.5 من 5467.5 ل.س)",
+            "due_date": null,
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-04T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": "return",
+            "reason_label": "مرتجع"
+          },
+          "notes": "[تجريبي] | بدل الفاتورة INV-202612-00010 (مرتجع)",
+          "finalized_at": "2026-12-05T16:15:00+00:00",
+          "created_at": "2026-12-11T19:59:29+00:00"
+        },
+        {
+          "id": 9,
+          "invoice_number": "INV-202612-00009",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "doctor",
+          "price_tier_label": "طبيب",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 6,
+            "name": "د. هبة النجار",
+            "shop_name": "عيادة الأسنان الحديثة",
+            "role": "doctor",
+            "role_label": "طبيب",
+            "phone": "0955123123"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 33,
+              "syp": 4950
+            },
+            "adjusted": {
+              "usd": 33,
+              "syp": 4950
+            }
+          },
+          "payment": {
+            "status": "paid",
+            "paid": {
+              "usd": 33,
+              "syp": 4950
+            },
+            "due": {
+              "usd": 0,
+              "syp": 0
+            },
+            "summary": "دفع 33 من 33 $ (4950 من 4950 ل.س)",
+            "due_date": "2026-12-26",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2026-12-26T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": "settlement",
+            "reason_label": "تسديد دين"
+          },
+          "notes": "[تجريبي] | بدل الفاتورة INV-202612-00008 (تسديد دين)",
+          "finalized_at": "2026-11-26T17:15:00+00:00",
+          "created_at": "2026-12-11T19:59:28+00:00"
+        },
+        {
+          "id": 7,
+          "invoice_number": "INV-202612-00007",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "student",
+          "price_tier_label": "طالب",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 8,
+            "name": "ليلى عثمان",
+            "shop_name": null,
+            "role": "student",
+            "role_label": "طالب",
+            "phone": "0966555222"
+          },
+          "seller": {
+            "id": 3,
+            "name": "سامر (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 12.3,
+              "syp": 1845
+            },
+            "adjusted": {
+              "usd": 12.3,
+              "syp": 1845
+            }
+          },
+          "payment": {
+            "status": "unpaid",
+            "paid": {
+              "usd": 0,
+              "syp": 0
+            },
+            "due": {
+              "usd": 12.3,
+              "syp": 1845
+            },
+            "summary": "دفع 0 من 12.3 $ (0 من 1845 ل.س)",
+            "due_date": "2027-01-10",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-08T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-09T12:15:00+00:00",
+          "created_at": "2026-12-09T12:15:00+00:00"
+        },
+        {
+          "id": 6,
+          "invoice_number": "INV-202612-00006",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "pharmacist",
+          "price_tier_label": "صيدلي",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 4,
+            "name": "د. رنا الخطيب",
+            "shop_name": "صيدلية الياسمين",
+            "role": "pharmacist",
+            "role_label": "صيدلي",
+            "phone": "0944111222"
+          },
+          "seller": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "totals": {
+            "real": {
+              "usd": 60,
+              "syp": 9000
+            },
+            "adjusted": {
+              "usd": 60,
+              "syp": 9000
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 20,
+              "syp": 3000
+            },
+            "due": {
+              "usd": 40,
+              "syp": 6000
+            },
+            "summary": "دفع 20 من 60 $ (3000 من 9000 ل.س)",
+            "due_date": "2026-12-21",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-07T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-08T13:15:00+00:00",
+          "created_at": "2026-12-08T13:15:00+00:00"
+        },
+        {
+          "id": 5,
+          "invoice_number": "INV-202612-00005",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "public",
+          "price_tier_label": "عموم",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 9,
+            "name": "محمود درويش",
+            "shop_name": null,
+            "role": "public",
+            "role_label": "عموم",
+            "phone": "0988777666"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 11.8,
+              "syp": 1770
+            },
+            "adjusted": {
+              "usd": 11.8,
+              "syp": 1770
+            }
+          },
+          "payment": {
+            "status": "paid",
+            "paid": {
+              "usd": 11.8,
+              "syp": 1770
+            },
+            "due": {
+              "usd": 0,
+              "syp": 0
+            },
+            "summary": "دفع 11.8 من 11.8 $ (1770 من 1770 ل.س)",
+            "due_date": null,
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-06T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-07T14:15:00+00:00",
+          "created_at": "2026-12-07T14:15:00+00:00"
+        },
+        {
+          "id": 4,
+          "invoice_number": "INV-202612-00004",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "pharmacist",
+          "price_tier_label": "صيدلي",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 5,
+            "name": "د. عمر الحلبي",
+            "shop_name": "صيدلية الشام",
+            "role": "pharmacist",
+            "role_label": "صيدلي",
+            "phone": "0944333444"
+          },
+          "seller": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "totals": {
+            "real": {
+              "usd": 73,
+              "syp": 10950
+            },
+            "adjusted": {
+              "usd": 73,
+              "syp": 10950
+            }
+          },
+          "payment": {
+            "status": "unpaid",
+            "paid": {
+              "usd": 0,
+              "syp": 0
+            },
+            "due": {
+              "usd": 73,
+              "syp": 10950
+            },
+            "summary": "دفع 0 من 73 $ (0 من 10950 ل.س)",
+            "due_date": "2026-12-08",
+            "is_overdue": true
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2026-12-16T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-11-16T11:15:00+00:00",
+          "created_at": "2026-11-16T11:15:00+00:00"
+        },
+        {
+          "id": 3,
+          "invoice_number": "INV-202612-00003",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "doctor",
+          "price_tier_label": "طبيب",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "role": "doctor",
+            "role_label": "طبيب",
+            "phone": "0500000001"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 35,
+              "syp": 5250
+            },
+            "adjusted": {
+              "usd": 35,
+              "syp": 5250
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 20,
+              "syp": 3000
+            },
+            "due": {
+              "usd": 15,
+              "syp": 2250
+            },
+            "summary": "دفع 20 من 35 $ (3000 من 5250 ل.س)",
+            "due_date": "2026-12-31",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-03T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-04T17:15:00+00:00",
+          "created_at": "2026-12-04T17:15:00+00:00"
+        },
+        {
+          "id": 2,
+          "invoice_number": "INV-202612-00002",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "student",
+          "price_tier_label": "طالب",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 7,
+            "name": "أحمد السيد",
+            "shop_name": null,
+            "role": "student",
+            "role_label": "طالب",
+            "phone": "0966555111"
+          },
+          "seller": {
+            "id": 3,
+            "name": "سامر (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 8.6,
+              "syp": 1290
+            },
+            "adjusted": {
+              "usd": 8.6,
+              "syp": 1290
+            }
+          },
+          "payment": {
+            "status": "paid",
+            "paid": {
+              "usd": 8.6,
+              "syp": 1290
+            },
+            "due": {
+              "usd": 0,
+              "syp": 0
+            },
+            "summary": "دفع 8.6 من 8.6 $ (1290 من 1290 ل.س)",
+            "due_date": null,
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-01T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-02T11:15:00+00:00",
+          "created_at": "2026-12-02T11:15:00+00:00"
+        },
+        {
+          "id": 1,
+          "invoice_number": "INV-202612-00001",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "pharmacist",
+          "price_tier_label": "صيدلي",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 1,
+            "name": "د. خالد العلي",
+            "shop_name": "صيدلية النور",
+            "role": "pharmacist",
+            "role_label": "صيدلي",
+            "phone": "0500000000"
+          },
+          "seller": {
+            "id": 3,
+            "name": "سامر (وركر)"
+          },
+          "totals": {
+            "real": {
+              "usd": 38.6,
+              "syp": 5790
+            },
+            "adjusted": {
+              "usd": 38.6,
+              "syp": 5790
+            }
+          },
+          "payment": {
+            "status": "paid",
+            "paid": {
+              "usd": 38.6,
+              "syp": 5790
+            },
+            "due": {
+              "usd": 0,
+              "syp": 0
+            },
+            "summary": "دفع 38.6 من 38.6 $ (5790 من 5790 ل.س)",
+            "due_date": null,
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2026-12-29T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-11-29T14:15:00+00:00",
+          "created_at": "2026-11-29T14:15:00+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 11
+      }
+    }
+  }
+}

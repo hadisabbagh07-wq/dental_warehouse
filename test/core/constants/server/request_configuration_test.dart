@@ -224,28 +224,29 @@ void main() {
         return adapter;
       }
 
-      test('is retried on timeouts and connection errors, same key', () async {
-        for (final type in [
-          DioExceptionType.connectionTimeout,
-          DioExceptionType.sendTimeout,
-          DioExceptionType.receiveTimeout,
-          DioExceptionType.connectionError,
-        ]) {
-          final adapter = await post(FakeAdapter(error: type));
-          expect(adapter.calls, 3, reason: type.name);
-          expect(
-            adapter.requests.map((r) => r.headers['Idempotency-Key']).toSet(),
-            {'k-1'},
-          );
-        }
-      });
+      // ADR-0005: the backend does not honour the key yet, so a retry could
+      // duplicate a money record.
+      test(
+        'is never retried, even on timeouts and connection errors',
+        () async {
+          for (final type in [
+            DioExceptionType.connectionTimeout,
+            DioExceptionType.sendTimeout,
+            DioExceptionType.receiveTimeout,
+            DioExceptionType.connectionError,
+          ]) {
+            final adapter = await post(FakeAdapter(error: type));
+            expect(adapter.calls, 1, reason: type.name);
+          }
+        },
+      );
 
-      test('the header name is case-insensitive', () async {
+      test('any spelling of the header still means no retry', () async {
         final adapter = await post(
           FakeAdapter(error: DioExceptionType.connectionError),
           headers: const {'idempotency-key': 'k-1'},
         );
-        expect(adapter.calls, 3);
+        expect(adapter.calls, 1);
       });
 
       test('is never retried on 5xx or 4xx', () async {

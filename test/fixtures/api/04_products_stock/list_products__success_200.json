@@ -1,0 +1,251 @@
+{
+  "method": "GET",
+  "path": "/products?per_page=5&search=&category_id=1&manufacturer=&low_stock=0&price_tier=doctor",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 5,
+          "name": "أزيترومايسين 500 ملغ (3 حبات)",
+          "product_code": "MED-005",
+          "manufacturer": "Hayat Pharma",
+          "barcode": "6291000000141",
+          "description": "مضاد حيوي ماكروليد",
+          "image_url": "http://127.0.0.1:8100/images/products/med-005.jpg",
+          "category": {
+            "id": 3,
+            "name": "مضادات حيوية",
+            "parent": {
+              "id": 1,
+              "name": "أدوية"
+            }
+          },
+          "prices": {
+            "student": {
+              "usd": 2.4,
+              "syp": 319
+            },
+            "doctor": {
+              "usd": 2.5,
+              "syp": 332.5
+            },
+            "pharmacist": {
+              "usd": 2.3,
+              "syp": 306
+            },
+            "public": {
+              "usd": 2.8,
+              "syp": 372
+            }
+          },
+          "price": {
+            "tier": "doctor",
+            "tier_label": "طبيب",
+            "usd": 2.5,
+            "syp": 332.5
+          },
+          "stock_quantity": 120,
+          "min_stock_alert": 20,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-11T19:59:28+00:00"
+        },
+        {
+          "id": 8,
+          "name": "أسبرين 81 ملغ (30 حبة)",
+          "product_code": "MED-008",
+          "manufacturer": "Bayer",
+          "barcode": "6291000000172",
+          "description": "أسبرين حماية للقلب",
+          "image_url": "http://127.0.0.1:8100/images/products/med-008.jpg",
+          "category": {
+            "id": 4,
+            "name": "أدوية الضغط والقلب",
+            "parent": {
+              "id": 1,
+              "name": "أدوية"
+            }
+          },
+          "prices": {
+            "student": {
+              "usd": 1.05,
+              "syp": 140
+            },
+            "doctor": {
+              "usd": 1.1,
+              "syp": 146
+            },
+            "pharmacist": {
+              "usd": 1,
+              "syp": 133
+            },
+            "public": {
+              "usd": 1.25,
+              "syp": 166
+            }
+          },
+          "price": {
+            "tier": "doctor",
+            "tier_label": "طبيب",
+            "usd": 1.1,
+            "syp": 146
+          },
+          "stock_quantity": 160,
+          "min_stock_alert": 25,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-11T19:59:28+00:00"
+        },
+        {
+          "id": 12,
+          "name": "أملاح الإرواء الفموي ORS (ظرف)",
+          "product_code": "MED-012",
+          "manufacturer": "Unipharma",
+          "barcode": "6291000000219",
+          "description": "لتعويض السوائل عند الإسهال",
+          "image_url": "http://127.0.0.1:8100/images/products/med-012.jpg",
+          "category": {
+            "id": 6,
+            "name": "أدوية الجهاز الهضمي",
+            "parent": {
+              "id": 1,
+              "name": "أدوية"
+            }
+          },
+          "prices": {
+            "student": {
+              "usd": 0.35,
+              "syp": 47
+            },
+            "doctor": {
+              "usd": 0.35,
+              "syp": 47
+            },
+            "pharmacist": {
+              "usd": 0.32,
+              "syp": 43
+            },
+            "public": {
+              "usd": 0.4,
+              "syp": 53
+            }
+          },
+          "price": {
+            "tier": "doctor",
+            "tier_label": "طبيب",
+            "usd": 0.35,
+            "syp": 47
+          },
+          "stock_quantity": 370,
+          "min_stock_alert": 50,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-11T19:59:28+00:00"
+        },
+        {
+          "id": 7,
+          "name": "أملوديبين 5 ملغ (30 حبة)",
+          "product_code": "MED-007",
+          "manufacturer": "Unipharma",
+          "barcode": "6291000000165",
+          "description": "لعلاج ارتفاع الضغط",
+          "image_url": "http://127.0.0.1:8100/images/products/med-007.jpg",
+          "category": {
+            "id": 4,
+            "name": "أدوية الضغط والقلب",
+            "parent": {
+              "id": 1,
+              "name": "أدوية"
+            }
+          },
+          "prices": {
+            "student": {
+              "usd": 1.35,
+              "syp": 180
+            },
+            "doctor": {
+              "usd": 1.4,
+              "syp": 186
+            },
+            "pharmacist": {
+              "usd": 1.3,
+              "syp": 173
+            },
+            "public": {
+              "usd": 1.6,
+              "syp": 213
+            }
+          },
+          "price": {
+            "tier": "doctor",
+            "tier_label": "طبيب",
+            "usd": 1.4,
+            "syp": 186
+          },
+          "stock_quantity": 137,
+          "min_stock_alert": 20,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-11T19:59:28+00:00"
+        },
+        {
+          "id": 4,
+          "name": "أموكسيسيلين 500 ملغ (16 كبسولة)",
+          "product_code": "MED-004",
+          "manufacturer": "Asia Pharma",
+          "barcode": "6291000000134",
+          "description": "مضاد حيوي واسع الطيف",
+          "image_url": "http://127.0.0.1:8100/images/products/med-004.jpg",
+          "category": {
+            "id": 3,
+            "name": "مضادات حيوية",
+            "parent": {
+              "id": 1,
+              "name": "أدوية"
+            }
+          },
+          "prices": {
+            "student": {
+              "usd": 1.5,
+              "syp": 199.5
+            },
+            "doctor": {
+              "usd": 1.55,
+              "syp": 206
+            },
+            "pharmacist": {
+              "usd": 1.4,
+              "syp": 186
+            },
+            "public": {
+              "usd": 1.75,
+              "syp": 233
+            }
+          },
+          "price": {
+            "tier": "doctor",
+            "tier_label": "طبيب",
+            "usd": 1.55,
+            "syp": 206
+          },
+          "stock_quantity": 190,
+          "min_stock_alert": 30,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-11T19:59:28+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 3,
+        "per_page": 5,
+        "total": 12
+      }
+    }
+  }
+}

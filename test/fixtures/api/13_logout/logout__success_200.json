@@ -1,0 +1,12 @@
+{
+  "method": "POST",
+  "path": "/auth/logout",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم تسجيل الخروج.",
+    "data": null
+  }
+}

@@ -1,5 +1,7 @@
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,5 +29,35 @@ void main() {
   test('rate: grouped whole lira per dollar, no suffix', () {
     expect(f.rate(ExchangeRate(13000)), '13,000');
     expect(f.rate(ExchangeRate(950)), '950');
+  });
+
+  group('formatValue: server amounts, display only (ADR-0005)', () {
+    String usd(Object v) => f.formatValue(MoneyValue.parse(v, Currency.usd));
+    String syp(Object v) => f.formatValue(MoneyValue.parse(v, Currency.syp));
+
+    test('USD shows 2 decimals, half away from zero', () {
+      expect(usd(57.8556), r'$57.86');
+      expect(usd(15.0376), r'$15.04');
+      expect(usd(1.0525), r'$1.05');
+      expect(usd(0.005), r'$0.01');
+      expect(usd(0.0049), r'$0.00');
+      expect(usd(1234.5), r'$1,234.50');
+      expect(usd(-13.9625), r'-$13.96');
+      expect(usd(-0.005), r'-$0.01');
+    });
+
+    test('SYP shows whole lira, grouped, half away from zero', () {
+      expect(syp(7694), '7,694 ل.س');
+      expect(syp(332.5), '333 ل.س');
+      expect(syp(199.4999), '199 ل.س');
+      expect(syp(-332.5), '-333 ل.س');
+      expect(syp(0), '0 ل.س');
+    });
+
+    test('the value itself is not changed', () {
+      final value = MoneyValue.parse(57.8556, Currency.usd);
+      f.formatValue(value);
+      expect(value.toDecimalString(), '57.8556');
+    });
   });
 }

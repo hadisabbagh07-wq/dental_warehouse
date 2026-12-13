@@ -1,0 +1,22 @@
+{
+  "method": "POST",
+  "path": "/exchange-rates",
+  "request_body": {
+    "usd_to_syp": 133
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تم تحديث سعر الصرف. كل أسعار المنتجات صارت بالسعر الجديد، وتحدّثت 1 فاتورة مسودة. الفواتير النهائية بتحتفظ بسعرها.",
+    "data": {
+      "id": 2,
+      "usd_to_syp": 133,
+      "set_by": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "created_at": "2026-12-11T19:59:30+00:00"
+    }
+  }
+}

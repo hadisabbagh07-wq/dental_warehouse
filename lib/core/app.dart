@@ -15,16 +15,19 @@ import 'package:path_provider/path_provider.dart';
 
 /// Shared start-up for every entrypoint: ensureInitialized → setupDI →
 /// runApp, with the app-wide cubits provided at the top. [devRoutes] come
-/// from `main_dev.dart` only, so prod never imports dev-only screens.
+/// and [registerFakeRepos] come from `main_dev.dart` only, so prod never
+/// imports dev-only screens or fake repos.
 Future<void> bootstrap(
   Flavor flavor, {
   List<RouteBase> devRoutes = const [],
+  FakeRepoRegistrar? registerFakeRepos,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.fromEnvironment(flavor);
   await setupDI(
     config: config,
     cacheDirectory: (await getApplicationDocumentsDirectory()).path,
+    registerFakeRepos: registerFakeRepos,
   );
   // The splash shows while the stored session is checked.
   unawaited(Statics.session.restore());

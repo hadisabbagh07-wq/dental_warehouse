@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/categories",
+  "request_body": {
+    "name": "مستحضرات أطفال",
+    "description": "حليب وحفاضات وعناية",
+    "sort_order": 5
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "اسم الفئة مطلوب.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "name": [
+          "اسم الفئة مطلوب."
+        ]
+      }
+    }
+  }
+}

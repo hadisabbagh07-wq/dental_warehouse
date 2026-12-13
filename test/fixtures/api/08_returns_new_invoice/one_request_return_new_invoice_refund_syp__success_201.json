@@ -1,0 +1,176 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{oneshot_invoice_id}}/reissue",
+  "request_body": {
+    "items": [
+      {
+        "invoice_item_id": "{{oneshot_item_id}}",
+        "quantity": 1
+      }
+    ],
+    "settlement": "refund",
+    "refund_currency": "syp",
+    "refund_method": "cash",
+    "reason": "الزبون غيّر رأيو"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "انلغت الفاتورة INV-202612-00006 وطلعت الفاتورة الجديدة INV-202612-00017.",
+    "data": {
+      "id": 17,
+      "invoice_number": "INV-202612-00017",
+      "status": "final",
+      "status_label": "نهائية",
+      "price_tier": "pharmacist",
+      "price_tier_label": "صيدلي",
+      "exchange_rate": 150,
+      "customer": {
+        "id": 4,
+        "name": "د. رنا الخطيب",
+        "shop_name": "صيدلية الياسمين",
+        "role": "pharmacist",
+        "role_label": "صيدلي",
+        "phone": "0944111222"
+      },
+      "seller": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "totals": {
+        "real": {
+          "usd": 55,
+          "syp": 8250
+        },
+        "adjusted": {
+          "usd": 55,
+          "syp": 8250
+        }
+      },
+      "payment": {
+        "status": "partial",
+        "paid": {
+          "usd": 20,
+          "syp": 3000
+        },
+        "due": {
+          "usd": 35,
+          "syp": 5250
+        },
+        "summary": "دفع 20 من 55 $ (3000 من 8250 ل.س)",
+        "due_date": "2026-12-21",
+        "is_overdue": false
+      },
+      "returns": {
+        "window_days": 30,
+        "deadline": "2027-01-07T23:59:59+00:00",
+        "is_window_open": true,
+        "returned": {
+          "usd": 0,
+          "syp": 0
+        }
+      },
+      "reissue": {
+        "reason": "return",
+        "reason_label": "مرتجع",
+        "replaces": {
+          "id": 6,
+          "invoice_number": "INV-202612-00006"
+        },
+        "replaced_by": null
+      },
+      "notes": "[تجريبي] | بدل الفاتورة INV-202612-00006 (مرتجع)",
+      "items": [
+        {
+          "id": 39,
+          "product_id": 15,
+          "product_name": "سرنغات 5 مل (علبة 100)",
+          "quantity": 3,
+          "returned_quantity": 0,
+          "returnable_quantity": 3,
+          "real_unit_price": {
+            "usd": 5,
+            "syp": 750
+          },
+          "adjusted_unit_price": {
+            "usd": 5,
+            "syp": 750
+          },
+          "real_line_total": {
+            "usd": 15,
+            "syp": 2250
+          },
+          "adjusted_line_total": {
+            "usd": 15,
+            "syp": 2250
+          }
+        },
+        {
+          "id": 40,
+          "product_id": 16,
+          "product_name": "كانيولا وريدية G22",
+          "quantity": 50,
+          "returned_quantity": 0,
+          "returnable_quantity": 50,
+          "real_unit_price": {
+            "usd": 0.4,
+            "syp": 60
+          },
+          "adjusted_unit_price": {
+            "usd": 0.4,
+            "syp": 60
+          },
+          "real_line_total": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "adjusted_line_total": {
+            "usd": 20,
+            "syp": 3000
+          }
+        },
+        {
+          "id": 41,
+          "product_id": 14,
+          "product_name": "كمامات طبية 3 طبقات (علبة 50)",
+          "quantity": 10,
+          "returned_quantity": 0,
+          "returnable_quantity": 10,
+          "real_unit_price": {
+            "usd": 2,
+            "syp": 300
+          },
+          "adjusted_unit_price": {
+            "usd": 2,
+            "syp": 300
+          },
+          "real_line_total": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "adjusted_line_total": {
+            "usd": 20,
+            "syp": 3000
+          }
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": 5,
+          "amount": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "currency": "syp",
+          "original_amount": 3000,
+          "method": "cash",
+          "paid_at": "2026-12-11T19:59:28+00:00",
+          "is_voided": false
+        }
+      ],
+      "finalized_at": "2026-12-08T13:15:00+00:00",
+      "created_at": "2026-12-11T19:59:32+00:00"
+    }
+  }
+}

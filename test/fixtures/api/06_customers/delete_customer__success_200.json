@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/customers/{{temp_customer_id}}",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم الحذف بنجاح.",
+    "data": null
+  }
+}

@@ -13,12 +13,14 @@ import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/singleton/fake_repos.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:dental_warehouse/features/auth/data/models/demo_logins_model.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
@@ -63,6 +65,7 @@ void main() {
   test('registers config, cache, token, session, Dio and ThemeCubit', () async {
     final cfg = config(fake: true);
     await setupDI(
+      registerFakeRepos: registerFakeRepos,
       config: cfg,
       cacheDirectory: dir.path,
       isOnline: () async => true,
@@ -82,29 +85,67 @@ void main() {
   test(
     'fake data keeps the token in memory; real data uses secure storage',
     () async {
-      await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+      await setupDI(
+        registerFakeRepos: registerFakeRepos,
+        config: config(fake: true),
+        cacheDirectory: dir.path,
+      );
       expect(sl<TokenService>(), isA<InMemoryTokenService>());
       await sl.reset();
       await Hive.close();
 
-      await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+      await setupDI(
+        registerFakeRepos: registerFakeRepos,
+        config: config(fake: false),
+        cacheDirectory: dir.path,
+      );
       expect(sl<TokenService>(), isA<SecureTokenService>());
     },
   );
 
+  test('fake data needs the dev-only registrar (prod passes none)', () async {
+    await expectLater(
+      setupDI(config: config(fake: true), cacheDirectory: dir.path),
+      throwsStateError,
+    );
+  });
+
+  test('demo logins exist only in a fake-data build', () async {
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
+    expect(Statics.demoLogins, isA<DemoLoginsModel>());
+    await sl.reset();
+    await Hive.close();
+
+    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    expect(Statics.demoLogins, isNull);
+  });
+
   test('ThemeCubit starts from the mode saved in Hive', () async {
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     await sl<ThemeCubit>().select(ThemeMode.dark);
     expect(sl<CachingServices>().getString(KKeys.themeMode), 'dark');
     await sl.reset();
     await Hive.close();
 
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     expect(sl<ThemeCubit>().state, ThemeMode.dark);
   });
 
   test('Dio uses the isOnline check given to setupDI', () async {
     await setupDI(
+      registerFakeRepos: registerFakeRepos,
       config: config(fake: false),
       cacheDirectory: dir.path,
       isOnline: () async => false,
@@ -123,33 +164,53 @@ void main() {
   });
 
   test('customers: one repo behind both interfaces, fake or impl', () async {
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     expect(sl<CustomersRepo>(), isA<FakeCustomersRepo>());
     expect(sl<CustomerAdminRepo>(), same(sl<CustomersRepo>()));
     await sl.reset();
     await Hive.close();
 
-    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: false),
+      cacheDirectory: dir.path,
+    );
     expect(sl<CustomersRepo>(), isA<CustomersRepoImpl>());
     expect(sl<CustomerAdminRepo>(), same(sl<CustomersRepo>()));
   });
 
   test('catalog and exchange rate: fake or impl', () async {
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     expect(sl<ProductsReader>(), isA<FakeProductsRepo>());
     expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
     expect(sl<ExchangeRateRepo>(), isA<FakeExchangeRateRepo>());
     await sl.reset();
     await Hive.close();
 
-    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: false),
+      cacheDirectory: dir.path,
+    );
     expect(sl<ProductsReader>(), isA<ProductsRepoImpl>());
     expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
     expect(sl<ExchangeRateRepo>(), isA<ExchangeRateRepoImpl>());
   });
 
   test('the fake catalog shows wholesale only to an admin', () async {
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     final reader = sl<ProductsReader>();
     Future<Object?> wholesale() async =>
         (await reader.get(const ProductId(1))).dataOrNull?.prices.wholesale;
@@ -166,7 +227,11 @@ void main() {
   test(
     'the fake customers repo checks the signed-in user permissions',
     () async {
-      await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+      await setupDI(
+        registerFakeRepos: registerFakeRepos,
+        config: config(fake: true),
+        cacheDirectory: dir.path,
+      );
       final admin = sl<CustomerAdminRepo>();
       expect(
         (await admin.delete(const CustomerId(1))).errorOrNull?.type,
@@ -186,7 +251,11 @@ void main() {
   );
 
   test('invoices: one repo behind both interfaces, fake or impl', () async {
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     expect(sl<InvoiceCreator>(), isA<FakeInvoicesRepo>());
     expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
     expect(sl<InvoiceReader>(), same(sl<InvoiceCreator>()));
@@ -197,7 +266,11 @@ void main() {
     await sl.reset();
     await Hive.close();
 
-    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: false),
+      cacheDirectory: dir.path,
+    );
     expect(sl<InvoiceCreator>(), isA<InvoicesRepoImpl>());
     expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
     expect(sl<InvoiceReader>(), same(sl<InvoiceCreator>()));
@@ -207,19 +280,31 @@ void main() {
   });
 
   test('scan: recognition repo is the fake or the Retrofit one', () async {
-    await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+    );
     expect(sl<RecognitionRepo>(), isA<FakeRecognitionRepo>());
     await sl.reset();
     await Hive.close();
 
-    await setupDI(config: config(fake: false), cacheDirectory: dir.path);
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: false),
+      cacheDirectory: dir.path,
+    );
     expect(sl<RecognitionRepo>(), isA<RecognitionRepoImpl>());
   });
 
   test(
     'a fake sale lowers the stock the fake catalog shows and names the seller',
     () async {
-      await setupDI(config: config(fake: true), cacheDirectory: dir.path);
+      await setupDI(
+        registerFakeRepos: registerFakeRepos,
+        config: config(fake: true),
+        cacheDirectory: dir.path,
+      );
       await sl<AuthRepo>().login(
         Credentials.validate(
           email: DemoAccounts.workerEmail,
