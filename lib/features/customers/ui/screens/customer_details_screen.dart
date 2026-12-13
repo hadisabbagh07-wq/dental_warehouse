@@ -13,23 +13,21 @@ import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_state.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_badge_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One customer: contact data, type, organization, notes; for users with
-/// `viewDebts` the credit limit and the debts section; "تعديل" and, with
+/// One customer: role, shop name, contact data, notes; for users with
+/// `viewDebts` the debts section; "تعديل" and, with
 /// `deleteCustomer`, "حذف الزبون".
 class CustomerDetailsScreen extends StatelessWidget {
   const new({required this.id, super.key});
@@ -144,10 +142,7 @@ class _Details extends StatelessWidget {
     final c = state.customer;
     final error = state.actionError;
     final cubit = context.read<CustomerDetailsCubit>();
-    final limit = c.creditLimit;
     final showDebts = user.can(Permission.viewDebts);
-    const money = MoneyFormatter();
-    String amount(Money? m) => m == null ? l10n.noCreditLimit : money.format(m);
 
     return ListView(
       padding: const EdgeInsetsDirectional.all(KSpacing.s16),
@@ -163,8 +158,8 @@ class _Details extends StatelessWidget {
         const SizedBox(height: KSpacing.s8),
         Row(
           children: [
-            CustomerTypeBadgeWidget(type: c.type),
-            if (c.organization case final org?) ...[
+            CustomerRoleBadgeWidget(customer: c),
+            if (c.shopName case final org?) ...[
               const SizedBox(width: KSpacing.s8),
               Expanded(
                 child: Text(
@@ -180,8 +175,6 @@ class _Details extends StatelessWidget {
           title: l10n.contactSection,
           children: [
             InfoLine(label: l10n.phoneLabel, value: c.phone, ltr: true),
-            if (c.phone2 case final phone2?)
-              InfoLine(label: l10n.phone2Label, value: phone2, ltr: true),
             if (c.address case final address?)
               InfoLine(label: l10n.addressLabel, value: address),
           ],
@@ -192,24 +185,6 @@ class _Details extends StatelessWidget {
             title: l10n.notesLabel,
             children: [
               Text(notes, style: typo.body.copyWith(color: colors.ink)),
-            ],
-          ),
-        ],
-        if (showDebts && limit != null) ...[
-          const SizedBox(height: KSpacing.s12),
-          InfoCard(
-            title: l10n.creditLimitSection,
-            children: [
-              InfoLine(
-                label: l10n.creditLimitUsdLabel,
-                value: amount(limit.usd),
-                ltr: limit.usd != null,
-              ),
-              InfoLine(
-                label: l10n.creditLimitSypLabel,
-                value: amount(limit.syp),
-                ltr: limit.syp != null,
-              ),
             ],
           ),
         ],

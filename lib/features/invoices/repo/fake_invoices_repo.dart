@@ -29,6 +29,18 @@ final Map<(CustomerId, Currency), Money> fakeCustomerDebts = {
   (const CustomerId(5), Currency.usd): const Money.usdCents(52000),
 };
 
+/// The old app-side credit limits of the fake customers, kept only so the
+/// old sale keeps its credit warning until the server-draft sale replaces
+/// it (Laravel has no credit limit, ADR-0005). `null` means no limit.
+final Map<(CustomerId, Currency), Money> fakeCreditLimits = {
+  (const CustomerId(1), Currency.usd): const Money.usdCents(150000),
+  (const CustomerId(1), Currency.syp): const Money.syp(5000000),
+  (const CustomerId(2), Currency.usd): const Money.usdCents(80000),
+  (const CustomerId(3), Currency.syp): const Money.syp(1000000),
+  (const CustomerId(5), Currency.usd): const Money.usdCents(50000),
+  (const CustomerId(7), Currency.syp): const Money.syp(3000000),
+};
+
 /// In-memory sales invoices that answer like the server: the same checks,
 /// error codes and idempotency (docs/api_contract.md). A saved sale lowers
 /// the stock of the fake catalog and adds to the customer's debt.
@@ -272,10 +284,7 @@ final class FakeInvoicesRepo
     if (customer == null) {
       return const Failure(ApiError(ApiErrorType.notFound, statusCode: 404));
     }
-    final limit = switch (currency) {
-      Currency.usd => customer.creditLimit?.usd,
-      Currency.syp => customer.creditLimit?.syp,
-    };
+    final limit = fakeCreditLimits[(customer.id, currency)];
     if (limit == null) return const Success(CreditStatusModel());
     final seesLimit = (await _permissions()).contains(Permission.viewDebts);
     return Success(

@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:meta/meta.dart';
 
@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 /// copy.
 abstract final class CustomerDraftError {
   static const nameRequired = 'name_required';
-  static const typeRequired = 'type_required';
+  static const roleRequired = 'role_required';
   static const phoneRequired = 'phone_required';
   static const phoneInvalid = 'phone_invalid';
 }
@@ -17,30 +17,29 @@ abstract final class CustomerDraftError {
 final class CustomerDraft {
   const new _({
     required this.name,
-    required this.type,
+    required this.role,
     required this.phone,
-    this.phone2,
+    this.shopName,
     this.address,
-    this.organization,
     this.notes,
   });
 
+  /// Field names are the Laravel keys, so server field errors land on
+  /// the same fields.
   static const nameField = 'name';
-  static const typeField = 'type';
+  static const roleField = 'role';
   static const phoneField = 'phone';
-  static const phone2Field = 'phone2';
+  static const shopNameField = 'shop_name';
   static const addressField = 'address';
-  static const organizationField = 'organization';
   static const notesField = 'notes';
 
   final String name;
-  final CustomerType type;
+  final CustomerRole role;
 
   /// Digits only, with an optional leading `+`.
   final String phone;
-  final String? phone2;
+  final String? shopName;
   final String? address;
-  final String? organization;
   final String? notes;
 
   static final _phonePattern = RegExp(r'^\+?[0-9]{7,15}$');
@@ -50,37 +49,32 @@ final class CustomerDraft {
   /// normalises phones (Arabic-Indic digits, spaces and dashes).
   static Validated<CustomerDraft> validate({
     required String name,
-    required CustomerType? type,
+    required CustomerRole? role,
     required String phone,
-    String phone2 = '',
+    String shopName = '',
     String address = '',
-    String organization = '',
     String notes = '',
   }) {
     final cleanName = name.trim();
     final cleanPhone = normalizePhone(phone);
-    final cleanPhone2 = normalizePhone(phone2);
     final errors = <String, List<String>>{
       if (cleanName.isEmpty) nameField: [CustomerDraftError.nameRequired],
-      if (type == null) typeField: [CustomerDraftError.typeRequired],
+      if (role == null) roleField: [CustomerDraftError.roleRequired],
       if (cleanPhone.isEmpty)
         phoneField: [CustomerDraftError.phoneRequired]
       else if (!_phonePattern.hasMatch(cleanPhone))
         phoneField: [CustomerDraftError.phoneInvalid],
-      if (cleanPhone2.isNotEmpty && !_phonePattern.hasMatch(cleanPhone2))
-        phone2Field: [CustomerDraftError.phoneInvalid],
     };
-    if (errors.isNotEmpty || type == null) {
+    if (errors.isNotEmpty || role == null) {
       return Invalid(errors);
     }
     return Valid(
       CustomerDraft._(
         name: cleanName,
-        type: type,
+        role: role,
         phone: cleanPhone,
-        phone2: _orNull(cleanPhone2),
+        shopName: _orNull(shopName.trim()),
         address: _orNull(address.trim()),
-        organization: _orNull(organization.trim()),
         notes: _orNull(notes.trim()),
       ),
     );

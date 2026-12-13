@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/data/models/customer_page_model.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
@@ -37,10 +37,11 @@ final class ScriptedCustomersRepo implements CustomersRepo, CustomerAdminRepo {
   }
 
   @override
-  Future<ApiResult<CustomerPageModel>> list({
+  Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
+    CustomerRole? role,
     int page = 1,
-  }) => _run(() => inner.list(query: query, page: page));
+  }) => _run(() => inner.list(query: query, role: role, page: page));
 
   @override
   Future<ApiResult<CustomerModel>> get(CustomerId id) =>
@@ -55,12 +56,6 @@ final class ScriptedCustomersRepo implements CustomersRepo, CustomerAdminRepo {
       _run(() => inner.update(id, draft));
 
   @override
-  Future<ApiResult<CustomerModel>> setCreditLimit(
-    CustomerId id,
-    CreditLimit limit,
-  ) => _run(() => inner.setCreditLimit(id, limit));
-
-  @override
   Future<ApiResult<void>> delete(CustomerId id) => _run(() => inner.delete(id));
 }
 
@@ -70,7 +65,8 @@ const networkError = ApiError(ApiErrorType.network);
 /// Pumps the whole app signed in with [token], replaces the customers
 /// backend with a [ScriptedCustomersRepo] over [seed], then opens
 /// [location]: with [push], on top of the customers list (so it has a
-/// back button). [setup] runs before the screen loads.
+/// back button). [setup] runs before the screen loads. [workersMayEdit]
+/// false plays today's Laravel (`403` on a worker's edit).
 Future<ScriptedCustomersRepo> pumpCustomersApp(
   WidgetTester tester, {
   String token = workerToken,
@@ -80,6 +76,7 @@ Future<ScriptedCustomersRepo> pumpCustomersApp(
   double textScale = 1,
   void Function(ScriptedCustomersRepo repo)? setup,
   bool push = false,
+  bool workersMayEdit = false,
 }) async {
   tester.usePhoneScreen();
   if (textScale != 1) {
@@ -98,6 +95,7 @@ Future<ScriptedCustomersRepo> pumpCustomersApp(
           harness.session.state.user?.permissions ?? const {},
       seed: seed ?? fakeCustomers,
       latency: Duration.zero,
+      workersMayEdit: workersMayEdit,
     ),
   );
   sl

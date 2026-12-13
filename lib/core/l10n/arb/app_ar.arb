@@ -283,7 +283,7 @@
   "@back": {
     "description": "Back button tooltip."
   },
-  "customersSearchHint": "ابحث بالاسم أو الهاتف أو العيادة",
+  "customersSearchHint": "ابحث بالاسم أو الهاتف أو المحل",
   "@customersSearchHint": {
     "description": "Customers search placeholder."
   },
@@ -320,21 +320,12 @@
   "@customersLoadError": {
     "description": "Customers list failed to load."
   },
-  "customerTypeClinic": "عيادة",
-  "@customerTypeClinic": {
-    "description": "Customer type."
-  },
-  "customerTypeDentist": "طبيب أسنان",
-  "@customerTypeDentist": {
-    "description": "Customer type."
-  },
-  "customerTypeStudent": "طالب",
-  "@customerTypeStudent": {
-    "description": "Customer type."
-  },
-  "customerTypeOther": "أخرى",
-  "@customerTypeOther": {
-    "description": "Customer type."
+  "customerRoleStudent": "طالب",
+  "customerRoleDoctor": "طبيب",
+  "customerRolePharmacist": "صيدلي",
+  "customerRolePublic": "عموم",
+  "@customerRoleStudent": {
+    "description": "Customer role (Laravel `role`); the server `role_label` wins when sent."
   },
   "customerDetailsTitle": "تفاصيل الزبون",
   "@customerDetailsTitle": {
@@ -364,10 +355,6 @@
   "@phoneLabel": {
     "description": "Field label."
   },
-  "phone2Label": "هاتف آخر",
-  "@phone2Label": {
-    "description": "Field label."
-  },
   "addressLabel": "المدينة والعنوان",
   "@addressLabel": {
     "description": "Field label."
@@ -384,37 +371,10 @@
   "@customerTypeLabel": {
     "description": "Field label."
   },
-  "clinicNameLabel": "اسم العيادة",
-  "@clinicNameLabel": {
-    "description": "Organization label for clinics and dentists."
-  },
-  "universityNameLabel": "اسم الجامعة",
-  "@universityNameLabel": {
-    "description": "Organization label for students."
-  },
-  "organizationLabel": "اسم العيادة أو الجامعة",
-  "@organizationLabel": {
-    "description": "Organization label when no type is chosen or type is other."
-  },
-  "creditLimitSection": "سقف الدين",
-  "@creditLimitSection": {
-    "description": "Section title: how much the customer may owe."
-  },
-  "creditLimitUsdLabel": "السقف بالدولار",
-  "@creditLimitUsdLabel": {
-    "description": "Credit limit field in USD."
-  },
-  "creditLimitSypLabel": "السقف بالليرة السورية",
-  "@creditLimitSypLabel": {
-    "description": "Credit limit field in SYP."
-  },
-  "creditLimitHint": "اترك الحقل فارغاً إذا لم يكن هناك سقف بهذه العملة.",
-  "@creditLimitHint": {
-    "description": "Help under the credit limit fields."
-  },
-  "noCreditLimit": "بدون سقف",
-  "@noCreditLimit": {
-    "description": "Shown when there is no credit limit in a currency."
+  "shopNameLabel": "اسم المحل أو العيادة",
+  "customerEditForbidden": "تعديل الزبون غير متاح لحسابك حالياً",
+  "@shopNameLabel": {
+    "description": "Customer shop, clinic or pharmacy name (Laravel `shop_name`)."
   },
   "debtsSection": "الديون والدفعات",
   "@debtsSection": {
@@ -486,8 +446,8 @@
   "@nameRequired": {
     "description": "Validation."
   },
-  "typeRequired": "اختر نوع الزبون.",
-  "@typeRequired": {
+  "roleRequired": "اختر نوع الزبون.",
+  "@roleRequired": {
     "description": "Validation."
   },
   "phoneRequired": "اكتب رقم الهاتف.",
@@ -504,10 +464,6 @@
   },
   "amountTooManyDecimals": "عدد الخانات بعد الفاصلة أكثر من المسموح.",
   "@amountTooManyDecimals": {
-    "description": "Validation."
-  },
-  "creditLimitNegative": "لا يمكن أن يكون السقف سالباً.",
-  "@creditLimitNegative": {
     "description": "Validation."
   },
   "allCategories": "الكل",
@@ -1804,5 +1760,6 @@
       }
     }
   },
-  "descriptionSection": "الوصف"
+  "descriptionSection": "الوصف",
+  "allRoles": "الكل"
 }

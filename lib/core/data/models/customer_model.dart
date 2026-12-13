@@ -1,37 +1,101 @@
-import 'package:dental_warehouse/core/logic/business/customers/credit_limit.dart';
-import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+import 'package:dental_warehouse/core/logic/network/error_handler.dart';
+import 'package:json_annotation/json_annotation.dart';
+import 'package:meta/meta.dart';
 
-export 'package:dental_warehouse/core/logic/business/customers/credit_limit.dart';
-export 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
+export 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
 
-part 'customer_model.freezed.dart';
+part 'customer_model.g.dart';
 
 /// A customer's server id.
 extension type const CustomerId(int value);
 
-/// A customer of the warehouse, as the app uses it. Shared because the
-/// customers screens and the invoice flow (customer picker, inline add)
-/// both use it. Built from the API's `CustomerResponseModel`, which
-/// validates the wire data first.
-@freezed
-abstract class CustomerModel with _$CustomerModel {
-  const factory({
-    required CustomerId id,
-    required String name,
-    required CustomerType type,
-    required String phone,
-    String? phone2,
+/// JSON `id` (an int) to [CustomerId] and back.
+final class CustomerIdConverter implements JsonConverter<CustomerId, int> {
+  const new();
 
-    /// City and address, free text.
-    String? address,
+  @override
+  CustomerId fromJson(int json) => CustomerId(json);
 
-    /// Clinic name for clinics and dentists, university for students.
-    String? organization,
-    String? notes,
+  @override
+  int toJson(CustomerId object) => object.value;
+}
 
-    /// `null` when the user may not see it (no `Permission.viewDebts`);
-    /// the server leaves it out of the response for those users.
-    CreditLimit? creditLimit,
-  }) = _CustomerModel;
+/// The `customer` object of the API, as sent (docs/api_contract.md).
+/// Shared because the customers screens and the sale (customer picker,
+/// inline add) both use it. No credit limit: Laravel has none.
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class CustomerModel {
+  const new({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.phone,
+    this.roleLabel,
+    this.shopName,
+    this.address,
+    this.notes,
+    this.createdAt,
+  });
+
+  factory fromJson(Map<String, Object?> json) => _$CustomerModelFromJson(json);
+
+  @CustomerIdConverter()
+  final CustomerId id;
+  final String name;
+
+  /// Picks the price the customer pays (`tierForCustomer`).
+  final CustomerRole role;
+
+  /// The server's Arabic name of [role], shown when sent.
+  final String? roleLabel;
+  final String? shopName;
+  final String phone;
+  final String? address;
+  final String? notes;
+  final DateTime? createdAt;
+
+  Map<String, Object?> toJson() => _$CustomerModelToJson(this);
+
+  /// Checks the values the app relies on. Throws [InvalidDataException]
+  /// (an unknown `ApiError` through `ErrorHandler.guard`) for a bad id or
+  /// a blank name or phone.
+  void validate() {
+    if (id.value <= 0) {
+      throw InvalidDataException('customer id ${id.value} must be > 0');
+    }
+    if (name.trim().isEmpty || phone.trim().isEmpty) {
+      throw InvalidDataException('customer ${id.value} needs a name and phone');
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CustomerModel &&
+      other.id == id &&
+      other.name == name &&
+      other.role == role &&
+      other.roleLabel == roleLabel &&
+      other.shopName == shopName &&
+      other.phone == phone &&
+      other.address == address &&
+      other.notes == notes &&
+      other.createdAt == createdAt;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    role,
+    roleLabel,
+    shopName,
+    phone,
+    address,
+    notes,
+    createdAt,
+  );
+
+  @override
+  String toString() => 'CustomerModel(${id.value}, $name, ${role.name})';
 }

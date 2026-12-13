@@ -30,15 +30,11 @@ void main() {
   );
 
   blocTest<CustomerDetailsCubit, CustomerDetailsState>(
-    'worker: the server leaves the credit limit out',
+    'worker: sees the customer as sent (no credit limit exists)',
     build: () => _cubit(_repo(Role.worker), 1),
     act: (c) => c.load(),
     skip: 1,
-    expect: () => [
-      CustomerDetailsState.success(
-        customer: fakeCustomers.first.copyWith(creditLimit: null),
-      ),
-    ],
+    expect: () => [CustomerDetailsState.success(customer: fakeCustomers.first)],
   );
 
   blocTest<CustomerDetailsCubit, CustomerDetailsState>(

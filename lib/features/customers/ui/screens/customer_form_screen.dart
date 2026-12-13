@@ -7,62 +7,50 @@ import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
-import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
-import 'package:dental_warehouse/core/services/session/session_cubit.dart';
-import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_state.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_badge_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Add ([id] null) or edit a customer. The credit limit fields appear only
-/// with `editCreditLimit`. Leaving with unsaved changes asks first.
+/// Add ([id] null) or edit a customer. Leaving with unsaved changes asks
+/// first. A `403` on edit says the edit is not available for this account.
 class CustomerFormScreen extends StatelessWidget {
   const new({this.id, super.key});
 
   final CustomerId? id;
 
   @override
-  Widget build(BuildContext context) {
-    final user = context.read<SessionCubit>().state.user;
-    final canEditLimit = user?.can(Permission.editCreditLimit) ?? false;
-    return BlocProvider(
-      create: (_) {
-        final cubit = sl<CustomerFormCubit>(
-          param1: (id: id, canEditCreditLimit: canEditLimit),
-        );
-        unawaited(cubit.load());
-        return cubit;
-      },
-      child: BlocListener<CustomerFormCubit, CustomerFormState>(
-        listenWhen: (_, s) => s is CustomerFormSaved,
-        listener: (context, s) => context.canPop()
-            ? context.pop((s as CustomerFormSaved).customer)
-            : context.goNamed(Routes.customersName),
-        child: _FormView(isEdit: id != null, canEditLimit: canEditLimit),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) {
+      final cubit = sl<CustomerFormCubit>(param1: (id: id));
+      unawaited(cubit.load());
+      return cubit;
+    },
+    child: BlocListener<CustomerFormCubit, CustomerFormState>(
+      listenWhen: (_, s) => s is CustomerFormSaved,
+      listener: (context, s) => context.canPop()
+          ? context.pop((s as CustomerFormSaved).customer)
+          : context.goNamed(Routes.customersName),
+      child: _FormView(isEdit: id != null),
+    ),
+  );
 }
 
 class _FormView extends StatelessWidget {
-  const new({required this.isEdit, required this.canEditLimit});
+  const new({required this.isEdit});
 
   final bool isEdit;
-  final bool canEditLimit;
 
   Future<void> _confirmLeave(BuildContext context) async {
     final l10n = context.l10n;
@@ -97,11 +85,7 @@ class _FormView extends StatelessWidget {
           onRetry: cubit.load,
         ),
       ),
-      final CustomerFormEditing s => _Fields(
-        state: s,
-        isEdit: isEdit,
-        canEditLimit: canEditLimit,
-      ),
+      final CustomerFormEditing s => _Fields(state: s, isEdit: isEdit),
     };
     return PopScope(
       canPop: !state.isDirty,
@@ -119,15 +103,10 @@ class _FormView extends StatelessWidget {
 }
 
 class _Fields extends StatefulWidget {
-  const new({
-    required this.state,
-    required this.isEdit,
-    required this.canEditLimit,
-  });
+  const new({required this.state, required this.isEdit});
 
   final CustomerFormEditing state;
   final bool isEdit;
-  final bool canEditLimit;
 
   @override
   State<_Fields> createState() => _FieldsState();
@@ -137,25 +116,13 @@ class _FieldsState extends State<_Fields> {
   late final CustomerFormValues _start = widget.state.values;
   late final _name = TextEditingController(text: _start.name);
   late final _phone = TextEditingController(text: _start.phone);
-  late final _phone2 = TextEditingController(text: _start.phone2);
   late final _address = TextEditingController(text: _start.address);
-  late final _organization = TextEditingController(text: _start.organization);
+  late final _shopName = TextEditingController(text: _start.shopName);
   late final _notes = TextEditingController(text: _start.notes);
-  late final _usd = TextEditingController(text: _start.creditUsd);
-  late final _syp = TextEditingController(text: _start.creditSyp);
 
   @override
   void dispose() {
-    for (final c in [
-      _name,
-      _phone,
-      _phone2,
-      _address,
-      _organization,
-      _notes,
-      _usd,
-      _syp,
-    ]) {
+    for (final c in [_name, _phone, _shopName, _address, _notes]) {
       c.dispose();
     }
     super.dispose();
@@ -166,7 +133,7 @@ class _FieldsState extends State<_Fields> {
     final l10n = context.l10n;
     final cubit = context.read<CustomerFormCubit>();
     final s = widget.state;
-    final type = s.values.type;
+    final role = s.values.role;
     String? errorOf(String field) => switch (s.fieldErrors[field]) {
       [final first, ...] => l10n.fieldError(first),
       _ => null,
@@ -177,11 +144,6 @@ class _FieldsState extends State<_Fields> {
     ) =>
         (text) => cubit.edit(field, (v) => set(v, text));
 
-    final organizationLabel = switch (type) {
-      CustomerType.clinic || CustomerType.dentist => l10n.clinicNameLabel,
-      CustomerType.student => l10n.universityNameLabel,
-      CustomerType.other || null => l10n.organizationLabel,
-    };
     const gap = SizedBox(height: KSpacing.s16);
     final error = s.error;
 
@@ -196,16 +158,27 @@ class _FieldsState extends State<_Fields> {
           onChanged: on(CustomerDraft.nameField, (v, t) => v.copyWith(name: t)),
         ),
         gap,
-        ChoiceChips<CustomerType>(
+        ChoiceChips<CustomerRole>(
           label: l10n.customerTypeLabel,
           options: [
-            for (final t in CustomerType.values)
-              (value: t, label: l10n.customerType(t)),
+            for (final r in CustomerRole.values)
+              (value: r, label: l10n.customerRole(r)),
           ],
-          selected: type,
-          errorText: errorOf(CustomerDraft.typeField),
-          onSelected: (t) =>
-              cubit.edit(CustomerDraft.typeField, (v) => v.copyWith(type: t)),
+          selected: role,
+          errorText: errorOf(CustomerDraft.roleField),
+          onSelected: (r) =>
+              cubit.edit(CustomerDraft.roleField, (v) => v.copyWith(role: r)),
+        ),
+        gap,
+        AppTextField(
+          label: l10n.shopNameLabel,
+          controller: _shopName,
+          textInputAction: TextInputAction.next,
+          errorText: errorOf(CustomerDraft.shopNameField),
+          onChanged: on(
+            CustomerDraft.shopNameField,
+            (v, t) => v.copyWith(shopName: t),
+          ),
         ),
         gap,
         AppTextField(
@@ -223,19 +196,6 @@ class _FieldsState extends State<_Fields> {
         ),
         gap,
         AppTextField(
-          label: l10n.phone2Label,
-          controller: _phone2,
-          ltr: true,
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.next,
-          errorText: errorOf(CustomerDraft.phone2Field),
-          onChanged: on(
-            CustomerDraft.phone2Field,
-            (v, t) => v.copyWith(phone2: t),
-          ),
-        ),
-        gap,
-        AppTextField(
           label: l10n.addressLabel,
           controller: _address,
           textInputAction: TextInputAction.next,
@@ -243,17 +203,6 @@ class _FieldsState extends State<_Fields> {
           onChanged: on(
             CustomerDraft.addressField,
             (v, t) => v.copyWith(address: t),
-          ),
-        ),
-        gap,
-        AppTextField(
-          label: organizationLabel,
-          controller: _organization,
-          textInputAction: TextInputAction.next,
-          errorText: errorOf(CustomerDraft.organizationField),
-          onChanged: on(
-            CustomerDraft.organizationField,
-            (v, t) => v.copyWith(organization: t),
           ),
         ),
         gap,
@@ -268,48 +217,12 @@ class _FieldsState extends State<_Fields> {
             (v, t) => v.copyWith(notes: t),
           ),
         ),
-        if (widget.canEditLimit) ...[
-          const SizedBox(height: KSpacing.s24),
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.creditLimitSection,
-              style: context.typo.title.copyWith(color: context.colors.ink),
-            ),
-          ),
-          const SizedBox(height: KSpacing.s4),
-          Text(
-            l10n.creditLimitHint,
-            style: context.typo.label.copyWith(color: context.colors.muted),
-          ),
-          gap,
-          MoneyField(
-            label: l10n.creditLimitUsdLabel,
-            currency: Currency.usd,
-            controller: _usd,
-            textInputAction: TextInputAction.next,
-            errorText: errorOf(CreditLimit.usdField),
-            onChanged: on(
-              CreditLimit.usdField,
-              (v, t) => v.copyWith(creditUsd: t),
-            ),
-          ),
-          gap,
-          MoneyField(
-            label: l10n.creditLimitSypLabel,
-            currency: Currency.syp,
-            controller: _syp,
-            errorText: errorOf(CreditLimit.sypField),
-            onChanged: on(
-              CreditLimit.sypField,
-              (v, t) => v.copyWith(creditSyp: t),
-            ),
-          ),
-        ],
         const SizedBox(height: KSpacing.s24),
         if (error != null) ...[
           if (error.type == ApiErrorType.network)
             const StatusBanner.offline()
+          else if (widget.isEdit && error.type == ApiErrorType.permission)
+            StatusBanner(message: l10n.customerEditForbidden)
           else
             StatusBanner(message: l10n.errorMessage(error)),
           const SizedBox(height: KSpacing.s12),

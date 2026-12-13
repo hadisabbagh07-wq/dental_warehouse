@@ -1,5 +1,4 @@
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/customers/credit_limit.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
@@ -15,13 +14,11 @@ extension ErrorMessages on AppLocalizations {
     CredentialsError.passwordRequired => passwordRequired,
     CredentialsError.passwordTooShort => passwordTooShort,
     CustomerDraftError.nameRequired => nameRequired,
-    CustomerDraftError.typeRequired => typeRequired,
+    CustomerDraftError.roleRequired => roleRequired,
     CustomerDraftError.phoneRequired => phoneRequired,
     CustomerDraftError.phoneInvalid => phoneInvalid,
     AmountError.invalid => amountInvalid,
     AmountError.tooManyDecimals => amountTooManyDecimals,
-    CreditLimitError.negative => creditLimitNegative,
-    CreditLimitError.wrongCurrency => unexpectedError,
     _ => codeOrMessage,
   };
 

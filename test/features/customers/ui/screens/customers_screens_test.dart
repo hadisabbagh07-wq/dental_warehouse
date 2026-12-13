@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_chips_widget.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,8 +28,14 @@ Finder _field(String label) => find.descendant(
   matching: find.byType(TextField),
 );
 
+/// The page's vertical list (the role chips scroll sideways).
 Finder get _pageList => find
-    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+    .descendant(
+      of: find.byType(ListView),
+      matching: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    )
     .first;
 
 Future<void> _tapVisible(WidgetTester tester, String text) async {
@@ -40,7 +49,7 @@ Future<void> _tapVisible(WidgetTester tester, String text) async {
 
 /// go_router's location does not follow push in widget tests, so each
 /// page is identified by what it shows.
-Finder get _onList => find.text('ابحث بالاسم أو الهاتف أو العيادة');
+Finder get _onList => find.text('ابحث بالاسم أو الهاتف أو المحل');
 Finder get _onAddForm => find.widgetWithText(AppBar, 'إضافة زبون');
 Finder get _onEditForm => find.text('تعديل الزبون');
 Finder _onDetailsOf(String name) => find.descendant(
@@ -49,6 +58,12 @@ Finder _onDetailsOf(String name) => find.descendant(
     matching: find.byType(Scaffold),
   ),
   matching: find.text(name),
+);
+
+/// A role chip of the form (the list's role chips stay under the page).
+Finder _formRole(String label) => find.descendant(
+  of: find.byType(ChoiceChips<CustomerRole>),
+  matching: find.text(label),
 );
 
 Future<void> _openDetails(WidgetTester tester, String name) async {
@@ -87,6 +102,21 @@ void main() {
       await settle(tester);
       expect(find.byType(CustomerRowWidget), findsOneWidget);
       expect(find.text(_laila), findsOneWidget);
+    });
+
+    testWidgets('a role chip lists only that role', (tester) async {
+      await pumpCustomersApp(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CustomerRoleChipsWidget),
+          matching: find.text('صيدلي'),
+        ),
+      );
+      await settle(tester);
+      expect(find.byType(CustomerRowWidget), findsOneWidget);
+      expect(find.text('د. ياسر عبد الله'), findsOneWidget);
+      expect(find.text('صيدلية الحياة'), findsOneWidget);
+      expect(find.text(_laila), findsNothing);
     });
 
     testWidgets('no results names the query; clearing shows everyone', (
@@ -176,13 +206,14 @@ void main() {
       await tester.expectAccessible();
     });
 
-    testWidgets('an admin also sees the credit limit, debts and delete', (
+    testWidgets('an admin also sees debts and delete; no credit limit', (
       tester,
     ) async {
       await pumpCustomersApp(tester, token: adminToken);
       await _openDetails(tester, _laila);
-      expect(find.text('سقف الدين'), findsOneWidget);
-      expect(find.text(r'$800.00'), findsOneWidget);
+      expect(find.text('طبيب'), findsWidgets);
+      expect(find.text('مركز حداد لطب الأسنان'), findsWidgets);
+      expect(find.text('سقف الدين'), findsNothing);
       expect(find.text('الديون والدفعات'), findsOneWidget);
       expect(find.text('حذف الزبون'), findsOneWidget);
     });
@@ -251,8 +282,9 @@ void main() {
       await tester.tap(find.text(_add));
       await settle(tester);
       expect(_onAddForm, findsOneWidget);
-      // Credit limits are Admin-only.
+      // Laravel has no credit limit and no second phone.
       expect(find.text('السقف بالدولار'), findsNothing);
+      expect(find.text('هاتف آخر'), findsNothing);
 
       await _tapVisible(tester, 'حفظ الزبون');
       expect(find.text('اكتب اسم الزبون.'), findsOneWidget);
@@ -262,10 +294,9 @@ void main() {
       await tester.enterText(_field('اسم الزبون'), 'سارة يوسف');
       await settle(tester);
       expect(find.text('اكتب اسم الزبون.'), findsNothing);
-      await tester.tap(find.text('طالب'));
+      await tester.tap(_formRole('طالب'));
       await settle(tester);
-      // The organization label follows the type.
-      expect(find.text('اسم الجامعة'), findsOneWidget);
+      expect(_field('اسم المحل أو العيادة'), findsOneWidget);
       await tester.enterText(_field('الهاتف'), '0944 555 666');
       await _tapVisible(tester, 'حفظ الزبون');
 
@@ -275,42 +306,23 @@ void main() {
       expect(find.text('سارة يوسف'), findsOneWidget);
     });
 
-    testWidgets('an admin sets the credit limit while adding', (tester) async {
-      final repo = await pumpCustomersApp(tester, token: adminToken);
-      await tester.tap(find.text(_add));
-      await settle(tester);
-      await tester.enterText(_field('اسم الزبون'), 'عيادة الأمل');
-      await tester.tap(find.text('عيادة'));
-      await settle(tester);
-      expect(find.text('اسم العيادة'), findsOneWidget);
-      await tester.enterText(_field('الهاتف'), '0944 111 222');
-      await tester.scrollUntilVisible(
-        find.text('السقف بالدولار'),
-        200,
-        scrollable: _pageList,
-      );
-      // A third decimal can no longer be typed (Phase 4a review: amounts
-      // are formatted while typing), so "12.505" stays "12.50".
-      await tester.enterText(_field('السقف بالدولار'), '12.505');
-      await settle(tester);
-      expect(
-        tester.widget<TextField>(_field('السقف بالدولار')).controller!.text,
-        '12.50',
-      );
-
-      await tester.enterText(_field('السقف بالدولار'), '1500');
-      await _tapVisible(tester, 'حفظ الزبون');
-      expect(_onList, findsOneWidget);
-
-      final page = await repo.list(query: 'الأمل');
-      final saved = page.dataOrNull!.customers.single;
-      expect(saved.creditLimit?.usd?.minorUnits, 150000);
+    testWidgets('a worker edit shows the 403 message and keeps the input', (
+      tester,
+    ) async {
+      await pumpCustomersApp(tester);
+      await _openDetails(tester, _laila);
+      await _tapVisible(tester, 'تعديل');
+      await tester.enterText(_field('اسم الزبون'), 'د. ليلى حداد الحلبي');
+      await _tapVisible(tester, 'حفظ التعديلات');
+      expect(_onEditForm, findsOneWidget);
+      expect(find.text('تعديل الزبون غير متاح لحسابك حالياً'), findsOneWidget);
+      expect(find.text('د. ليلى حداد الحلبي'), findsOneWidget);
     });
 
     testWidgets('edit from details saves and shows the new name', (
       tester,
     ) async {
-      await pumpCustomersApp(tester);
+      await pumpCustomersApp(tester, token: adminToken);
       await _openDetails(tester, _laila);
       await _tapVisible(tester, 'تعديل');
       expect(_onEditForm, findsOneWidget);
@@ -347,7 +359,7 @@ void main() {
       await tester.tap(find.text(_add));
       await settle(tester);
       await tester.enterText(_field('اسم الزبون'), 'سارة يوسف');
-      await tester.tap(find.text('أخرى'));
+      await tester.tap(_formRole('عموم'));
       await tester.enterText(_field('الهاتف'), '0944 555 666');
       repo.failure = networkError;
       await _tapVisible(tester, 'حفظ الزبون');

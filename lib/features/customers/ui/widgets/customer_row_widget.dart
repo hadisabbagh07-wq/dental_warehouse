@@ -4,11 +4,11 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_badge_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One customer in the list: name, type, phone (left to right) and the
-/// clinic or university. The whole row opens the details.
+/// One customer in the list: name, role, phone (left to right) and the
+/// shop name. The whole row opens the details.
 class CustomerRowWidget extends StatelessWidget {
   const new({required this.customer, required this.onTap, super.key});
 
@@ -19,14 +19,14 @@ class CustomerRowWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typo;
-    final organization = customer.organization;
+    final shopName = customer.shopName;
     return Semantics(
       button: true,
       label: [
         customer.name,
-        context.l10n.customerType(customer.type),
+        customer.roleText(context.l10n),
         customer.phone,
-        ?organization,
+        ?shopName,
       ].join('، '),
       excludeSemantics: true,
       child: Material(
@@ -59,7 +59,7 @@ class CustomerRowWidget extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: KSpacing.s8),
-                          CustomerTypeBadgeWidget(type: customer.type),
+                          CustomerRoleBadgeWidget(customer: customer),
                         ],
                       ),
                       const SizedBox(height: KSpacing.s4),
@@ -71,10 +71,10 @@ class CustomerRowWidget extends StatelessWidget {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                      if (organization != null) ...[
+                      if (shopName != null) ...[
                         const SizedBox(height: KSpacing.s4),
                         Text(
-                          organization,
+                          shopName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typo.label.copyWith(color: colors.muted),

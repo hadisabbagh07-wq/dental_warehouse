@@ -1,7 +1,6 @@
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
@@ -28,13 +27,14 @@ typedef Harness = ({
 typedef Factory = Harness Function(Set<Permission> permissions, int pageSize);
 
 CustomerDraft draft({
-  String name = 'عيادة الأمل',
-  String phone = '0944000111',
+  String name = 'د. ياسر عبد الله',
+  String shopName = 'صيدلية الحياة',
 }) => CustomerDraft.validate(
   name: name,
-  type: CustomerType.clinic,
-  phone: phone,
-  organization: 'عيادة الأمل',
+  role: CustomerRole.pharmacist,
+  phone: '0944999000',
+  shopName: shopName,
+  address: 'دمشق - المالكي',
 ).valueOrNull!;
 
 void main() {
@@ -87,53 +87,79 @@ void runContract(String name, Factory create) {
   final admin = defaultPermissionsFor(Role.admin);
 
   group('$name contract', () {
-    test('lists the customers, without credit limits for a worker', () async {
+    test('lists the customers with the server pagination', () async {
       final page = (await create(worker, 20).repo.list()).dataOrNull!;
-      expect(page.customers, hasLength(fakeCustomers.length));
-      expect(page.hasMore, isFalse);
-      expect(page.customers.every((c) => c.creditLimit == null), isTrue);
+      expect(page.items, fakeCustomers);
+      expect(page.pagination.total, fakeCustomers.length);
+      expect(page.pagination.hasMore, isFalse);
     });
 
-    test('an admin sees credit limits', () async {
-      final first = (await create(admin, 20).repo.get(const CustomerId(1)))
-          .dataOrNull!;
-      expect(first.creditLimit, fakeCustomers.first.creditLimit);
-    });
-
-    test('searches by name, phone and organization; pages', () async {
+    test('searches by name, phone and shop name; pages', () async {
       final repo = create(worker, 3).repo;
       Future<List<CustomerId>> ids(String q) async =>
-          (await repo.list(query: q)).dataOrNull!.customers
+          (await repo.list(query: q)).dataOrNull!.items
               .map((c) => c.id)
               .toList();
 
       expect(await ids('حداد'), [const CustomerId(2)]);
       expect(await ids('  حداد '), [const CustomerId(2)], reason: 'trimmed');
       expect(await ids('0955111222'), [const CustomerId(3)]);
-      expect(await ids('جامعة دمشق'), [const CustomerId(3)]);
+      expect(await ids('صيدلية الحياة'), [const CustomerId(9)]);
       expect(await ids('لا يوجد'), isEmpty);
 
       final first = (await repo.list()).dataOrNull!;
-      expect(first.customers, hasLength(3));
-      expect(first.hasMore, isTrue);
+      expect(first.items, hasLength(3));
+      expect(first.pagination.hasMore, isTrue);
       final last = (await repo.list(page: 3)).dataOrNull!;
-      expect(last.customers, hasLength(fakeCustomers.length - 6));
-      expect(last.hasMore, isFalse);
+      expect(last.items, hasLength(fakeCustomers.length - 6));
+      expect(last.pagination.hasMore, isFalse);
     });
 
-    test('a worker adds and edits a customer', () async {
+    test('filters by role, with or without a search', () async {
+      final repo = create(worker, 20).repo;
+      Future<List<int>> ids({String q = '', CustomerRole? role}) async =>
+          (await repo.list(
+            query: q,
+            role: role,
+          )).dataOrNull!.items.map((c) => c.id.value).toList();
+
+      expect(await ids(role: CustomerRole.student), [3, 6]);
+      expect(await ids(role: CustomerRole.pharmacist), [9]);
+      expect(await ids(q: 'رنا', role: CustomerRole.doctor), isEmpty);
+    });
+
+    test('a worker adds a customer', () async {
       final repo = create(worker, 20).repo;
       final created = (await repo.create(draft())).dataOrNull!;
-      expect(created.name, 'عيادة الأمل');
-      expect(created.organization, 'عيادة الأمل');
+      expect(created.name, 'د. ياسر عبد الله');
+      expect(created.role, CustomerRole.pharmacist);
+      expect(created.roleLabel, 'صيدلي');
+      expect(created.shopName, 'صيدلية الحياة');
       expect((await repo.get(created.id)).dataOrNull, created);
+    });
 
+    test('a worker edit gets the 403 Laravel answers today', () async {
+      final repo = create(worker, 20).repo;
+      final result = await repo.update(const CustomerId(2), draft());
+      expect(typeOf(result), ApiErrorType.permission);
+      expect(result.errorOrNull?.statusCode, 403);
+      expect(
+        (await repo.get(const CustomerId(2))).dataOrNull,
+        fakeCustomers[1],
+      );
+    });
+
+    test('an admin edits a customer and can clear the shop name', () async {
+      final repo = create(admin, 20).repo;
       final edited = (await repo.update(
-        created.id,
-        draft(name: 'عيادة الأمل الجديدة'),
+        const CustomerId(2),
+        draft(name: 'د. ليلى حداد', shopName: ''),
       )).dataOrNull!;
-      expect(edited.name, 'عيادة الأمل الجديدة');
-      expect(edited.id, created.id);
+      expect(edited.id, const CustomerId(2));
+      expect(edited.name, 'د. ليلى حداد');
+      expect(edited.role, CustomerRole.pharmacist);
+      expect(edited.shopName, isNull);
+      expect((await repo.get(const CustomerId(2))).dataOrNull, edited);
     });
 
     test('a missing customer is a notFound error', () async {
@@ -147,50 +173,15 @@ void runContract(String name, Factory create) {
       expect(typeOf(await h.admin.delete(missing)), ApiErrorType.notFound);
     });
 
-    test('a worker cannot change a credit limit or delete', () async {
-      final admin = create(worker, 20).admin;
+    test('a worker cannot delete; an admin can', () async {
       expect(
-        typeOf(
-          await admin.setCreditLimit(const CustomerId(1), const CreditLimit()),
-        ),
+        typeOf(await create(worker, 20).admin.delete(const CustomerId(1))),
         ApiErrorType.permission,
       );
-      expect(
-        typeOf(await admin.delete(const CustomerId(1))),
-        ApiErrorType.permission,
-      );
-    });
-
-    test('an invalid credit limit is a validation error, never sent', () async {
       final h = create(admin, 20);
-      final before = h.requestCount();
-      final result = await h.admin.setCreditLimit(
-        const CustomerId(1),
-        const CreditLimit(usd: Money.usdCents(-5)),
-      );
-      expect(typeOf(result), ApiErrorType.validation);
-      expect(result.errorOrNull!.errorsFor(CreditLimit.usdField), [
-        CreditLimitError.negative,
-      ]);
-      expect(h.requestCount(), before, reason: 'no server call');
-    });
-
-    test('an admin changes a credit limit and deletes', () async {
-      final h = create(admin, 20);
-      final (:repo, admin: adminRepo, setOffline: _, requestCount: _) = h;
-      const limit = CreditLimit(
-        usd: Money.usdCents(20000),
-        syp: Money.syp(750000),
-      );
-      final updated = (await adminRepo.setCreditLimit(
-        const CustomerId(2),
-        limit,
-      )).dataOrNull!;
-      expect(updated.creditLimit, limit);
-
-      expect((await adminRepo.delete(const CustomerId(2))).isSuccess, isTrue);
+      expect((await h.admin.delete(const CustomerId(2))).isSuccess, isTrue);
       expect(
-        typeOf(await repo.get(const CustomerId(2))),
+        typeOf(await h.repo.get(const CustomerId(2))),
         ApiErrorType.notFound,
       );
     });

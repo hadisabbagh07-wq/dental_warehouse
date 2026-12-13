@@ -375,7 +375,7 @@ void _registerCustomers({required bool real}) {
 }
 
 /// Arguments of [CustomerFormCubit]: a null `id` means "add".
-typedef CustomerFormArgs = ({CustomerId? id, bool canEditCreditLimit});
+typedef CustomerFormArgs = ({CustomerId? id});
 
 /// Screen cubits of the customers feature (factories). Public so widget
 /// tests register exactly what the app does, over a test repo.
@@ -392,12 +392,7 @@ void registerCustomerCubits(GetIt sl) {
       ),
     )
     ..registerFactoryParam<CustomerFormCubit, CustomerFormArgs, void>(
-      (args, _) => CustomerFormCubit(
-        sl<CustomersRepo>(),
-        sl<CustomerAdminRepo>(),
-        id: args.id,
-        canEditCreditLimit: args.canEditCreditLimit,
-      ),
+      (args, _) => CustomerFormCubit(sl<CustomersRepo>(), id: args.id),
     );
 }
 

@@ -14,7 +14,6 @@ abstract final class EndPoints {
   // Customers. `{id}` is filled in by Retrofit's @Path.
   static const customers = '/customers';
   static const customer = '/customers/{id}';
-  static const customerCreditLimit = '/customers/{id}/credit-limit';
   static const customerCreditStatus = '/customers/{id}/credit-status';
 
   // Sales invoices. Every POST carries an `Idempotency-Key` header.
