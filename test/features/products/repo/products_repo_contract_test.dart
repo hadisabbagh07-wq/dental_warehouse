@@ -101,8 +101,8 @@ void runContract(String name, Factory create) {
       expect(await find('فوجي'), [4, 5]);
       expect(await find('CMP-101'), [1]);
       expect(await find('cmp-10'), hasLength(9), reason: 'SKU contains');
-      expect(await find('6291000000015'), [15], reason: 'exact barcode');
-      expect(await find('629100000001'), [10, 11, 12, 15, 16, 17, 18, 19]);
+      expect(await find('6291000000150'), [15], reason: 'exact barcode');
+      expect(await find('62910000001'), [10, 11, 12, 15, 16, 17, 18, 19]);
       expect(await find('لا يوجد شيء كهذا'), isEmpty);
     });
 
@@ -206,13 +206,13 @@ void runContract(String name, Factory create) {
           create(as ?? worker, 20).reader.byCode(ProductCode.parse(raw));
 
       test('a manufacturer barcode finds its product', () async {
-        final found = (await scan('6291000000006')).dataOrNull!;
+        final found = (await scan('6291000000068')).dataOrNull!;
         expect(found.id, const ProductId(6));
         expect(found.prices.wholesale, isNull, reason: 'worker');
       });
 
       test('an admin gets wholesale, as with get', () async {
-        final found = (await scan('6291000000037', as: admin)).dataOrNull!;
+        final found = (await scan('6291000000372', as: admin)).dataOrNull!;
         expect(found.prices.wholesale, isNotNull);
       });
 
@@ -242,7 +242,7 @@ void runContract(String name, Factory create) {
       });
 
       test('a misread never reaches the server', () async {
-        final error = (await scan('6291000000007')).errorOrNull!;
+        final error = (await scan('6291000000069')).errorOrNull!;
         expect(error.type, ApiErrorType.validation);
         expect(error.code, ProductCodeErrors.misread);
       });
@@ -250,7 +250,7 @@ void runContract(String name, Factory create) {
       test('offline with nothing cached is a network error', () async {
         final h = create(worker, 20)..setOffline(offline: true);
         expect(
-          (await h.reader.byCode(ProductCode.parse('6291000000006')))
+          (await h.reader.byCode(ProductCode.parse('6291000000068')))
               .errorOrNull
               ?.type,
           ApiErrorType.network,

@@ -24,4 +24,8 @@ abstract final class KSpacing {
 
   /// Size of the app mark on login and splash.
   static const double appMark = 64;
+
+  /// Widest the scanner's aiming window grows (tablets); on phones it is
+  /// a share of the screen width.
+  static const double scanWindowMaxWidth = 360;
 }

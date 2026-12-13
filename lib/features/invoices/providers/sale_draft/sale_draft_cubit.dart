@@ -94,11 +94,14 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// The server saved the sale: the draft is done (D5: cleared only now).
   Future<void> finish() => _store.clear(user);
 
-  /// Adds one of [product], or one more if it is already on the sale.
-  /// Never above the stock; an out-of-stock product is not added.
-  Future<void> addProduct(ProductModel product) async {
+  /// Adds [quantity] (one by default) of [product], or that many more if
+  /// it is already on the sale. Never above the stock; an out-of-stock
+  /// product is not added.
+  Future<void> addProduct(ProductModel product, {int quantity = 1}) async {
     final s = state;
-    if (s is! SaleDraftReady || product.stockQuantity < 1) return;
+    if (s is! SaleDraftReady || product.stockQuantity < 1 || quantity < 1) {
+      return;
+    }
     final lines = s.draft.lines;
     final index = lines.indexWhere((l) => l.productId == product.id);
     if (index >= 0) {
@@ -109,7 +112,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         [...lines]
           ..[index] = line.copyWith(
             stockAvailable: product.stockQuantity,
-            quantity: min(line.quantity + 1, product.stockQuantity),
+            quantity: min(line.quantity + quantity, product.stockQuantity),
           ),
       );
       return;
@@ -121,7 +124,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         name: product.name,
         unit: product.unit,
         prices: product.prices,
-        quantity: 1,
+        quantity: min(quantity, product.stockQuantity),
         stockAvailable: product.stockQuantity,
       ),
     ]);

@@ -608,10 +608,6 @@
       }
     }
   },
-  "scanComingSoon": "المسح بالكاميرا يصل في مرحلة لاحقة",
-  "@scanComingSoon": {
-    "description": "Disabled scan button hint."
-  },
   "catalogSearchHint": "ابحث بالاسم أو الرمز",
   "@catalogSearchHint": {
     "description": "Catalog search hint (name, SKU or barcode); short to fit beside two buttons."
@@ -689,10 +685,6 @@
   "saleSearchHint": "ابحث عن منتج لإضافته",
   "@saleSearchHint": {
     "description": "Sale screen: Search for a product to add"
-  },
-  "scanSoon": "قريباً",
-  "@scanSoon": {
-    "description": "Sale screen: Soon"
   },
   "walkInCustomer": "زبون نقدي",
   "@walkInCustomer": {
@@ -1536,5 +1528,148 @@
         "type": "String"
       }
     }
+  },
+  "scanTitle": "مسح الباركود",
+  "@scanTitle": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanHint": "وجّه الكاميرا إلى الباركود أو ملصق المستودع",
+  "@scanHint": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanTorchOn": "تشغيل الفلاش",
+  "@scanTorchOn": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanTorchOff": "إطفاء الفلاش",
+  "@scanTorchOff": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanTypeCode": "إدخال الرمز يدوياً",
+  "@scanTypeCode": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanCodeLabel": "الرمز",
+  "@scanCodeLabel": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanCodeHint": "مثال: DW-000123",
+  "@scanCodeHint": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanFind": "بحث",
+  "@scanFind": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanDone": "تم",
+  "@scanDone": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanAddedCount": "{count, plural, =0{لم يُضف شيء بعد} =1{أُضيف منتج واحد} =2{أُضيف منتجان} few{أُضيف {count} منتجات} many{أُضيف {count} منتجاً} other{أُضيف {count} منتج}}",
+  "@scanAddedCount": {
+    "description": "Phase 5 scan screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanAdded": "أُضيف: {name}",
+  "@scanAdded": {
+    "description": "Phase 5 scan screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanAddedAgain": "أُضيف: {name} (×{count})",
+  "@scanAddedAgain": {
+    "description": "Phase 5 scan screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanStockLimit": "لا توجد كمية إضافية من {name} في المخزون",
+  "@scanStockLimit": {
+    "description": "Phase 5 scan screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMisread": "لم يُقرأ الرمز بوضوح. قرّب الكاميرا وامسح مرة أخرى.",
+  "@scanMisread": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanLookupOffline": "تعذّر البحث عن الرمز: لا يوجد اتصال.",
+  "@scanLookupOffline": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanLookupError": "تعذّر البحث عن الرمز.",
+  "@scanLookupError": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanUnknownTitle": "لم نجد منتجاً بهذا الرمز",
+  "@scanUnknownTitle": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanUnknownMessage": "تأكّد من الرمز، أو ابحث عن المنتج باسمه.",
+  "@scanUnknownMessage": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanSearchByName": "بحث بالاسم",
+  "@scanSearchByName": {
+    "description": "Phase 5 scan screen."
+  },
+  "scanAgain": "مسح مرة أخرى",
+  "@scanAgain": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraExplainTitle": "نحتاج الكاميرا",
+  "@cameraExplainTitle": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraExplainMessage": "نحتاج الكاميرا لقراءة الباركود وتصوير المنتج. لا تُحفظ الصور ولا تُرسل إلا للتعرّف على المنتج.",
+  "@cameraExplainMessage": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraAllow": "السماح بالكاميرا",
+  "@cameraAllow": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraDeniedTitle": "لم يُسمح باستخدام الكاميرا",
+  "@cameraDeniedTitle": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraDeniedMessage": "يمكنك السماح بها الآن، أو البحث عن المنتج باسمه.",
+  "@cameraDeniedMessage": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraBlockedTitle": "الكاميرا مغلقة لهذا التطبيق",
+  "@cameraBlockedTitle": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraBlockedMessage": "افتح الإعدادات واسمح بالكاميرا، ثم ارجع إلى هنا.",
+  "@cameraBlockedMessage": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraOpenSettings": "فتح الإعدادات",
+  "@cameraOpenSettings": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraErrorTitle": "تعذّر تشغيل الكاميرا",
+  "@cameraErrorTitle": {
+    "description": "Phase 5 scan screen."
+  },
+  "cameraErrorMessage": "أغلق التطبيقات الأخرى التي تستخدم الكاميرا، ثم حاول مرة أخرى.",
+  "@cameraErrorMessage": {
+    "description": "Phase 5 scan screen."
   }
 }

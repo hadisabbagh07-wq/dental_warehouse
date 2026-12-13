@@ -27,6 +27,8 @@ import 'package:dental_warehouse/features/products/data/models/product_model.dar
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
+import 'package:dental_warehouse/features/scan/ui/screens/scan_screen.dart';
 import 'package:dental_warehouse/features/settings/ui/screens/settings_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -167,6 +169,16 @@ final class AppRouter {
           name: Routes.invoiceAuditName,
           builder: (context, state) =>
               InvoiceAuditScreen(id: _invoiceId(state)),
+        ),
+        GoRoute(
+          path: Routes.scan,
+          name: Routes.scanName,
+          builder: (context, state) => ScanScreen(
+            request: switch (state.extra) {
+              final ScanRequestModel request => request,
+              _ => const ScanRequestModel.catalog(),
+            },
+          ),
         ),
         GoRoute(
           path: Routes.newPurchase,

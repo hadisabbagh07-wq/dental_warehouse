@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
@@ -54,9 +55,13 @@ import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart'
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
+import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
+import 'package:dental_warehouse/features/scan/providers/camera_permission/camera_permission_cubit.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:dental_warehouse/features/scan/web_services/scan_web_services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -226,6 +231,24 @@ void _registerScan(AppConfig config) {
       () => config.useFakeData
           ? FakeRecognitionRepo()
           : RecognitionRepoImpl(sl<ScanWebServices>()),
+    )
+    ..registerLazySingleton<CameraPermissionService>(
+      () => const DeviceCameraPermission(),
+    )
+    ..registerLazySingleton<ScannerViewFactory>(
+      () => const MobileScannerViewFactory(),
+    );
+  registerScanCubits(sl);
+}
+
+/// Scan cubits. The test harness calls this too, over its fakes.
+void registerScanCubits(GetIt sl) {
+  sl
+    ..registerFactory<CameraPermissionCubit>(
+      () => CameraPermissionCubit(sl<CameraPermissionService>()),
+    )
+    ..registerFactoryParam<BarcodeScanCubit, ScanRequestModel, void>(
+      (request, _) => BarcodeScanCubit(sl<ProductsReader>(), request),
     );
 }
 

@@ -200,12 +200,12 @@ void main() {
     );
     await pumpCatalogApp(tester, location: '/products/1');
     await _scrollTo(tester, find.text('CMP-101'));
-    final barcode = tester.widget<Text>(find.text('6291000000001'));
+    final barcode = tester.widget<Text>(find.text('6291000000013'));
     expect(barcode.textDirection, TextDirection.ltr);
 
     await tester.tap(find.byTooltip('نسخ الباركود'));
     await settle(tester);
-    expect(copied, ['6291000000001']);
+    expect(copied, ['6291000000013']);
     expect(find.text('تم النسخ'), findsOneWidget);
 
     await tester.tap(find.byTooltip('نسخ رمز المنتج'));
