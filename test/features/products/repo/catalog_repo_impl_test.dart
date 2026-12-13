@@ -1,0 +1,189 @@
+import 'package:dental_warehouse/core/constants/design/k_keys.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
+import 'package:dental_warehouse/features/products/repo/products_cache.dart';
+import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/api_fixtures.dart';
+import '../../../helpers/fake_adapter.dart';
+import '../../../helpers/fake_caching_services.dart';
+import 'fake_laravel_catalog.dart';
+import 'products_repo_contract_test.dart' show dioFor;
+
+void main() {
+  late FakeLaravelCatalog server;
+  late FakeCachingServices store;
+  late CatalogRepoImpl repo;
+  final savedAt = DateTime.utc(2026, 12, 13, 9);
+
+  CatalogRepoImpl over(FakeAdapter adapter) => CatalogRepoImpl(
+    CatalogWebServices(dioFor(adapter)),
+    ProductsCache(FakeCachingServices()),
+  );
+
+  setUp(() {
+    server = FakeLaravelCatalog(cost: true);
+    store = FakeCachingServices();
+    repo = CatalogRepoImpl(
+      CatalogWebServices(dioFor(server)),
+      ProductsCache(store, clock: () => savedAt),
+    );
+  });
+
+  test('sends the query as the contract says', () async {
+    await repo.products(
+      const ProductsQueryRequest(
+        search: 'فوجي',
+        categoryId: 3,
+        manufacturer: 'GC',
+        lowStock: true,
+        page: 2,
+        perPage: 30,
+      ),
+    );
+    expect(server.requests.single.uri.path, '/products');
+    expect(server.requests.single.uri.queryParameters, {
+      'search': 'فوجي',
+      'category_id': '3',
+      'manufacturer': 'GC',
+      'low_stock': '1',
+      'page': '2',
+      'per_page': '30',
+    });
+
+    await repo.products(const ProductsQueryRequest());
+    expect(server.requests.last.uri.queryParameters, {'page': '1'});
+  });
+
+  test('a code goes as one URL-encoded path segment', () async {
+    await repo.byCode(' MED/1 2 ');
+    expect(
+      server.requests.single.uri.toString(),
+      endsWith('/products/barcode/MED%2F1%202'),
+    );
+  });
+
+  test('the collection examples parse', () async {
+    final list = over(
+      FakeAdapter(
+        body: apiResponse('04_products_stock/list_products__success_200'),
+      ),
+    );
+    final page = (await list.products(const ProductsQueryRequest()))
+        .dataOrNull!;
+    expect(page.items.first.productCode, 'MED-005');
+    expect(page.items.first.category.parent?.name, 'أدوية');
+    expect(page.pagination.perPage, 5);
+
+    for (final name in [
+      '04_products_stock/show_product__success_200',
+      '04_products_stock/show_product__worker_no_cost_price_200',
+    ]) {
+      final p = (await over(FakeAdapter(body: apiResponse(name))).product(4))
+          .dataOrNull!;
+      expect(p.prices.toJson().keys, [
+        'student',
+        'doctor',
+        'pharmacist',
+        'public',
+      ], reason: name);
+    }
+
+    final byCode = (await over(
+      FakeAdapter(
+        body: apiResponse(
+          '05_product_lookup_barcode_code_photo/'
+          'by_barcode_or_product_code__success_200',
+        ),
+      ),
+    ).byCode('MED-001')).dataOrNull!;
+    expect(byCode.productCode, 'MED-001');
+
+    final missing = (await over(
+      FakeAdapter(
+        status: 404,
+        body: apiResponse('04_products_stock/show_product__not_found_404'),
+      ),
+    ).product(4)).errorOrNull!;
+    expect(missing.type, ApiErrorType.notFound);
+    expect(missing.code, ApiCodes.productNotFound);
+    expect(missing.message, 'المنتج غير موجود.');
+
+    final tree = (await over(
+      FakeAdapter(
+        body: apiResponse('03_categories/categories_tree__success_200'),
+      ),
+    ).categories()).dataOrNull!;
+    expect(tree.first.name, 'أدوية');
+    expect(tree.first.subcategories, isNotEmpty);
+  });
+
+  test('the cache never holds a cost price', () async {
+    await repo.products(const ProductsQueryRequest(perPage: 100));
+    await repo.product(1);
+    final raw = store.values[KKeys.productsCache]! as String;
+    expect(raw, isNot(contains('cost')));
+    expect(raw, contains('"product_code":"CMP-101"'));
+  });
+
+  test('offline: the products and categories seen online answer', () async {
+    await repo.products(const ProductsQueryRequest(perPage: 100));
+    await repo.categories();
+    server.offline = true;
+    final page = (await repo.products(
+      const ProductsQueryRequest(search: 'باراسيتامول'),
+    )).dataOrNull!;
+    expect(page.cachedAt, savedAt);
+    expect(page.items.map((p) => p.id), [61]);
+    expect((await repo.product(63)).dataOrNull?.productCode, 'MED-004');
+    expect((await repo.byCode('MED-005')).dataOrNull?.id, 64);
+    expect(
+      (await repo.product(68)).errorOrNull?.code,
+      ApiCodes.productNotFound,
+      reason: 'inactive stays hidden offline',
+    );
+    expect(
+      (await repo.product(999)).errorOrNull?.type,
+      ApiErrorType.network,
+      reason: 'a product never seen is not invented',
+    );
+    expect((await repo.categories()).dataOrNull, hasLength(2));
+    expect(await repo.manufacturers(), contains('Unipharma'));
+  });
+
+  test('a server error is returned as it is, not from the cache', () async {
+    await repo.products(const ProductsQueryRequest());
+    server.failWith = 500;
+    expect(
+      (await repo.products(const ProductsQueryRequest())).errorOrNull?.type,
+      ApiErrorType.server,
+    );
+  });
+
+  test('bad product data is an unknown error, never a crash', () async {
+    final body = apiResponse('04_products_stock/show_product__success_200');
+    final data = {...body['data']! as Map<String, Object?>, 'name': '  '};
+    expect(
+      (await over(FakeAdapter(body: {...body, 'data': data})).product(4))
+          .errorOrNull
+          ?.type,
+      ApiErrorType.unknown,
+    );
+    final noPrices = {...data, 'name': 'x', 'prices': null};
+    expect(
+      (await over(FakeAdapter(body: {...body, 'data': noPrices})).product(4))
+          .errorOrNull
+          ?.type,
+      ApiErrorType.unknown,
+    );
+  });
+
+  test('a stored cache that cannot be read counts as none', () async {
+    store.values[KKeys.productsCache] = '{"saved_at": "x"}';
+    expect(ProductsCache(store).cachedProducts(), isNull);
+    expect(await repo.manufacturers(), isEmpty);
+  });
+}

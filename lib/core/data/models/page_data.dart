@@ -54,4 +54,18 @@ final class Pagination {
   final int total;
 
   bool get hasMore => currentPage < lastPage;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Pagination &&
+      other.currentPage == currentPage &&
+      other.lastPage == lastPage &&
+      other.perPage == perPage &&
+      other.total == total;
+
+  @override
+  int get hashCode => Object.hash(currentPage, lastPage, perPage, total);
+
+  @override
+  String toString() => 'Pagination($currentPage/$lastPage, $perPage, $total)';
 }

@@ -1,0 +1,83 @@
+import 'package:dental_warehouse/core/data/models/page_data.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/arabic_search.dart';
+import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
+import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
+
+/// `GET /products` filtering on the device: the fake repo and the offline
+/// cache use it; Laravel applies the same rules (docs/api_contract.md).
+///
+/// Inactive products never match. `search` matches every word in the name,
+/// product code and manufacturer (Arabic folded), or the barcode (exact or
+/// prefix). `category_id` of a main category includes its subcategories.
+/// `manufacturer` is exact (case ignored). `low_stock` keeps products the
+/// server marks low, and products that are out.
+bool matchesProductsQuery(ProductModel p, ProductsQueryRequest q) {
+  if (!p.isActive) return false;
+  if (q.categoryId case final id?
+      when p.category.id != id && p.category.parent?.id != id) {
+    return false;
+  }
+  if (q.manufacturer case final m? when m.trim().isNotEmpty) {
+    if (p.manufacturer?.trim().toLowerCase() != m.trim().toLowerCase()) {
+      return false;
+    }
+  }
+  if (q.lowStock && !(p.isLowStock || p.stockQuantity <= 0)) return false;
+  final text = normalizeArabic(q.search ?? '');
+  if (text.isEmpty) return true;
+  if (p.barcode case final code? when code.startsWith(text)) return true;
+  return matchesSearch(
+    '${p.name} ${p.productCode} ${p.manufacturer ?? ''}',
+    text,
+  );
+}
+
+/// Page `q.page` of [products] matching [q], `q.perPage ?? defaultPerPage`
+/// per page, in the order given.
+ProductsPageModel searchProducts(
+  Iterable<ProductModel> products,
+  ProductsQueryRequest q, {
+  int defaultPerPage = 15,
+  DateTime? cachedAt,
+}) {
+  final perPage = q.perPage ?? defaultPerPage;
+  final matches = products.where((p) => matchesProductsQuery(p, q)).toList();
+  final start = (q.page - 1) * perPage;
+  final lastPage = matches.isEmpty
+      ? 1
+      : (matches.length + perPage - 1) ~/ perPage;
+  return ProductsPageModel(
+    items: matches.skip(start).take(perPage).toList(),
+    pagination: Pagination(
+      currentPage: q.page,
+      lastPage: lastPage,
+      perPage: perPage,
+      total: matches.length,
+    ),
+    cachedAt: cachedAt,
+  );
+}
+
+/// The product whose barcode or product code is [code] (case ignored for
+/// the product code), active or not.
+ProductModel? productWithCode(Iterable<ProductModel> products, String code) {
+  final wanted = code.trim();
+  if (wanted.isEmpty) return null;
+  return products
+      .where(
+        (p) =>
+            p.barcode == wanted ||
+            p.productCode.toLowerCase() == wanted.toLowerCase(),
+      )
+      .firstOrNull;
+}
+
+/// The manufacturers of [products], sorted, without blanks or repeats.
+List<String> manufacturersOf(Iterable<ProductModel> products) {
+  final names = <String>{
+    for (final p in products)
+      if (p.manufacturer?.trim() case final m? when m.isNotEmpty) m,
+  }.toList()..sort();
+  return names;
+}

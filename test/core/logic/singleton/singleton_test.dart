@@ -35,6 +35,9 @@ import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
@@ -191,6 +194,7 @@ void main() {
     );
     expect(sl<ProductsReader>(), isA<FakeProductsRepo>());
     expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
+    expect(sl<CatalogReader>(), isA<FakeCatalogRepo>());
     expect(sl<ExchangeRateRepo>(), isA<FakeExchangeRateRepo>());
     await sl.reset();
     await Hive.close();
@@ -202,6 +206,7 @@ void main() {
     );
     expect(sl<ProductsReader>(), isA<ProductsRepoImpl>());
     expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
+    expect(sl<CatalogReader>(), isA<CatalogRepoImpl>());
     expect(sl<ExchangeRateRepo>(), isA<ExchangeRateRepoImpl>());
   });
 

@@ -10,6 +10,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
@@ -36,6 +38,7 @@ void registerFakeRepos(GetIt sl) {
     ..registerLazySingleton<ProductsReader>(
       () => FakeProductsRepo(permissions: storedPermissions),
     )
+    ..registerLazySingleton<CatalogReader>(FakeCatalogRepo.new)
     ..registerLazySingleton<ExchangeRateRepo>(FakeExchangeRateRepo.new)
     // Plays the server over the fake catalog and customers, so a sale
     // lowers the stock you see.

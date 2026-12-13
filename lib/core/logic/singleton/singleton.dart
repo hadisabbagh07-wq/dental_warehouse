@@ -48,8 +48,12 @@ import 'package:dental_warehouse/features/products/providers/catalog_filters/cat
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
+import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
+import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
 import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
@@ -169,6 +173,9 @@ void _registerCatalog({required bool real}) {
     ..registerLazySingleton<ProductsWebServices>(
       () => ProductsWebServices(sl<Dio>()),
     )
+    ..registerLazySingleton<CatalogWebServices>(
+      () => CatalogWebServices(sl<Dio>()),
+    )
     ..registerLazySingleton<ExchangeRateWebServices>(
       () => ExchangeRateWebServices(sl<Dio>()),
     );
@@ -179,6 +186,13 @@ void _registerCatalog({required bool real}) {
         () => ProductsRepoImpl(
           sl<ProductsWebServices>(),
           CatalogCache(sl<CachingServices>()),
+        ),
+      )
+      // The Laravel catalog (ADR-0005); screens move to it in PR 35.
+      ..registerLazySingleton<CatalogReader>(
+        () => CatalogRepoImpl(
+          sl<CatalogWebServices>(),
+          ProductsCache(sl<CachingServices>()),
         ),
       )
       ..registerLazySingleton<ExchangeRateRepo>(
