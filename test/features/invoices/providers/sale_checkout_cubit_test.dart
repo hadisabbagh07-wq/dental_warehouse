@@ -86,6 +86,19 @@ void main() {
     expect(saved.payment.dueDate, DateTime(2027, 1, 15));
   });
 
+  test('the receipt prints in the payment currency; a debt in USD', () {
+    final cubit = SaleCheckoutCubit(server);
+    expect(cubit.state.receiptCurrency, Currency.syp);
+    cubit.setCurrency(MoneyCurrency.usd);
+    expect(cubit.state.receiptCurrency, Currency.usd);
+    cubit
+      ..setCurrency(MoneyCurrency.syp)
+      ..setMode(PaymentMode.partial);
+    expect(cubit.state.receiptCurrency, Currency.syp);
+    cubit.setMode(PaymentMode.debt);
+    expect(cubit.state.receiptCurrency, Currency.usd);
+  });
+
   test('a refused finalize keeps the sheet open with the error', () async {
     final sale = await draft(customer: 2);
     final cubit = SaleCheckoutCubit(server)

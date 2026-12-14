@@ -136,6 +136,13 @@ void main() {
     await shoot(tester, 'payment_debt_light');
   });
 
+  testWidgets('debt receipt prints in USD (debts are in USD)', (tester) async {
+    await openSheet(tester, customer: 2);
+    await tap(tester, find.text('دين'));
+    await tap(tester, button('حفظ كدين وطباعة'));
+    await shoot(tester, 'receipt_debt_light');
+  });
+
   testWidgets('paid in USD by bank transfer', (tester) async {
     await openSheet(tester);
     await tap(tester, find.text('دولار').last);

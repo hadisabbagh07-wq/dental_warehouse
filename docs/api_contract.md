@@ -427,9 +427,11 @@ What Laravel should change. The app already handles today's behaviour.
 - A manufacturers list endpoint.
 - Confirm `DELETE /invoices/{id}/items/{item}`.
 - Exchange-rate edit permission: to be decided later.
-- A way to take the customer off a draft (`PATCH /invoices/{id}`
-  `{customer_id: null}`?). Until then the sale's customer picker has no
-  "زبون نقدي" row once a draft exists.
-- A per-line discount amount on invoice items (or a total discount). The
-  receipt prints the list total before the discount next to a lowered
-  line, because the app may not subtract amounts.
+- `PATCH /invoices/{id}` should accept `{customer_id: null}` to take the
+  customer off a draft. Until then the sale's customer picker has no
+  "زبون نقدي" row once a draft exists, and a worker who picked the wrong
+  customer is stuck with it (draft cancel is `403` for workers).
+- Send the discount amount ready-made on each item (and the invoice
+  total discount). Until then the receipt prints "قبل الخصم" with the list
+  total next to a lowered line, because the app may not subtract amounts;
+  with it the receipt can print "خصم X" again.
