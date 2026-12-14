@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -75,5 +76,44 @@ void main() {
     ]) {
       expect(ok(AmountInput.format(m), m.currency), m);
     }
+  });
+
+  group('server amounts', () {
+    MoneyValue? value(String text, Currency c) =>
+        switch (AmountInput.parseValue(text, c)) {
+          Valid(:final value) => value,
+          Invalid() => null,
+        };
+
+    test('parseValue keeps the typed decimal text, same rules', () {
+      expect(
+        value('١٢٬٥٠٠', Currency.syp),
+        MoneyValue.parse(12500, Currency.syp),
+      );
+      expect(
+        value('49.9', Currency.usd),
+        MoneyValue.parse('49.9', Currency.usd),
+      );
+      expect(value('', Currency.usd), isNull);
+      expect(
+        AmountInput.parseValue('1.5', Currency.syp),
+        isA<Invalid<MoneyValue?>>(),
+      );
+    });
+
+    test('formatValue is the editable shown text', () {
+      expect(
+        AmountInput.formatValue(MoneyValue.parse(585000, Currency.syp)),
+        '585,000',
+      );
+      expect(
+        AmountInput.formatValue(MoneyValue.parse('57.8556', Currency.usd)),
+        '57.86',
+      );
+      expect(
+        AmountInput.formatValue(MoneyValue.parse(1250, Currency.usd)),
+        '1,250.00',
+      );
+    });
   });
 }

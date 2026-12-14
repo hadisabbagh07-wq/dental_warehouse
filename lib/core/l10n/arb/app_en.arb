@@ -307,5 +307,22 @@
   "noPhoto": "No photo",
   "minStockAlertLine": "Alert at: {quantity}",
   "stockQuantityPlain": "{quantity}",
-  "descriptionSection": "Description"
+  "descriptionSection": "Description",
+  "saleShowPricesIn": "Show prices in",
+  "salePriceForbidden": "Price editing is not available for your account yet",
+  "saleCancelForbidden": "Cancelling the invoice is not available for your account yet",
+  "saleOfflineReadOnly": "No connection. The invoice is view-only until the connection is back.",
+  "saleOpenErrorTitle": "Couldn't open the invoice",
+  "saleOpenErrorMessage": "Check the connection, then try again.",
+  "paymentFull": "Full",
+  "paymentMethodLabel": "Payment method",
+  "paymentMethodCash": "Cash",
+  "paymentMethodBank": "Bank transfer",
+  "paymentCurrencyLabel": "Payment currency",
+  "dueDateLabel": "Due date (optional)",
+  "dueDatePick": "Pick a date",
+  "dueDateClear": "Remove the date",
+  "confirmFullSale": "Save fully paid and print",
+  "receiptBeforeDiscount": "Before discount {amount}",
+  "receiptTotalBeforeDiscount": "Total before discount"
 }

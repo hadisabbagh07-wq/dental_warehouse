@@ -119,7 +119,7 @@ void main() {
       expect(find.byType(ScanScreen), findsOneWidget);
       expect(find.text('أُضيف منتج واحد'), findsOneWidget);
       await _tap(tester, find.text('تم'));
-      expect(_sale(tester).draft.lines.single.productId.value, 13);
+      expect(_sale(tester).invoice.items.single.productId, 13);
     });
 
     testWidgets('none of these: search by name closes both screens', (
@@ -133,7 +133,7 @@ void main() {
       expect(find.byType(ScanScreen), findsNothing);
       final field = tester.widget<TextField>(find.byType(TextField).first);
       expect(field.focusNode?.hasFocus, isTrue);
-      expect(_sale(tester).draft.lines, isEmpty);
+      expect(_sale(tester).invoice.items, isEmpty);
     });
   });
 

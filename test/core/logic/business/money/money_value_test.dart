@@ -66,4 +66,19 @@ void main() {
     expect(usd(1.5).hashCode, usd('1.5').hashCode);
     expect(usd(1.5).toString(), 'MoneyValue(1.5 USD)');
   });
+
+  test('isLessThan compares one currency, never two', () {
+    expect(usd(1.5).isLessThan(usd(1.5001)), isTrue);
+    expect(usd(1.5).isLessThan(usd(1.5)), isFalse);
+    expect(usd(-1).isLessThan(usd(0)), isTrue);
+    expect(
+      () => usd(1).isLessThan(MoneyValue.parse(2, Currency.syp)),
+      throwsArgumentError,
+    );
+  });
+
+  test('Currency.other is the other side of a pair', () {
+    expect(Currency.usd.other, Currency.syp);
+    expect(Currency.syp.other, Currency.usd);
+  });
 }

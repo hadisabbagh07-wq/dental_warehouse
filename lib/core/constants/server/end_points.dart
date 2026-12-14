@@ -14,7 +14,6 @@ abstract final class EndPoints {
   // Customers. `{id}` is filled in by Retrofit's @Path.
   static const customers = '/customers';
   static const customer = '/customers/{id}';
-  static const customerCreditStatus = '/customers/{id}/credit-status';
 
   // Laravel invoices (server draft flow, docs/api_contract.md). Never
   // retried automatically except GET.

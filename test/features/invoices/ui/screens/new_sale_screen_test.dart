@@ -1,246 +1,217 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
-import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
-import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart' show adminToken, settle;
 import '../../../../helpers/sale_app.dart';
-import '../../../../helpers/sale_drafts.dart';
 
 const _a2 = 'كومبوزيت ضوئي فيلتك Z350 XT لون A2';
-const _a3 = 'كومبوزيت ضوئي فيلتك Z350 XT لون A3';
 
 void main() {
-  AppButton saveButton(WidgetTester tester) =>
-      tester.widget<AppButton>(find.widgetWithText(AppButton, 'حفظ وطباعة'));
+  Finder saveButton() => find.widgetWithText(AppButton, 'حفظ وطباعة');
+
+  SaleDraftReady sale(WidgetTester tester) =>
+      saleCubit(tester).state as SaleDraftReady;
 
   Future<void> search(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(EditableText).first, text);
     await settle(tester);
   }
 
-  Future<void> closeRestoredBanner(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('إغلاق'));
-    await settle(tester);
-  }
-
-  testWidgets('an empty sale says how to start; save is disabled', (
+  testWidgets('an empty draft says how to start; nothing to save yet', (
     tester,
   ) async {
-    await pumpSaleApp(tester);
+    final app = await pumpSaleApp(tester);
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
     expect(find.text('زبون نقدي'), findsOneWidget);
-    expect(saveButton(tester).onPressed, isNull);
+    expect(saveButton(), findsNothing);
+    // Only the draft id is kept on the device.
+    expect(app.drafts.read(workerId.value), sale(tester).invoice.id);
   });
 
-  testWidgets('the camera button is live and opens the scanner', (
-    tester,
-  ) async {
+  testWidgets('the camera button opens the scanner', (tester) async {
     await pumpSaleApp(tester);
-    expect(
-      tester.widget<ScanButton>(find.byType(ScanButton)).onPressed,
-      isNotNull,
-    );
-    expect(find.text('قريباً'), findsNothing);
     await tester.tap(find.byType(ScanButton));
     await settle(tester);
     expect(find.text('مسح الباركود'), findsOneWidget);
   });
 
-  testWidgets('search, tap to add; the search clears; save is enabled', (
+  testWidgets('search, tap to add: the line and total come from the server', (
     tester,
   ) async {
-    final app = await pumpSaleApp(tester);
+    await pumpSaleApp(tester);
     await search(tester, 'CMP-101');
-    expect(find.textContaining('585,000', findRichText: true), findsWidgets);
     await tester.tap(find.text(_a2));
     await settle(tester);
-    expect(find.text('المنتجات في الفاتورة'), findsOneWidget);
-    expect(find.text(_a2), findsOneWidget);
-    expect(saveButton(tester).onPressed, isNotNull);
-    expect(app.drafts.read(workerId)!.lines.single.quantity, 1);
-  });
-
-  testWidgets('an out-of-stock product cannot be added', (tester) async {
-    final app = await pumpSaleApp(tester);
-    await search(tester, 'CMP-105');
-    await tester.tap(find.text('غلاس أينومر فوجي II LC'));
-    await settle(tester);
+    expect(find.text('الفاتورة فارغة'), findsNothing);
+    expect(sale(tester).invoice.items.single.productId, 1);
+    // Walk-in: the public price, 51.75 USD = 672,750 SYP, from the server.
     expect(
-      find.text('الفاتورة فارغة'),
-      findsNothing,
-      reason: 'still searching',
+      find.textContaining('672,750', findRichText: true),
+      findsAtLeastNWidgets(2),
     );
-    expect(app.drafts.read(workerId), isNull);
+    expect(saveButton(), findsOneWidget);
   });
 
-  testWidgets('the stepper stops at the stock and says so', (tester) async {
-    await pumpSaleApp(
-      tester,
-      draft: savedDraft(lines: [draftLine(2, quantity: 5)]),
-    );
-    await closeRestoredBanner(tester);
-    expect(find.text('المتوفر 6 فقط'), findsNothing);
-    await tester.tap(find.byTooltip('زيادة الكمية'));
+  testWidgets('the stepper changes the quantity on the server', (tester) async {
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    await tester.tap(find.byTooltip('زيادة الكمية').first);
     await settle(tester);
-    expect(find.text('المتوفر 6 فقط'), findsOneWidget);
-    final stepper = tester.widget<QuantityStepper>(
-      find.byType(QuantityStepper),
-    );
-    expect(stepper.value, 6);
-    expect(stepper.max, 6);
+    expect(sale(tester).invoice.items.single.quantity, 2);
   });
 
-  testWidgets('a typed price shows "سعر معدّل" and the original struck', (
+  testWidgets('delete removes the line', (tester) async {
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    await tester.tap(find.byTooltip('حذف $_a2 من الفاتورة'));
+    await settle(tester);
+    expect(sale(tester).invoice.items, isEmpty);
+    expect(find.text('الفاتورة فارغة'), findsOneWidget);
+  });
+
+  testWidgets('a customer sets the tier from the role; tier by hand stays', (
     tester,
   ) async {
-    final app = await pumpSaleApp(
-      tester,
-      draft: savedDraft(lines: [draftLine(1)]),
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)], customer: 3);
+    expect(find.text('أحمد السيد'), findsOneWidget);
+    // The student price: 40 USD = 520,000 SYP.
+    expect(
+      find.textContaining('520,000', findRichText: true),
+      findsAtLeastNWidgets(1),
     );
-    await closeRestoredBanner(tester);
+    await tester.tap(find.text('طبيب'));
+    await settle(tester);
+    expect(sale(tester).tierByHand, isTrue);
+    expect(
+      find.textContaining('585,000', findRichText: true),
+      findsAtLeastNWidgets(1),
+    );
+  });
+
+  testWidgets('a worker price edit: 403 shows the price message', (
+    tester,
+  ) async {
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await settle(tester);
-    await tester.enterText(find.byType(EditableText).last, '560000');
+    await tester.enterText(find.byType(EditableText).last, '500,000');
+    await tester.tap(find.text('اعتماد السعر'));
+    await settle(tester);
+    expect(find.text('تعديل السعر غير متاح لحسابك حالياً'), findsOneWidget);
+    expect(sale(tester).invoice.items.single.isPriceEdited, isFalse);
+  });
+
+  testWidgets('an admin price edit shows the new and the struck price', (
+    tester,
+  ) async {
+    await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).last, '600,000');
     await tester.tap(find.text('اعتماد السعر'));
     await settle(tester);
     expect(find.text('سعر معدّل'), findsOneWidget);
-    expect(find.textContaining('560,000', findRichText: true), findsWidgets);
-    expect(
-      app.drafts.read(workerId)!.lines.single.priceOverride,
-      const Money.syp(560000),
-    );
-
-    // Back to the base price.
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await settle(tester);
-    await tester.tap(find.text('إرجاع السعر الأصلي'));
-    await settle(tester);
-    expect(find.text('سعر معدّل'), findsNothing);
-    expect(app.drafts.read(workerId)!.lines.single.priceOverride, isNull);
+    expect(sale(tester).invoice.items.single.isPriceEdited, isTrue);
   });
 
-  testWidgets('a bad price shows an error and keeps the editor open', (
+  testWidgets('more than the stock: the server message, nothing added', (
     tester,
   ) async {
-    await pumpSaleApp(tester, draft: savedDraft(lines: [draftLine(1)]));
-    await closeRestoredBanner(tester);
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await pumpSaleApp(tester);
+    await saleCubit(tester).addProduct(2, quantity: 50);
     await settle(tester);
-    // Lira has no decimals: since the Phase 4a review the field drops the
-    // point while typing, so "12.5" can no longer be entered.
-    await tester.enterText(find.byType(EditableText).last, '12.5');
-    await settle(tester);
-    expect(
-      tester
-          .widget<EditableText>(find.byType(EditableText).last)
-          .controller
-          .text,
-      '125',
-    );
-    await tester.enterText(find.byType(EditableText).last, '');
-    await tester.tap(find.text('اعتماد السعر'));
-    await settle(tester);
-    expect(find.text('اعتماد السعر'), findsOneWidget);
-    await tester.tap(find.text('إلغاء'));
-    await settle(tester);
-    expect(find.text('اعتماد السعر'), findsNothing);
+    expect(find.text('الكمية أكثر من المتوفر الآن'), findsOneWidget);
+    expect(sale(tester).invoice.items, isEmpty);
   });
 
-  testWidgets('the delete icon removes a line', (tester) async {
-    final app = await pumpSaleApp(tester, draft: savedDraft());
-    await closeRestoredBanner(tester);
-    await tester.tap(find.byTooltip('حذف $_a2 من الفاتورة'));
-    await settle(tester);
-    expect(find.text(_a2), findsNothing);
-    expect(app.drafts.read(workerId)!.lines, hasLength(2));
-  });
-
-  testWidgets('switching to dollars reprices and is kept', (tester) async {
-    final app = await pumpSaleApp(tester, draft: savedDraft());
-    await closeRestoredBanner(tester);
-    await tester.tap(find.text('دولار'));
-    await settle(tester);
-    expect(find.text(r'$45.00'), findsWidgets);
-    expect(app.drafts.read(workerId)!.currency, Currency.usd);
-  });
-
-  testWidgets('a restored draft: start new asks first, then empties', (
+  testWidgets('offline: read-only until retry reaches the server', (
     tester,
   ) async {
-    final app = await pumpSaleApp(tester, draft: savedDraft(customer: laila));
-    expect(find.text('استعدنا الفاتورة غير المحفوظة'), findsOneWidget);
-    expect(find.text('د. ليلى حداد'), findsOneWidget);
-
-    await tester.tap(find.text('بدء فاتورة جديدة'));
+    final app = await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    app.sales.offline = true;
+    await tester.tap(find.byTooltip('زيادة الكمية').first);
     await settle(tester);
-    await tester.tap(find.text('متابعة الفاتورة'));
-    await settle(tester);
-    expect(find.text(_a2), findsOneWidget, reason: 'kept');
+    expect(
+      find.text('لا يوجد اتصال. الفاتورة للعرض فقط حتى يعود الاتصال.'),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<QuantityStepper>(find.byType(QuantityStepper)).onChanged,
+      isNull,
+    );
+    expect(tester.widget<AppButton>(saveButton()).onPressed, isNull);
 
-    await tester.tap(find.text('بدء فاتورة جديدة'));
+    app.sales.offline = false;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await settle(tester);
+    expect(sale(tester).offline, isFalse);
+    expect(tester.widget<AppButton>(saveButton()).onPressed, isNotNull);
+  });
+
+  testWidgets('opening offline: the offline state, retry opens the draft', (
+    tester,
+  ) async {
+    final app = await pumpSaleApp(
+      tester,
+      setup: (app) => app.sales.offline = true,
+    );
+    expect(saleCubit(tester).state, isA<SaleDraftFailure>());
+    app.sales.offline = false;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await settle(tester);
+    expect(find.text('الفاتورة فارغة'), findsOneWidget);
+  });
+
+  testWidgets('a restart reopens the same draft', (tester) async {
+    final app = await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    final id = sale(tester).invoice.id;
+    expect(app.drafts.read(workerId.value), id);
+    await saleCubit(tester).start();
+    await settle(tester);
+    expect(sale(tester).invoice.id, id);
+    expect(find.text(_a2), findsOneWidget);
+  });
+
+  testWidgets('new invoice asks first; a worker gets the cancel message', (
+    tester,
+  ) async {
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    await tester.tap(find.byTooltip('فاتورة جديدة'));
+    await settle(tester);
+    expect(find.text('بدء فاتورة جديدة؟'), findsOneWidget);
+    await tester.tap(find.text('حذف'));
+    await settle(tester);
+    expect(find.text('إلغاء الفاتورة غير متاح لحسابك حالياً'), findsOneWidget);
+    expect(find.text(_a2), findsOneWidget);
+  });
+
+  testWidgets('an admin starts a new invoice', (tester) async {
+    await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    final old = sale(tester).invoice.id;
+    await tester.tap(find.byTooltip('فاتورة جديدة'));
     await settle(tester);
     await tester.tap(find.text('حذف'));
     await settle(tester);
-    expect(find.text('الفاتورة فارغة'), findsOneWidget);
-    expect(find.text('زبون نقدي'), findsOneWidget);
-    expect(app.drafts.read(workerId), isNull);
-  });
-
-  testWidgets('each user has their own draft', (tester) async {
-    await pumpSaleApp(tester, token: adminToken, draft: savedDraft());
-    expect(find.text('استعدنا الفاتورة غير المحفوظة'), findsOneWidget);
-  });
-
-  testWidgets('no rate: an error with retry, which recovers', (tester) async {
-    final app = await pumpSaleApp(
-      tester,
-      setup: (app) => app.rate.failure = const ApiError(
-        ApiErrorType.server,
-        statusCode: 500,
-      ),
-    );
-    expect(find.text('تعذّر جلب سعر الصرف'), findsOneWidget);
-    app.rate.failure = null;
-    await tester.tap(find.text('إعادة المحاولة'));
-    await settle(tester);
+    expect(sale(tester).invoice.id, isNot(old));
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
   });
 
-  testWidgets('offline with a saved rate shows the offline banner', (
-    tester,
-  ) async {
-    await pumpSaleApp(
-      tester,
-      setup: (app) => app.rate.cachedAt = DateTime.utc(2026, 12, 8),
-    );
-    expect(find.textContaining('بآخر سعر صرف محفوظ'), findsOneWidget);
-  });
-
-  testWidgets('a failed search can be retried', (tester) async {
-    final app = await pumpSaleApp(
-      tester,
-      setup: (app) =>
-          app.products.failure = const ApiError(ApiErrorType.server),
-    );
-    await search(tester, 'CMP-101');
-    expect(find.text('تعذّر البحث عن المنتجات'), findsOneWidget);
-    app.products.failure = null;
-    await tester.tap(find.text('إعادة المحاولة'));
+  testWidgets('the shown currency switches every amount', (tester) async {
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    await tester.tap(find.text('دولار'));
     await settle(tester);
-    expect(find.text(_a2), findsOneWidget);
-    expect(find.text(_a3), findsNothing);
-  });
-
-  testWidgets('no overflow at 1.3x text with lines', (tester) async {
-    await pumpSaleApp(tester, textScale: 1.3, draft: savedDraft());
-    await closeRestoredBanner(tester);
-    await tester.tap(find.byIcon(Icons.edit_outlined).first);
-    await settle(tester);
-    expect(tester.takeException(), isNull);
+    expect(find.textContaining(r'$51.75', findRichText: true), findsWidgets);
   });
 }

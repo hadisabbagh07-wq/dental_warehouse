@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/logic/business/money/amount_typing.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 
 /// Error codes for [AmountInput.parse]; the UI maps them to Arabic copy.
@@ -39,6 +40,29 @@ abstract final class AmountInput {
     final trimmed = digits.replaceFirst(RegExp('^0+(?=.)'), '');
     if (trimmed.length > _maxDigits) return _invalid(AmountError.invalid);
     return Valid(Money(int.parse(trimmed), currency));
+  }
+
+  /// As [parse], for an amount sent to the server as typed (a price edit,
+  /// a paid amount): the same rules, the value kept as its decimal text.
+  static Validated<MoneyValue?> parseValue(String text, Currency currency) =>
+      switch (parse(text, currency)) {
+        Valid(value: null) => const Valid(null),
+        Valid() => Valid(MoneyValue.parse(_normalize(text), currency)),
+        Invalid(:final fieldErrors) => Invalid(fieldErrors),
+      };
+
+  /// The editable text for a server amount, grouped as it is typed: USD
+  /// with its 2 shown decimals, SYP whole (display only, as
+  /// `MoneyFormatter.formatValue`).
+  static String formatValue(MoneyValue value) {
+    final decimals = value.currency.minorUnitsPerMajor.toString().length - 1;
+    final step = MoneyValue.scale ~/ value.currency.minorUnitsPerMajor;
+    final abs = value.units.abs();
+    final shown = (abs + step ~/ 2) ~/ step;
+    if (decimals == 0) return AmountTyping.group('$shown');
+    final per = value.currency.minorUnitsPerMajor;
+    final fraction = (shown % per).toString().padLeft(decimals, '0');
+    return AmountTyping.group('${shown ~/ per}.$fraction');
   }
 
   /// The editable text for [money], grouped as it is typed

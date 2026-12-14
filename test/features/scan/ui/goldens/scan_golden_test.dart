@@ -8,7 +8,6 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,13 +85,13 @@ void main() {
   }
 
   testWidgets('no more stock', (tester) async {
-    final app = await pumpSaleApp(tester);
+    await pumpSaleApp(tester);
     // All of product 3 is already on the sale.
-    final product = app.catalog.peek(const ProductId(3))!;
+    final product = catalogProduct(3);
     await tester
         .element(find.byType(AppSearchField))
         .read<SaleDraftCubit>()
-        .addProduct(product, quantity: product.stockQuantity);
+        .addProduct(product.id, quantity: product.stockQuantity);
     await settle(tester);
     await openScanner(tester);
     await read(tester, '6291000000037');

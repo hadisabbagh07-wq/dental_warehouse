@@ -2,48 +2,40 @@
 library;
 
 import 'package:dental_warehouse/core/app.dart';
-import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
 import '../../../../../helpers/sale_app.dart';
-import '../../../../../helpers/sale_drafts.dart';
 
-/// The new sale for each role, light and dark, plus every state. These
-/// images are the PR screenshots.
+/// The sale on the server draft for each role, light and dark, plus every
+/// state. These images are the PR screenshots.
 /// Generate on Linux only: flutter test --update-goldens --tags golden
 void main() {
-  Future<void> golden(
-    WidgetTester tester,
-    String name, {
+  Future<void> shoot(WidgetTester tester, String name) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    await expectLater(find.byType(App), matchesGoldenFile('$name.png'));
+  }
+
+  /// Three lines for د. ليلى حداد (doctor prices).
+  Future<SaleApp> withLines(
+    WidgetTester tester, {
     String token = workerToken,
     bool dark = false,
     double textScale = 1,
-    SaleDraftModel? draft,
-    bool keepRestoredBanner = false,
-    void Function(SaleApp app)? setup,
-    Future<void> Function()? act,
   }) async {
-    await pumpSaleApp(
+    final app = await pumpSaleApp(
       tester,
       token: token,
       dark: dark,
       textScale: textScale,
-      draft: draft,
-      setup: setup,
     );
-    if (draft != null && !keepRestoredBanner) {
-      await tester.tap(find.byTooltip('إغلاق'));
-      await settle(tester);
-    }
-    await act?.call();
-    expect(tester.takeException(), isNull);
-    await expectLater(find.byType(App), matchesGoldenFile('$name.png'));
+    await seedSale(tester, items: [(1, 2), (2, 1), (11, 3)], customer: 2);
+    return app;
   }
 
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
@@ -55,168 +47,121 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> editFirstPrice(WidgetTester tester, String price) async {
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).last, price);
+    await tester.tap(find.text('اعتماد السعر'));
+    await settle(tester);
+  }
+
   for (final (role, token) in [
     ('worker', workerToken),
     ('admin', adminToken),
   ]) {
     for (final (theme, dark) in [('light', false), ('dark', true)]) {
-      testWidgets('sale lines $role $theme', (tester) async {
-        await golden(
-          tester,
-          'sale_lines_${role}_$theme',
-          token: token,
-          dark: dark,
-          draft: savedDraft(
-            lines: [
-              draftLine(1, quantity: 2, price: const Money.syp(560000)),
-              draftLine(2, quantity: 6),
-              draftLine(11, quantity: 3),
-            ],
-            customer: laila,
-          ),
-        );
+      testWidgets('sale empty $role $theme', (tester) async {
+        await pumpSaleApp(tester, token: token, dark: dark);
+        await shoot(tester, 'sale_empty_${role}_$theme');
       });
 
-      testWidgets('sale empty $role $theme', (tester) async {
-        await golden(
-          tester,
-          'sale_empty_${role}_$theme',
-          token: token,
-          dark: dark,
-        );
+      testWidgets('sale lines $role $theme', (tester) async {
+        await withLines(tester, token: token, dark: dark);
+        await shoot(tester, 'sale_lines_${role}_$theme');
       });
     }
   }
 
   testWidgets('sale total and equivalent', (tester) async {
-    await golden(
-      tester,
-      'sale_total_light',
-      draft: savedDraft(),
-      act: () => scrollTo(tester, find.text('الإجمالي')),
-    );
+    await withLines(tester);
+    await scrollTo(tester, find.text('الإجمالي'));
+    await shoot(tester, 'sale_total_light');
   });
 
-  testWidgets('sale in USD', (tester) async {
-    await golden(
-      tester,
-      'sale_usd_light',
-      draft: savedDraft(currency: Currency.usd),
-      act: () => scrollTo(tester, find.text('الإجمالي')),
-    );
+  testWidgets('sale shown in USD', (tester) async {
+    await withLines(tester);
+    await tester.tap(find.text('دولار'));
+    await settle(tester);
+    await shoot(tester, 'sale_usd_light');
   });
 
   testWidgets('sale price editor', (tester) async {
-    await golden(
-      tester,
-      'sale_price_edit_light',
-      draft: savedDraft(),
-      act: () async {
-        await tester.tap(find.byIcon(Icons.edit_outlined).first);
-        await settle(tester);
-      },
-    );
+    await withLines(tester, token: adminToken);
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await settle(tester);
+    await shoot(tester, 'sale_price_edit_light');
   });
 
-  testWidgets('sale admin override (sell below cost allowed)', (tester) async {
-    await golden(
-      tester,
-      'sale_admin_override_dark',
-      token: adminToken,
-      dark: true,
-      act: () async {
-        await tester.enterText(find.byType(EditableText), 'CMP-101');
-        await settle(tester);
-        await tester.tap(find.text('كومبوزيت ضوئي فيلتك Z350 XT لون A2'));
-        await settle(tester);
-        await tester.tap(find.byIcon(Icons.edit_outlined).first);
-        await settle(tester);
-        await tester.enterText(find.byType(EditableText).last, '400000');
-        await tester.tap(find.text('اعتماد السعر'));
-        await settle(tester);
-      },
-    );
+  testWidgets('sale admin price edit', (tester) async {
+    await withLines(tester, token: adminToken, dark: true);
+    await editFirstPrice(tester, '560000');
+    await shoot(tester, 'sale_admin_override_dark');
+  });
+
+  testWidgets('sale worker price edit: 403', (tester) async {
+    await withLines(tester);
+    await editFirstPrice(tester, '560000');
+    await shoot(tester, 'sale_price_forbidden_light');
+  });
+
+  testWidgets('sale more than the stock', (tester) async {
+    await withLines(tester);
+    await saleCubit(tester).addProduct(2, quantity: 50);
+    await settle(tester);
+    await shoot(tester, 'sale_stock_error_light');
   });
 
   testWidgets('sale search results', (tester) async {
-    await golden(
-      tester,
-      'sale_search_light',
-      act: () async {
-        await tester.enterText(find.byType(EditableText), 'كومبوزيت');
-        await settle(tester);
-      },
-    );
+    await pumpSaleApp(tester);
+    await tester.enterText(find.byType(EditableText).first, 'CMP-10');
+    await settle(tester);
+    await shoot(tester, 'sale_search_light');
   });
 
   testWidgets('sale search no results', (tester) async {
-    await golden(
-      tester,
-      'sale_search_empty_light',
-      act: () async {
-        await tester.enterText(find.byType(EditableText), 'لا يوجد');
-        await settle(tester);
-      },
-    );
+    await pumpSaleApp(tester);
+    await tester.enterText(find.byType(EditableText).first, 'لا يوجد');
+    await settle(tester);
+    await shoot(tester, 'sale_search_empty_light');
   });
 
-  testWidgets('sale restored draft', (tester) async {
-    await golden(
-      tester,
-      'sale_restored_light',
-      draft: savedDraft(customer: laila),
-      keepRestoredBanner: true,
-    );
+  testWidgets('sale new invoice asks first', (tester) async {
+    await withLines(tester, dark: true);
+    await tester.tap(find.byTooltip('فاتورة جديدة'));
+    await settle(tester);
+    await shoot(tester, 'sale_discard_dialog_dark');
   });
 
-  testWidgets('sale restored draft, start new asks first', (tester) async {
-    await golden(
+  testWidgets('sale offline: read-only', (tester) async {
+    final app = await withLines(tester);
+    app.sales.offline = true;
+    await tester.tap(find.byTooltip('زيادة الكمية').first);
+    await settle(tester);
+    await shoot(tester, 'sale_offline_light');
+  });
+
+  testWidgets('sale offline: the draft could not open', (tester) async {
+    await pumpSaleApp(
       tester,
-      'sale_discard_dialog_dark',
       dark: true,
-      draft: savedDraft(),
-      keepRestoredBanner: true,
-      act: () async {
-        await tester.tap(find.text('بدء فاتورة جديدة'));
-        await settle(tester);
-      },
+      setup: (app) => app.sales.offline = true,
     );
+    await shoot(tester, 'sale_offline_dark');
   });
 
-  testWidgets('sale offline: last saved rate', (tester) async {
-    await golden(
+  testWidgets('sale open error', (tester) async {
+    await pumpSaleApp(
       tester,
-      'sale_offline_rate_light',
-      setup: (app) => app.rate.cachedAt = DateTime.utc(2026, 12, 8, 18),
-    );
-  });
-
-  testWidgets('sale offline: no rate at all', (tester) async {
-    await golden(
-      tester,
-      'sale_offline_dark',
-      dark: true,
-      setup: (app) => app.rate.failure = const ApiError(ApiErrorType.network),
-    );
-  });
-
-  testWidgets('sale rate error', (tester) async {
-    await golden(
-      tester,
-      'sale_rate_error_light',
-      setup: (app) => app.rate.failure = const ApiError(
+      setup: (app) => app.sales.failure = const ApiError(
         ApiErrorType.server,
         statusCode: 500,
       ),
     );
+    await shoot(tester, 'sale_open_error_light');
   });
 
   testWidgets('sale at 1.3x text', (tester) async {
-    await golden(
-      tester,
-      'sale_lines_light_text130',
-      textScale: 1.3,
-      draft: savedDraft(customer: laila),
-    );
+    await withLines(tester, textScale: 1.3);
+    await shoot(tester, 'sale_lines_light_text130');
   });
 }

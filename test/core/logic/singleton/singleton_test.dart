@@ -5,11 +5,6 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
-import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -29,12 +24,13 @@ import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dar
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
-import 'package:dental_warehouse/features/invoices/data/models/new_sale_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
-import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
+import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
     as sales;
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
@@ -265,13 +261,11 @@ void main() {
       config: config(fake: true),
       cacheDirectory: dir.path,
     );
-    expect(sl<InvoiceCreator>(), isA<FakeInvoicesRepo>());
-    expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
-    expect(sl<InvoiceReader>(), same(sl<InvoiceCreator>()));
-    expect(sl<ReturnCreator>(), same(sl<InvoiceCreator>()));
-    expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
-    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
-    expect(sl<SaleDraftStore>(), same(sl<SaleDraftStore>()));
+    expect(sl<InvoiceReader>(), isA<FakeInvoicesRepo>());
+    expect(sl<ReturnCreator>(), same(sl<InvoiceReader>()));
+    expect(sl<PaymentCorrector>(), same(sl<InvoiceReader>()));
+    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceReader>()));
+    expect(sl<SaleDraftIdStore>(), same(sl<SaleDraftIdStore>()));
     expect(sl<sales.SaleDraftRepo>(), isA<FakeSalesRepo>());
     expect(sl<sales.InvoiceReader>(), same(sl<sales.SaleDraftRepo>()));
     expect(sl<sales.ReturnsRepo>(), same(sl<sales.SaleDraftRepo>()));
@@ -284,12 +278,10 @@ void main() {
       config: config(fake: false),
       cacheDirectory: dir.path,
     );
-    expect(sl<InvoiceCreator>(), isA<InvoicesRepoImpl>());
-    expect(sl<CustomerCreditRepo>(), same(sl<InvoiceCreator>()));
-    expect(sl<InvoiceReader>(), same(sl<InvoiceCreator>()));
-    expect(sl<ReturnCreator>(), same(sl<InvoiceCreator>()));
-    expect(sl<PaymentCorrector>(), same(sl<InvoiceCreator>()));
-    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceCreator>()));
+    expect(sl<InvoiceReader>(), isA<InvoicesRepoImpl>());
+    expect(sl<ReturnCreator>(), same(sl<InvoiceReader>()));
+    expect(sl<PaymentCorrector>(), same(sl<InvoiceReader>()));
+    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceReader>()));
     expect(sl<sales.SaleDraftRepo>(), isA<SalesRepoImpl>());
     expect(sl<sales.InvoiceReader>(), same(sl<sales.SaleDraftRepo>()));
     expect(sl<sales.ReturnsRepo>(), same(sl<sales.SaleDraftRepo>()));
@@ -315,7 +307,7 @@ void main() {
   });
 
   test(
-    'a fake sale lowers the stock the fake catalog shows and names the seller',
+    'a fake sale lowers the fake server stock and names the seller',
     () async {
       await setupDI(
         registerFakeRepos: registerFakeRepos,
@@ -329,31 +321,23 @@ void main() {
         ).valueOrNull!,
       );
       await sl<SessionCubit>().restore();
-      Future<int> stock() async =>
-          (await sl<ProductsReader>().get(const ProductId(1)))
-              .dataOrNull!
-              .stockQuantity;
-      final before = await stock();
-      final rate = ExchangeRate(13000);
-      final saved = await sl<InvoiceCreator>().createSale(
-        NewSaleModel(
-          currency: Currency.syp,
-          tier: PriceTier.retail,
-          rate: rate,
-          payment: const PaymentPlan.cash(),
-          lines: [
-            NewSaleLineModel(
-              productId: const ProductId(1),
-              quantity: 2,
-              unitPrice: rate.toSyp(const Money.usdCents(4500)),
-              basePrice: rate.toSyp(const Money.usdCents(4500)),
-            ),
-          ],
-        ),
-        idempotencyKey: 'di-test',
+      final repo = sl<sales.SaleDraftRepo>();
+      final server = repo as FakeSalesRepo;
+      final before = server.stockOf(1);
+      final draft = (await repo.open(const OpenDraftRequest())).dataOrNull!;
+      await repo.addItem(
+        draft.id,
+        const AddItemRequest.product(1, quantity: 2),
       );
-      expect(saved.dataOrNull?.createdByName, isNotEmpty);
-      expect(await stock(), before - 2);
+      final saved = await repo.finalize(
+        draft.id,
+        const FinalizeRequest(
+          paymentMode: PaymentMode.full,
+          paymentCurrency: MoneyCurrency.syp,
+        ),
+      );
+      expect(saved.dataOrNull?.seller?.name, isNotEmpty);
+      expect(server.stockOf(1), before - 2);
     },
     timeout: const Timeout(Duration(seconds: 10)),
   );

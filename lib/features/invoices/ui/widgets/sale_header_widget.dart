@@ -2,15 +2,18 @@ import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Top of the sale: the invoice currency (SYP preselected), the price tier
-/// and the customer ("زبون نقدي" until one is picked).
+/// Top of the sale: the currency prices are shown in, the draft's price
+/// tier (one of four) and the customer ("زبون نقدي" until one is picked).
+/// Null callbacks show the controls disabled (offline, or a change on its
+/// way).
 class SaleHeaderWidget extends StatelessWidget {
   const new({
     required this.currency,
@@ -23,10 +26,10 @@ class SaleHeaderWidget extends StatelessWidget {
   });
 
   final Currency currency;
-  final PriceTier tier;
-  final InvoiceCustomerModel? customer;
+  final PricingTier tier;
+  final CustomerModel? customer;
   final ValueChanged<Currency> onCurrency;
-  final ValueChanged<PriceTier> onTier;
+  final ValueChanged<PricingTier>? onTier;
 
   /// Picks a customer; null shows the chip without an action.
   final VoidCallback? onCustomer;
@@ -48,36 +51,21 @@ class SaleHeaderWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: labelled(
-                l10n.saleCurrencyLabel,
-                CurrencyToggle(selected: currency, onChanged: onCurrency),
-              ),
-            ),
-            const SizedBox(width: KSpacing.s12),
-            Expanded(
-              child: labelled(
-                l10n.salePriceTierLabel,
-                SegmentedSwitch<PriceTier>(
-                  selected: tier,
-                  onChanged: onTier,
-                  options: [
-                    SegmentOption(
-                      value: PriceTier.retail,
-                      label: l10n.retailPriceShort,
-                    ),
-                    SegmentOption(
-                      value: PriceTier.student,
-                      label: l10n.studentPriceShort,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        labelled(
+          l10n.saleShowPricesIn,
+          CurrencyToggle(selected: currency, onChanged: onCurrency),
+        ),
+        const SizedBox(height: KSpacing.s12),
+        labelled(
+          l10n.salePriceTierLabel,
+          SegmentedSwitch<PricingTier>(
+            selected: tier,
+            onChanged: onTier,
+            options: [
+              for (final t in PricingTier.values)
+                SegmentOption(value: t, label: l10n.tierShort(t)),
+            ],
+          ),
         ),
         const SizedBox(height: KSpacing.s12),
         Semantics(

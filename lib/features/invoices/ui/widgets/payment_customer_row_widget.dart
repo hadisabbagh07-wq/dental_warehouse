@@ -1,8 +1,8 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The customer of the sale in the payment sheet, with "اختيار زبون" and
@@ -16,7 +16,7 @@ class PaymentCustomerRowWidget extends StatelessWidget {
     super.key,
   });
 
-  final InvoiceCustomerModel? customer;
+  final CustomerModel? customer;
   final bool missing;
   final VoidCallback? onChoose;
   final VoidCallback? onAdd;

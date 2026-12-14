@@ -16,27 +16,29 @@ import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
-import 'package:dental_warehouse/features/invoices/ui/widgets/restored_draft_banner_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/sale_error_text.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_search_results_widget.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opened by the "+" action: builds a sale. The draft is kept on the
-/// device on every change and restored after a restart.
+/// Opened by the "+" action: the sale as a server draft. Every change is
+/// sent to the server and the screen shows the draft it answers with; the
+/// device keeps only the draft id, so a restart reopens the same sale.
 class NewSaleScreen extends StatelessWidget {
   const new({super.key});
 
@@ -45,19 +47,20 @@ class NewSaleScreen extends StatelessWidget {
     final user = context.read<SessionCubit>().state.user;
     // The route guard only opens this screen for a signed-in seller.
     if (user == null) return const SizedBox.shrink();
+    final shown = context.read<CurrencyCubit>().state;
     return MultiBlocProvider(
       providers: [
         BlocProvider(
           create: (_) {
-            final cubit = sl<SaleDraftCubit>(
-              param1: (user: user.id, permissions: user.permissions),
-            );
+            final cubit = sl<SaleDraftCubit>(param1: user.id.value);
             unawaited(cubit.start());
             return cubit;
           },
         ),
         BlocProvider(create: (_) => sl<SaleProductSearchCubit>()),
-        BlocProvider(create: (_) => sl<SaleCheckoutCubit>()),
+        BlocProvider(
+          create: (_) => sl<SaleCheckoutCubit>(param1: MoneyCurrency.of(shown)),
+        ),
       ],
       child: const _SaleView(),
     );
@@ -72,16 +75,11 @@ class _SaleView extends StatefulWidget {
 }
 
 class _SaleViewState extends State<_SaleView> {
-  bool _sheetOpen = false;
   bool _finished = false;
 
   Future<void> _openPayment() async {
     final draft = context.read<SaleDraftCubit>();
     final checkout = context.read<SaleCheckoutCubit>();
-    if (draft.state case SaleDraftReady(:final draft, :final totals)) {
-      unawaited(checkout.update(draft, totals));
-    }
-    _sheetOpen = true;
     await showAppSheet<void>(
       context: context,
       builder: (_) => MultiBlocProvider(
@@ -97,41 +95,57 @@ class _SaleViewState extends State<_SaleView> {
         ),
       ),
     );
-    _sheetOpen = false;
-    if (checkout.state.saved case final saved?) await _showReceipt(saved);
+    if (checkout.state.saved case final saved?) {
+      await _showReceipt((
+        invoice: saved,
+        currency: checkout.state.currency.currency,
+      ));
+    }
   }
 
-  /// The picker, from the customer chip or the payment sheet: both edit
+  /// The picker, from the customer chip or the payment sheet: both change
   /// the draft's customer. [from] is where the picker opens.
   Future<void> _chooseCustomer(BuildContext from, SaleDraftCubit draft) async {
     final picked = await showCustomerPicker(from);
     if (picked == null || !from.mounted) return;
     if (picked.add) return await _addCustomer(from, draft);
-    await draft.setCustomer(picked.customer);
-  }
-
-  /// D7: the add-customer page returns the customer it created.
-  Future<void> _addCustomer(BuildContext from, SaleDraftCubit draft) async {
-    final created = await from.pushNamed<CustomerModel>(Routes.customerNewName);
-    if (created != null) {
-      await draft.setCustomer(
-        InvoiceCustomerModel(id: created.id, name: created.name),
-      );
+    if (picked.customer case final customer?) {
+      await draft.setCustomer(customer);
     }
   }
 
-  /// The sale is saved: the draft is done and the receipt replaces this
-  /// screen. Runs once, whether the sheet was open or not.
-  Future<void> _showReceipt(SaleInvoiceModel invoice) async {
+  /// The add-customer page returns the customer it created.
+  Future<void> _addCustomer(BuildContext from, SaleDraftCubit draft) async {
+    final created = await from.pushNamed<CustomerModel>(Routes.customerNewName);
+    if (created != null) await draft.setCustomer(created);
+  }
+
+  /// The sale is finalized: the draft is done and the receipt replaces
+  /// this screen. Runs once.
+  Future<void> _showReceipt(SaleReceipt receipt) async {
     if (_finished) return;
     _finished = true;
-    await context.read<SaleDraftCubit>().finish();
+    await context.read<SaleDraftCubit>().finished();
     if (!mounted) return;
     context.pushReplacementNamed(
       Routes.saleReceiptName,
-      pathParameters: {'id': '${invoice.id.value}'},
-      extra: invoice,
+      pathParameters: {'id': '${receipt.invoice.id}'},
+      extra: receipt,
     );
+  }
+
+  Future<void> _confirmStartNew() async {
+    final l10n = context.l10n;
+    final discard = await showConfirmDialog(
+      context: context,
+      title: l10n.discardSaleTitle,
+      message: l10n.discardSaleMessage,
+      confirmLabel: l10n.discardSaleConfirm,
+      cancelLabel: l10n.keepSale,
+    );
+    if (!discard || !mounted) return;
+    context.read<SaleProductSearchCubit>().clear();
+    await context.read<SaleDraftCubit>().discardAndStartNew();
   }
 
   @override
@@ -144,12 +158,14 @@ class _SaleViewState extends State<_SaleView> {
         padding: EdgeInsetsDirectional.all(KSpacing.s16),
         child: LoadingSkeleton(count: 3),
       ),
-      SaleDraftFailure(:final error) when error.type == ApiErrorType.network =>
+      SaleDraftFailure(:final error)
+          when error.type == ApiErrorType.network ||
+              error.type == ApiErrorType.timeout =>
         CenteredScroll(child: ErrorState.offline(onRetry: cubit.start)),
       SaleDraftFailure() => CenteredScroll(
         child: ErrorState(
-          title: l10n.saleRateErrorTitle,
-          message: l10n.saleRateErrorMessage,
+          title: l10n.saleOpenErrorTitle,
+          message: l10n.saleOpenErrorMessage,
           onRetry: cubit.start,
         ),
       ),
@@ -158,59 +174,45 @@ class _SaleViewState extends State<_SaleView> {
         onCustomer: () => unawaited(_chooseCustomer(context, cubit)),
       ),
     };
-    return MultiBlocListener(
-      listeners: [
-        // The payment sheet always prices the draft as it is now.
-        BlocListener<SaleDraftCubit, SaleDraftState>(
-          listener: (context, s) {
-            if (s case SaleDraftReady(:final draft, :final totals)) {
-              unawaited(
-                context.read<SaleCheckoutCubit>().update(draft, totals),
-              );
-            }
-          },
-        ),
-        BlocListener<SaleCheckoutCubit, SaleCheckoutState>(
-          listenWhen: (a, b) =>
-              a.rejection != b.rejection ||
-              (a.saved == null && b.saved != null),
-          listener: (context, s) {
-            if (s.saved case final saved?) {
-              // The sheet closes itself; the receipt opens after it.
-              if (!_sheetOpen) unawaited(_showReceipt(saved));
-              return;
-            }
-            if (s.rejection case final rejection?) {
-              cubit.markRejected(rejection);
-            }
-          },
-        ),
-      ],
-      child: Scaffold(
-        appBar: AppBar(title: Text(l10n.newSaleInvoice)),
-        body: SafeArea(top: false, child: body),
-        bottomNavigationBar: switch (state) {
-          SaleDraftReady(:final totals) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                KSpacing.s16,
-                KSpacing.s8,
-                KSpacing.s16,
-                KSpacing.s12,
-              ),
-              child: AppButton(
-                label: l10n.saveAndPrint,
-                icon: Icons.print_outlined,
-                expand: true,
-                onPressed: totals.isValid
-                    ? () => unawaited(_openPayment())
-                    : null,
+    final ready = switch (state) {
+      final SaleDraftReady s => s,
+      _ => null,
+    };
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.newSaleInvoice),
+        actions: [
+          if (ready != null && ready.invoice.items.isNotEmpty)
+            IconButton(
+              tooltip: l10n.newInvoice,
+              onPressed: ready.canEdit
+                  ? () => unawaited(_confirmStartNew())
+                  : null,
+              icon: const Icon(Icons.restart_alt_rounded),
+            ),
+        ],
+      ),
+      body: SafeArea(top: false, child: body),
+      bottomNavigationBar: ready == null || ready.invoice.items.isEmpty
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  KSpacing.s16,
+                  KSpacing.s8,
+                  KSpacing.s16,
+                  KSpacing.s12,
+                ),
+                child: AppButton(
+                  label: l10n.saveAndPrint,
+                  icon: Icons.print_outlined,
+                  expand: true,
+                  onPressed: ready.canEdit
+                      ? () => unawaited(_openPayment())
+                      : null,
+                ),
               ),
             ),
-          ),
-          _ => null,
-        },
-      ),
     );
   }
 }
@@ -246,37 +248,22 @@ class _SaleBodyState extends State<_SaleBody> {
       Routes.scanName,
       extra: ScanRequestModel.sale(
         inCart: {
-          for (final l in widget.state.draft.lines)
-            l.productId.value: l.quantity,
+          for (final item in widget.state.invoice.items)
+            item.productId: item.quantity,
         },
       ),
     );
     if (outcome == null || !mounted) return;
     for (final line in outcome.added) {
-      await cubit.addScanned(line.product.id, quantity: line.quantity);
+      await cubit.addProduct(line.product.id, quantity: line.quantity);
     }
     if (outcome.searchByName && mounted) _searchFocus.requestFocus();
   }
 
-  void _add(ProductModel product) {
-    unawaited(context.read<SaleDraftCubit>().addProduct(product));
+  void _add(int productId) {
+    unawaited(context.read<SaleDraftCubit>().addProduct(productId));
     _search.clear();
     context.read<SaleProductSearchCubit>().clear();
-  }
-
-  Future<void> _confirmStartNew() async {
-    final l10n = context.l10n;
-    final discard = await showConfirmDialog(
-      context: context,
-      title: l10n.discardSaleTitle,
-      message: l10n.discardSaleMessage,
-      confirmLabel: l10n.discardSaleConfirm,
-      cancelLabel: l10n.keepSale,
-    );
-    if (!discard || !mounted) return;
-    _search.clear();
-    context.read<SaleProductSearchCubit>().clear();
-    await context.read<SaleDraftCubit>().discardAndStartNew();
   }
 
   @override
@@ -284,39 +271,43 @@ class _SaleBodyState extends State<_SaleBody> {
     final l10n = context.l10n;
     final cubit = context.read<SaleDraftCubit>();
     final search = context.watch<SaleProductSearchCubit>().state;
+    final currency = context.watch<CurrencyCubit>().state;
     final s = widget.state;
-    final draft = s.draft;
-    final totals = s.totals;
+    final invoice = s.invoice;
+    final editable = s.canEdit;
     const formatter = MoneyFormatter();
     const gap = SizedBox(height: KSpacing.s16);
 
     return ListView(
       padding: const EdgeInsetsDirectional.all(KSpacing.s16),
       children: [
-        if (s.rateFromCache) ...[
-          StatusBanner.offline(message: l10n.saleOfflineRate),
+        if (s.offline) ...[
+          StatusBanner.offline(
+            message: l10n.saleOfflineReadOnly,
+            onRetry: () => unawaited(cubit.reload()),
+          ),
           gap,
-        ],
-        if (s.restored) ...[
-          RestoredDraftBannerWidget(
-            onStartNew: () => unawaited(_confirmStartNew()),
-            onDismiss: cubit.dismissRestored,
+        ] else if (s.error case final error?) ...[
+          StatusBanner(
+            message: saleErrorText(l10n, error, action: s.failedAction),
           ),
           gap,
         ],
         SaleHeaderWidget(
-          currency: draft.currency,
-          tier: draft.tier,
-          customer: draft.customer,
-          onCustomer: widget.onCustomer,
-          onCurrency: (c) => unawaited(cubit.setCurrency(c)),
-          onTier: (t) => unawaited(cubit.setTier(t)),
+          currency: currency,
+          tier: invoice.priceTier,
+          customer: invoice.customer,
+          onCustomer: editable ? widget.onCustomer : null,
+          onCurrency: (c) => unawaited(context.read<CurrencyCubit>().select(c)),
+          onTier: editable ? (t) => unawaited(cubit.setTier(t)) : null,
         ),
         gap,
         AppSearchField(
           controller: _search,
           focusNode: _searchFocus,
           hintText: l10n.saleSearchHint,
+          enabled: editable,
+          scanEnabled: editable,
           onChanged: context.read<SaleProductSearchCubit>().textChanged,
           onScan: () => unawaited(_scan()),
         ),
@@ -324,14 +315,13 @@ class _SaleBodyState extends State<_SaleBody> {
         if (search is! SaleSearchIdle)
           SaleSearchResultsWidget(
             state: search,
-            currency: draft.currency,
-            tier: draft.tier,
-            rate: draft.rate,
-            onAdd: _add,
+            currency: currency,
+            tier: invoice.priceTier,
+            onAdd: (p) => _add(p.id),
             onRetry: () =>
                 unawaited(context.read<SaleProductSearchCubit>().retry()),
           )
-        else if (draft.lines.isEmpty)
+        else if (invoice.items.isEmpty)
           EmptyState(
             icon: Icons.point_of_sale_rounded,
             title: l10n.saleEmptyTitle,
@@ -340,27 +330,28 @@ class _SaleBodyState extends State<_SaleBody> {
         else ...[
           SectionHeader(title: l10n.saleLinesTitle),
           const SizedBox(height: KSpacing.s8),
-          for (final (i, line) in draft.lines.indexed) ...[
+          for (final item in invoice.items) ...[
             SaleLineWidget(
-              key: ValueKey(line.productId),
-              line: line,
-              priced: totals.lines[i],
-              onQuantity: (q) =>
-                  unawaited(cubit.setQuantity(line.productId, q)),
-              onPrice: (p) => unawaited(cubit.setPrice(line.productId, p)),
-              onRemove: () => unawaited(cubit.removeLine(line.productId)),
-              rejected: s.rejection?.lines[i] ?? const {},
+              key: ValueKey(item.id),
+              item: item,
+              currency: currency,
+              enabled: editable,
+              onQuantity: (q) => unawaited(cubit.setQuantity(item.id, q)),
+              onPrice: (p) => unawaited(cubit.setPrice(item.id, p)),
+              onRemove: () => unawaited(cubit.removeItem(item.id)),
             ),
             const SizedBox(height: KSpacing.s12),
           ],
           const SizedBox(height: KSpacing.s4),
-          HeroSummaryCard(
+          HeroSummaryCard.value(
             title: l10n.saleTotal,
-            amount: totals.total,
+            value: invoice.totals.adjusted.inCurrency(currency),
             icon: Icons.receipt_long_rounded,
             subtitle: l10n.saleEquivalentAndRate(
-              formatter.format(totals.equivalent),
-              formatter.rate(draft.rate),
+              formatter.formatValue(
+                invoice.totals.adjusted.inCurrency(currency.other),
+              ),
+              formatter.rateValue(invoice.exchangeRate),
             ),
           ),
         ],

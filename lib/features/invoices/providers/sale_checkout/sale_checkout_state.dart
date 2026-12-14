@@ -1,60 +1,53 @@
-import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_rejection_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'sale_checkout_state.freezed.dart';
 
-/// The credit-limit check for the debt this sale would add (D2).
-@freezed
-sealed class CreditCheck with _$CreditCheck {
-  /// No debt is added (cash, or no customer yet).
-  const factory none() = CreditCheckNone;
-
-  const factory checking() = CreditCheckChecking;
-
-  /// Within the limit, or no limit.
-  const factory ok() = CreditCheckOk;
-
-  /// A warning, never a block. [limit] and [over] only for `viewDebts`.
-  const factory exceeded({Money? limit, Money? over}) = CreditCheckExceeded;
-
-  /// The status could not be read; the sale may still be saved.
-  const factory unavailable() = CreditCheckUnavailable;
-}
-
-/// The payment sheet: how the sale is paid and the save.
+/// The finalize sheet: how the sale is paid. The server computes what is
+/// paid and what stays as debt; the app only sends what was chosen.
 @freezed
 abstract class SaleCheckoutState with _$SaleCheckoutState {
   const factory({
-    @Default(PaymentType.cash) PaymentType type,
+    @Default(PaymentMode.full) PaymentMode mode,
+    @Default(MoneyCurrency.syp) MoneyCurrency currency,
+    @Default(PaymentMethod.cash) PaymentMethod method,
 
     /// What was typed as paid (partial only).
     @Default('') String paidText,
 
-    /// The paid amount, once [paidText] parses; null when blank.
-    Money? paid,
+    /// [paidText] once it parses; null when blank or invalid.
+    MoneyValue? paid,
 
     /// An `AmountError` code for [paidText].
     String? paidError,
 
-    /// Paid now and added to the debt, or the reasons it cannot be saved.
-    PaymentResult? settlement,
-    @Default(CreditCheck.none()) CreditCheck credit,
+    /// When the debt is due (partial or debt), optional.
+    DateTime? dueDate,
     @Default(false) bool saving,
 
-    /// Set once the server saved the sale.
-    SaleInvoiceModel? saved,
+    /// The finalized invoice, once the server accepted it.
+    InvoiceModel? saved,
 
-    /// The last save failed: [rejection] when the server refused the sale
-    /// (lines, customer, paid, rate), else only [error].
+    /// The last finalize failed.
     ApiError? error,
-    SaleRejectionModel? rejection,
   }) = _SaleCheckoutState;
 
   const new _();
 
-  bool get canSave => !saving && saved == null && settlement is PaymentSettled;
+  /// Partial and debt need a customer (`customer_required`).
+  bool needsCustomer(InvoiceModel draft) =>
+      mode != PaymentMode.full && draft.customer == null;
+
+  bool get paidMissing =>
+      mode == PaymentMode.partial &&
+      (paid == null || paid!.isZero || paid!.isNegative);
+
+  bool canSave(InvoiceModel draft) =>
+      !saving &&
+      saved == null &&
+      draft.items.isNotEmpty &&
+      !needsCustomer(draft) &&
+      !paidMissing;
 }

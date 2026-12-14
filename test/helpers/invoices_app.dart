@@ -81,9 +81,7 @@ Future<ScriptedInvoiceReader> pumpInvoicesApp(
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     child: const App(),
   );
-  final reader = ScriptedInvoiceReader(
-    sl<InvoiceCreator>() as FakeInvoicesRepo,
-  );
+  final reader = ScriptedInvoiceReader(sl<ReturnCreator>() as FakeInvoicesRepo);
   sl.registerSingleton<InvoiceReader>(reader);
   setup?.call(reader);
   await tester.pumpWidget(app);

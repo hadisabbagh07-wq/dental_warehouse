@@ -3,8 +3,8 @@ import 'package:dental_warehouse/core/components/product_thumb.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/features/products/ui/widgets/price_tier_labels.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A catalog row: the product's photo (or initials), name, product code,

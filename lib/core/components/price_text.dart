@@ -20,12 +20,17 @@ class PriceText extends StatelessWidget {
     this.color,
     this.formatter = const MoneyFormatter(),
     super.key,
-  }) : value = null;
+  }) : value = null,
+       originalValue = null;
 
   /// A server amount (one side of a `MoneyPair`), shown as sent: USD with
   /// 2 decimals, SYP with none (display only).
+  ///
+  /// [originalValue] (an edited price's list price) is struck through
+  /// beside it.
   const new value(
     MoneyValue this.value, {
+    this.originalValue,
     this.size = PriceSize.medium,
     this.color,
     this.formatter = const MoneyFormatter(),
@@ -36,6 +41,7 @@ class PriceText extends StatelessWidget {
   final Money? amount;
   final MoneyValue? value;
   final Money? original;
+  final MoneyValue? originalValue;
   final PriceSize size;
 
   /// Defaults to primaryStrong (prices, CLAUDE.md section 6).
@@ -67,9 +73,17 @@ class PriceText extends StatelessWidget {
       _ => const SizedBox.shrink(),
     };
     final was = original;
-    if (was == null) return main;
+    final wasValue = originalValue;
+    if (was == null && wasValue == null) return main;
 
-    final wasText = formatter.format(was);
+    final wasText = was != null
+        ? formatter.format(was)
+        : formatter.formatValue(wasValue!);
+    final struck = typo.priceSmall.copyWith(
+      color: colors.muted,
+      decoration: TextDecoration.lineThrough,
+      decorationColor: colors.muted,
+    );
     return Wrap(
       spacing: KSpacing.s8,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -78,14 +92,9 @@ class PriceText extends StatelessWidget {
         Semantics(
           label: context.l10n.originalPrice(wasText),
           excludeSemantics: true,
-          child: _money(
-            was,
-            typo.priceSmall.copyWith(
-              color: colors.muted,
-              decoration: TextDecoration.lineThrough,
-              decorationColor: colors.muted,
-            ),
-          ),
+          child: was != null
+              ? _money(was, struck)
+              : _text(wasText, struck, ltr: wasValue!.currency == Currency.usd),
         ),
       ],
     );

@@ -130,8 +130,8 @@ final class AppRouter {
           path: Routes.saleReceipt,
           name: Routes.saleReceiptName,
           builder: (context, state) => ReceiptScreen(
-            invoice: switch (state.extra) {
-              final SaleInvoiceModel invoice => invoice,
+            receipt: switch (state.extra) {
+              final SaleReceipt receipt => receipt,
               _ => null,
             },
           ),
