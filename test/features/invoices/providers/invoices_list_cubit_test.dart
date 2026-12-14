@@ -1,230 +1,217 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
-import 'package:dental_warehouse/core/logic/business/returns/return_calculator.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_summary_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_state.dart';
-import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/invoices_app.dart';
+import '../repo/sales_contract_test.dart' show admin, worker;
 
 const _offline = ApiError(ApiErrorType.network);
-const _server = ApiError(ApiErrorType.server, statusCode: 500);
 
-DateTime _clock() => DateTime.utc(2026, 12, 9, 10, 15);
-final _today = DateTime(2026, 12, 9);
-final _yesterday = DateTime(2026, 12, 8);
+/// The fake server, with every list paged by [perPage] and a switch to
+/// fail every call.
+final class _Reader implements InvoiceReader {
+  new(this.inner, {this.perPage});
 
-ScriptedInvoiceReader _reader({int pageSize = 20}) {
-  final perms = defaultPermissionsFor(Role.worker);
-  return ScriptedInvoiceReader(
-    FakeInvoicesRepo(
-      permissions: () async => perms,
-      catalog: FakeProductsRepo(
-        permissions: () async => perms,
-        latency: Duration.zero,
-      ),
-      latency: Duration.zero,
-      clock: _clock,
-      pageSize: pageSize,
-    ),
-  );
+  final FakeSalesRepo inner;
+  final int? perPage;
+  ApiError? failure;
+  final List<InvoicesQueryRequest> queries = [];
+  final List<String> numbers = [];
+
+  @override
+  Future<ApiResult<PageData<InvoiceModel>>> invoices(
+    InvoicesQueryRequest query,
+  ) async {
+    queries.add(query);
+    if (failure case final f?) return Failure(f);
+    return await inner.invoices(
+      perPage == null
+          ? query
+          : InvoicesQueryRequest(
+              search: query.search,
+              dateFrom: query.dateFrom,
+              dateTo: query.dateTo,
+              page: query.page,
+              perPage: perPage!,
+            ),
+    );
+  }
+
+  @override
+  Future<ApiResult<InvoiceModel>> invoice(int id) => inner.invoice(id);
+
+  @override
+  Future<ApiResult<InvoiceModel>> byNumber(String invoiceNumber) async {
+    numbers.add(invoiceNumber);
+    if (failure case final f?) return Failure(f);
+    return await inner.byNumber(invoiceNumber);
+  }
 }
 
-InvoicesListCubit _cubit(ScriptedInvoiceReader r) =>
-    InvoicesListCubit(r, clock: _clock, debounce: Duration.zero);
-
-List<String> _numbers(InvoicesListState s) => switch (s) {
-  InvoicesListSuccess(:final invoices) => [for (final i in invoices) i.number],
-  _ => const [],
-};
-
-TypeMatcher<InvoicesListSuccess> _success(List<String> numbers) =>
-    isA<InvoicesListSuccess>().having(_numbers, 'numbers', numbers);
-
 void main() {
-  final todayQuery = InvoiceListQueryModel(day: _today);
+  final now = DateTime.utc(2026, 12, 9, 10, 15);
 
-  test('starts on today, with no filters', () {
-    final c = _cubit(_reader());
-    expect(c.state, InvoicesListState.initial(query: todayQuery));
-    expect(c.today, _today);
-    expect(c.state.filtered, isFalse);
+  _Reader reader({bool asAdmin = false, int? perPage}) => _Reader(
+    FakeSalesRepo(
+      user: () => asAdmin ? admin : worker,
+      latency: Duration.zero,
+      now: () => now,
+    ),
+    perPage: perPage,
+  );
+
+  InvoicesListCubit cubit(_Reader r, {Duration debounce = Duration.zero}) {
+    final c = InvoicesListCubit(r, clock: () => now, debounce: debounce);
+    addTearDown(c.close);
+    return c;
+  }
+
+  List<int> ids(InvoicesListState s) => switch (s) {
+    InvoicesListSuccess(:final invoices) => [for (final i in invoices) i.id],
+    _ => const [],
+  };
+
+  test('a worker gets their own invoices, newest first', () async {
+    final r = reader();
+    final c = cubit(r);
+    final states = <InvoicesListState>[];
+    final sub = c.stream.listen(states.add);
+    await c.load();
+    await sub.cancel();
+    expect(states.first, isA<InvoicesListLoading>());
+    expect(ids(c.state), [502, 500, 498, 496, 495, 494]);
+    expect(r.queries.single.search, isNull);
+    expect(r.queries.single.dateFrom, isNull);
   });
 
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    "load: skeleton, then today's sales, newest first",
-    build: () => _cubit(_reader()),
-    act: (c) => c.load(),
-    expect: () => [
-      InvoicesListState.loading(query: todayQuery),
-      _success(['S-000500', 'S-000499']),
-    ],
-  );
+  test('an admin gets every seller, newest first', () async {
+    final c = cubit(reader(asAdmin: true));
+    await c.load();
+    expect(ids(c.state), [502, 501, 500, 499, 498, 497, 496, 495, 494]);
+  });
 
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'another day',
-    build: () => _cubit(_reader()),
-    act: (c) => c.setDay(DateTime(2026, 12, 8, 17)),
-    expect: () => [
-      InvoicesListState.loading(query: todayQuery.copyWith(day: _yesterday)),
-      _success(['S-000498', 'S-000497']),
-    ],
-  );
+  test('a search by customer name goes to the server as search', () async {
+    final r = reader();
+    final c = cubit(r)..textChanged(' ليلى ');
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(r.queries.last.search, 'ليلى');
+    expect(ids(c.state), [500, 495, 494]);
+    expect(c.state.query.text, 'ليلى');
+  });
 
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'the same day again does nothing',
-    build: () => _cubit(_reader()),
-    act: (c) => c.setDay(DateTime(2026, 12, 9, 23)),
-    expect: () => const <InvoicesListState>[],
-  );
+  test('typing is debounced: only the last text is searched', () async {
+    final r = reader();
+    final c = cubit(r, debounce: const Duration(milliseconds: 20));
+    await c.load();
+    c
+      ..textChanged('ل')
+      ..textChanged('لي')
+      ..textChanged('ليلى');
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect([for (final q in r.queries) q.search], [null, 'ليلى']);
+    expect(ids(c.state), [500, 495, 494]);
+  });
 
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'D8: a search covers every date; clearing it returns to the day',
-    build: () => _cubit(_reader()),
-    act: (c) async {
-      c.textChanged('  S-000495 ');
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-      await c.clearSearch();
-    },
-    expect: () => [
-      InvoicesListState.loading(query: todayQuery.copyWith(text: 'S-000495')),
-      _success(['S-000495']),
-      InvoicesListState.loading(query: todayQuery),
-      _success(['S-000500', 'S-000499']),
-    ],
-  );
+  test('a whole invoice number is looked up by number', () async {
+    final r = reader();
+    final c = cubit(r);
+    await c.load();
+    c.textChanged('inv-202612-00498');
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(r.numbers, ['INV-202612-00498']);
+    expect(ids(c.state), [498]);
+  });
 
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'typing is debounced: only the last text is searched',
-    build: () => InvoicesListCubit(
-      _reader(),
-      clock: _clock,
-      debounce: const Duration(milliseconds: 50),
-    ),
-    act: (c) async {
-      c
-        ..textChanged('ل')
-        ..textChanged('ليلى');
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-    },
-    expect: () => [
-      InvoicesListState.loading(query: todayQuery.copyWith(text: 'ليلى')),
-      _success(['S-000499', 'S-000495']),
-    ],
-  );
-
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'type and status chips toggle; clearing keeps the day',
-    build: () => _cubit(_reader()),
-    seed: () =>
-        InvoicesListState.initial(query: todayQuery.copyWith(day: _yesterday)),
-    act: (c) async {
-      await c.toggleType(PaymentType.partial);
-      await c.toggleType(PaymentType.partial);
-      await c.toggleStatus(ReturnStatus.partial);
-      await c.toggleStatus(ReturnStatus.none);
-      await c.clearFilters();
-    },
-    expect: () => [
-      isA<InvoicesListLoading>().having((s) => s.filtered, 'filtered', isTrue),
-      _success(['S-000497']),
-      isA<InvoicesListLoading>(),
-      _success(['S-000498', 'S-000497']),
-      isA<InvoicesListLoading>().having((s) => s.query.statuses, 'statuses', {
-        ReturnStatus.partial,
-      }),
-      _success(['S-000498']),
-      isA<InvoicesListLoading>().having((s) => s.filtered, 'filtered', isFalse),
-      _success(['S-000498', 'S-000497']),
-    ],
-  );
-
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'filters that hide everything are empty, with the query',
-    build: () => _cubit(_reader()),
-    act: (c) => c.toggleStatus(ReturnStatus.full),
-    expect: () => [
-      isA<InvoicesListLoading>(),
-      isA<InvoicesListEmpty>().having((s) => s.filtered, 'filtered', isTrue),
-    ],
-  );
-
-  blocTest<InvoicesListCubit, InvoicesListState>(
-    'paging: the next page is appended',
-    build: () => _cubit(_reader(pageSize: 1)),
-    act: (c) async {
-      await c.load();
-      await c.loadMore();
-      await c.loadMore();
-    },
-    expect: () => [
-      isA<InvoicesListLoading>(),
-      _success(['S-000500']).having((s) => s.hasMore, 'hasMore', isTrue),
-      isA<InvoicesListSuccess>().having((s) => s.loadingMore, 'more', isTrue),
-      _success(['S-000500', 'S-000499'])
-          .having((s) => s.hasMore, 'hasMore', isFalse),
-    ],
-  );
-
-  group('failures', () {
-    late ScriptedInvoiceReader reader;
-    setUp(() => reader = _reader());
-
-    blocTest<InvoicesListCubit, InvoicesListState>(
-      'offline first load is a failure; retry loads',
-      build: () => _cubit(reader..failure = _offline),
-      act: (c) async {
-        await c.load();
-        reader.failure = null;
-        await c.load();
-      },
-      expect: () => [
-        isA<InvoicesListLoading>(),
-        InvoicesListState.failure(error: _offline, query: todayQuery),
-        isA<InvoicesListLoading>(),
-        _success(['S-000500', 'S-000499']),
-      ],
+  test("another seller's number: foreign; an unknown one: empty", () async {
+    final c = cubit(reader())..textChanged('INV-202612-00497');
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      c.state,
+      isA<InvoicesListForeign>().having(
+        (s) => s.number,
+        'number',
+        'INV-202612-00497',
+      ),
     );
+    c.textChanged('INV-202612-09999');
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(c.state, isA<InvoicesListEmpty>());
+    await c.clearSearch();
+    expect(ids(c.state), hasLength(6));
+  });
 
-    blocTest<InvoicesListCubit, InvoicesListState>(
-      'a failed refresh keeps the rows with a stale error',
-      build: () => _cubit(reader),
-      act: (c) async {
-        await c.load();
-        reader.failure = _server;
-        await c.refresh();
-      },
-      expect: () => [
-        isA<InvoicesListLoading>(),
-        _success(['S-000500', 'S-000499']),
-        _success(['S-000500', 'S-000499'])
-            .having((s) => s.staleError, 'stale', _server),
-      ],
-    );
+  test('a date range sends whole days and can be cleared', () async {
+    final r = reader();
+    final c = cubit(r);
+    await c.setRange(DateTime(2026, 12, 7, 15), DateTime(2026, 12, 8, 9));
+    expect(r.queries.last.dateFrom, DateTime(2026, 12, 7));
+    expect(r.queries.last.dateTo, DateTime(2026, 12, 8));
+    expect(r.queries.last.toJson()['date_from'], '2026-12-07');
+    expect(ids(c.state), [500, 498]);
+    await c.setRange(DateTime(2026, 11), DateTime(2026, 11, 2));
+    expect(c.state, isA<InvoicesListEmpty>());
+    expect(c.state.query.hasRange, isTrue);
+    await c.clearRange();
+    expect(r.queries.last.dateFrom, isNull);
+    expect(ids(c.state), hasLength(6));
+  });
 
-    blocTest<InvoicesListCubit, InvoicesListState>(
-      'a failed next page keeps the rows and says why',
-      build: () => _cubit(reader = _reader(pageSize: 1)),
-      act: (c) async {
-        await c.load();
-        reader.failure = _offline;
-        await c.loadMore();
-      },
-      expect: () => [
-        isA<InvoicesListLoading>(),
-        _success(['S-000500']),
-        isA<InvoicesListSuccess>().having((s) => s.loadingMore, 'more', isTrue),
-        _success(['S-000500'])
-            .having((s) => s.loadingMore, 'more', isFalse)
-            .having((s) => s.staleError, 'stale', _offline),
-      ],
+  test('pages: the next page is added at the end', () async {
+    final r = reader(perPage: 4);
+    final c = cubit(r);
+    await c.load();
+    expect(ids(c.state), [502, 500, 498, 496]);
+    expect((c.state as InvoicesListSuccess).hasMore, isTrue);
+    await c.loadMore();
+    expect(ids(c.state), [502, 500, 498, 496, 495, 494]);
+    expect((c.state as InvoicesListSuccess).hasMore, isFalse);
+    await c.loadMore();
+    expect(r.queries, hasLength(2));
+  });
+
+  test('offline: failure; a failed refresh keeps the rows', () async {
+    final r = reader()..failure = _offline;
+    final c = cubit(r);
+    await c.load();
+    expect(
+      c.state,
+      const InvoicesListState.failure(
+        error: _offline,
+        query: InvoicesListQuery(),
+      ),
     );
+    r.failure = null;
+    await c.load();
+    r.failure = _offline;
+    await c.refresh();
+    final s = c.state as InvoicesListSuccess;
+    expect(s.invoices, hasLength(6));
+    expect(s.staleError, _offline);
+  });
+
+  test('a failed next page keeps the rows and says why', () async {
+    final r = reader(perPage: 4);
+    final c = cubit(r);
+    await c.load();
+    r.failure = _offline;
+    await c.loadMore();
+    final s = c.state as InvoicesListSuccess;
+    expect(ids(s), [502, 500, 498, 496]);
+    expect(s.loadingMore, isFalse);
+    expect(s.hasMore, isTrue);
+    expect(s.staleError, _offline);
+    r.failure = null;
+    await c.loadMore();
+    expect(ids(c.state), hasLength(6));
+    expect((c.state as InvoicesListSuccess).staleError, isNull);
   });
 }

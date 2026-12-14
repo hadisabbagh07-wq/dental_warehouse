@@ -1,65 +1,77 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
-import 'package:dental_warehouse/core/logic/business/returns/return_calculator.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Arabic names of payment types and return statuses.
+/// Arabic names of an invoice's payment state.
 extension InvoiceStatusText on AppLocalizations {
-  String paymentType(PaymentType type) => switch (type) {
-    PaymentType.cash => paymentCash,
-    PaymentType.credit => paymentCredit,
-    PaymentType.partial => paymentPartial,
-  };
-
-  /// Null for [ReturnStatus.none]: nothing to say.
-  String? returnStatus(ReturnStatus status) => switch (status) {
-    ReturnStatus.none => null,
-    ReturnStatus.partial => returnStatusPartial,
-    ReturnStatus.full => returnStatusFull,
-  };
+  /// The server's `summary` for a status the app does not know.
+  String? paymentStatus(InvoicePaymentInfoModel payment) =>
+      switch (payment.status) {
+        PaymentStatus.paid => paymentStatusPaid,
+        PaymentStatus.partial => paymentStatusPartial,
+        PaymentStatus.unpaid => paymentStatusUnpaid,
+        PaymentStatus.unknown => payment.summary,
+      };
 }
 
-/// Pill with how the invoice was paid: cash green, credit amber,
-/// partial blue.
-class PaymentTypeBadgeWidget extends StatelessWidget {
-  const new({required this.type, super.key});
+/// The badges of an invoice: its status when it is not a plain final
+/// invoice (the server's `status_label`: draft, cancelled, replaced), how
+/// much is paid, and "متأخرة" past the due date.
+class InvoiceBadgesWidget extends StatelessWidget {
+  const new({required this.invoice, super.key});
 
-  final PaymentType type;
+  final InvoiceModel invoice;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
-    final (background, foreground) = switch (type) {
-      PaymentType.cash => (colors.successTint, colors.onSuccessTint),
-      PaymentType.credit => (colors.warningTint, colors.onWarningTint),
-      PaymentType.partial => (colors.primaryTint, colors.primaryStrong),
-    };
-    return _Pill(
-      text: context.l10n.paymentType(type),
-      background: background,
-      foreground: foreground,
+    final payment = invoice.payment;
+    final status = invoice.status == InvoiceStatus.finalized
+        ? null
+        : invoice.statusLabel;
+    final paid = invoice.status == InvoiceStatus.finalized
+        ? l10n.paymentStatus(payment)
+        : null;
+    return Wrap(
+      spacing: KSpacing.s8,
+      runSpacing: KSpacing.s4,
+      children: [
+        if (status != null)
+          _Pill(
+            text: status,
+            background: invoice.status == InvoiceStatus.replaced
+                ? colors.surfaceAlt
+                : colors.dangerTint,
+            foreground: invoice.status == InvoiceStatus.replaced
+                ? colors.ink
+                : colors.onDangerTint,
+          ),
+        if (paid != null)
+          _Pill(
+            text: paid,
+            background: switch (payment.status) {
+              PaymentStatus.paid => colors.successTint,
+              PaymentStatus.partial => colors.primaryTint,
+              _ => colors.warningTint,
+            },
+            foreground: switch (payment.status) {
+              PaymentStatus.paid => colors.onSuccessTint,
+              PaymentStatus.partial => colors.primaryStrong,
+              _ => colors.onWarningTint,
+            },
+          ),
+        if (paid != null && payment.isOverdue)
+          _Pill(
+            text: l10n.invoiceOverdue,
+            background: colors.dangerTint,
+            foreground: colors.onDangerTint,
+          ),
+      ],
     );
-  }
-}
-
-/// "مرتجعة" (red) or "مرتجعة جزئياً" (grey); nothing when no return.
-class ReturnStatusBadgeWidget extends StatelessWidget {
-  const new({required this.status, super.key});
-
-  final ReturnStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = context.l10n.returnStatus(status);
-    if (text == null) return const SizedBox.shrink();
-    final colors = context.colors;
-    final (background, foreground) = status == ReturnStatus.full
-        ? (colors.dangerTint, colors.onDangerTint)
-        : (colors.surfaceAlt, colors.ink);
-    return _Pill(text: text, background: background, foreground: foreground);
   }
 }
 

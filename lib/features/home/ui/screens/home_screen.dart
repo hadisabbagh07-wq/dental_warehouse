@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/app_shell/nav_clearance.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/section_header.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
@@ -46,11 +47,11 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsetsDirectional.only(
+          padding: EdgeInsetsDirectional.only(
             start: KSpacing.s16,
             end: KSpacing.s16,
             top: KSpacing.s16,
-            bottom: KSpacing.bottomNavClearance,
+            bottom: context.navClearance,
           ),
           children: [
             Row(

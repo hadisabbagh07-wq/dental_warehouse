@@ -14,15 +14,10 @@ import 'package:dental_warehouse/features/customers/ui/screens/customer_details_
 import 'package:dental_warehouse/features/customers/ui/screens/customer_form_screen.dart';
 import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
-import 'package:dental_warehouse/features/invoices/ui/screens/invoice_audit_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoice_details_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
-import 'package:dental_warehouse/features/invoices/ui/screens/payment_correction_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
-import 'package:dental_warehouse/features/invoices/ui/screens/return_receipt_screen.dart';
-import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
@@ -144,33 +139,6 @@ final class AppRouter {
               InvoiceDetailsScreen(id: _invoiceId(state)),
         ),
         GoRoute(
-          path: Routes.invoiceReturn,
-          name: Routes.invoiceReturnName,
-          builder: (context, state) => SaleReturnScreen(id: _invoiceId(state)),
-        ),
-        GoRoute(
-          path: Routes.returnReceipt,
-          name: Routes.returnReceiptName,
-          builder: (context, state) => ReturnReceiptScreen(
-            data: switch (state.extra) {
-              final ReturnReceiptData data => data,
-              _ => null,
-            },
-          ),
-        ),
-        GoRoute(
-          path: Routes.invoiceCorrection,
-          name: Routes.invoiceCorrectionName,
-          builder: (context, state) =>
-              PaymentCorrectionScreen(id: _invoiceId(state)),
-        ),
-        GoRoute(
-          path: Routes.invoiceAudit,
-          name: Routes.invoiceAuditName,
-          builder: (context, state) =>
-              InvoiceAuditScreen(id: _invoiceId(state)),
-        ),
-        GoRoute(
           path: Routes.scan,
           name: Routes.scanName,
           builder: (context, state) => ScanScreen(
@@ -209,8 +177,8 @@ final class AppRouter {
       CustomerId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
 
   /// A malformed id becomes 0, which the repo answers with "not found".
-  static SaleInvoiceId _invoiceId(GoRouterState state) =>
-      SaleInvoiceId(int.tryParse(state.pathParameters['id'] ?? '') ?? 0);
+  static int _invoiceId(GoRouterState state) =>
+      int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
 
   /// A malformed id becomes 0, which the repo answers with "not found".
   static int _productId(GoRouterState state) =>

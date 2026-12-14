@@ -27,6 +27,16 @@ void main() {
 
   Finder button(String label) => find.widgetWithText(AppButton, label);
 
+  /// Scrolls the receipt to its totals (the end of the receipt card).
+  Future<void> scrollToEnd(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.text('شكراً لتعاملكم'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+  }
+
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await settle(tester);
@@ -95,12 +105,7 @@ void main() {
       lowerFirstPrice: true,
     );
     await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
-    await tester.scrollUntilVisible(
-      find.text('شكراً لتعاملكم'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await settle(tester);
+    await scrollToEnd(tester);
     await shoot(tester, 'receipt_totals_admin_light');
   });
 
@@ -140,7 +145,20 @@ void main() {
     await openSheet(tester, customer: 2);
     await tap(tester, find.text('دين'));
     await tap(tester, button('حفظ كدين وطباعة'));
+    await scrollToEnd(tester);
+    // "المتبقي (دين)" right after "المدفوع": the server's remaining, in USD.
     await shoot(tester, 'receipt_debt_light');
+  });
+
+  testWidgets('partial receipt paid in SYP: remaining debt in USD', (
+    tester,
+  ) async {
+    await openSheet(tester, customer: 2);
+    await tap(tester, find.text('جزئي'));
+    await typePaid(tester, '500000');
+    await tap(tester, button('حفظ بدفعة جزئية وطباعة'));
+    await scrollToEnd(tester);
+    await shoot(tester, 'receipt_partial_totals_light');
   });
 
   testWidgets('paid in USD by bank transfer', (tester) async {

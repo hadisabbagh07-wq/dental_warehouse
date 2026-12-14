@@ -1,110 +1,85 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_state.dart';
-import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/invoices_app.dart';
-
-const _offline = ApiError(ApiErrorType.network);
-
-ScriptedInvoiceReader _reader() {
-  final perms = defaultPermissionsFor(Role.worker);
-  return ScriptedInvoiceReader(
-    FakeInvoicesRepo(
-      permissions: () async => perms,
-      catalog: FakeProductsRepo(
-        permissions: () async => perms,
-        latency: Duration.zero,
-      ),
-      latency: Duration.zero,
-      clock: () => DateTime.utc(2026, 12, 9, 10),
-    ),
-  );
-}
-
-TypeMatcher<InvoiceDetailsSuccess> _invoice(String number) =>
-    isA<InvoiceDetailsSuccess>()
-        .having((s) => s.details.invoice.number, 'number', number)
-        .having((s) => s.staleError, 'stale', isNull);
+import '../repo/sales_contract_test.dart' show worker;
 
 void main() {
-  late ScriptedInvoiceReader reader;
-  setUp(() => reader = _reader());
+  late FakeSalesRepo server;
 
-  blocTest<InvoiceDetailsCubit, InvoiceDetailsState>(
-    'load: skeleton, then the invoice with its returns',
-    build: () => InvoiceDetailsCubit(reader, const SaleInvoiceId(498)),
-    act: (c) => c.load(),
-    expect: () => [
-      const InvoiceDetailsState.loading(),
-      _invoice('S-000498')
-          .having((s) => s.details.returns.single.number, 'return', 'R-000030'),
-    ],
+  setUp(
+    () => server = FakeSalesRepo(user: () => worker, latency: Duration.zero),
   );
 
-  blocTest<InvoiceDetailsCubit, InvoiceDetailsState>(
-    'a missing invoice is a notFound failure',
-    build: () => InvoiceDetailsCubit(reader, const SaleInvoiceId(9)),
-    act: (c) => c.load(),
-    expect: () => [
-      const InvoiceDetailsState.loading(),
-      isA<InvoiceDetailsFailure>().having(
-        (s) => s.error.type,
-        'type',
-        ApiErrorType.notFound,
-      ),
-    ],
-  );
+  InvoiceDetailsCubit cubit(int id) {
+    final c = InvoiceDetailsCubit(server, id);
+    addTearDown(c.close);
+    return c;
+  }
 
-  blocTest<InvoiceDetailsCubit, InvoiceDetailsState>(
-    'offline, then retry',
-    build: () => InvoiceDetailsCubit(
-      reader..failure = _offline,
-      const SaleInvoiceId(500),
-    ),
-    act: (c) async {
-      await c.load();
-      reader.failure = null;
-      await c.load();
-    },
-    expect: () => [
-      const InvoiceDetailsState.loading(),
-      const InvoiceDetailsState.failure(error: _offline),
-      const InvoiceDetailsState.loading(),
-      _invoice('S-000500'),
-    ],
-  );
+  test('loads the invoice with its lines and the replacement link', () async {
+    final c = cubit(494);
+    final states = <InvoiceDetailsState>[];
+    final sub = c.stream.listen(states.add);
+    await c.load();
+    await sub.cancel();
+    expect(states.first, const InvoiceDetailsState.loading());
+    final invoice = (c.state as InvoiceDetailsSuccess).invoice;
+    expect(invoice.invoiceNumber, 'INV-202612-00494');
+    expect(invoice.items, isNotEmpty);
+    expect(invoice.reissue.replacedBy?.id, 495);
+  });
 
-  blocTest<InvoiceDetailsCubit, InvoiceDetailsState>(
-    'refresh keeps the page: new data, or a stale error',
-    build: () => InvoiceDetailsCubit(reader, const SaleInvoiceId(500)),
-    act: (c) async {
-      await c.load();
-      await c.refresh();
-      reader.failure = _offline;
-      await c.refresh();
-    },
-    expect: () => [
-      const InvoiceDetailsState.loading(),
-      _invoice('S-000500'),
-      isA<InvoiceDetailsSuccess>().having(
-        (s) => s.staleError,
-        'stale',
-        _offline,
-      ),
-    ],
-  );
+  test("another seller's invoice is a 403; unknown is 404", () async {
+    final other = cubit(497);
+    await other.load();
+    expect(
+      (other.state as InvoiceDetailsFailure).error.type,
+      ApiErrorType.permission,
+    );
+    final unknown = cubit(9999);
+    await unknown.load();
+    expect(
+      (unknown.state as InvoiceDetailsFailure).error.type,
+      ApiErrorType.notFound,
+    );
+  });
 
-  blocTest<InvoiceDetailsCubit, InvoiceDetailsState>(
-    'refresh before a success loads with the skeleton',
-    build: () => InvoiceDetailsCubit(reader, const SaleInvoiceId(500)),
-    act: (c) => c.refresh(),
-    expect: () => [const InvoiceDetailsState.loading(), _invoice('S-000500')],
-  );
+  test('a failed refresh keeps the invoice on screen', () async {
+    final c = cubit(502);
+    await c.load();
+    server.offline = true;
+    await c.refresh();
+    final s = c.state as InvoiceDetailsSuccess;
+    expect(s.invoice.id, 502);
+    expect(s.staleError?.type, ApiErrorType.network);
+    server.offline = false;
+    await c.refresh();
+    expect((c.state as InvoiceDetailsSuccess).staleError, isNull);
+  });
+
+  test('offline, then retry', () async {
+    server.offline = true;
+    final c = cubit(502);
+    await c.load();
+    expect((c.state as InvoiceDetailsFailure).error.type, ApiErrorType.network);
+    server.offline = false;
+    await c.load();
+    expect((c.state as InvoiceDetailsSuccess).invoice.id, 502);
+  });
+
+  test('refresh before a success loads with the skeleton', () async {
+    server.offline = true;
+    final c = cubit(502);
+    await c.load();
+    server.offline = false;
+    final states = <InvoiceDetailsState>[];
+    final sub = c.stream.listen(states.add);
+    await c.refresh();
+    await sub.cancel();
+    expect(states.first, const InvoiceDetailsState.loading());
+    expect(c.state, isA<InvoiceDetailsSuccess>());
+  });
 }

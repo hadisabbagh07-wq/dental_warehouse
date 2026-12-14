@@ -3,30 +3,31 @@ import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_summary_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-/// One invoice in the list: number, customer, time (or date while
-/// searching across dates), total and badges. The row opens the details.
+/// One invoice in the list: customer, total in [currency], number,
+/// date and badges; the seller too for an admin ([showSeller]). The row
+/// opens the details.
 class InvoiceRowWidget extends StatelessWidget {
   const new({
     required this.invoice,
+    required this.currency,
     required this.onTap,
-    this.showDate = false,
+    this.showSeller = false,
     super.key,
   });
 
-  final InvoiceSummaryModel invoice;
+  final InvoiceModel invoice;
+  final Currency currency;
   final VoidCallback onTap;
+  final bool showSeller;
 
-  /// A search spans dates, so the row shows the date as well.
-  final bool showDate;
-
-  static final _time = DateFormat('HH:mm', 'en');
   static final _dateTime = DateFormat('yyyy/MM/dd  HH:mm', 'en');
 
   @override
@@ -35,19 +36,21 @@ class InvoiceRowWidget extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typo;
     final customer = invoice.customer?.name ?? l10n.walkInCustomer;
-    final when = (showDate ? _dateTime : _time).format(
-      invoice.createdAt.toLocal(),
-    );
-    final status = l10n.returnStatus(invoice.returnStatus);
+    final at = invoice.finalizedAt ?? invoice.createdAt;
+    final when = at == null ? '' : _dateTime.format(at.toLocal());
+    final total = invoice.totals.adjusted.inCurrency(currency);
+    final seller = showSeller ? invoice.seller?.name : null;
     return Semantics(
       button: true,
       label: [
-        invoice.number,
+        invoice.invoiceNumber,
         customer,
         when,
-        const MoneyFormatter().format(invoice.total),
-        l10n.paymentType(invoice.paymentType),
-        ?status,
+        const MoneyFormatter().formatValue(total),
+        if (invoice.status != InvoiceStatus.finalized) ?invoice.statusLabel,
+        if (invoice.status == InvoiceStatus.finalized)
+          ?l10n.paymentStatus(invoice.payment),
+        ?seller,
       ].join('، '),
       excludeSemantics: true,
       child: Material(
@@ -75,14 +78,14 @@ class InvoiceRowWidget extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: KSpacing.s8),
-                    PriceText(invoice.total),
+                    PriceText.value(total),
                   ],
                 ),
                 const SizedBox(height: KSpacing.s4),
                 Row(
                   children: [
                     Text(
-                      invoice.number,
+                      invoice.invoiceNumber,
                       textDirection: TextDirection.ltr,
                       style: typo.label.copyWith(
                         color: colors.muted,
@@ -104,16 +107,17 @@ class InvoiceRowWidget extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (seller != null) ...[
+                  const SizedBox(height: KSpacing.s4),
+                  Text(
+                    '${l10n.receiptSeller}: $seller',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typo.label.copyWith(color: colors.muted),
+                  ),
+                ],
                 const SizedBox(height: KSpacing.s8),
-                Wrap(
-                  spacing: KSpacing.s8,
-                  runSpacing: KSpacing.s4,
-                  children: [
-                    PaymentTypeBadgeWidget(type: invoice.paymentType),
-                    if (status != null)
-                      ReturnStatusBadgeWidget(status: invoice.returnStatus),
-                  ],
-                ),
+                InvoiceBadgesWidget(invoice: invoice),
               ],
             ),
           ),

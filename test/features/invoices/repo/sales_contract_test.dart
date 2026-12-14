@@ -354,13 +354,16 @@ void runSalesContract(String name, SalesHarness Function() create) {
 
     group('reading invoices', () {
       test('a worker lists only their own, newest first', () async {
+        const query = InvoicesQueryRequest();
+        final before = _ok(await h.reader.invoices(query)).pagination.total;
         final first = await finalInvoice();
         h.wait(const Duration(minutes: 1));
         final second = await finalInvoice();
-        final page = _ok(await h.reader.invoices(const InvoicesQueryRequest()));
-        expect(page.items.map((i) => i.id), [second.id, first.id]);
+        final page = _ok(await h.reader.invoices(query));
+        expect(page.items.take(2).map((i) => i.id), [second.id, first.id]);
         expect(page.items.first.items, isEmpty, reason: 'list rows');
-        expect(page.pagination.total, 2);
+        expect(page.pagination.total, before + 2);
+        expect(page.items.map((i) => i.seller?.id).toSet(), {worker.id.value});
       });
 
       test('an admin lists everyone, and filters', () async {

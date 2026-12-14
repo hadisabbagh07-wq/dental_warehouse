@@ -178,7 +178,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.receipt_long_rounded));
     await _settle(tester);
     expect(_location(tester), '/invoices');
-    expect(find.text('S-000500'), findsOneWidget, reason: "today's sales");
+    expect(find.text('INV-202612-00502'), findsOneWidget, reason: 'own sales');
 
     await tester.tap(find.byTooltip('فاتورة مبيع جديدة'));
     await _settle(tester);

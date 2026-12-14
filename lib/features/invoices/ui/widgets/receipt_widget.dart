@@ -31,7 +31,8 @@ class ReceiptWidget extends StatelessWidget {
     final i = invoice;
     final total = i.totals.adjusted.inCurrency(currency);
     final listTotal = i.totals.real.inCurrency(currency);
-    final due = i.payment.due.inCurrency(currency);
+    // Debts are kept in USD: the remaining debt always prints in dollars.
+    final due = i.payment.due.inCurrency(Currency.usd);
     final small = typo.label.copyWith(color: colors.muted);
     const divider = Padding(
       padding: EdgeInsetsDirectional.symmetric(vertical: KSpacing.s8),

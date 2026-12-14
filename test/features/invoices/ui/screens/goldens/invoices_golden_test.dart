@@ -3,6 +3,9 @@ library;
 
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,9 +13,10 @@ import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
 import '../../../../../helpers/invoices_app.dart';
 
-/// Invoices list and invoice details for each role, light and dark, plus
-/// a filtered list, an empty day and details at text scale 1.3. These
-/// images are the PR screenshots.
+/// Invoices list and invoice details on the Laravel invoices, for each
+/// role, light and dark: searches by number and by customer, another
+/// seller's invoice, a date range, empty, offline, a replaced invoice and
+/// details at text scale 1.3. These images are the PR screenshots.
 /// Generate on Linux only: flutter test --update-goldens --tags golden
 void main() {
   Future<void> golden(
@@ -35,8 +39,15 @@ void main() {
       push: location != '/invoices',
     );
     await act?.call();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
     expect(tester.takeException(), isNull);
     await expectLater(find.byType(App), matchesGoldenFile('$name.png'));
+  }
+
+  Future<void> search(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField).first, text);
+    await settle(tester);
   }
 
   for (final (role, token) in [
@@ -53,10 +64,10 @@ void main() {
         );
       });
 
-      testWidgets('details with returns $role $theme', (tester) async {
+      testWidgets('details $role $theme', (tester) async {
         await golden(
           tester,
-          'invoice_details_returns_${role}_$theme',
+          'invoice_details_${role}_$theme',
           token: token,
           location: '/invoices/498',
           dark: dark,
@@ -65,28 +76,63 @@ void main() {
     }
   }
 
-  // D8: a search by customer across every date, with a type chip on.
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
-    testWidgets('list filtered $theme', (tester) async {
+    testWidgets('search by customer $theme', (tester) async {
       await golden(
         tester,
-        'invoices_list_filtered_$theme',
+        'invoices_search_customer_$theme',
         dark: dark,
-        act: () async {
-          await tester.enterText(find.byType(TextField).first, 'ليلى');
-          await tester.tap(find.text('دين').first);
-          await settle(tester);
-        },
+        act: () => search(tester, 'ليلى'),
       );
     });
   }
 
-  testWidgets('list empty today', (tester) async {
+  testWidgets('search by number', (tester) async {
     await golden(
       tester,
-      'invoices_list_empty_today',
-      setup: (r) => r.empty = true,
+      'invoices_search_number_light',
+      act: () => search(tester, 'INV-202612-00498'),
     );
+  });
+
+  testWidgets("search: another worker's invoice", (tester) async {
+    await golden(
+      tester,
+      'invoices_list_foreign_light',
+      act: () => search(tester, 'INV-202612-00497'),
+    );
+  });
+
+  testWidgets("details: another worker's invoice", (tester) async {
+    await golden(
+      tester,
+      'invoice_details_foreign_light',
+      location: '/invoices/497',
+    );
+  });
+
+  testWidgets('list with a date range', (tester) async {
+    await golden(
+      tester,
+      'invoices_list_range_light',
+      act: () async {
+        final cubit = tester
+            .element(
+              find
+                  .descendant(
+                    of: find.byType(InvoicesScreen),
+                    matching: find.byType(Scaffold),
+                  )
+                  .first,
+            )
+            .read<InvoicesListCubit>();
+        await cubit.setRange(DateTime(2026, 12, 7), DateTime(2026, 12, 8));
+      },
+    );
+  });
+
+  testWidgets('list empty', (tester) async {
+    await golden(tester, 'invoices_list_empty', setup: (r) => r.empty = true);
   });
 
   testWidgets('list offline', (tester) async {
@@ -97,13 +143,21 @@ void main() {
     );
   });
 
-  // A partial sale: what is still owed, as an Admin sees it.
+  // Another worker's partly paid sale, as an Admin sees it.
   testWidgets('details partial admin light', (tester) async {
     await golden(
       tester,
       'invoice_details_partial_admin_light',
       token: adminToken,
-      location: '/invoices/497',
+      location: '/invoices/499',
+    );
+  });
+
+  testWidgets('details replaced', (tester) async {
+    await golden(
+      tester,
+      'invoice_details_replaced_light',
+      location: '/invoices/494',
     );
   });
 

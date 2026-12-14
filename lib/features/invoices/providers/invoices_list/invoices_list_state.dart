@@ -1,46 +1,65 @@
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_summary_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'invoices_list_state.freezed.dart';
 
-/// State of the invoices list. Every state carries the [query] it belongs
-/// to, so the day chip, filters and search show what the list shows.
+/// What the list shows: a search ([text]: invoice number or customer
+/// name / shop) and an optional date range ([from]..[to], whole days).
+@freezed
+abstract class InvoicesListQuery with _$InvoicesListQuery {
+  const factory({@Default('') String text, DateTime? from, DateTime? to}) =
+      _InvoicesListQuery;
+
+  const new _();
+
+  bool get searching => text.isNotEmpty;
+
+  bool get hasRange => from != null || to != null;
+}
+
+/// State of the invoices list (newest first). Every state carries the
+/// [query] it belongs to, so the search and range chip show what the list
+/// shows.
 @freezed
 sealed class InvoicesListState with _$InvoicesListState {
-  const factory initial({required InvoiceListQueryModel query}) =
-      InvoicesListInitial;
+  const factory initial({
+    @Default(InvoicesListQuery()) InvoicesListQuery query,
+  }) = InvoicesListInitial;
 
   /// First page of [query] on its way (skeleton rows).
-  const factory loading({required InvoiceListQueryModel query}) =
+  const factory loading({required InvoicesListQuery query}) =
       InvoicesListLoading;
 
   /// [loadingMore]: the next page is on its way. [staleError]: a refresh
   /// or next page failed; the rows on screen stay and a banner says why.
   const factory success({
-    required List<InvoiceSummaryModel> invoices,
-    required InvoiceListQueryModel query,
+    required List<InvoiceModel> invoices,
+    required InvoicesListQuery query,
     required int page,
     required bool hasMore,
     @Default(false) bool loadingMore,
     ApiError? staleError,
   }) = InvoicesListSuccess;
 
-  /// Nothing for [query]: no sales that day, no search results, or the
-  /// filters hide everything.
-  const factory empty({required InvoiceListQueryModel query}) =
-      InvoicesListEmpty;
+  /// Nothing for [query]: no sales yet, no search results, or nothing in
+  /// the range.
+  const factory empty({required InvoicesListQuery query}) = InvoicesListEmpty;
+
+  /// The typed invoice number belongs to another seller (`403`): workers
+  /// see only their own invoices.
+  const factory foreign({
+    required InvoicesListQuery query,
+    required String number,
+  }) = InvoicesListForeign;
 
   const factory failure({
     required ApiError error,
-    required InvoiceListQueryModel query,
+    required InvoicesListQuery query,
   }) = InvoicesListFailure;
 
   const new _();
 
   @override
-  InvoiceListQueryModel get query;
-
-  /// Any type or status chip is on.
-  bool get filtered => query.types.isNotEmpty || query.statuses.isNotEmpty;
+  InvoicesListQuery get query;
 }

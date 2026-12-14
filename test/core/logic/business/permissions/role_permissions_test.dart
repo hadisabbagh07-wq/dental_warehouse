@@ -24,7 +24,7 @@ void main() {
         Permission.deleteCustomer,
         Permission.viewWholesalePrice,
         Permission.sellBelowCost,
-        Permission.correctPayment,
+        Permission.viewAllInvoices,
       ]) {
         expect(worker, isNot(contains(p)));
       }

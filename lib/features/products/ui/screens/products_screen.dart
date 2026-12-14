@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_search_field.dart';
+import 'package:dental_warehouse/core/components/app_shell/nav_clearance.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -273,10 +274,10 @@ class _ProductList extends StatelessWidget {
         onRefresh: cubit.refresh,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsetsDirectional.only(
+          padding: EdgeInsetsDirectional.only(
             start: KSpacing.s16,
             end: KSpacing.s16,
-            bottom: KSpacing.bottomNavClearance,
+            bottom: context.navClearance,
           ),
           itemCount: notices.length + products.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: KSpacing.s8),

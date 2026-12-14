@@ -23,7 +23,8 @@ void main() {
         containsAll([
           'lib/core/logic/singleton/fake_repos.dart',
           'lib/features/auth/repo/fake_auth_repo.dart',
-          'lib/features/products/repo/fake_products.dart',
+          'lib/features/products/repo/fake_catalog_repo.dart',
+          'lib/features/invoices/repo/fake_sales_repo.dart',
         ]),
       );
     });

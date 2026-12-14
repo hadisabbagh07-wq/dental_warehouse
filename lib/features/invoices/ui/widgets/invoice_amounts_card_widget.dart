@@ -3,58 +3,75 @@ import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_details_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-/// Total in the invoice currency and its equivalent at the invoice's own
-/// rate, what was paid, what came back and what the invoice still owes
-/// (shown to every role, D8).
+/// The server's amounts in [currency]: total (with the other currency and
+/// the invoice's rate), paid, returned, what the invoice still owes and
+/// its due date. Nothing is computed here.
 class InvoiceAmountsCardWidget extends StatelessWidget {
-  const new({required this.details, super.key});
+  const new({required this.invoice, required this.currency, super.key});
 
-  final InvoiceDetailsModel details;
+  final InvoiceModel invoice;
+  final Currency currency;
+
+  static final _date = DateFormat('yyyy/MM/dd', 'en');
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final i = details.invoice;
     const formatter = MoneyFormatter();
-    final other = i.currency == Currency.syp ? Currency.usd : Currency.syp;
-    final returned = Money.sum(
-      i.currency,
-      details.returns.map((r) => r.amount),
-    );
+    final total = invoice.totals.adjusted;
+    final payment = invoice.payment;
+    final returned = invoice.returns.returned.inCurrency(currency);
     return InfoCard(
       title: l10n.invoiceAmountsSection,
       children: [
-        _AmountRow(label: l10n.saleTotal, amount: i.total, large: true),
+        _AmountRow(
+          label: l10n.saleTotal,
+          value: total.inCurrency(currency),
+          large: true,
+        ),
         Text(
           l10n.saleEquivalentAndRate(
-            formatter.format(i.rate.convert(i.total, other)),
-            formatter.rate(i.rate),
+            formatter.formatValue(total.inCurrency(currency.other)),
+            formatter.rateValue(invoice.exchangeRate),
           ),
           style: context.typo.label.copyWith(
             color: context.colors.muted,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        _AmountRow(label: l10n.receiptPaid, amount: i.paid),
-        if (details.returns.isNotEmpty)
-          _AmountRow(label: l10n.invoiceReturnedAmount, amount: returned),
-        _AmountRow(label: l10n.invoiceRemaining, amount: details.remainingDebt),
+        _AmountRow(
+          label: l10n.receiptPaid,
+          value: payment.paid.inCurrency(currency),
+        ),
+        if (!returned.isZero)
+          _AmountRow(label: l10n.invoiceReturnedAmount, value: returned),
+        _AmountRow(
+          label: l10n.invoiceRemaining,
+          value: payment.due.inCurrency(currency),
+        ),
+        if (payment.dueDate case final due?)
+          InfoLine(
+            label: l10n.invoiceDueDateLabel,
+            value: _date.format(due.toLocal()),
+            ltr: true,
+          ),
       ],
     );
   }
 }
 
 class _AmountRow extends StatelessWidget {
-  const new({required this.label, required this.amount, this.large = false});
+  const new({required this.label, required this.value, this.large = false});
 
   final String label;
-  final Money amount;
+  final MoneyValue value;
   final bool large;
 
   @override
@@ -74,8 +91,8 @@ class _AmountRow extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerEnd,
-            child: PriceText(
-              amount,
+            child: PriceText.value(
+              value,
               size: large ? PriceSize.large : PriceSize.medium,
               color: large ? null : context.colors.ink,
             ),
