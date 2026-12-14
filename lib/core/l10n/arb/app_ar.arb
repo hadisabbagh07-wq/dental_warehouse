@@ -996,7 +996,7 @@
   "@receiptPaid": {
     "description": "Sale payment / receipt: Paid"
   },
-  "receiptRemaining": "المتبقي (دين)",
+  "receiptRemaining": "المتبقي",
   "@receiptRemaining": {
     "description": "Receipt: remaining debt, always in USD"
   },
@@ -1194,7 +1194,7 @@
   "@invoiceReturnedAmount": {
     "description": "Invoice details totals line."
   },
-  "invoiceRemaining": "الباقي على الفاتورة",
+  "invoiceRemaining": "المتبقي",
   "@invoiceRemaining": {
     "description": "Invoice details totals line (D8: everyone)."
   },
@@ -1259,7 +1259,7 @@
   "@returnTitle": {
     "description": "Return screen title."
   },
-  "returnPickHint": "اختر كم قطعة تعود من كل مادة. لا يمكن إرجاع أكثر مما بقي.",
+  "returnPickHint": "اضغط «إرجاع» على المادة التي أعادها الزبون. يُسجَّل كل إرجاع فوراً.",
   "@returnPickHint": {
     "description": "Return screen hint."
   },
@@ -1921,5 +1921,153 @@
   "invoiceDueDateLabel": "تاريخ الاستحقاق",
   "@invoiceDueDateLabel": {
     "description": "Invoice details line"
+  },
+  "returnForbidden": "الإرجاع غير متاح لحسابك حالياً",
+  "@returnForbidden": {
+    "description": "Return: 403 when a worker taps an item"
+  },
+  "returnItemAction": "إرجاع",
+  "@returnItemAction": {
+    "description": "Return screen: return this line"
+  },
+  "returnItemSemantics": "إرجاع {name}",
+  "@returnItemSemantics": {
+    "description": "Return screen: return button semantics",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnItemConfirmTitle": "إرجاع {quantity} × {name}؟",
+  "@returnItemConfirmTitle": {
+    "description": "Return: confirm one line",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnItemConfirmMessage": "يُسجَّل الإرجاع فوراً ولا يمكن التراجع عنه. بعدها اختر التسوية وأعد إصدار الفاتورة.",
+  "@returnItemConfirmMessage": {
+    "description": "Return: confirm one line"
+  },
+  "returnPendingTitle": "مرتجع بانتظار إعادة الإصدار",
+  "@returnPendingTitle": {
+    "description": "Return screen: lines already returned"
+  },
+  "returnPendingLine": "{quantity} × {name}",
+  "@returnPendingLine": {
+    "description": "Return screen: one returned line",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnSettlementTitle": "التسوية",
+  "@returnSettlementTitle": {
+    "description": "Return screen: settlement section"
+  },
+  "returnSettlementHint": "يُخصم المرتجع من دين الفاتورة أولاً، ثم يُعاد الباقي حسب اختيارك.",
+  "@returnSettlementHint": {
+    "description": "Return screen: settlement hint"
+  },
+  "returnWalkInRefund": "فاتورة بلا زبون: يُعاد المبلغ مباشرة.",
+  "@returnWalkInRefund": {
+    "description": "Return screen: no store credit without a customer"
+  },
+  "returnStoreCredit": "رصيد للزبون",
+  "@returnStoreCredit": {
+    "description": "Return settlement option"
+  },
+  "returnRefund": "إرجاع المبلغ",
+  "@returnRefund": {
+    "description": "Return settlement option"
+  },
+  "returnRefundCurrency": "عملة الإرجاع",
+  "@returnRefundCurrency": {
+    "description": "Return screen: refund currency"
+  },
+  "returnRefundMethod": "طريقة الإرجاع",
+  "@returnRefundMethod": {
+    "description": "Return screen: refund method"
+  },
+  "returnReissue": "إعادة إصدار الفاتورة",
+  "@returnReissue": {
+    "description": "Return screen: final button"
+  },
+  "returnReissueConfirmTitle": "إعادة إصدار الفاتورة؟",
+  "@returnReissueConfirmTitle": {
+    "description": "Return: confirm the reissue"
+  },
+  "returnReissueConfirmMessage": "تُستبدل الفاتورة {number} بفاتورة جديدة بالمواد الباقية، وتُسجَّل التسوية.",
+  "@returnReissueConfirmMessage": {
+    "description": "Return: confirm the reissue",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnNothingLeft": "لا مواد يمكن إرجاعها من هذه الفاتورة.",
+  "@returnNothingLeft": {
+    "description": "Return screen: nothing returnable"
+  },
+  "returnSettledTitle": "تسوية المرتجع {number}",
+  "@returnSettledTitle": {
+    "description": "Invoice details: settlement card",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnDebtReduced": "خُصم من الدين",
+  "@returnDebtReduced": {
+    "description": "Settlement card line"
+  },
+  "returnRefunded": "أُعيد للزبون",
+  "@returnRefunded": {
+    "description": "Settlement card line"
+  },
+  "returnRefundedValue": "{amount} · {method}",
+  "@returnRefundedValue": {
+    "description": "Settlement card: refund amount and method",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "returnReissueConfirm": "إعادة الإصدار",
+  "@returnReissueConfirm": {
+    "description": "Return: confirm button of the reissue dialog"
+  },
+  "returnCoveredByDebt": "يُخصم المرتجع كاملاً من الدين",
+  "@returnCoveredByDebt": {
+    "description": "Return screen: no settlement choice needed"
+  },
+  "invoiceBalanceMoved": "انتقل الرصيد إلى الفاتورة {number}",
+  "@invoiceBalanceMoved": {
+    "description": "Replaced invoice: instead of the remaining amount",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnContinueReissue": "متابعة إعادة الإصدار",
+  "@returnContinueReissue": {
+    "description": "Invoice details: a return was tapped but not reissued"
   }
 }

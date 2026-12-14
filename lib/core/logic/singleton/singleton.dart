@@ -34,6 +34,7 @@ import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
@@ -291,7 +292,17 @@ void registerInvoiceCubits(
     )
     // The param is the invoice id.
     ..registerFactoryParam<InvoiceDetailsCubit, int, void>(
-      (id, _) => InvoiceDetailsCubit(sl<InvoiceReader>(), id),
+      (id, _) =>
+          InvoiceDetailsCubit(sl<InvoiceReader>(), sl<ReturnsRepo>(), id),
+    )
+    // The params are the invoice id and the default refund currency.
+    ..registerFactoryParam<SaleReturnCubit, int, MoneyCurrency>(
+      (id, currency) => SaleReturnCubit(
+        sl<InvoiceReader>(),
+        sl<ReturnsRepo>(),
+        id,
+        refundCurrency: currency,
+      ),
     )
     // The param is the signed-in seller's id.
     ..registerFactoryParam<SaleDraftCubit, int, void>(

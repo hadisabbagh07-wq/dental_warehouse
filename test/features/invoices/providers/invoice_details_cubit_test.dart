@@ -4,7 +4,7 @@ import 'package:dental_warehouse/features/invoices/providers/invoice_details/inv
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../repo/sales_contract_test.dart' show worker;
+import '../repo/sales_contract_test.dart' show admin, worker;
 
 void main() {
   late FakeSalesRepo server;
@@ -14,7 +14,7 @@ void main() {
   );
 
   InvoiceDetailsCubit cubit(int id) {
-    final c = InvoiceDetailsCubit(server, id);
+    final c = InvoiceDetailsCubit(server, server, id);
     addTearDown(c.close);
     return c;
   }
@@ -81,5 +81,34 @@ void main() {
     await sub.cancel();
     expect(states.first, const InvoiceDetailsState.loading());
     expect(c.state, isA<InvoiceDetailsSuccess>());
+  });
+
+  test('a reissue shows its settled return on both invoices', () async {
+    final old = cubit(494);
+    await old.load();
+    final settled = (old.state as InvoiceDetailsSuccess).returns.single;
+    expect(settled.items.single.quantity, 1);
+    expect(settled.settlement.storeCredit.usd.isZero, isFalse);
+    final fresh = cubit(495);
+    await fresh.load();
+    expect(
+      (fresh.state as InvoiceDetailsSuccess).returns.single.id,
+      settled.id,
+    );
+    final plain = cubit(502);
+    await plain.load();
+    expect((plain.state as InvoiceDetailsSuccess).returns, isEmpty);
+  });
+
+  test('returned but not reissued: the pending return shows', () async {
+    final asAdmin = FakeSalesRepo(user: () => admin, latency: Duration.zero);
+    final item = (await asAdmin.invoice(498)).dataOrNull!.items.single;
+    await asAdmin.returnItem(498, item.id, quantity: 2);
+    final c = InvoiceDetailsCubit(asAdmin, asAdmin, 498);
+    addTearDown(c.close);
+    await c.load();
+    final s = c.state as InvoiceDetailsSuccess;
+    expect(s.pending?.items.single.quantity, 2);
+    expect(s.returns, isEmpty);
   });
 }

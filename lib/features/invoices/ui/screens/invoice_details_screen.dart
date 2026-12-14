@@ -23,6 +23,8 @@ import 'package:dental_warehouse/features/invoices/providers/invoice_details/inv
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_amounts_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_lines_card_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/return_pending_card_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/return_settled_card_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -131,6 +133,25 @@ class _Details extends StatelessWidget {
     unawaited(cubit.refresh());
   }
 
+  /// Opens the return; when it reissued, reloads this (now replaced)
+  /// invoice and opens the new one.
+  Future<void> _openReturn(BuildContext context, int id) async {
+    final cubit = context.read<InvoiceDetailsCubit>();
+    final router = GoRouter.of(context);
+    final fresh = await router.pushNamed<int>(
+      Routes.saleReturnName,
+      pathParameters: {'id': '$id'},
+    );
+    unawaited(cubit.refresh());
+    if (fresh != null) {
+      await router.pushNamed<Object?>(
+        Routes.invoiceDetailsName,
+        pathParameters: {'id': '$fresh'},
+      );
+      unawaited(cubit.refresh());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -190,8 +211,42 @@ class _Details extends StatelessWidget {
               onPressed: () => unawaited(_openInvoice(context, replaces)),
             ),
           ],
+          if (state.pending case final pending?) ...[
+            // Items were returned but the invoice was not reissued yet.
+            const SizedBox(height: KSpacing.s12),
+            ReturnPendingCardWidget(pending: pending, currency: currency),
+            const SizedBox(height: KSpacing.s12),
+            AppButton(
+              label: l10n.returnContinueReissue,
+              icon: Icons.autorenew_rounded,
+              expand: true,
+              onPressed: () => unawaited(_openReturn(context, i.id)),
+            ),
+          ] else if (i.status == InvoiceStatus.finalized &&
+              i.returns.isWindowOpen &&
+              i.items.any((line) => line.returnableQuantity > 0)) ...[
+            const SizedBox(height: KSpacing.s12),
+            AppButton(
+              label: l10n.invoiceReturnAction,
+              icon: Icons.undo_rounded,
+              variant: AppButtonVariant.secondary,
+              expand: true,
+              onPressed: () => unawaited(_openReturn(context, i.id)),
+            ),
+          ],
           const SizedBox(height: KSpacing.s16),
-          InvoiceAmountsCardWidget(invoice: i, currency: currency),
+          InvoiceAmountsCardWidget(
+            invoice: i,
+            currency: currency,
+            movedTo: i.status == InvoiceStatus.replaced ? replacedBy : null,
+            onOpenMoved: replacedBy == null
+                ? null
+                : () => unawaited(_openInvoice(context, replacedBy)),
+          ),
+          for (final r in state.returns) ...[
+            const SizedBox(height: KSpacing.s12),
+            ReturnSettledCardWidget(returned: r, currency: currency),
+          ],
           if (i.items.isNotEmpty) ...[
             const SizedBox(height: KSpacing.s12),
             InvoiceLinesCardWidget(items: i.items, currency: currency),

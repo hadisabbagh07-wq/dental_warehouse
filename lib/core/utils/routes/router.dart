@@ -18,6 +18,7 @@ import 'package:dental_warehouse/features/invoices/ui/screens/invoice_details_sc
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
@@ -137,6 +138,11 @@ final class AppRouter {
           name: Routes.invoiceDetailsName,
           builder: (context, state) =>
               InvoiceDetailsScreen(id: _invoiceId(state)),
+        ),
+        GoRoute(
+          path: Routes.saleReturn,
+          name: Routes.saleReturnName,
+          builder: (context, state) => SaleReturnScreen(id: _invoiceId(state)),
         ),
         GoRoute(
           path: Routes.scan,

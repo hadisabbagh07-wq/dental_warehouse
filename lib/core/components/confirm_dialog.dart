@@ -6,14 +6,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// Asks before a destructive action in a centred dialog. [title] names
 /// what is affected ("حذف د. ليلى حداد؟"); [confirmLabel] is the action
-/// ("حذف"), shown in the danger style. Resolves to true only when the user
-/// confirms; cancel, back or a tap outside is "no".
+/// ("حذف"), shown in the danger style unless [confirmVariant] says
+/// otherwise (a final step that is not a delete). Resolves to true only
+/// when the user confirms; cancel, back or a tap outside is "no".
 Future<bool> showConfirmDialog({
   required BuildContext context,
   required String title,
   required String message,
   required String confirmLabel,
   required String cancelLabel,
+  IconData? confirmIcon = Icons.delete_outline_rounded,
+  AppButtonVariant confirmVariant = AppButtonVariant.danger,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -22,6 +25,8 @@ Future<bool> showConfirmDialog({
       message: message,
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
+      confirmIcon: confirmIcon,
+      confirmVariant: confirmVariant,
       onConfirm: () => Navigator.pop(context, true),
       onCancel: () => Navigator.pop(context, false),
     ),
@@ -38,6 +43,8 @@ class ConfirmDialog extends StatelessWidget {
     required this.cancelLabel,
     required this.onConfirm,
     required this.onCancel,
+    this.confirmIcon = Icons.delete_outline_rounded,
+    this.confirmVariant = AppButtonVariant.danger,
     super.key,
   });
 
@@ -47,6 +54,10 @@ class ConfirmDialog extends StatelessWidget {
   final String cancelLabel;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+
+  /// Null for no icon (a long label).
+  final IconData? confirmIcon;
+  final AppButtonVariant confirmVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -74,8 +85,8 @@ class ConfirmDialog extends StatelessWidget {
                 Expanded(
                   child: AppButton(
                     label: confirmLabel,
-                    icon: Icons.delete_outline_rounded,
-                    variant: AppButtonVariant.danger,
+                    icon: confirmIcon,
+                    variant: confirmVariant,
                     expand: true,
                     onPressed: onConfirm,
                   ),

@@ -153,7 +153,7 @@ void main() {
       expect(find.text('غير مدفوعة'), findsOneWidget);
       expect(find.text('متأخرة'), findsOneWidget);
       expect(find.text('تاريخ الاستحقاق'), findsOneWidget);
-      expect(find.text('الباقي على الفاتورة'), findsOneWidget);
+      expect(find.text('المتبقي'), findsOneWidget);
     });
 
     testWidgets('a replaced invoice links to its replacement and back', (
