@@ -5,8 +5,9 @@ import 'package:dental_warehouse/features/products/data/models/catalog_query_mod
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_page_model.dart';
 
-/// Reads the catalog. Every role. `ProductsWriter` (add/edit products and
-/// base prices) comes with the Admin product-editing phase.
+/// The pre-Laravel catalog, now dev/test only: its server paths are gone
+/// and only `FakeProductsRepo` implements it, for the old invoice fakes.
+/// PR 40 deletes it with them; screens use `CatalogReader`.
 ///
 /// Prices carry wholesale only for users with `viewWholesalePrice`: the
 /// server leaves it out for everyone else.
@@ -19,7 +20,7 @@ abstract interface class ProductsReader {
   Future<ApiResult<ProductModel>> get(ProductId id);
 
   /// The product whose manufacturer barcode or internal label is [code]
-  /// (`GET /products/by-code?code=`). `ApiErrorType.notFound` (code
+  /// `ApiErrorType.notFound` (code
   /// `product_not_found`) when none matches; an [InvalidProductCode] is a
   /// misread and fails with `ApiErrorType.validation` without a request.
   /// When offline, the cached catalog answers.

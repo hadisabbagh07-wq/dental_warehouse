@@ -77,10 +77,7 @@ void main() {
 
     test('a rate already shown is kept when a refresh fails', () async {
       final repo = _MockRateRepo();
-      final model = ExchangeRateModel(
-        rate: ExchangeRate(13000),
-        updatedAt: DateTime.utc(2026, 12, 9),
-      );
+      final model = ExchangeRateModel(rate: ExchangeRate(13000));
       when(repo.current).thenAnswer((_) async => Success(model));
       final cubit = ExchangeRateCubit(repo);
       addTearDown(cubit.close);

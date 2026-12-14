@@ -52,14 +52,10 @@ import 'package:dental_warehouse/features/products/providers/catalog/catalog_cub
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
-import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
-import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
 import 'package:dental_warehouse/features/scan/providers/camera_permission/camera_permission_cubit.dart';
@@ -175,9 +171,6 @@ Future<Set<Permission>> storedPermissions() async =>
 
 void _registerCatalog({required bool real}) {
   sl
-    ..registerLazySingleton<ProductsWebServices>(
-      () => ProductsWebServices(sl<Dio>()),
-    )
     ..registerLazySingleton<CatalogWebServices>(
       () => CatalogWebServices(sl<Dio>()),
     )
@@ -186,13 +179,6 @@ void _registerCatalog({required bool real}) {
     );
   if (real) {
     sl
-      // One instance serves every products interface.
-      ..registerLazySingleton<ProductsReader>(
-        () => ProductsRepoImpl(
-          sl<ProductsWebServices>(),
-          CatalogCache(sl<CachingServices>()),
-        ),
-      )
       // The Laravel catalog (ADR-0005); screens move to it in PR 35.
       ..registerLazySingleton<CatalogReader>(
         () => CatalogRepoImpl(
@@ -208,9 +194,6 @@ void _registerCatalog({required bool real}) {
       );
   }
   sl
-    ..registerLazySingleton<CatalogFiltersRepo>(
-      () => sl<ProductsReader>() as CatalogFiltersRepo,
-    )
     ..registerLazySingleton<CurrencyCubit>(
       () => CurrencyCubit(sl<CachingServices>()),
     )

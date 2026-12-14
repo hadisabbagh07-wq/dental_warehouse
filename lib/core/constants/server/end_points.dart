@@ -43,16 +43,14 @@ abstract final class EndPoints {
   // Catalog (read-only in this phase).
   static const products = '/products';
   static const product = '/products/{id}';
-  static const productByCode = '/products/by-code';
   static const productsIdentify = '/products/identify';
-  static const catalogFilters = '/catalog/filters';
 
   // Laravel catalog (ADR-0005). `{code}` is URL-encoded by the repo.
   static const productByBarcode = '/products/barcode/{code}';
   static const categories = '/categories';
 
-  // Exchange rate set by the Super Admin.
-  static const exchangeRate = '/exchange-rate';
+  // Exchange rate set by the Super Admin (dashboard).
+  static const exchangeRateCurrent = '/exchange-rates/current';
 
   /// Calls whose 401 is part of the sign-in flow, not an expired session:
   /// a 401 here never ends the session from the interceptor.

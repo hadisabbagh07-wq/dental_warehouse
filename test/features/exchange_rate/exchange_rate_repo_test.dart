@@ -11,11 +11,15 @@ import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_ra
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/api_fixtures.dart';
+import '../../helpers/dio_for.dart';
 import '../../helpers/fake_caching_services.dart';
-import '../products/repo/products_repo_contract_test.dart' show dioFor;
+
+const _current = '02_exchange_rate/current_rate__success_200';
 
 final class _RateServer implements HttpClientAdapter {
-  Object body = {'syp_per_usd': 13000, 'updated_at': '2026-12-09T08:00:00Z'};
+  /// Laravel's answer, from the Postman collection.
+  Object body = apiResponse(_current);
   bool offline = false;
 
   @override
@@ -30,7 +34,8 @@ final class _RateServer implements HttpClientAdapter {
         type: DioExceptionType.connectionError,
       );
     }
-    expect(options.path, '/exchange-rate');
+    expect(options.method, apiFixture(_current).method);
+    expect(options.path, apiFixture(_current).path);
     return ResponseBody.fromString(
       jsonEncode(body),
       200,
@@ -46,16 +51,20 @@ final class _RateServer implements HttpClientAdapter {
 
 void main() {
   group('ExchangeRateResponseModel', () {
-    test('rejects a rate that is not positive or a bad date', () {
-      for (final json in [
-        {'syp_per_usd': 0, 'updated_at': '2026-12-09T08:00:00Z'},
-        {'syp_per_usd': 13000, 'updated_at': 'yesterday'},
-      ]) {
-        expect(
-          () => ExchangeRateResponseModel.fromJson(json).toModel(),
-          throwsA(isA<InvalidDataException>()),
-        );
-      }
+    test('parses the collection example', () {
+      final model = ExchangeRateResponseModel.fromJson(
+        apiData(_current)! as Map<String, Object?>,
+      );
+      expect(model.usdToSyp, 150);
+      expect(model.currency, 'SYP');
+      expect(model.toModel().rate.sypPerUsd, 150);
+    });
+
+    test('rejects a rate that is not positive', () {
+      expect(
+        () => const ExchangeRateResponseModel(usdToSyp: 0).toModel(),
+        throwsA(isA<InvalidDataException>()),
+      );
     });
   });
 
@@ -77,13 +86,12 @@ void main() {
 
     test('reads the rate and keeps it for offline use', () async {
       final online = (await repo.current()).dataOrNull!;
-      expect(online.rate.sypPerUsd, 13000);
-      expect(online.updatedAt, DateTime.utc(2026, 12, 9, 8));
+      expect(online.rate.sypPerUsd, 150);
       expect(online.cachedAt, isNull);
 
       server.offline = true;
       final offline = (await repo.current()).dataOrNull!;
-      expect(offline.rate.sypPerUsd, 13000);
+      expect(offline.rate.sypPerUsd, 150);
       expect(offline.cachedAt, savedAt);
     });
 
@@ -95,7 +103,12 @@ void main() {
     });
 
     test('a zero rate from the server is an error, never used', () async {
-      server.body = {'syp_per_usd': 0, 'updated_at': '2026-12-09T08:00:00Z'};
+      server.body = {
+        'success': true,
+        'code': 200,
+        'message': '',
+        'data': {'usd_to_syp': 0, 'currency': 'SYP'},
+      };
       expect((await repo.current()).errorOrNull?.type, ApiErrorType.unknown);
       expect(store.values, isEmpty);
     });

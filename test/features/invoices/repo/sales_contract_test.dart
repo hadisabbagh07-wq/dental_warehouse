@@ -18,7 +18,7 @@ import 'package:dental_warehouse/features/invoices/web_services/sales_web_servic
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../products/repo/products_repo_contract_test.dart' show dioFor;
+import '../../../helpers/dio_for.dart';
 import 'fake_laravel_sales.dart';
 
 final worker = AppUserModel(

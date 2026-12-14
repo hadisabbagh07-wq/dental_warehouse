@@ -40,7 +40,6 @@ import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
@@ -193,7 +192,6 @@ void main() {
       cacheDirectory: dir.path,
     );
     expect(sl<ProductsReader>(), isA<FakeProductsRepo>());
-    expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
     expect(sl<CatalogReader>(), isA<FakeCatalogRepo>());
     expect(sl<ExchangeRateRepo>(), isA<FakeExchangeRateRepo>());
     await sl.reset();
@@ -204,8 +202,7 @@ void main() {
       config: config(fake: false),
       cacheDirectory: dir.path,
     );
-    expect(sl<ProductsReader>(), isA<ProductsRepoImpl>());
-    expect(sl<CatalogFiltersRepo>(), same(sl<ProductsReader>()));
+    expect(sl.isRegistered<ProductsReader>(), isFalse);
     expect(sl<CatalogReader>(), isA<CatalogRepoImpl>());
     expect(sl<ExchangeRateRepo>(), isA<ExchangeRateRepoImpl>());
   });

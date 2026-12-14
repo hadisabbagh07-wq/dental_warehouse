@@ -3,13 +3,14 @@ import 'dart:convert';
 import 'package:dental_warehouse/core/constants/design/k_keys.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/data/models/exchange_rate_model.dart';
+import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/features/exchange_rate/data/models/exchange_rate_response_model.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
 
-/// [ExchangeRateRepo] over `GET /exchange-rate`, keeping the last rate in
+/// [ExchangeRateRepo] over `GET /exchange-rates/current`, keeping the last rate in
 /// Hive for offline use.
 final class ExchangeRateRepoImpl implements ExchangeRateRepo {
   new(this._api, this._cache, {DateTime Function()? clock})
@@ -21,9 +22,13 @@ final class ExchangeRateRepoImpl implements ExchangeRateRepo {
 
   @override
   Future<ApiResult<ExchangeRateModel>> current() async {
-    final result = await ErrorHandler.guard(
-      () async => (await _api.current()).toModel(),
-    );
+    final response = await apiCall(_api.current);
+    final result = switch (response) {
+      Success(:final data) => await ErrorHandler.guard(
+        () async => data.toModel(),
+      ),
+      Failure(:final error) => Failure<ExchangeRateModel>(error),
+    };
     switch (result) {
       case Success(:final data):
         await _cache.putString(

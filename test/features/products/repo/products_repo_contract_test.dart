@@ -1,24 +1,14 @@
-import 'package:dental_warehouse/core/constants/server/app_config.dart';
-import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
-import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
-import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../helpers/fake_caching_services.dart';
-import 'fake_laravel_products.dart';
 
 typedef Harness = ({
   ProductsReader reader,
@@ -41,34 +31,7 @@ void main() {
       setOffline: ({required offline}) => repo.offline = offline,
     );
   });
-
-  runContract('ProductsRepoImpl', (permissions, pageSize) {
-    final server = FakeLaravelProducts(
-      permissions: permissions,
-      pageSize: pageSize,
-    );
-    final repo = ProductsRepoImpl(
-      ProductsWebServices(dioFor(server)),
-      CatalogCache(FakeCachingServices()),
-      pageSize: pageSize,
-    );
-    return (
-      reader: repo,
-      filters: repo,
-      setOffline: ({required offline}) => server.offline = offline,
-    );
-  });
 }
-
-Dio dioFor(HttpClientAdapter server) => RequestConfiguration.createDio(
-  config: AppConfig.resolve(
-    flavor: Flavor.dev,
-    apiBaseUrl: 'https://api.example.com',
-    useFakeData: false,
-  ),
-  tokens: InMemoryTokenService('1|t'),
-  adapter: server,
-);
 
 final Set<Permission> worker = defaultPermissionsFor(Role.worker);
 final Set<Permission> admin = defaultPermissionsFor(Role.admin);
