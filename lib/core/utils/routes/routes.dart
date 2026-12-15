@@ -23,12 +23,7 @@ abstract final class Routes {
   /// A saved invoice, over the shell (the list keeps its place). Declared
   /// after [newSale] so `new` is never read as an id.
   static const invoiceDetails = '/invoices/:id';
-  static const invoiceReturn = '/invoices/:id/return';
-  static const invoiceCorrection = '/invoices/:id/correct';
-  static const invoiceAudit = '/invoices/:id/audit';
 
-  /// Right after a return is saved; the return travels as `extra`.
-  static const returnReceipt = '/invoices/:id/return/receipt';
   static const newPurchase = '/purchases/new';
 
   /// The barcode scanner, over everything. A `ScanRequestModel` travels
@@ -58,10 +53,6 @@ abstract final class Routes {
   static const newSaleName = 'newSale';
   static const saleReceiptName = 'saleReceipt';
   static const invoiceDetailsName = 'invoiceDetails';
-  static const invoiceReturnName = 'invoiceReturn';
-  static const invoiceCorrectionName = 'invoiceCorrection';
-  static const invoiceAuditName = 'invoiceAudit';
-  static const returnReceiptName = 'returnReceipt';
   static const newPurchaseName = 'newPurchase';
   static const scanName = 'scan';
   static const scanPhotoName = 'scanPhoto';

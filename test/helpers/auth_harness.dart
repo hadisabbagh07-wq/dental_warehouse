@@ -13,16 +13,11 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
-import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
-    as sale;
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
@@ -98,10 +93,6 @@ final class AuthHarness {
       permissions: () async => session.state.user?.permissions ?? const {},
       latency: Duration.zero,
     );
-    final products = FakeProductsRepo(
-      permissions: () async => session.state.user?.permissions ?? const {},
-      latency: Duration.zero,
-    );
     sl
       ..registerSingleton<AppConfig>(config)
       ..registerSingleton<TokenService>(tokens)
@@ -113,9 +104,7 @@ final class AuthHarness {
       // signed-in user's permissions as the server would.
       ..registerSingleton<CustomersRepo>(customers)
       ..registerSingleton<CustomerAdminRepo>(customers)
-      // Products tab: the 60 fake products and the 13,000 rate, no latency.
-      ..registerSingleton<ProductsReader>(products)
-      ..registerSingleton<CatalogFiltersRepo>(products)
+      // The 13,000 rate, no latency.
       // The Laravel catalog (products tab): 67 active fake products.
       ..registerSingleton<CatalogReader>(
         FakeCatalogRepo(latency: Duration.zero),
@@ -123,16 +112,6 @@ final class AuthHarness {
       ..registerSingleton<ExchangeRateRepo>(
         FakeExchangeRateRepo(latency: Duration.zero),
       );
-    // The old invoices list, returns and corrections (until PR 40).
-    final invoices = FakeInvoicesRepo(
-      permissions: () async => session.state.user?.permissions ?? const {},
-      catalog: products,
-      customers: customers.peek,
-      createdByName: () => session.state.user?.name,
-      latency: Duration.zero,
-      // A fixed time, so receipts in goldens never change.
-      clock: () => DateTime.utc(2026, 12, 9, 10, 15),
-    );
     // Sales: the Laravel draft flow played in memory for the signed-in
     // user, over the Laravel fake catalog; the device keeps the draft id.
     final sales = FakeSalesRepo(
@@ -144,14 +123,10 @@ final class AuthHarness {
     );
     sl
       ..registerSingleton<SaleDraftIdStore>(SaleDraftIdStore(draftCache))
-      ..registerSingleton<sale.SaleDraftRepo>(sales)
-      ..registerSingleton<sale.InvoiceReader>(sales)
-      ..registerSingleton<sale.ReturnsRepo>(sales)
-      ..registerSingleton<sale.DebtsRepo>(sales)
-      ..registerSingleton<InvoiceReader>(invoices)
-      ..registerSingleton<ReturnCreator>(invoices)
-      ..registerSingleton<PaymentCorrector>(invoices)
-      ..registerSingleton<InvoiceAuditReader>(invoices)
+      ..registerSingleton<SaleDraftRepo>(sales)
+      ..registerSingleton<InvoiceReader>(sales)
+      ..registerSingleton<ReturnsRepo>(sales)
+      ..registerSingleton<DebtsRepo>(sales)
       // Scan: image similarity over the same fake catalog, no latency.
       ..registerSingleton<RecognitionRepo>(
         FakeRecognitionRepo(latency: Duration.zero),

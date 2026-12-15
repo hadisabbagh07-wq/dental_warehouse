@@ -1,23 +1,24 @@
 import 'dart:async';
 
-import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
-import 'package:dental_warehouse/core/logic/business/returns/return_calculator.dart';
+import 'package:dental_warehouse/core/logic/business/invoice/invoice_number.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_summary_model.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_state.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The invoices list (D8): today by default, another day from the day
-/// chip, a search by number or customer across every date, type and
-/// return-status chips, paging, refresh and retry.
+/// The invoices list on `GET /invoices`, newest first: a worker gets only
+/// their own invoices, an admin all of them (the server decides). A search
+/// matches the invoice number and the customer's name or shop; a whole
+/// invoice number is looked up with `GET /invoices/number/{n}`, so another
+/// seller's invoice shows why it can't open. An optional date range,
+/// paging, refresh and retry.
 class InvoicesListCubit extends Cubit<InvoicesListState> {
   new(
     this._reader, {
-    DateTime Function() clock = DateTime.now,
+    this._clock = DateTime.now,
     this.debounce = const Duration(milliseconds: 300),
-  }) : _clock = clock,
-       super(InvoicesListState.initial(query: _todayQuery(clock)));
+  }) : super(const InvoicesListState.initial());
 
   final InvoiceReader _reader;
   final DateTime Function() _clock;
@@ -30,17 +31,11 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
   /// Only the newest request may change the state.
   int _request = 0;
 
-  static InvoiceListQueryModel _todayQuery(DateTime Function() clock) =>
-      InvoiceListQueryModel(day: dayOf(clock()));
-
-  /// The local calendar day of [time], at midnight.
-  static DateTime dayOf(DateTime time) {
-    final local = time.toLocal();
-    return DateTime(local.year, local.month, local.day);
+  /// Today on this device, at midnight (the range picker ends there).
+  DateTime get today {
+    final now = _clock().toLocal();
+    return DateTime(now.year, now.month, now.day);
   }
-
-  /// Today on this device, for the day chip ("اليوم", "أمس").
-  DateTime get today => dayOf(_clock());
 
   /// Loads the first page of the current query (also "retry").
   Future<void> load() => _firstPage(state.query, showSkeleton: true);
@@ -60,68 +55,88 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
     );
   }
 
-  /// Clears the search at once; the list goes back to the chosen day.
+  /// Clears the search at once.
   Future<void> clearSearch() {
     _debounceTimer?.cancel();
     return _apply(state.query.copyWith(text: ''));
   }
 
-  Future<void> setDay(DateTime day) {
-    final d = dayOf(day);
-    if (d == state.query.day) return Future.value();
-    return _apply(state.query.copyWith(day: d));
-  }
+  /// Whole days from [from] to [to], both included.
+  Future<void> setRange(DateTime from, DateTime to) =>
+      _apply(state.query.copyWith(from: _day(from), to: _day(to)));
 
-  Future<void> toggleType(PaymentType type) {
-    final types = {...state.query.types};
-    if (!types.remove(type)) types.add(type);
-    return _apply(state.query.copyWith(types: types));
-  }
+  Future<void> clearRange() =>
+      _apply(state.query.copyWith(from: null, to: null));
 
-  /// [status] is `partial` or `full`; `none` is not a filter.
-  Future<void> toggleStatus(ReturnStatus status) {
-    if (status == ReturnStatus.none) return Future.value();
-    final statuses = {...state.query.statuses};
-    if (!statuses.remove(status)) statuses.add(status);
-    return _apply(state.query.copyWith(statuses: statuses));
-  }
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// Turns every type and status chip off (keeps the day and search).
-  Future<void> clearFilters() =>
-      _apply(state.query.copyWith(types: const {}, statuses: const {}));
-
-  Future<void> _apply(InvoiceListQueryModel query) =>
-      _firstPage(query.copyWith(page: 1), showSkeleton: true);
+  Future<void> _apply(InvoicesListQuery query) =>
+      _firstPage(query, showSkeleton: true);
 
   Future<void> _firstPage(
-    InvoiceListQueryModel query, {
+    InvoicesListQuery query, {
     required bool showSkeleton,
   }) async {
     final request = ++_request;
-    final q = query.copyWith(page: 1);
-    if (showSkeleton) emit(InvoicesListState.loading(query: q));
-    final result = await _reader.list(q);
+    if (showSkeleton) emit(InvoicesListState.loading(query: query));
+    if (invoiceNumberIn(query.text) case final number?) {
+      return await _byNumber(query, number, request);
+    }
+    final result = await _reader.invoices(_queryFor(query, 1));
     if (isClosed || request != _request) return;
     final current = state;
     switch (result) {
-      case Success(:final data) when data.invoices.isEmpty:
-        emit(InvoicesListState.empty(query: q));
+      case Success(:final data) when data.items.isEmpty:
+        emit(InvoicesListState.empty(query: query));
       case Success(:final data):
         emit(
           InvoicesListState.success(
-            invoices: data.invoices,
-            query: q,
-            page: data.page,
-            hasMore: data.hasMore,
+            invoices: data.items,
+            query: query,
+            page: data.pagination.currentPage,
+            hasMore: data.pagination.hasMore,
           ),
         );
       case Failure(:final error)
-          when current is InvoicesListSuccess && current.query == q:
+          when current is InvoicesListSuccess && current.query == query:
         emit(current.copyWith(staleError: error));
       case Failure(:final error):
-        emit(InvoicesListState.failure(error: error, query: q));
+        emit(InvoicesListState.failure(error: error, query: query));
     }
   }
+
+  Future<void> _byNumber(
+    InvoicesListQuery query,
+    String number,
+    int request,
+  ) async {
+    final result = await _reader.byNumber(number);
+    if (isClosed || request != _request) return;
+    emit(switch (result) {
+      Success(:final data) => InvoicesListState.success(
+        invoices: [data],
+        query: query,
+        page: 1,
+        hasMore: false,
+      ),
+      Failure(:final error) when error.type == ApiErrorType.permission =>
+        InvoicesListState.foreign(query: query, number: number),
+      Failure(:final error) when error.type == ApiErrorType.notFound =>
+        InvoicesListState.empty(query: query),
+      Failure(:final error) => InvoicesListState.failure(
+        error: error,
+        query: query,
+      ),
+    });
+  }
+
+  static InvoicesQueryRequest _queryFor(InvoicesListQuery q, int page) =>
+      InvoicesQueryRequest(
+        search: q.searching ? q.text : null,
+        dateFrom: q.from,
+        dateTo: q.to,
+        page: page,
+      );
 
   /// Loads the next page when the user nears the end of the list.
   Future<void> loadMore() async {
@@ -133,18 +148,19 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
     }
     final request = ++_request;
     emit(current.copyWith(loadingMore: true, staleError: null));
-    final result = await _reader.list(
-      current.query.copyWith(page: current.page + 1),
+    final result = await _reader.invoices(
+      _queryFor(current.query, current.page + 1),
     );
     if (isClosed || request != _request) return;
     switch (result) {
       case Success(:final data):
         emit(
           current.copyWith(
-            invoices: [...current.invoices, ...data.invoices],
-            page: data.page,
-            hasMore: data.hasMore,
+            invoices: [...current.invoices, ...data.items],
+            page: data.pagination.currentPage,
+            hasMore: data.pagination.hasMore,
             loadingMore: false,
+            staleError: null,
           ),
         );
       case Failure(:final error):

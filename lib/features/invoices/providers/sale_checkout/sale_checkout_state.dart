@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -39,6 +40,11 @@ abstract class SaleCheckoutState with _$SaleCheckoutState {
   /// Partial and debt need a customer (`customer_required`).
   bool needsCustomer(InvoiceModel draft) =>
       mode != PaymentMode.full && draft.customer == null;
+
+  /// The receipt prints in the payment currency; a debt sale has no
+  /// payment, and debts are kept in USD, so it prints in USD.
+  Currency get receiptCurrency =>
+      mode == PaymentMode.debt ? Currency.usd : currency.currency;
 
   bool get paidMissing =>
       mode == PaymentMode.partial &&

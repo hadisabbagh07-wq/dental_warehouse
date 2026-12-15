@@ -57,7 +57,7 @@ void main() {
     await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.textContaining('فاتورة رقم'), findsOneWidget);
-    expect(find.text('الباقي على الحساب'), findsNothing);
+    expect(find.text('المتبقي (دين)'), findsNothing);
     // The sale is done: no draft id is kept any more.
     expect(app.drafts.read(workerId.value), isNull);
   });
@@ -87,7 +87,20 @@ void main() {
     expect(find.text('500,000'), findsOneWidget);
     await tap(tester, _button('حفظ بدفعة جزئية وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
-    expect(find.text('الباقي على الحساب'), findsOneWidget);
+    expect(find.text('المتبقي (دين)'), findsOneWidget);
+    // Paid in SYP, the remaining debt still prints in USD (server amount).
+    expect(
+      find.descendant(
+        of: find
+            .ancestor(
+              of: find.text('المتبقي (دين)'),
+              matching: find.byType(Row),
+            )
+            .first,
+        matching: find.textContaining(r'$', findRichText: true),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('debt for a customer with a due date', (tester) async {
@@ -96,7 +109,7 @@ void main() {
     expect(find.text('تاريخ الاستحقاق (اختياري)'), findsOneWidget);
     await tap(tester, _button('حفظ كدين وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
-    expect(find.text('الباقي على الحساب'), findsOneWidget);
+    expect(find.text('المتبقي (دين)'), findsOneWidget);
   });
 
   testWidgets('paid in USD: the total and the receipt in dollars', (

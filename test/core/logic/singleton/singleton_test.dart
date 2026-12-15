@@ -26,20 +26,13 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
-import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
-import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
-    as sales;
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
@@ -191,7 +184,6 @@ void main() {
       config: config(fake: true),
       cacheDirectory: dir.path,
     );
-    expect(sl<ProductsReader>(), isA<FakeProductsRepo>());
     expect(sl<CatalogReader>(), isA<FakeCatalogRepo>());
     expect(sl<ExchangeRateRepo>(), isA<FakeExchangeRateRepo>());
     await sl.reset();
@@ -202,29 +194,9 @@ void main() {
       config: config(fake: false),
       cacheDirectory: dir.path,
     );
-    expect(sl.isRegistered<ProductsReader>(), isFalse);
     expect(sl<CatalogReader>(), isA<CatalogRepoImpl>());
     expect(sl<ExchangeRateRepo>(), isA<ExchangeRateRepoImpl>());
   });
-
-  test('the fake catalog shows wholesale only to an admin', () async {
-    await setupDI(
-      registerFakeRepos: registerFakeRepos,
-      config: config(fake: true),
-      cacheDirectory: dir.path,
-    );
-    final reader = sl<ProductsReader>();
-    Future<Object?> wholesale() async =>
-        (await reader.get(const ProductId(1))).dataOrNull?.prices.wholesale;
-    expect(await wholesale(), isNull, reason: 'signed out');
-    await sl<AuthRepo>().login(
-      Credentials.validate(
-        email: DemoAccounts.adminEmail,
-        password: DemoAccounts.adminPassword,
-      ).valueOrNull!,
-    );
-    expect(await wholesale(), isNotNull);
-  }, timeout: const Timeout(Duration(seconds: 10)));
 
   test(
     'the fake customers repo checks the signed-in user permissions',
@@ -252,21 +224,17 @@ void main() {
     timeout: const Timeout(Duration(seconds: 10)),
   );
 
-  test('invoices: one repo behind both interfaces, fake or impl', () async {
+  test('invoices: one repo behind its four interfaces, fake or impl', () async {
     await setupDI(
       registerFakeRepos: registerFakeRepos,
       config: config(fake: true),
       cacheDirectory: dir.path,
     );
-    expect(sl<InvoiceReader>(), isA<FakeInvoicesRepo>());
-    expect(sl<ReturnCreator>(), same(sl<InvoiceReader>()));
-    expect(sl<PaymentCorrector>(), same(sl<InvoiceReader>()));
-    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceReader>()));
     expect(sl<SaleDraftIdStore>(), same(sl<SaleDraftIdStore>()));
-    expect(sl<sales.SaleDraftRepo>(), isA<FakeSalesRepo>());
-    expect(sl<sales.InvoiceReader>(), same(sl<sales.SaleDraftRepo>()));
-    expect(sl<sales.ReturnsRepo>(), same(sl<sales.SaleDraftRepo>()));
-    expect(sl<sales.DebtsRepo>(), same(sl<sales.SaleDraftRepo>()));
+    expect(sl<SaleDraftRepo>(), isA<FakeSalesRepo>());
+    expect(sl<InvoiceReader>(), same(sl<SaleDraftRepo>()));
+    expect(sl<ReturnsRepo>(), same(sl<SaleDraftRepo>()));
+    expect(sl<DebtsRepo>(), same(sl<SaleDraftRepo>()));
     await sl.reset();
     await Hive.close();
 
@@ -275,14 +243,10 @@ void main() {
       config: config(fake: false),
       cacheDirectory: dir.path,
     );
-    expect(sl<InvoiceReader>(), isA<InvoicesRepoImpl>());
-    expect(sl<ReturnCreator>(), same(sl<InvoiceReader>()));
-    expect(sl<PaymentCorrector>(), same(sl<InvoiceReader>()));
-    expect(sl<InvoiceAuditReader>(), same(sl<InvoiceReader>()));
-    expect(sl<sales.SaleDraftRepo>(), isA<SalesRepoImpl>());
-    expect(sl<sales.InvoiceReader>(), same(sl<sales.SaleDraftRepo>()));
-    expect(sl<sales.ReturnsRepo>(), same(sl<sales.SaleDraftRepo>()));
-    expect(sl<sales.DebtsRepo>(), same(sl<sales.SaleDraftRepo>()));
+    expect(sl<SaleDraftRepo>(), isA<SalesRepoImpl>());
+    expect(sl<InvoiceReader>(), same(sl<SaleDraftRepo>()));
+    expect(sl<ReturnsRepo>(), same(sl<SaleDraftRepo>()));
+    expect(sl<DebtsRepo>(), same(sl<SaleDraftRepo>()));
   });
 
   test('scan: recognition repo is the fake or the Retrofit one', () async {
@@ -318,7 +282,7 @@ void main() {
         ).valueOrNull!,
       );
       await sl<SessionCubit>().restore();
-      final repo = sl<sales.SaleDraftRepo>();
+      final repo = sl<SaleDraftRepo>();
       final server = repo as FakeSalesRepo;
       final before = server.stockOf(1);
       final draft = (await repo.open(const OpenDraftRequest())).dataOrNull!;

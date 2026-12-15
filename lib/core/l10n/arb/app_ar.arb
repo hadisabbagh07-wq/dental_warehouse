@@ -996,9 +996,9 @@
   "@receiptPaid": {
     "description": "Sale payment / receipt: Paid"
   },
-  "receiptRemaining": "الباقي على الحساب",
+  "receiptRemaining": "المتبقي (دين)",
   "@receiptRemaining": {
-    "description": "Sale payment / receipt: Left on account"
+    "description": "Receipt: remaining debt, always in USD"
   },
   "receiptLineDetail": "{quantity} × {price}",
   "@receiptLineDetail": {
@@ -1112,7 +1112,7 @@
       }
     }
   },
-  "invoicesNoResultsMessage": "تحقّق من رقم الفاتورة أو جزء من اسم الزبون. البحث يشمل كل التواريخ.",
+  "invoicesNoResultsMessage": "تحقّق من رقم الفاتورة أو جزء من اسم الزبون أو المحل.",
   "@invoicesNoResultsMessage": {
     "description": "Invoice search found nothing."
   },
@@ -1834,5 +1834,92 @@
   "receiptTotalBeforeDiscount": "الإجمالي قبل الخصم",
   "@receiptTotalBeforeDiscount": {
     "description": "Receipt: invoice total at list prices"
+  },
+  "invoiceForeignTitle": "هذه الفاتورة لبائع آخر",
+  "@invoiceForeignTitle": {
+    "description": "Invoices: 403 on another seller's invoice"
+  },
+  "invoiceForeignMessage": "فتح فواتير البائعين الآخرين غير متاح لحسابك حالياً.",
+  "@invoiceForeignMessage": {
+    "description": "Invoices: 403 on another seller's invoice"
+  },
+  "paymentStatusPaid": "مدفوعة",
+  "@paymentStatusPaid": {
+    "description": "Invoice payment status badge"
+  },
+  "paymentStatusPartial": "مدفوعة جزئياً",
+  "@paymentStatusPartial": {
+    "description": "Invoice payment status badge"
+  },
+  "paymentStatusUnpaid": "غير مدفوعة",
+  "@paymentStatusUnpaid": {
+    "description": "Invoice payment status badge"
+  },
+  "invoiceOverdue": "متأخرة",
+  "@invoiceOverdue": {
+    "description": "Invoice payment past its due date"
+  },
+  "invoicesAllDatesChip": "كل التواريخ",
+  "@invoicesAllDatesChip": {
+    "description": "Invoices list: no date range"
+  },
+  "invoicesRange": "{from} – {to}",
+  "@invoicesRange": {
+    "description": "Invoices list: the date range chip",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicesPickRange": "اختيار فترة: {range}",
+  "@invoicesPickRange": {
+    "description": "Invoices list: range chip semantics",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicesClearRange": "إلغاء الفترة",
+  "@invoicesClearRange": {
+    "description": "Invoices list: clear the date range"
+  },
+  "invoicesEmptyTitle": "لا فواتير بعد",
+  "@invoicesEmptyTitle": {
+    "description": "Invoices list: nothing at all"
+  },
+  "invoicesNoneInRangeTitle": "لا فواتير في هذه الفترة",
+  "@invoicesNoneInRangeTitle": {
+    "description": "Invoices list: empty range"
+  },
+  "invoicesNoneInRangeMessage": "اختر فترة أخرى، أو ابحث برقم الفاتورة أو اسم الزبون.",
+  "@invoicesNoneInRangeMessage": {
+    "description": "Invoices list: empty range"
+  },
+  "invoiceReplacedBy": "استُبدلت بالفاتورة {number}",
+  "@invoiceReplacedBy": {
+    "description": "Invoice details: link to the new invoice",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceReplaces": "بدل الفاتورة {number}",
+  "@invoiceReplaces": {
+    "description": "Invoice details: link to the old invoice",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceDueDateLabel": "تاريخ الاستحقاق",
+  "@invoiceDueDateLabel": {
+    "description": "Invoice details line"
   }
 }

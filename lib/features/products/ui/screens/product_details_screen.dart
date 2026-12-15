@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dental_warehouse/core/components/app_shell/nav_clearance.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -105,11 +106,11 @@ class _Details extends StatelessWidget {
     final description = p.description?.trim() ?? '';
 
     return ListView(
-      padding: const EdgeInsetsDirectional.only(
+      padding: EdgeInsetsDirectional.only(
         start: KSpacing.s16,
         end: KSpacing.s16,
         top: KSpacing.s16,
-        bottom: KSpacing.bottomNavClearance,
+        bottom: context.navClearance,
       ),
       children: [
         ProductDetailsHeaderWidget(product: p),

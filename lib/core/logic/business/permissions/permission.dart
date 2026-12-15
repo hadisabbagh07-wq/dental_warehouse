@@ -25,8 +25,9 @@ enum Permission {
   /// the server can take it away later.
   createReturn,
 
-  /// Correct a saved invoice's payment type, with a reason. Admin.
-  correctPayment,
+  /// See every seller's invoices (the server sends a worker only their
+  /// own). Admin.
+  viewAllInvoices,
 }
 
 /// Reads the signed-in user's permissions. Fake repos use it to answer

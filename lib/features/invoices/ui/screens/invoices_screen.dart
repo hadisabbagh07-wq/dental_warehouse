@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_search_field.dart';
+import 'package:dental_warehouse/core/components/app_shell/nav_clearance.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
@@ -8,12 +9,14 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_summary_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_state.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_row_widget.dart';
@@ -22,9 +25,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Invoices tab (D8): today's sales by default, another day from the day
-/// chip, a search by number or customer across every date, and type and
-/// return-status chips. A row opens the invoice.
+/// Invoices tab, newest first: a worker's own invoices, every invoice for
+/// an admin (the server decides). The search finds an invoice by number or
+/// customer (name or shop), to start a return or a debt payment; another
+/// seller's invoice number says so. An optional date range. A row opens
+/// the invoice.
 class InvoicesScreen extends StatelessWidget {
   const new({super.key});
 
@@ -57,24 +62,30 @@ class _InvoicesViewState extends State<_InvoicesView> {
 
   InvoicesListCubit get _cubit => context.read<InvoicesListCubit>();
 
-  /// After a return or a correction the row may change: refresh in place.
-  Future<void> _open(InvoiceSummaryModel invoice) async {
+  /// The invoice may change while open (a payment, a return): refresh
+  /// the list in place when it closes.
+  Future<void> _open(InvoiceModel invoice) async {
     await context.pushNamed<Object?>(
       Routes.invoiceDetailsName,
-      pathParameters: {'id': '${invoice.id.value}'},
+      pathParameters: {'id': '${invoice.id}'},
     );
     if (mounted) unawaited(_cubit.refresh());
   }
 
-  Future<void> _pickDay() async {
+  Future<void> _pickRange() async {
     final today = _cubit.today;
-    final picked = await showDatePicker(
+    final query = _cubit.state.query;
+    final picked = await showDateRangePicker(
       context: context,
-      initialDate: _cubit.state.query.day,
       firstDate: DateTime(today.year - 5),
       lastDate: today,
+      initialDateRange: query.from == null || query.to == null
+          ? null
+          : DateTimeRange(start: query.from!, end: query.to!),
     );
-    if (picked != null && mounted) unawaited(_cubit.setDay(picked));
+    if (picked != null && mounted) {
+      unawaited(_cubit.setRange(picked.start, picked.end));
+    }
   }
 
   void _clearSearch() {
@@ -87,6 +98,8 @@ class _InvoicesViewState extends State<_InvoicesView> {
     final l10n = context.l10n;
     final user = context.watch<SessionCubit>().state.user;
     final canSell = user?.can(Permission.createSalesInvoice) ?? false;
+    final showSeller = user?.can(Permission.viewAllInvoices) ?? false;
+    final currency = context.watch<CurrencyCubit>().state;
     final cubit = _cubit;
 
     return Scaffold(
@@ -110,10 +123,8 @@ class _InvoicesViewState extends State<_InvoicesView> {
             buildWhen: (a, b) => a.query != b.query,
             builder: (context, state) => InvoicesFilterBarWidget(
               query: state.query,
-              today: cubit.today,
-              onPickDay: () => unawaited(_pickDay()),
-              onToggleType: (t) => unawaited(cubit.toggleType(t)),
-              onToggleStatus: (s) => unawaited(cubit.toggleStatus(s)),
+              onPickRange: () => unawaited(_pickRange()),
+              onClearRange: () => unawaited(cubit.clearRange()),
             ),
           ),
           const SizedBox(height: KSpacing.s12),
@@ -123,7 +134,16 @@ class _InvoicesViewState extends State<_InvoicesView> {
                 InvoicesListInitial() || InvoicesListLoading() => const _Padded(
                   child: InvoiceRowsSkeletonWidget(),
                 ),
-                InvoicesListEmpty(:final query) when query.searchesAllDates =>
+                InvoicesListForeign() => _centered(
+                  child: EmptyState(
+                    icon: Icons.lock_outline_rounded,
+                    title: l10n.invoiceForeignTitle,
+                    message: l10n.invoiceForeignMessage,
+                    actionLabel: l10n.clearSearchAction,
+                    onAction: _clearSearch,
+                  ),
+                ),
+                InvoicesListEmpty(:final query) when query.searching =>
                   _centered(
                     child: EmptyState(
                       icon: Icons.search_off_rounded,
@@ -133,38 +153,27 @@ class _InvoicesViewState extends State<_InvoicesView> {
                       onAction: _clearSearch,
                     ),
                   ),
-                InvoicesListEmpty() when state.filtered => _centered(
-                  child: EmptyState(
-                    icon: Icons.filter_alt_off_outlined,
-                    title: l10n.invoicesFilteredEmptyTitle,
-                    message: l10n.invoicesFilteredEmptyMessage,
-                    actionLabel: l10n.clearFilters,
-                    onAction: () => unawaited(cubit.clearFilters()),
-                  ),
-                ),
-                InvoicesListEmpty(:final query) when query.day == cubit.today =>
+                InvoicesListEmpty(:final query) when query.hasRange =>
                   _centered(
                     child: EmptyState(
-                      icon: Icons.receipt_long_outlined,
-                      title: l10n.invoicesNoneTodayTitle,
-                      message: l10n.invoicesEmptyMessage,
-                      actionLabel: canSell ? l10n.newSaleInvoice : null,
-                      onAction: canSell
-                          ? () => unawaited(
-                              context.pushNamed<Object?>(Routes.newSaleName),
-                            )
-                          : null,
+                      icon: Icons.event_busy_outlined,
+                      title: l10n.invoicesNoneInRangeTitle,
+                      message: l10n.invoicesNoneInRangeMessage,
+                      actionLabel: l10n.invoicesClearRange,
+                      onAction: () => unawaited(cubit.clearRange()),
                     ),
                   ),
-                InvoicesListEmpty(:final query) => _centered(
+                InvoicesListEmpty() => _centered(
                   child: EmptyState(
-                    icon: Icons.event_busy_outlined,
-                    title: l10n.invoicesNoneDayTitle(
-                      invoiceDayLabel(l10n, query.day, cubit.today),
-                    ),
-                    message: l10n.invoicesNoneDayMessage,
-                    actionLabel: l10n.invoicesToday,
-                    onAction: () => unawaited(cubit.setDay(cubit.today)),
+                    icon: Icons.receipt_long_outlined,
+                    title: l10n.invoicesEmptyTitle,
+                    message: l10n.invoicesEmptyMessage,
+                    actionLabel: canSell ? l10n.newSaleInvoice : null,
+                    onAction: canSell
+                        ? () => unawaited(
+                            context.pushNamed<Object?>(Routes.newSaleName),
+                          )
+                        : null,
                   ),
                 ),
                 InvoicesListFailure(:final error)
@@ -179,6 +188,8 @@ class _InvoicesViewState extends State<_InvoicesView> {
                 ),
                 final InvoicesListSuccess s => _InvoiceList(
                   state: s,
+                  currency: currency,
+                  showSeller: showSeller,
                   onOpen: (i) => unawaited(_open(i)),
                 ),
               },
@@ -191,10 +202,17 @@ class _InvoicesViewState extends State<_InvoicesView> {
 }
 
 class _InvoiceList extends StatelessWidget {
-  const new({required this.state, required this.onOpen});
+  const new({
+    required this.state,
+    required this.currency,
+    required this.showSeller,
+    required this.onOpen,
+  });
 
   final InvoicesListSuccess state;
-  final ValueChanged<InvoiceSummaryModel> onOpen;
+  final Currency currency;
+  final bool showSeller;
+  final ValueChanged<InvoiceModel> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -212,10 +230,10 @@ class _InvoiceList extends StatelessWidget {
         onRefresh: cubit.refresh,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsetsDirectional.only(
+          padding: EdgeInsetsDirectional.only(
             start: KSpacing.s16,
             end: KSpacing.s16,
-            bottom: KSpacing.bottomNavClearance,
+            bottom: context.navClearance,
           ),
           itemCount: invoices.length + 2,
           separatorBuilder: (_, i) =>
@@ -244,7 +262,8 @@ class _InvoiceList extends StatelessWidget {
             final invoice = invoices[i - 1];
             return InvoiceRowWidget(
               invoice: invoice,
-              showDate: state.query.searchesAllDates,
+              currency: currency,
+              showSeller: showSeller,
               onTap: () => onOpen(invoice),
             );
           },

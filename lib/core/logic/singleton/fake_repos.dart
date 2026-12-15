@@ -8,15 +8,10 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
-    as sales;
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
@@ -38,22 +33,10 @@ void registerFakeRepos(GetIt sl) {
     ..registerLazySingleton<CustomersRepo>(
       () => FakeCustomersRepo(permissions: storedPermissions),
     )
-    ..registerLazySingleton<ProductsReader>(
-      () => FakeProductsRepo(permissions: storedPermissions),
-    )
     ..registerLazySingleton<CatalogReader>(FakeCatalogRepo.new)
     ..registerLazySingleton<ExchangeRateRepo>(FakeExchangeRateRepo.new)
-    // The old invoices list, returns and corrections (until PR 40).
-    ..registerLazySingleton<InvoiceReader>(
-      () => FakeInvoicesRepo(
-        permissions: storedPermissions,
-        catalog: sl<ProductsReader>() as FakeProductsRepo,
-        customers: (sl<CustomersRepo>() as FakeCustomersRepo).peek,
-        createdByName: () => sl<SessionCubit>().state.user?.name,
-      ),
-    )
     // Laravel invoices: plays the server for the signed-in user.
-    ..registerLazySingleton<sales.SaleDraftRepo>(
+    ..registerLazySingleton<SaleDraftRepo>(
       () => FakeSalesRepo(user: () => sl<SessionCubit>().state.user),
     )
     ..registerLazySingleton<RecognitionRepo>(FakeRecognitionRepo.new)

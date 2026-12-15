@@ -28,25 +28,15 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
-import 'package:dental_warehouse/features/invoices/providers/invoice_audit/invoice_audit_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
-import 'package:dental_warehouse/features/invoices/providers/payment_correction/payment_correction_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_cubit.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
-import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
-// The Laravel invoices (ADR-0005). Prefixed until PR 40 removes the old
-// InvoiceReader of the same name.
-import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart'
-    as sales;
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
-import 'package:dental_warehouse/features/invoices/web_services/invoices_web_services.dart';
 import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
@@ -204,44 +194,24 @@ void _registerCatalog({required bool real}) {
 }
 
 void _registerInvoices({required bool real}) {
-  sl.registerLazySingleton<InvoicesWebServices>(
-    () => InvoicesWebServices(sl<Dio>()),
-  );
   sl.registerLazySingleton<SalesWebServices>(() => SalesWebServices(sl<Dio>()));
   if (real) {
-    // One instance serves every invoices interface.
-    sl
-      ..registerLazySingleton<InvoiceReader>(
-        () => InvoicesRepoImpl(sl<InvoicesWebServices>()),
-      )
-      ..registerLazySingleton<sales.SaleDraftRepo>(
-        () => SalesRepoImpl(sl<SalesWebServices>()),
-      );
+    sl.registerLazySingleton<SaleDraftRepo>(
+      () => SalesRepoImpl(sl<SalesWebServices>()),
+    );
   }
-  // One Laravel invoices instance serves its four interfaces too.
+  // One Laravel invoices instance serves its four interfaces.
   sl
-    ..registerLazySingleton<sales.InvoiceReader>(
-      () => sl<sales.SaleDraftRepo>() as sales.InvoiceReader,
+    ..registerLazySingleton<InvoiceReader>(
+      () => sl<SaleDraftRepo>() as InvoiceReader,
     )
-    ..registerLazySingleton<sales.ReturnsRepo>(
-      () => sl<sales.SaleDraftRepo>() as sales.ReturnsRepo,
+    ..registerLazySingleton<ReturnsRepo>(
+      () => sl<SaleDraftRepo>() as ReturnsRepo,
     )
-    ..registerLazySingleton<sales.DebtsRepo>(
-      () => sl<sales.SaleDraftRepo>() as sales.DebtsRepo,
-    );
-  sl
-    ..registerLazySingleton<ReturnCreator>(
-      () => sl<InvoiceReader>() as ReturnCreator,
-    )
-    ..registerLazySingleton<PaymentCorrector>(
-      () => sl<InvoiceReader>() as PaymentCorrector,
-    )
-    ..registerLazySingleton<InvoiceAuditReader>(
-      () => sl<InvoiceReader>() as InvoiceAuditReader,
-    )
-    ..registerLazySingleton<SaleDraftIdStore>(
-      () => SaleDraftIdStore(sl<CachingServices>()),
-    );
+    ..registerLazySingleton<DebtsRepo>(() => sl<SaleDraftRepo>() as DebtsRepo);
+  sl.registerLazySingleton<SaleDraftIdStore>(
+    () => SaleDraftIdStore(sl<CachingServices>()),
+  );
   registerInvoiceCubits(sl);
 }
 
@@ -319,26 +289,14 @@ void registerInvoiceCubits(
     ..registerFactory<InvoicesListCubit>(
       () => InvoicesListCubit(sl<InvoiceReader>(), clock: clock),
     )
-    ..registerFactoryParam<InvoiceDetailsCubit, SaleInvoiceId, void>(
+    // The param is the invoice id.
+    ..registerFactoryParam<InvoiceDetailsCubit, int, void>(
       (id, _) => InvoiceDetailsCubit(sl<InvoiceReader>(), id),
-    )
-    ..registerFactoryParam<SaleReturnCubit, SaleInvoiceId, void>(
-      (id, _) => SaleReturnCubit(sl<InvoiceReader>(), sl<ReturnCreator>(), id),
-    )
-    ..registerFactoryParam<PaymentCorrectionCubit, SaleInvoiceId, void>(
-      (id, _) => PaymentCorrectionCubit(
-        sl<InvoiceReader>(),
-        sl<PaymentCorrector>(),
-        id,
-      ),
-    )
-    ..registerFactoryParam<InvoiceAuditCubit, SaleInvoiceId, void>(
-      (id, _) => InvoiceAuditCubit(sl<InvoiceAuditReader>(), id),
     )
     // The param is the signed-in seller's id.
     ..registerFactoryParam<SaleDraftCubit, int, void>(
       (userId, _) => SaleDraftCubit(
-        sl<sales.SaleDraftRepo>(),
+        sl<SaleDraftRepo>(),
         sl<SaleDraftIdStore>(),
         userId: userId,
       ),
@@ -349,7 +307,7 @@ void registerInvoiceCubits(
     // The param is the payment currency to start with.
     ..registerFactoryParam<SaleCheckoutCubit, MoneyCurrency, void>(
       (currency, _) =>
-          SaleCheckoutCubit(sl<sales.SaleDraftRepo>(), currency: currency),
+          SaleCheckoutCubit(sl<SaleDraftRepo>(), currency: currency),
     )
     ..registerFactory<SaleCustomerPickerCubit>(
       () => SaleCustomerPickerCubit(sl<CustomersRepo>()),

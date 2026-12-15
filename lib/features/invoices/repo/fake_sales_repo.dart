@@ -67,13 +67,18 @@ final class FakeSalesRepo
 
   /// Seller of the seeded invoices that belong to "another worker".
   static const otherSellerId = 99;
+
+  /// The demo worker account of the fake auth repo (user id 1), who has a
+  /// seeded history too.
+  static const demoSellerId = 1;
+  static const demoSellerName = 'سامر الخطيب';
   static const returnWindowDays = 30;
 
   final _products = <int, ProductModel>{};
   final _stock = <int, int>{};
   final _invoices = <int, _Invoice>{};
   final _returns = <_Return>[];
-  var _nextInvoice = 500;
+  var _nextInvoice = 503;
   var _nextItem = 5000;
   var _nextReturn = 1;
   var _nextPayment = 1;
@@ -814,6 +819,11 @@ final class FakeSalesRepo
             'دفع ${_money(i.paid.usd)} من ${_money(adjusted.usd)} \$ '
             '(${_money(i.paid.syp)} من ${_money(adjusted.syp)} ل.س)',
         dueDate: i.dueDate,
+        isOverdue:
+            i.status == InvoiceStatus.finalized &&
+            i.dueDate != null &&
+            due.usd.units > 0 &&
+            _now().isAfter(i.dueDate!),
       ),
       returns: InvoiceReturnsInfoModel(
         windowDays: returnWindowDays,
@@ -917,7 +927,11 @@ final class FakeSalesRepo
   // ----------------------------------------------------------------- seed
 
   /// Three final invoices of [otherSellerId] ("another worker"): one paid,
-  /// one partly paid, one on debt, for the admin list and the 403s.
+  /// one partly paid, one on debt, for the admin list and the 403s. Then
+  /// the demo worker's history: paid today, a debt and a partial sale with
+  /// due dates, a cancelled draft, and a sale replaced by a new invoice
+  /// after a return. Like Laravel, numbers grow with the date: the seed
+  /// uses 494-502 and new sales start at 503.
   void _seed() {
     final customers = [
       for (final id in const [2, 4, 9]) ?_customer(CustomerId(id)),
@@ -931,7 +945,7 @@ final class FakeSalesRepo
       final price = product.prices.of(_tierOf(customer.role));
       final invoice =
           _Invoice(
-              id: _nextInvoice++,
+              id: const [497, 499, 501][n],
               sellerId: otherSellerId,
               sellerName: 'لين (وركر)',
               customer: customer,
@@ -958,6 +972,112 @@ final class FakeSalesRepo
         };
       _invoices[invoice.id] = invoice;
     }
+    _seedDemoWorker(customers, products);
+  }
+
+  void _seedDemoWorker(
+    List<CustomerModel> customers,
+    List<ProductModel> products,
+  ) {
+    var itemId = 4000;
+    _Invoice sale(
+      int id, {
+      required Duration ago,
+      required int product,
+      required int quantity,
+      CustomerModel? customer,
+      Duration? dueIn,
+    }) {
+      final p = products[product % products.length];
+      final tier = customer == null
+          ? PricingTier.public
+          : _tierOf(customer.role);
+      final price = p.prices.of(tier);
+      final at = _now().subtract(ago);
+      final invoice =
+          _Invoice(
+              id: id,
+              sellerId: demoSellerId,
+              sellerName: demoSellerName,
+              customer: customer,
+              tier: tier,
+              createdAt: at,
+            )
+            ..items.add(
+              _Item(
+                id: itemId++,
+                productId: p.id,
+                productName: p.name,
+                quantity: quantity,
+                real: price,
+                adjusted: price,
+              ),
+            )
+            ..status = InvoiceStatus.finalized
+            ..finalizedAt = at
+            ..dueDate = dueIn == null ? null : _now().add(dueIn);
+      return _invoices[id] = invoice;
+    }
+
+    CustomerModel? customer(int id) =>
+        customers.where((c) => c.id == CustomerId(id)).firstOrNull;
+
+    final old = sale(
+      494,
+      ago: const Duration(days: 8, hours: 2),
+      product: 0,
+      quantity: 3,
+      customer: customer(2),
+    );
+    old.paid = old.adjustedTotal;
+    final reissued = sale(
+      495,
+      ago: const Duration(days: 8),
+      product: 0,
+      quantity: 2,
+      customer: customer(2),
+    );
+    reissued
+      ..paid = reissued.adjustedTotal
+      ..reason = ReissueReason.returned
+      ..replaces = old
+      ..notes = 'بدل الفاتورة ${old.number} (مرتجع)';
+    old
+      ..status = InvoiceStatus.replaced
+      ..reason = ReissueReason.returned
+      ..replacedBy = reissued;
+    sale(
+      496,
+      ago: const Duration(days: 4),
+      product: 1,
+      quantity: 1,
+      customer: customer(4),
+    ).status = InvoiceStatus.cancelled;
+    final partial = sale(
+      498,
+      ago: const Duration(days: 2, hours: 3),
+      product: 1,
+      quantity: 4,
+      customer: customer(9),
+      dueIn: const Duration(days: 10),
+    );
+    partial.paid = _times(partial.items.single.adjusted, 1);
+    // A debt already past its due date.
+    sale(
+      500,
+      ago: const Duration(days: 1, hours: 1),
+      product: 2,
+      quantity: 2,
+      customer: customer(2),
+      dueIn: const Duration(hours: -12),
+    );
+    final today = sale(
+      502,
+      ago: const Duration(hours: 1),
+      product: 2,
+      quantity: 1,
+    );
+    today.paid = today.adjustedTotal;
   }
 }
 

@@ -48,7 +48,7 @@ class ErrorState extends StatelessWidget {
           label: retryLabel ?? l10n.retry,
           onPressed: onRetry,
           icon: Icons.refresh_rounded,
-          variant: AppButtonVariant.dark,
+          variant: AppButtonVariant.secondary,
         ),
       ),
     );

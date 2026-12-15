@@ -98,7 +98,7 @@ class _SaleViewState extends State<_SaleView> {
     if (checkout.state.saved case final saved?) {
       await _showReceipt((
         invoice: saved,
-        currency: checkout.state.currency.currency,
+        currency: checkout.state.receiptCurrency,
       ));
     }
   }

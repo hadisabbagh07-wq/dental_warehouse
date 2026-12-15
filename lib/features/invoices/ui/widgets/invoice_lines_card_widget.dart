@@ -2,45 +2,44 @@ import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_details_model.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The invoice's lines as sold (snapshot prices), each with how many
-/// came back. An overridden line shows "سعر معدّل" and the original
-/// struck through, as on the sale screen.
+/// The invoice's lines as the server sent them, in [currency], each with
+/// how many came back. An edited price shows "سعر معدّل" and the list
+/// price struck through, as on the sale screen.
 class InvoiceLinesCardWidget extends StatelessWidget {
-  const new({required this.details, super.key});
+  const new({required this.items, required this.currency, super.key});
 
-  final InvoiceDetailsModel details;
+  final List<InvoiceItemModel> items;
+  final Currency currency;
 
   @override
-  Widget build(BuildContext context) {
-    final lines = details.invoice.lines;
-    return InfoCard(
-      title: context.l10n.invoiceLinesSection(lines.length),
-      children: [
-        for (final (i, line) in lines.indexed) ...[
-          if (i > 0) Divider(color: context.colors.border),
-          _Line(line: line, returned: details.lines[i].returnedQuantity),
-        ],
+  Widget build(BuildContext context) => InfoCard(
+    title: context.l10n.invoiceLinesSection(items.length),
+    children: [
+      for (final (i, line) in items.indexed) ...[
+        if (i > 0) Divider(color: context.colors.border),
+        _Line(line: line, currency: currency),
       ],
-    );
-  }
+    ],
+  );
 }
 
 class _Line extends StatelessWidget {
-  const new({required this.line, required this.returned});
+  const new({required this.line, required this.currency});
 
-  final SaleInvoiceLineModel line;
-  final int returned;
+  final InvoiceItemModel line;
+  final Currency currency;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typo;
+    final returned = line.returnedQuantity;
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,12 +49,12 @@ class _Line extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  line.name,
+                  line.productName,
                   style: typo.bodyStrong.copyWith(color: colors.ink),
                 ),
               ),
               const SizedBox(width: KSpacing.s8),
-              PriceText(line.total),
+              PriceText.value(line.adjustedLineTotal.inCurrency(currency)),
             ],
           ),
           const SizedBox(height: KSpacing.s4),
@@ -70,13 +69,15 @@ class _Line extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              PriceText(
-                line.unitPrice,
+              PriceText.value(
+                line.adjustedUnitPrice.inCurrency(currency),
                 size: PriceSize.small,
                 color: colors.muted,
-                original: line.overridden ? line.basePrice : null,
+                originalValue: line.isPriceEdited
+                    ? line.realUnitPrice.inCurrency(currency)
+                    : null,
               ),
-              if (line.overridden)
+              if (line.isPriceEdited)
                 Text(
                   l10n.priceOverridden,
                   style: typo.label.copyWith(color: colors.primaryStrong),
