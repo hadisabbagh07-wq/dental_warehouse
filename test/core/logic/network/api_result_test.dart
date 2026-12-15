@@ -101,41 +101,15 @@ void main() {
       );
     });
 
-    test('equality covers the code and field codes', () {
-      const coded = ApiError(
-        ApiErrorType.validation,
-        code: 'invalid_lines',
-        fieldCodes: {'lines.0.quantity': 'insufficient_stock'},
-      );
-      const same = ApiError(
-        ApiErrorType.validation,
-        code: 'invalid_lines',
-        fieldCodes: {'lines.0.quantity': 'insufficient_stock'},
-      );
+    test('equality covers the code', () {
+      const coded = ApiError(ApiErrorType.validation, code: 'invalid_lines');
+      const same = ApiError(ApiErrorType.validation, code: 'invalid_lines');
       expect(coded, same);
       expect(coded.hashCode, same.hashCode);
+      expect(coded, isNot(const ApiError(ApiErrorType.validation)));
       expect(
         coded,
-        isNot(
-          const ApiError(
-            ApiErrorType.validation,
-            fieldCodes: {'lines.0.quantity': 'insufficient_stock'},
-          ),
-        ),
-      );
-      expect(
-        coded,
-        isNot(
-          const ApiError(
-            ApiErrorType.validation,
-            code: 'invalid_lines',
-            fieldCodes: {'lines.0.quantity': 'below_cost'},
-          ),
-        ),
-      );
-      expect(
-        coded,
-        isNot(const ApiError(ApiErrorType.validation, code: 'invalid_lines')),
+        isNot(const ApiError(ApiErrorType.validation, code: 'below_cost')),
       );
     });
 

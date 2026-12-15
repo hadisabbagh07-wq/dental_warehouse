@@ -179,7 +179,13 @@ class _Form extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsetsDirectional.all(KSpacing.s16),
+            // Extra room at the end so the hint clears the button bar.
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              KSpacing.s16,
+              KSpacing.s16,
+              KSpacing.s16,
+              KSpacing.s32,
+            ),
             children: [
               if (banner != null) ...[
                 banner,

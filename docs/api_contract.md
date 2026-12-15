@@ -421,36 +421,62 @@ debts list, payments list and void, reports, users.
 
 ## Backend follow-ups
 
-What Laravel should change. The app already handles today's behaviour.
+What Laravel should change or confirm. The app already handles today's
+behaviour; each item says what the app does until then.
+
+### Permissions (workers)
 
 - Workers get `403` on: price adjust (`PUT /invoices/{id}/prices`), item
   return, customer update, draft cancel, and opening another worker's
   invoice (needed for the return and debt search). Laravel should allow
-  these.
+  these. The app keeps each action and shows its own message on the `403`
+  (CLAUDE.md section 1).
+- Payments: confirm whether a worker may `POST /invoices/{id}/payments` on
+  their own invoice. The collection shows no `403`; the app allows it and
+  shows "تسديد الدين غير متاح لحسابك حالياً" on a `403`.
+- Exchange-rate edit permission: to be decided later.
+
+### Drafts and sales
+
 - **HIGH PRIORITY:** workers cannot cancel their drafts and drafts never
   expire, so stock stays reserved. Allow workers to cancel their own drafts,
   and auto-cancel drafts after a timeout.
-- Add `price_group` (`dental | pharmacy`) on main categories and apply the
-  customer price rule on the server. Until then the app uses
-  `k_price_groups.dart`.
-- Round amounts on the server: SYP integer, USD 2 decimals.
-- `Idempotency-Key` on money POSTs (draft finalize, payments, returns,
-  reissue). Until then the app never auto-retries POST / PUT / PATCH /
-  DELETE.
-- A manufacturers list endpoint.
-- Confirm `DELETE /invoices/{id}/items/{item}`.
-- Exchange-rate edit permission: to be decided later.
 - `PATCH /invoices/{id}` should accept `{customer_id: null}` to take the
   customer off a draft. Until then the sale's customer picker has no
   "زبون نقدي" row once a draft exists, and a worker who picked the wrong
   customer is stuck with it (draft cancel is `403` for workers).
-- Payments: confirm whether a worker may `POST /invoices/{id}/payments` on
-  their own invoice (the collection shows no `403`; the app allows it and
-  shows "تسديد الدين غير متاح لحسابك حالياً" on a `403`).
-- Reissue after a return the invoice's debt fully covers: the app sends
-  `settlement: store_credit` (nothing is left to refund). Confirm Laravel
-  accepts that, or make `settlement` optional when the debt takes it all.
+- Confirm `DELETE /invoices/{id}/items/{item}`.
 - Send the discount amount ready-made on each item (and the invoice
   total discount). Until then the receipt prints "قبل الخصم" with the list
   total next to a lowered line, because the app may not subtract amounts;
   with it the receipt can print "خصم X" again.
+
+### Money
+
+- Round amounts on the server: SYP integer, USD 2 decimals. Until then the
+  app shows USD with 2 decimals and SYP with none (display only), and
+  "كامل المتبقي" sends the remaining exactly as sent.
+- `Idempotency-Key` on money POSTs (draft finalize, payments, returns,
+  reissue). Until then the app never retries POST / PUT / PATCH / DELETE,
+  on its own or with a retry button.
+
+### Returns and debts
+
+- Reissue after a return the invoice's debt fully covers: the app sends
+  `settlement: store_credit` (nothing is left to refund). Confirm Laravel
+  accepts that, or make `settlement` optional when the debt takes it all.
+- Confirm what `payment.due` a `replaced` invoice returns. The app hides
+  "المتبقي" on a replaced invoice and links to the new one instead.
+- `POST /customers/{id}/apply-credit` (not built in the app): the
+  collection sends no body and returns `{applied: {usd, syp},
+  invoices_touched}`, called with the admin token only. Confirm:
+  - which open invoices are paid first (oldest, overdue, other);
+  - whether it is admin-only (workers get `403`);
+  - what it answers when there is no credit or no debt.
+
+### Catalog
+
+- Add `price_group` (`dental | pharmacy`) on main categories and apply the
+  customer price rule on the server. Until then the app uses
+  `k_price_groups.dart`.
+- A manufacturers list endpoint.

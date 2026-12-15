@@ -68,7 +68,6 @@ abstract final class ErrorHandler {
       message: _message(body),
       code: _code(body),
       fieldErrors: _fieldErrors(body),
-      fieldCodes: _fieldCodes(body),
     );
   }
 
@@ -97,34 +96,17 @@ abstract final class ErrorHandler {
       ? body['data'] as Map<Object?, Object?>
       : null;
 
-  /// `data.error_code`. Until PR 43 removes the old contract, a top-level
-  /// string `code` (the fake servers of the old contract) is read too; the
-  /// new envelope's top-level `code` is the HTTP status, an int, so it is
-  /// never mistaken for a reason.
+  /// `data.error_code`, if it is a non-empty string.
   static String? _code(Object? body) {
-    final code =
-        _data(body)?['error_code'] ?? (body is Map ? body['code'] : null);
+    final code = _data(body)?['error_code'];
     return code is String && code.isNotEmpty ? code : null;
   }
 
-  /// The old contract's `{ "error_codes": { field: "code" } }`, removed with
-  /// the old invoice flow (PR 43). The new envelope has none.
-  static Map<String, String> _fieldCodes(Object? body) {
-    if (body is! Map) return const {};
-    final raw = body['error_codes'];
-    if (raw is! Map) return const {};
-    return {
-      for (final MapEntry(:key, :value) in raw.entries)
-        if (key is String && value is String && value.isNotEmpty) key: value,
-    };
-  }
-
-  /// `data.errors` (`{ field: [msg] }`); a top-level `errors` of the old
-  /// contract is read until PR 43. Anything malformed is dropped rather than
-  /// crashing.
+  /// `data.errors` (`{ field: [msg] }`). Anything malformed is dropped
+  /// rather than crashing.
   static Map<String, List<String>> _fieldErrors(Object? body) {
     if (body is! Map) return const {};
-    final rawErrors = _data(body)?['errors'] ?? body['errors'];
+    final rawErrors = _data(body)?['errors'];
     final fieldErrors = <String, List<String>>{};
     if (rawErrors is Map) {
       for (final MapEntry(:key, :value) in rawErrors.entries) {

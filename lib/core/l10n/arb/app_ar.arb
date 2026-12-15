@@ -479,41 +479,9 @@
       }
     }
   },
-  "filterCategories": "الأصناف",
-  "@filterCategories": {
-    "description": "Filter sheet section."
-  },
-  "filterBrands": "الماركات",
-  "@filterBrands": {
-    "description": "Filter sheet section."
-  },
   "filterStock": "المخزون",
   "@filterStock": {
     "description": "Filter sheet section."
-  },
-  "filterBarcode": "الباركود",
-  "@filterBarcode": {
-    "description": "Filter sheet section."
-  },
-  "stockFilterIn": "متوفر",
-  "@stockFilterIn": {
-    "description": "Stock filter option."
-  },
-  "stockFilterLow": "منخفض",
-  "@stockFilterLow": {
-    "description": "Stock filter option."
-  },
-  "stockFilterOut": "نفد",
-  "@stockFilterOut": {
-    "description": "Stock filter option."
-  },
-  "barcodeAny": "الكل",
-  "@barcodeAny": {
-    "description": "Barcode filter option."
-  },
-  "barcodeHas": "له باركود",
-  "@barcodeHas": {
-    "description": "Barcode filter option."
   },
   "barcodeNone": "بدون باركود",
   "@barcodeNone": {
@@ -547,18 +515,6 @@
   "@catalogLoadError": {
     "description": "Catalog error title."
   },
-  "retailPriceShort": "مفرق",
-  "@retailPriceShort": {
-    "description": "Card label: retail price."
-  },
-  "studentPriceShort": "طلاب",
-  "@studentPriceShort": {
-    "description": "Card label: student price."
-  },
-  "pricesInUsdNote": "الأسعار بالدولار: تعذّر جلب سعر الصرف.",
-  "@pricesInUsdNote": {
-    "description": "Shown when no exchange rate is available."
-  },
   "cachedCatalogNote": "بدون اتصال: آخر بيانات محفوظة {time}",
   "@cachedCatalogNote": {
     "description": "Offline banner with the time the cached catalog was saved.",
@@ -573,42 +529,14 @@
     "description": "Catalog search hint (name, SKU or barcode); short to fit beside two buttons."
   },
   "productDetailsTitle": "تفاصيل المنتج",
-  "noPhotoYet": "لا توجد صورة بعد",
   "pricesSection": "الأسعار",
-  "retailPrice": "سعر المبيع",
-  "studentPrice": "سعر الطالب",
-  "wholesalePrice": "سعر التكلفة",
-  "rateUsed": "بسعر صرف {rate}",
-  "@rateUsed": {
-    "description": "Under an SYP price: the exchange rate it was converted with.",
-    "placeholders": {
-      "rate": {
-        "type": "String",
-        "example": "13,000"
-      }
-    }
-  },
   "stockSection": "المخزون",
-  "stockQuantityUnit": "{quantity} {unit}",
-  "@stockQuantityUnit": {
-    "placeholders": {
-      "quantity": {
-        "type": "int"
-      },
-      "unit": {
-        "type": "String",
-        "example": "علبة"
-      }
-    }
-  },
   "codesSection": "الرموز",
   "barcodeLabel": "الباركود",
   "skuLabel": "رمز المنتج",
   "copyBarcode": "نسخ الباركود",
   "copySku": "نسخ رمز المنتج",
   "copiedToClipboard": "تم النسخ",
-  "brandLabel": "الماركة",
-  "categoryLabel": "الصنف",
   "productNotFoundTitle": "هذا المنتج غير موجود",
   "productNotFoundMessage": "ربما حُذف أو تغيّر. ارجع إلى المنتجات وابحث عنه من جديد.",
   "backToCatalog": "العودة إلى المنتجات",
@@ -630,18 +558,6 @@
   "@clearAllFilters": {
     "description": "Filter sheet footer: unselect every filter in the sheet."
   },
-  "showCostPrice": "إظهار سعر التكلفة",
-  "@showCostPrice": {
-    "description": "Eye toggle on the hidden cost price (Admin)."
-  },
-  "hideCostPrice": "إخفاء سعر التكلفة",
-  "@hideCostPrice": {
-    "description": "Eye toggle on the shown cost price (Admin)."
-  },
-  "costPriceHidden": "سعر التكلفة مخفي",
-  "@costPriceHidden": {
-    "description": "Screen-reader text of the hidden cost price."
-  },
   "saleSearchHint": "ابحث عن منتج لإضافته",
   "@saleSearchHint": {
     "description": "Sale screen: Search for a product to add"
@@ -653,10 +569,6 @@
   "saleCustomerLabel": "الزبون",
   "@saleCustomerLabel": {
     "description": "Sale screen: Customer"
-  },
-  "saleCurrencyLabel": "عملة الفاتورة",
-  "@saleCurrencyLabel": {
-    "description": "Sale screen: Invoice currency"
   },
   "salePriceTierLabel": "فئة السعر",
   "@salePriceTierLabel": {
@@ -689,15 +601,6 @@
       }
     },
     "description": "Sale screen: ≈ {amount} · at a rate of {rate}"
-  },
-  "onlyNInStock": "المتوفر {count} فقط",
-  "@onlyNInStock": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "description": "Sale screen: Only {count} in stock"
   },
   "priceOverridden": "سعر معدّل",
   "@priceOverridden": {
@@ -737,22 +640,6 @@
   "@lineBelowCost": {
     "description": "Sale screen: The price is below the allowed minimum"
   },
-  "lineExceedsStock": "الكمية أكبر من المتوفر",
-  "@lineExceedsStock": {
-    "description": "Sale screen: More than the stock available"
-  },
-  "lineNegativePrice": "السعر لا يمكن أن يكون سالباً",
-  "@lineNegativePrice": {
-    "description": "Sale screen: The price cannot be negative"
-  },
-  "saleDraftRestored": "استعدنا الفاتورة غير المحفوظة",
-  "@saleDraftRestored": {
-    "description": "Sale screen: We restored your unsaved invoice"
-  },
-  "startNewSale": "بدء فاتورة جديدة",
-  "@startNewSale": {
-    "description": "Sale screen: Start a new invoice"
-  },
   "discardSaleTitle": "بدء فاتورة جديدة؟",
   "@discardSaleTitle": {
     "description": "Sale screen: Start a new invoice?"
@@ -772,18 +659,6 @@
   "saveAndPrint": "حفظ وطباعة",
   "@saveAndPrint": {
     "description": "Sale screen: Save and print"
-  },
-  "saleRateErrorTitle": "تعذّر جلب سعر الصرف",
-  "@saleRateErrorTitle": {
-    "description": "Sale screen: Could not get the exchange rate"
-  },
-  "saleRateErrorMessage": "الفاتورة تحتاج سعر الصرف الحالي. تحقّق من الاتصال ثم أعد المحاولة.",
-  "@saleRateErrorMessage": {
-    "description": "Sale screen: The invoice needs the current exchange rate. Check the connection and try again."
-  },
-  "saleOfflineRate": "لا يوجد اتصال. الأسعار بآخر سعر صرف محفوظ، والحفظ يحتاج اتصالاً.",
-  "@saleOfflineRate": {
-    "description": "Sale screen: No connection. Prices use the last saved rate, and saving needs a connection."
   },
   "saleSearchNoResults": "لا منتجات مطابقة لـ «{query}»",
   "@saleSearchNoResults": {
@@ -823,10 +698,6 @@
   "@paymentTypeLabel": {
     "description": "Sale payment / receipt: Payment type"
   },
-  "paymentCash": "نقدي",
-  "@paymentCash": {
-    "description": "Sale payment / receipt: Cash"
-  },
   "paymentCredit": "دين",
   "@paymentCredit": {
     "description": "Sale payment / receipt: Credit"
@@ -847,53 +718,9 @@
   "@paidAmountLabel": {
     "description": "Sale payment / receipt: Amount paid"
   },
-  "paidNowLabel": "المدفوع الآن",
-  "@paidNowLabel": {
-    "description": "Sale payment / receipt: Paid now"
-  },
-  "debtAddedLabel": "يُضاف إلى دين الزبون",
-  "@debtAddedLabel": {
-    "description": "Sale payment / receipt: Added to the customer's debt"
-  },
   "customerRequiredForDebt": "اختر زبوناً ليُسجَّل الدين عليه.",
   "@customerRequiredForDebt": {
     "description": "Sale payment / receipt: Choose a customer to carry the debt."
-  },
-  "paidMustBePositive": "أدخل مبلغاً أكبر من صفر.",
-  "@paidMustBePositive": {
-    "description": "Sale payment / receipt: Enter an amount above zero."
-  },
-  "paidMustBeBelowTotal": "المبلغ يغطي الإجمالي كاملاً. اختر «نقدي».",
-  "@paidMustBeBelowTotal": {
-    "description": "Sale payment / receipt: The amount covers the whole total. Choose Cash."
-  },
-  "creditChecking": "جارٍ التحقق من حد الدين…",
-  "@creditChecking": {
-    "description": "Sale payment / receipt: Checking the credit limit…"
-  },
-  "creditExceeded": "هذه الفاتورة تتجاوز حد الدين المسموح لهذا الزبون. يمكنك الحفظ رغم ذلك.",
-  "@creditExceeded": {
-    "description": "Sale payment / receipt: This invoice goes over the customer's credit limit. You can still save it."
-  },
-  "creditExceededDetails": "الحد {limit} · التجاوز {over}",
-  "@creditExceededDetails": {
-    "placeholders": {
-      "limit": {
-        "type": "String"
-      },
-      "over": {
-        "type": "String"
-      }
-    },
-    "description": "Sale payment / receipt: Limit {limit} · over by {over}"
-  },
-  "creditUnavailable": "تعذّر التحقق من حد الدين الآن. يمكنك الحفظ رغم ذلك.",
-  "@creditUnavailable": {
-    "description": "Sale payment / receipt: The credit limit could not be checked now. You can still save."
-  },
-  "confirmCashSale": "حفظ نقداً وطباعة",
-  "@confirmCashSale": {
-    "description": "Sale payment / receipt: Save as cash and print"
   },
   "confirmCreditSale": "حفظ كدين وطباعة",
   "@confirmCreditSale": {
@@ -903,57 +730,9 @@
   "@confirmPartialSale": {
     "description": "Sale payment / receipt: Save with part payment and print"
   },
-  "saleRateChanged": "تغيّر سعر الصرف منذ بدء الفاتورة، فلم تُحفظ. حدّث الأسعار ثم احفظ.",
-  "@saleRateChanged": {
-    "description": "Sale payment / receipt: The exchange rate changed since this invoice started, so it was not saved. Update the prices, then save."
-  },
-  "refreshSaleRate": "تحديث الأسعار بسعر الصرف الجديد",
-  "@refreshSaleRate": {
-    "description": "Sale payment / receipt: Update prices to the new exchange rate"
-  },
-  "refreshSaleRateFailed": "تعذّر جلب سعر الصرف الجديد. حاول مرة أخرى.",
-  "@refreshSaleRateFailed": {
-    "description": "Sale payment / receipt: The new exchange rate could not be loaded. Try again."
-  },
-  "saleLinesRejected": "لم تُحفظ الفاتورة. عدّل الأصناف المعلَّمة بالأحمر ثم احفظ:",
-  "@saleLinesRejected": {
-    "description": "Sale payment / receipt: The invoice was not saved. Fix the lines marked in red, then save:"
-  },
-  "saleLineRejected": "{name}: {problem}",
-  "@saleLineRejected": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "problem": {
-        "type": "String"
-      }
-    },
-    "description": "Sale payment / receipt: {name}: {problem}"
-  },
   "lineNowOutOfStock": "الكمية أكثر من المتوفر الآن",
   "@lineNowOutOfStock": {
     "description": "Sale payment / receipt: More than is in stock now"
-  },
-  "lineProductGone": "هذا الصنف لم يعد موجوداً، احذفه",
-  "@lineProductGone": {
-    "description": "Sale payment / receipt: This product no longer exists; remove it"
-  },
-  "lineInvalidQuantity": "الكمية غير صحيحة",
-  "@lineInvalidQuantity": {
-    "description": "Sale payment / receipt: The quantity is not valid"
-  },
-  "salePaidRejected": "المبلغ المدفوع غير صحيح. يجب أن يكون أكبر من صفر وأقل من الإجمالي.",
-  "@salePaidRejected": {
-    "description": "Sale payment / receipt: The amount paid is not valid. It must be above zero and below the total."
-  },
-  "saleSaveFailed": "تعذّر حفظ الفاتورة. المسودة باقية، وإعادة المحاولة لا تُسجّلها مرتين.",
-  "@saleSaveFailed": {
-    "description": "Sale payment / receipt: The invoice could not be saved. The draft is kept, and trying again never records it twice."
-  },
-  "saleSaveOffline": "لا يوجد اتصال، فلم تُحفظ الفاتورة. المسودة باقية؛ احفظ عند عودة الاتصال.",
-  "@saleSaveOffline": {
-    "description": "Sale payment / receipt: No connection, so the invoice was not saved. The draft is kept; save when you are back online."
   },
   "chooseCustomerTitle": "اختيار زبون",
   "@chooseCustomerTitle": {
@@ -962,10 +741,6 @@
   "receiptTitle": "الإيصال",
   "@receiptTitle": {
     "description": "Sale payment / receipt: Receipt"
-  },
-  "receiptSaved": "حُفظت الفاتورة",
-  "@receiptSaved": {
-    "description": "Sale payment / receipt: Invoice saved"
   },
   "receiptNumber": "فاتورة رقم {number}",
   "@receiptNumber": {
@@ -1036,68 +811,13 @@
   "@receiptMissingMessage": {
     "description": "Sale payment / receipt: Open the invoice from the invoices list to see its receipt."
   },
-  "receiptDiscount": "خصم {amount}",
-  "@receiptDiscount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    },
-    "description": "Receipt: a line sold below its price: Discount {amount}"
-  },
   "invoicesSearchHint": "ابحث برقم الفاتورة أو اسم الزبون",
   "@invoicesSearchHint": {
     "description": "Invoices list search hint."
   },
-  "invoicesToday": "اليوم",
-  "@invoicesToday": {
-    "description": "Day chip: today."
-  },
-  "invoicesYesterday": "أمس",
-  "@invoicesYesterday": {
-    "description": "Day chip: yesterday."
-  },
-  "invoicesChangeDay": "تغيير اليوم: {day}",
-  "@invoicesChangeDay": {
-    "description": "Semantics of the day chip.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "invoicesAllDates": "البحث يشمل كل التواريخ",
-  "@invoicesAllDates": {
-    "description": "Shown instead of the day chip while searching."
-  },
   "invoicesFiltersLabel": "تصفية الفواتير",
   "@invoicesFiltersLabel": {
     "description": "Semantics of the chips row."
-  },
-  "returnStatusPartial": "مرتجعة جزئياً",
-  "@returnStatusPartial": {
-    "description": "Invoice return status."
-  },
-  "returnStatusFull": "مرتجعة",
-  "@returnStatusFull": {
-    "description": "Invoice return status."
-  },
-  "invoicesNoneTodayTitle": "لا فواتير اليوم بعد",
-  "@invoicesNoneTodayTitle": {
-    "description": "Empty list for today."
-  },
-  "invoicesNoneDayTitle": "لا فواتير في {day}",
-  "@invoicesNoneDayTitle": {
-    "description": "Empty list for another day.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "invoicesNoneDayMessage": "اختر يوماً آخر، أو ابحث برقم الفاتورة أو اسم الزبون.",
-  "@invoicesNoneDayMessage": {
-    "description": "Empty list for another day."
   },
   "invoicesNoResultsTitle": "لا نتائج لـ «{query}»",
   "@invoicesNoResultsTitle": {
@@ -1111,14 +831,6 @@
   "invoicesNoResultsMessage": "تحقّق من رقم الفاتورة أو جزء من اسم الزبون أو المحل.",
   "@invoicesNoResultsMessage": {
     "description": "Invoice search found nothing."
-  },
-  "invoicesFilteredEmptyTitle": "لا فواتير بهذه الفلاتر",
-  "@invoicesFilteredEmptyTitle": {
-    "description": "Filters hide every invoice."
-  },
-  "invoicesFilteredEmptyMessage": "امسح الفلاتر لرؤية كل فواتير هذا اليوم.",
-  "@invoicesFilteredEmptyMessage": {
-    "description": "Filters hide every invoice."
   },
   "invoicesLoadError": "تعذّر تحميل الفواتير",
   "@invoicesLoadError": {
@@ -1157,10 +869,6 @@
   "@invoiceDateLabel": {
     "description": "Invoice details line."
   },
-  "invoiceCorrected": "صُحّحت طريقة الدفع",
-  "@invoiceCorrected": {
-    "description": "Invoice details note."
-  },
   "invoiceLinesSection": "المواد ({count})",
   "@invoiceLinesSection": {
     "description": "Invoice details lines card.",
@@ -1194,53 +902,9 @@
   "@invoiceRemaining": {
     "description": "Invoice details totals line (D8: everyone)."
   },
-  "invoiceReturnsSection": "المرتجعات ({count})",
-  "@invoiceReturnsSection": {
-    "description": "Invoice details returns card.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "returnItemsCount": "{count} قطعة",
-  "@returnItemsCount": {
-    "description": "A return row: units returned.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "returnDebtPart": "من الدين {amount}",
-  "@returnDebtPart": {
-    "description": "A return row: debt part.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "returnCashPart": "نقداً {amount}",
-  "@returnCashPart": {
-    "description": "A return row: cash part.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "invoiceReturnAction": "إرجاع مواد",
   "@invoiceReturnAction": {
     "description": "Invoice details action (createReturn)."
-  },
-  "invoiceCorrectAction": "تصحيح طريقة الدفع",
-  "@invoiceCorrectAction": {
-    "description": "Invoice details action (correctPayment)."
-  },
-  "invoiceAuditAction": "سجل التعديلات",
-  "@invoiceAuditAction": {
-    "description": "Invoice details action (correctPayment)."
   },
   "invoiceLineQuantity": "{quantity} ×",
   "@invoiceLineQuantity": {
@@ -1275,219 +939,9 @@
   "@returnLineAllBack": {
     "description": "Return screen: nothing left on this line."
   },
-  "returnBreakdownTitle": "ملخص الإرجاع",
-  "@returnBreakdownTitle": {
-    "description": "Return breakdown card."
-  },
   "returnAmount": "قيمة المرتجع",
   "@returnAmount": {
     "description": "Return breakdown line."
-  },
-  "returnDebtReduction": "يُخصم من دين الفاتورة",
-  "@returnDebtReduction": {
-    "description": "Return breakdown line."
-  },
-  "returnCashRefund": "يُعاد نقداً للزبون",
-  "@returnCashRefund": {
-    "description": "Return breakdown line."
-  },
-  "returnNothingPicked": "اختر كمية من مادة واحدة على الأقل لترى ما يُخصم وما يُعاد.",
-  "@returnNothingPicked": {
-    "description": "Return breakdown, nothing picked."
-  },
-  "returnConfirm": "تأكيد الإرجاع",
-  "@returnConfirm": {
-    "description": "Return screen button."
-  },
-  "returnInvoiceChanged": "أُرجعت مواد من هذه الفاتورة للتو، فحدّثنا الكميات. راجعها ثم أكّد من جديد.",
-  "@returnInvoiceChanged": {
-    "description": "Return refused: over_return after a concurrent return."
-  },
-  "returnSaveError": "لم يُحفظ الإرجاع",
-  "@returnSaveError": {
-    "description": "Return save failed."
-  },
-  "returnReceiptTitle": "إيصال الإرجاع",
-  "@returnReceiptTitle": {
-    "description": "Return receipt screen title."
-  },
-  "returnReceiptNumber": "إرجاع رقم {number}",
-  "@returnReceiptNumber": {
-    "description": "Return receipt header.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "returnReceiptForInvoice": "عن الفاتورة {number}",
-  "@returnReceiptForInvoice": {
-    "description": "Return receipt header.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "returnReceiptMissingMessage": "افتح الفاتورة من قائمة الفواتير لعرض مرتجعاتها.",
-  "@returnReceiptMissingMessage": {
-    "description": "Return receipt opened without data."
-  },
-  "correctionTitle": "تصحيح طريقة الدفع",
-  "@correctionTitle": {
-    "description": "Correction screen title."
-  },
-  "correctionCurrent": "المسجّل الآن: {type}",
-  "@correctionCurrent": {
-    "description": "Correction screen: current type.",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "correctionPaymentHint": "لتسجيل دفعة من الزبون استخدم تسديد الدين",
-  "@correctionPaymentHint": {
-    "description": "Hint on the payment correction screen: a later customer payment is a debt payment, not a correction (Saleh 2026-12-10)."
-  },
-  "correctionNewType": "طريقة الدفع الصحيحة",
-  "@correctionNewType": {
-    "description": "Correction screen: type switch label."
-  },
-  "correctionReasonLabel": "سبب التصحيح",
-  "@correctionReasonLabel": {
-    "description": "Correction reason field."
-  },
-  "correctionReasonHint": "مثال: سُجّلت جزئياً بالخطأ والزبون دفع كامل المبلغ وقت البيع",
-  "@correctionReasonHint": {
-    "description": "Correction reason hint."
-  },
-  "correctionReasonRequired": "اكتب سبب التصحيح. يُحفظ في سجل التعديلات.",
-  "@correctionReasonRequired": {
-    "description": "Correction: blank reason."
-  },
-  "correctionUnchanged": "هذه طريقة الدفع المسجّلة الآن. اختر طريقة أخرى أو مبلغاً آخر.",
-  "@correctionUnchanged": {
-    "description": "Correction: unchanged."
-  },
-  "correctionCustomerRequired": "هذه فاتورة بلا زبون، فلا يمكن أن يبقى عليها دين.",
-  "@correctionCustomerRequired": {
-    "description": "Correction: credit/partial without customer."
-  },
-  "correctionHasReturns": "لا يمكن تصحيح طريقة الدفع بعد إرجاع مواد من الفاتورة.",
-  "@correctionHasReturns": {
-    "description": "Correction: invoice has returns."
-  },
-  "correctionDebtTitle": "أثر التصحيح",
-  "@correctionDebtTitle": {
-    "description": "Correction before/after card."
-  },
-  "correctionPaidBefore": "المدفوع قبل",
-  "@correctionPaidBefore": {
-    "description": "Correction card line."
-  },
-  "correctionPaidAfter": "المدفوع بعد",
-  "@correctionPaidAfter": {
-    "description": "Correction card line."
-  },
-  "correctionDebtBefore": "دين الفاتورة قبل",
-  "@correctionDebtBefore": {
-    "description": "Correction card line."
-  },
-  "correctionDebtAfter": "دين الفاتورة بعد",
-  "@correctionDebtAfter": {
-    "description": "Correction card line."
-  },
-  "correctionSave": "حفظ التصحيح",
-  "@correctionSave": {
-    "description": "Correction screen button."
-  },
-  "correctionConfirmTitle": "تصحيح طريقة الدفع إلى «{type}»؟",
-  "@correctionConfirmTitle": {
-    "description": "Correction confirm dialog title.",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "correctionConfirmMessage": "سيصبح دين الفاتورة {after} بدلاً من {before}، ويتغيّر دين الزبون بالمقدار نفسه. يُحفظ التصحيح وسببه في سجل التعديلات.",
-  "@correctionConfirmMessage": {
-    "description": "Correction confirm dialog message.",
-    "placeholders": {
-      "before": {
-        "type": "String"
-      },
-      "after": {
-        "type": "String"
-      }
-    }
-  },
-  "correctionConfirmAction": "تصحيح",
-  "@correctionConfirmAction": {
-    "description": "Correction confirm dialog button."
-  },
-  "correctionSaveError": "لم يُحفظ التصحيح",
-  "@correctionSaveError": {
-    "description": "Correction save failed."
-  },
-  "auditTitle": "سجل التعديلات",
-  "@auditTitle": {
-    "description": "Audit screen title."
-  },
-  "auditEmptyTitle": "لا تعديلات على هذه الفاتورة",
-  "@auditEmptyTitle": {
-    "description": "Audit empty."
-  },
-  "auditEmptyMessage": "تظهر هنا تصحيحات طريقة الدفع مع سببها ومن قام بها.",
-  "@auditEmptyMessage": {
-    "description": "Audit empty."
-  },
-  "auditLoadError": "تعذّر تحميل سجل التعديلات",
-  "@auditLoadError": {
-    "description": "Audit error."
-  },
-  "auditChange": "{before} ← {after}",
-  "@auditChange": {
-    "description": "Audit row: payment type change.",
-    "placeholders": {
-      "before": {
-        "type": "String"
-      },
-      "after": {
-        "type": "String"
-      }
-    }
-  },
-  "auditBy": "بواسطة {name}",
-  "@auditBy": {
-    "description": "Audit row: who.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "auditReason": "السبب: {reason}",
-  "@auditReason": {
-    "description": "Audit row: why.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "auditAmounts": "المدفوع {paid} · الدين {debt}",
-  "@auditAmounts": {
-    "description": "Audit row: paid and debt after.",
-    "placeholders": {
-      "paid": {
-        "type": "String"
-      },
-      "debt": {
-        "type": "String"
-      }
-    }
   },
   "scanTitle": "مسح الباركود",
   "@scanTitle": {
@@ -1718,10 +1172,6 @@
   },
   "photoFailedMessage": "حدث خطأ أثناء قراءة الصورة. صوّر مرة أخرى أو ابحث بالاسم.",
   "@photoFailedMessage": {
-    "description": "Phase 5 photo recognition."
-  },
-  "photoSelected": "محدد",
-  "@photoSelected": {
     "description": "Phase 5 photo recognition."
   },
   "priceTierStudent": "طالب",

@@ -1,9 +1,13 @@
 # dental_warehouse
 
 Arabic-first (RTL) mobile app for a medical and dental supplies warehouse.
-Workers search products and create sales invoices; admins also manage
-products, prices, purchases and customer debts. The backend is Laravel
-(REST + Sanctum). Project rules live in [CLAUDE.md](CLAUDE.md).
+Workers browse and scan products, sell through the server's draft
+invoice, return items, take debt payments and manage customers; admins
+also see every invoice, a customer's account and can delete customers.
+Super admins use the web dashboard only. The backend is Laravel (REST +
+Sanctum) and computes every amount; the app only parses and shows them.
+Project rules live in [CLAUDE.md](CLAUDE.md); the API the app calls is in
+[docs/api_contract.md](docs/api_contract.md) (ADR-0005).
 
 ## Requirements
 
@@ -56,11 +60,12 @@ Demo accounts with `USE_FAKE_DATA=true`:
 | --- | --- | --- |
 | Worker | `worker@demo.local` | `Worker123!` |
 | Admin | `admin@demo.local` | `Admin123!` |
+| Super admin (refused: dashboard only) | `super@demo.local` | `Super123!` |
 
 ## Quality gates
 
 ```sh
-tool/check.sh                 # material-import audit, format, analyze, design grep, purity, prod-build, golden hashes, tests, coverage
+tool/check.sh                 # material-import audit, format, analyze, design grep, purity, prod-build, EndPoints in api_contract.md, golden hashes, tests, test-count floor, coverage
 tool/check.sh --skip-goldens  # on macOS/Windows: goldens are generated and checked on Linux (CI)
 flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
 ```
@@ -103,54 +108,55 @@ approval, then run `flutter test --update-goldens --tags golden` and
 
 ## Architecture
 
-CLAUDE.md v2: Cubit (flutter_bloc) + get_it + Retrofit + Hive. Phase 2.5
-moved the app off Riverpod; see `docs/adr/0004-cubit-get-it-retrofit-hive.md`.
+CLAUDE.md v2: Cubit (flutter_bloc) + get_it + Retrofit + Hive (ADR-0004);
+the Laravel contract and server-side money in ADR-0005.
 
 ```
 lib/
-  main_dev.dart, main_prod.dart   entrypoints per flavour (dev adds the gallery route)
+  main_dev.dart, main_prod.dart   entrypoints per flavour (dev adds the gallery route and registers fakes)
   core/
-    app.dart                      bootstrap() (ensureInitialized → setupDI() → runApp with MultiBlocProvider) and the App widget (MaterialApp.router + compatibility bridge)
+    app.dart                      bootstrap() and the App widget (MaterialApp.router + compatibility bridge)
     components/                   design-system widgets, app_shell/ (pill nav shell)
-    constants/design/             K* tokens
-    constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio; retries GET, and POST only with an Idempotency-Key), CachingServices (Hive)
-    data/models/                  shared models: AppUserModel, CustomerModel, CustomerPageModel, PageMetaModel, ExchangeRateModel
-    logic/business/               pure Dart: money/, permissions/, pricing/, customers/, validation/, invoice/ (InvoiceCalculator, PaymentPlan, IdempotencyKey), returns/ (ReturnCalculator, PaymentCorrection), recognition/ (ProductCode, ProductRecognizer, RecognitionPipeline, OCR matcher)
+    constants/design/             K* tokens, k_price_groups.dart (main category -> dental | pharmacy)
+    constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio; retries GET only), CachingServices (Hive)
+    data/models/                  shared models: BaseResponse, PageData, MoneyPair, ProductModel, CategoryModel, CustomerModel, AppUserModel, ExchangeRateModel
+    logic/business/               pure Dart: money/ (parse + format only), pricing/ (price groups, tiers), permissions/, customers/, validation/, invoice/ (invoice number, return settlement), recognition/
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
-    logic/network/                ApiResult / ApiError, ErrorHandler
-    logic/singleton/              setupDI() (get_it) and Statics
-    services/                     TokenService (secure storage), SessionExpiry, session/ (SessionCubit), currency/ (CurrencyCubit, in Hive), exchange_rate/ (ExchangeRateCubit)
-    theme/                        ThemeData light + dark, ThemeExtensions, ThemeCubit (mode in Hive)
-    utils/routes/                 router.dart (GoRouter + redirect), routes.dart (paths + names), route_access.dart, nav_destinations.dart
-    l10n/, utils/
+    logic/network/                ApiResult / ApiError, ErrorHandler (Laravel envelope), apiCall()
+    logic/singleton/              setupDI() (get_it), fake_repos.dart (dev only) and Statics
+    services/                     TokenService (secure storage), SessionExpiry, session/, currency/, exchange_rate/, camera_permission/
+    theme/, l10n/, utils/         ThemeData + ThemeCubit, ARB strings, routes/ (router, routes, route_access, nav_destinations), MoneyFormatter
   features/
-    auth/                         data/models, data/requests, web_services (Retrofit), repo/, providers/login, ui/screens
-    customers/                    repo/ (CustomersRepo + CustomerAdminRepo), providers/ (list, details, form cubits), ui/ (list, details, add/edit form)
-    exchange_rate/                data/models, web_services, repo/ (ExchangeRateRepo, cached in Hive)
-    products/                     data/models, web_services, repo/ (ProductsReader + CatalogFiltersRepo, CatalogCache, 60 fake products), providers/ (catalog, catalog_filters, product_details), ui/ (catalog screen, filter sheet, product details at /products/:id)
-    invoices/                     data/models + requests, web_services, repo/ (InvoiceCreator, CustomerCreditRepo, InvoiceReader, ReturnCreator, PaymentCorrector, InvoiceAuditReader: one InvoicesRepoImpl / FakeInvoicesRepo; SaleDraftStore in Hive), providers/ (SaleDraftCubit, SaleProductSearchCubit, SaleCheckoutCubit, SaleCustomerPickerCubit, InvoicesListCubit, InvoiceDetailsCubit, SaleReturnCubit, PaymentCorrectionCubit, InvoiceAuditCubit), ui/screens (new sale, receipt at /invoices/:id/receipt, invoices list tab, details /invoices/:id, return /invoices/:id/return + receipt, correction /invoices/:id/correct, audit /invoices/:id/audit)
-    scan/                         data/models (RecognitionResponseModel, ScanRequestModel, PhotoRecognitionModel), web_services (POST /products/recognize, multipart), repo/ (RecognitionRepo: RecognitionRepoImpl / FakeRecognitionRepo; BarcodeRecognizer, OcrRecognizer, ImageSimilarityRecognizer; device readers PhotoTextReader / PhotoBarcodeReader / PhotoFiles / OcrCatalogSource), providers (BarcodeScanCubit, CameraPermissionCubit, PhotoRecognitionCubit), ui (/scan, /scan/photo). Barcode lookup is ProductsReader.byCode (products/).
-    home/, purchases/, settings/  ui/screens (placeholders until their phase)
+    auth/                         login, roles, super_admin refused (token revoked)
+    customers/                    list (role chips), details, add/edit; repo CustomersRepo (impl + fake)
+    exchange_rate/                GET /exchange-rates/current, cached in Hive
+    products/                     CatalogReader (impl + fake, cached in Hive), catalog, filter sheet, details (/products/:id)
+    invoices/                     SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo (SalesRepoImpl / FakeSalesRepo); the sale on the server draft (/invoices/new) + receipt, invoices list and search, details (/invoices/:id), returns (/invoices/:id/return), "تسديد دين" (/invoices/:id/pay) + payment receipt, customer account (/customers/:id/account, admin)
+    scan/                         barcode scanner (/scan), photo recognition (/scan/photo) via RecognitionPipeline and POST /products/identify
+    home/, purchases/, settings/  home and settings; purchases is a placeholder
     gallery/                      dev-only component gallery
 ```
 
 Data flow, one direction: UI → Cubit → Repo (interface) → WebServices
 (Retrofit) → Dio + interceptor → API. Repos never throw; they return
 `ApiResult`. `USE_FAKE_DATA` picks the fake repo behind each interface in
-`setupDI()` only.
+`setupDI()` only; `main_prod.dart` never imports a fake.
 
 Start-up (`bootstrap` in `lib/core/app.dart`): `ensureInitialized` → `setupDI()`
 (opens the Hive box in the documents folder, registers config, token
-service, Dio, repos and cubits) → `runApp`. Network rules: one Dio; `GET` is
-retried (timeouts, connection errors, 5xx; at most 2 retries); a POST only
-when it carries an `Idempotency-Key` (sales invoices), only on timeouts and
-connection errors, with the same key; never a 4xx; offline fails fast; a
+service, Dio, repos and cubits) → `runApp`. Network rules: one Dio; only
+`GET` is retried (timeouts, connection errors, 5xx; at most 2 retries).
+POST / PUT / PATCH / DELETE are never retried, by the app or for the user:
+the backend has no `Idempotency-Key` yet, so a retry could create a
+duplicate invoice, payment or return. Never a 4xx; offline fails fast; a
 401 on an authenticated call ends the session.
 
 `tool/check.sh` enforces: `core/logic/business` imports only pure Dart; no
 Riverpod, Provider or GetX; no feature imports another feature's `ui/` or
 `providers/`; the prod build reaches no dev-only code and shows no demo
-accounts; goldens are byte-identical to `test/goldens.sha256`.
+accounts; every `EndPoints` path is in `docs/api_contract.md`; goldens are
+byte-identical to `test/goldens.sha256`; the number of tests that ran
+equals `tool/test_count_floor.txt`.
 
 ### Navigation and permissions
 

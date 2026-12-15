@@ -93,6 +93,7 @@ class CatalogCubit extends Cubit<CatalogState> {
             query: query,
             hasMore: data.hasMore,
             loadingMore: false,
+            staleError: null,
             cachedAt: data.cachedAt ?? shown.cachedAt,
           ),
         );

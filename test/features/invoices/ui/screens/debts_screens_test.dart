@@ -158,6 +158,43 @@ void main() {
     });
   }
 
+  testWidgets('no "تسديد دين" while a return waits for its reissue; back '
+      'on the new invoice', (tester) async {
+    await pumpInvoicesApp(
+      tester,
+      token: adminToken,
+      location: '/invoices/498',
+      push: true,
+    );
+    expect(_button(_payDebt), findsOneWidget);
+    await _tap(tester, _button('إرجاع مواد'));
+    await _tap(tester, _button('إرجاع'));
+    await _tap(
+      tester,
+      find.descendant(
+        of: find.byType(ConfirmDialog),
+        matching: find.widgetWithText(AppButton, 'إرجاع'),
+      ),
+    );
+    appRouter(tester).pop();
+    await settle(tester);
+    expect(find.text('متابعة إعادة الإصدار'), findsOneWidget);
+    expect(_button(_payDebt), findsNothing);
+
+    await _tap(tester, _button('متابعة إعادة الإصدار'));
+    await _tap(tester, _button('إعادة إصدار الفاتورة'));
+    await _tap(
+      tester,
+      find.descendant(
+        of: find.byType(ConfirmDialog),
+        matching: find.widgetWithText(AppButton, 'إعادة الإصدار'),
+      ),
+    );
+    // The new invoice still owes the rest of the debt.
+    expect(find.text('فاتورة INV-202612-00503'), findsOneWidget);
+    expect(_button(_payDebt), findsOneWidget);
+  });
+
   testWidgets('a link to pay a paid invoice says nothing is owed', (
     tester,
   ) async {

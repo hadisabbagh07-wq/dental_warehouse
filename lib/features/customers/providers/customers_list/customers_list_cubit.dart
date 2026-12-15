@@ -121,6 +121,7 @@ class CustomersListCubit extends Cubit<CustomersListState> {
             page: data.pagination.currentPage,
             hasMore: data.pagination.hasMore,
             loadingMore: false,
+            staleError: null,
           ),
         );
       case Failure(:final error):

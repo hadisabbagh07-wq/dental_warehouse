@@ -60,7 +60,6 @@ void main() {
         fields.keys.toSet(),
         reason: f.name,
       );
-      expect(error.fieldCodes, isEmpty, reason: f.name);
     }
   });
 

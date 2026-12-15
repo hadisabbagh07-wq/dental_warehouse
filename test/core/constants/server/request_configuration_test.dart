@@ -79,9 +79,14 @@ void main() {
       adapter: FakeAdapter(
         status: 422,
         body: {
+          'success': false,
+          'code': 422,
           'message': 'خطأ',
-          'errors': {
-            'name': ['الاسم مطلوب'],
+          'data': {
+            'error_code': 'validation_failed',
+            'errors': {
+              'name': ['الاسم مطلوب'],
+            },
           },
         },
       ),
@@ -96,6 +101,7 @@ void main() {
           ApiErrorType.validation,
           statusCode: 422,
           message: 'خطأ',
+          code: 'validation_failed',
           fieldErrors: {
             'name': ['الاسم مطلوب'],
           },
