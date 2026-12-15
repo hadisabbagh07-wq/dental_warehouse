@@ -15,6 +15,12 @@ abstract final class KKeys {
   /// Categories and brands for the catalog filters (JSON).
   static const catalogFilters = 'catalog_filters';
 
+  /// Products seen online, in the Laravel shape, without any cost (JSON).
+  static const productsCache = 'products_cache';
+
+  /// The category tree from `/categories?tree=1` (JSON).
+  static const categoryTreeCache = 'category_tree_cache';
+
   /// The last exchange rate fetched (JSON).
   static const exchangeRate = 'exchange_rate';
 

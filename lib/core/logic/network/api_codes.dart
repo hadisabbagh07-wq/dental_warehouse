@@ -19,4 +19,7 @@ abstract final class ApiCodes {
 
   /// App code: a `super_admin` signed in; that account uses the dashboard.
   static const dashboardOnly = 'dashboard_only';
+
+  /// Local: a scanned code that cannot be a product code (blank).
+  static const misreadCode = 'misread_code';
 }

@@ -1,0 +1,34 @@
+import 'package:dental_warehouse/core/constants/server/end_points.dart';
+import 'package:dental_warehouse/core/data/models/base_response.dart';
+import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
+
+part 'catalog_web_services.g.dart';
+
+/// Laravel catalog endpoints (docs/api_contract.md, ADR-0005). Read only:
+/// products and categories are edited on the dashboard.
+@RestApi()
+abstract class CatalogWebServices {
+  factory(Dio dio) = _CatalogWebServices;
+
+  /// [query] is `ProductsQueryRequest.toJson()`.
+  @GET(EndPoints.products)
+  Future<BaseResponse<PageData<ProductModel>>> products(
+    @Queries() Map<String, dynamic> query,
+  );
+
+  @GET(EndPoints.product)
+  Future<BaseResponse<ProductModel>> product(@Path('id') int id);
+
+  /// [code] must already be URL-encoded (one path segment).
+  @GET(EndPoints.productByBarcode)
+  Future<BaseResponse<ProductModel>> byBarcode(@Path('code') String code);
+
+  @GET(EndPoints.categories)
+  Future<BaseResponse<List<CategoryTreeModel>>> categoryTree({
+    @Query('tree') int tree = 1,
+  });
+}

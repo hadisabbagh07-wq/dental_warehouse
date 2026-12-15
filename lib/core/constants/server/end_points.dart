@@ -32,6 +32,10 @@ abstract final class EndPoints {
   static const productsRecognize = '/products/recognize';
   static const catalogFilters = '/catalog/filters';
 
+  // Laravel catalog (ADR-0005). `{code}` is URL-encoded by the repo.
+  static const productByBarcode = '/products/barcode/{code}';
+  static const categories = '/categories';
+
   // Exchange rate set by the Super Admin.
   static const exchangeRate = '/exchange-rate';
 
