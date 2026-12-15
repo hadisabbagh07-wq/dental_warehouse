@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 /// `status` of an invoice (docs/api_contract.md). [unknown] is any other
@@ -36,7 +37,20 @@ enum PaymentMode { full, partial, debt }
 
 /// `payment_currency`, `refund_currency`, `currency` of a payment.
 @JsonEnum()
-enum MoneyCurrency { usd, syp }
+enum MoneyCurrency {
+  usd,
+  syp;
+
+  factory of(Currency currency) => switch (currency) {
+    Currency.usd => usd,
+    Currency.syp => syp,
+  };
+
+  Currency get currency => switch (this) {
+    usd => Currency.usd,
+    syp => Currency.syp,
+  };
+}
 
 /// `settlement` of reissue.
 @JsonEnum(fieldRename: FieldRename.snake)

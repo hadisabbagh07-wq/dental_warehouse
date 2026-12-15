@@ -11,9 +11,9 @@ import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/dio_for.dart';
 import '../../../helpers/fake_caching_services.dart';
 import 'fake_laravel_catalog.dart';
-import 'products_repo_contract_test.dart' show dioFor;
 
 typedef CatalogHarness = ({
   CatalogReader reader,

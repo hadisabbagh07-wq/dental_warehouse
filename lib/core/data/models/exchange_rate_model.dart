@@ -11,7 +11,6 @@ part 'exchange_rate_model.freezed.dart';
 abstract class ExchangeRateModel with _$ExchangeRateModel {
   const factory({
     required ExchangeRate rate,
-    required DateTime updatedAt,
 
     /// Set when served from the device cache (offline): when it was saved.
     DateTime? cachedAt,

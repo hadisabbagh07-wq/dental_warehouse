@@ -12,8 +12,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/api_fixtures.dart';
+import '../../../helpers/dio_for.dart';
 import '../../../helpers/fake_adapter.dart';
-import '../../products/repo/products_repo_contract_test.dart' show dioFor;
 
 /// The repo answering with one collection fixture.
 (SalesRepoImpl, FakeAdapter) _answering(String fixture) {

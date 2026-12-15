@@ -8,10 +8,10 @@ import 'package:dental_warehouse/features/products/web_services/catalog_web_serv
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/api_fixtures.dart';
+import '../../../helpers/dio_for.dart';
 import '../../../helpers/fake_adapter.dart';
 import '../../../helpers/fake_caching_services.dart';
 import 'fake_laravel_catalog.dart';
-import 'products_repo_contract_test.dart' show dioFor;
 
 void main() {
   late FakeLaravelCatalog server;

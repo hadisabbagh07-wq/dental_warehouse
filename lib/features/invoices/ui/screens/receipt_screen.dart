@@ -4,20 +4,21 @@ import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_widget.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shown right after a sale is saved: the receipt as it will print.
 /// Printing arrives in Phase 6, so "طباعة" is disabled for now.
-/// [invoice] comes with the navigation; a reopened link without it shows
-/// an empty state (the invoices list opens saved invoices in Phase 4b).
+/// [receipt] (the finalized invoice and the currency it was paid in) comes
+/// with the navigation; a reopened link without it shows an empty state.
 class ReceiptScreen extends StatelessWidget {
-  const new({required this.invoice, super.key});
+  const new({required this.receipt, super.key});
 
-  final SaleInvoiceModel? invoice;
+  final SaleReceipt? receipt;
 
   void _done(BuildContext context) =>
       context.canPop() ? context.pop() : context.goNamed(Routes.homeName);
@@ -25,7 +26,7 @@ class ReceiptScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final i = invoice;
+    final r = receipt;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.receiptTitle),
@@ -33,7 +34,7 @@ class ReceiptScreen extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: i == null
+        child: r == null
             ? CenteredScroll(
                 child: EmptyState(
                   icon: Icons.receipt_long_rounded,
@@ -48,11 +49,16 @@ class ReceiptScreen extends StatelessWidget {
                 children: [
                   StatusBanner.notice(message: l10n.printComingSoon),
                   const SizedBox(height: KSpacing.s16),
-                  Center(child: ReceiptWidget(invoice: i)),
+                  Center(
+                    child: ReceiptWidget(
+                      invoice: r.invoice,
+                      currency: r.currency,
+                    ),
+                  ),
                 ],
               ),
       ),
-      bottomNavigationBar: i == null
+      bottomNavigationBar: r == null
           ? null
           : SafeArea(
               child: Padding(
@@ -106,3 +112,7 @@ class ReceiptScreen extends StatelessWidget {
     );
   }
 }
+
+/// What the sale hands to the receipt: the finalized invoice and the
+/// currency the customer paid in.
+typedef SaleReceipt = ({InvoiceModel invoice, Currency currency});

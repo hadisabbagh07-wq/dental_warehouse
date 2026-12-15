@@ -4,7 +4,6 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -62,8 +61,8 @@ void main() {
 
       await tester.tap(find.text('تم'));
       await settle(tester);
-      final lines = _sale(tester).draft.lines;
-      expect(lines.map((l) => l.productId.value), [1, 3]);
+      final lines = _sale(tester).invoice.items;
+      expect(lines.map((l) => l.productId), [1, 3]);
       expect(lines.map((l) => l.quantity), [1, 1]);
     });
 
@@ -73,22 +72,19 @@ void main() {
       await _read(tester, 'CMP-109');
       await tester.tap(find.byTooltip('إغلاق'));
       await settle(tester);
-      expect(_sale(tester).draft.lines.single.productId.value, 9);
+      expect(_sale(tester).invoice.items.single.productId, 9);
     });
 
     testWidgets('stops at the stock left after what is on the sale', (
       tester,
     ) async {
-      final app = await pumpSaleApp(tester);
+      await pumpSaleApp(tester);
       // Product 3 has little stock: put all of it on the sale first.
-      final stock = app.catalog.peek(const ProductId(3))!.stockQuantity;
+      final stock = catalogProduct(3).stockQuantity;
       final cubit = tester
           .element(find.byType(AppSearchField))
           .read<SaleDraftCubit>();
-      await cubit.addProduct(
-        app.catalog.peek(const ProductId(3))!,
-        quantity: stock,
-      );
+      await cubit.addProduct(3, quantity: stock);
       await settle(tester);
       await _openScanner(tester);
       await _read(tester, _p3);
@@ -108,7 +104,7 @@ void main() {
       await tester.tap(find.text('بحث بالاسم'));
       await settle(tester);
       // Back on the sale with what was scanned, the search focused.
-      expect(_sale(tester).draft.lines.single.productId.value, 1);
+      expect(_sale(tester).invoice.items.single.productId, 1);
       final field = tester.widget<TextField>(find.byType(TextField).first);
       expect(field.focusNode?.hasFocus, isTrue);
     });

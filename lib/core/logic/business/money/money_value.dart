@@ -41,6 +41,15 @@ final class MoneyValue {
 
   bool get isNegative => units < 0;
 
+  /// Whether this is less than [other] (display only: a lowered price is
+  /// shown as a discount). Both must be in the same currency.
+  bool isLessThan(MoneyValue other) {
+    if (other.currency != currency) {
+      throw ArgumentError.value(other, 'other', 'Another currency');
+    }
+    return units < other.units;
+  }
+
   /// The exact decimal text, without trailing zeros (`57.8556`, `332.5`,
   /// `0`). Used to send an amount back to the server.
   String toDecimalString() {

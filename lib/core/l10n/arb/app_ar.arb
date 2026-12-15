@@ -1761,5 +1761,78 @@
     }
   },
   "descriptionSection": "الوصف",
-  "allRoles": "الكل"
+  "allRoles": "الكل",
+  "saleShowPricesIn": "عرض الأسعار بـ",
+  "@saleShowPricesIn": {
+    "description": "Sale header: the currency prices are shown in"
+  },
+  "salePriceForbidden": "تعديل السعر غير متاح لحسابك حالياً",
+  "@salePriceForbidden": {
+    "description": "Sale: a worker's price edit answered 403"
+  },
+  "saleCancelForbidden": "إلغاء الفاتورة غير متاح لحسابك حالياً",
+  "@saleCancelForbidden": {
+    "description": "Sale: a worker's draft cancel answered 403"
+  },
+  "saleOfflineReadOnly": "لا يوجد اتصال. الفاتورة للعرض فقط حتى يعود الاتصال.",
+  "@saleOfflineReadOnly": {
+    "description": "Sale: offline banner, editing disabled"
+  },
+  "saleOpenErrorTitle": "تعذّر فتح الفاتورة",
+  "@saleOpenErrorTitle": {
+    "description": "Sale: the server draft could not be opened"
+  },
+  "saleOpenErrorMessage": "تحقّق من الاتصال ثم أعد المحاولة.",
+  "@saleOpenErrorMessage": {
+    "description": "Sale: the server draft could not be opened"
+  },
+  "paymentFull": "كامل",
+  "@paymentFull": {
+    "description": "Finalize: payment mode full"
+  },
+  "paymentMethodLabel": "وسيلة الدفع",
+  "@paymentMethodLabel": {
+    "description": "Finalize: cash or bank transfer"
+  },
+  "paymentMethodCash": "نقداً",
+  "@paymentMethodCash": {
+    "description": "Finalize: payment method cash"
+  },
+  "paymentMethodBank": "تحويل بنكي",
+  "@paymentMethodBank": {
+    "description": "Finalize: payment method bank transfer"
+  },
+  "paymentCurrencyLabel": "عملة الدفع",
+  "@paymentCurrencyLabel": {
+    "description": "Finalize: the currency the customer pays in"
+  },
+  "dueDateLabel": "تاريخ الاستحقاق (اختياري)",
+  "@dueDateLabel": {
+    "description": "Finalize: when the debt is due"
+  },
+  "dueDatePick": "اختيار تاريخ",
+  "@dueDatePick": {
+    "description": "Finalize: opens the date picker"
+  },
+  "dueDateClear": "إزالة التاريخ",
+  "@dueDateClear": {
+    "description": "Finalize: clears the due date"
+  },
+  "confirmFullSale": "حفظ مدفوعة كاملة وطباعة",
+  "@confirmFullSale": {
+    "description": "Finalize button, full payment"
+  },
+  "receiptBeforeDiscount": "قبل الخصم {amount}",
+  "@receiptBeforeDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: a line sold below its list price shows the list total"
+  },
+  "receiptTotalBeforeDiscount": "الإجمالي قبل الخصم",
+  "@receiptTotalBeforeDiscount": {
+    "description": "Receipt: invoice total at list prices"
+  }
 }

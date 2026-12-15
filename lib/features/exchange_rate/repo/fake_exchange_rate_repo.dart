@@ -4,14 +4,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 
 /// A fixed rate (13,000 SYP per USD, as agreed for fake data).
 final class FakeExchangeRateRepo implements ExchangeRateRepo {
-  new({
-    int sypPerUsd = 13000,
-    DateTime? updatedAt,
-    this.latency = const Duration(milliseconds: 200),
-  }) : _rate = ExchangeRateModel(
-         rate: ExchangeRate(sypPerUsd),
-         updatedAt: updatedAt ?? DateTime.utc(2026, 12, 9, 8),
-       );
+  new({int sypPerUsd = 13000, this.latency = const Duration(milliseconds: 200)})
+    : _rate = ExchangeRateModel(rate: ExchangeRate(sypPerUsd));
 
   final ExchangeRateModel _rate;
   final Duration latency;

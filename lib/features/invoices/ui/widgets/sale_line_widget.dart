@@ -6,39 +6,37 @@ import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/invoice/invoice_calculator.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_rejection_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One product on the sale: quantity stepper capped at the stock, the unit
-/// price (tap to change it for this sale only), the line total and any
-/// problem. Swipe or the delete icon removes it.
+/// One line of the server draft: quantity stepper, the unit price (tap to
+/// change it for this sale), and the line total, all as the server sent
+/// them in [currency]. Swipe or the delete icon removes it. Every control
+/// is disabled when [enabled] is false (offline, or a change on its way).
 class SaleLineWidget extends StatefulWidget {
   const new({
-    required this.line,
-    required this.priced,
+    required this.item,
+    required this.currency,
     required this.onQuantity,
     required this.onPrice,
     required this.onRemove,
-    this.rejected = const {},
+    this.enabled = true,
     super.key,
   });
 
-  final SaleDraftLineModel line;
-  final PricedLine priced;
+  final InvoiceItemModel item;
+  final Currency currency;
   final ValueChanged<int> onQuantity;
 
-  /// Null restores the base price.
-  final ValueChanged<Money?> onPrice;
+  /// A new unit price in [currency]; the list price restores it.
+  final ValueChanged<MoneyValue> onPrice;
   final VoidCallback onRemove;
-
-  /// What the server refused on this line at the last save.
-  final Set<SaleLineProblem> rejected;
+  final bool enabled;
 
   @override
   State<SaleLineWidget> createState() => _SaleLineWidgetState();
@@ -50,10 +48,14 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
 
   bool get _editing => _price != null;
 
+  MoneyValue get _unit =>
+      widget.item.adjustedUnitPrice.inCurrency(widget.currency);
+
+  MoneyValue get _listPrice =>
+      widget.item.realUnitPrice.inCurrency(widget.currency);
+
   void _startEditing() => setState(() {
-    _price = TextEditingController(
-      text: AmountInput.format(widget.priced.unitPrice),
-    );
+    _price = TextEditingController(text: AmountInput.formatValue(_unit));
     _priceError = null;
   });
 
@@ -64,9 +66,8 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   });
 
   void _apply() {
-    final currency = widget.priced.unitPrice.currency;
-    switch (AmountInput.parse(_price!.text, currency)) {
-      case Valid(value: final Money price):
+    switch (AmountInput.parseValue(_price!.text, widget.currency)) {
+      case Valid(value: final MoneyValue price):
         widget.onPrice(price);
         _stopEditing();
       case Valid():
@@ -81,6 +82,12 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   }
 
   @override
+  void didUpdateWidget(SaleLineWidget old) {
+    super.didUpdateWidget(old);
+    if (!widget.enabled && _editing) _stopEditing();
+  }
+
+  @override
   void dispose() {
     _price?.dispose();
     super.dispose();
@@ -91,28 +98,14 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typo;
-    final line = widget.line;
-    final priced = widget.priced;
-    final atCap = line.quantity >= line.stockAvailable;
-    // The stepper never goes below 1, so quantityBelowOne has no copy.
-    final problems = {
-      for (final issue in priced.issues)
-        ?switch (issue) {
-          LineIssue.belowCost => l10n.lineBelowCost,
-          LineIssue.exceedsStock => l10n.lineExceedsStock,
-          LineIssue.negativePrice => l10n.lineNegativePrice,
-          LineIssue.quantityBelowOne => null,
-        },
-      for (final problem in widget.rejected) saleLineProblemText(l10n, problem),
-    };
+    final item = widget.item;
+    final enabled = widget.enabled;
 
     final card = DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: KRadii.cardAll,
-        border: Border.all(
-          color: problems.isEmpty ? colors.border : colors.danger,
-        ),
+        border: Border.all(color: colors.border),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
@@ -131,14 +124,14 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(top: KSpacing.s8),
                     child: Text(
-                      line.name,
+                      item.productName,
                       style: typo.bodyStrong.copyWith(color: colors.ink),
                     ),
                   ),
                 ),
                 IconButton(
-                  tooltip: l10n.removeLine(line.name),
-                  onPressed: widget.onRemove,
+                  tooltip: l10n.removeLine(item.productName),
+                  onPressed: enabled ? widget.onRemove : null,
                   icon: Icon(Icons.delete_outline_rounded, color: colors.muted),
                 ),
               ],
@@ -154,33 +147,25 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
               child: Row(
                 children: [
                   QuantityStepper(
-                    value: line.quantity,
-                    max: line.stockAvailable,
-                    onChanged: widget.onQuantity,
+                    value: item.quantity,
+                    onChanged: enabled ? widget.onQuantity : null,
                   ),
                   const Spacer(),
-                  PriceText(priced.total, color: colors.ink),
+                  PriceText.value(
+                    item.adjustedLineTotal.inCurrency(widget.currency),
+                    color: colors.ink,
+                  ),
                 ],
               ),
             ),
-            if (atCap) ...[
-              const SizedBox(height: KSpacing.s4),
-              Text(
-                l10n.onlyNInStock(line.stockAvailable),
-                style: typo.label.copyWith(color: colors.onWarningTint),
-              ),
-            ],
-            for (final problem in problems) ...[
-              const SizedBox(height: KSpacing.s8),
-              Text(problem, style: typo.label.copyWith(color: colors.danger)),
-            ],
           ],
         ),
       ),
     );
 
+    if (!enabled) return card;
     return Dismissible(
-      key: ValueKey('sale-line-${line.productId.value}'),
+      key: ValueKey('sale-line-${item.id}'),
       direction: DismissDirection.endToStart,
       onDismissed: (_) => widget.onRemove(),
       background: DecoratedBox(
@@ -206,7 +191,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   Widget _priceRow(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
-    final priced = widget.priced;
+    final edited = widget.item.isPriceEdited;
     return Wrap(
       spacing: KSpacing.s8,
       runSpacing: KSpacing.s4,
@@ -214,10 +199,11 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
       children: [
         Semantics(
           button: true,
-          label: l10n.editUnitPrice(widget.line.name),
+          enabled: widget.enabled,
+          label: l10n.editUnitPrice(widget.item.productName),
           child: InkWell(
             borderRadius: KRadii.thumbAll,
-            onTap: _startEditing,
+            onTap: widget.enabled ? _startEditing : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: KSpacing.minTouchTarget,
@@ -225,20 +211,22 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  PriceText(
-                    priced.unitPrice,
-                    original: priced.overridden ? priced.basePrice : null,
+                  PriceText.value(
+                    _unit,
+                    originalValue: edited ? _listPrice : null,
                     size: PriceSize.small,
                     color: colors.ink,
                   ),
-                  const SizedBox(width: KSpacing.s4),
-                  Icon(Icons.edit_outlined, size: 18, color: colors.primary),
+                  if (widget.enabled) ...[
+                    const SizedBox(width: KSpacing.s4),
+                    Icon(Icons.edit_outlined, size: 18, color: colors.primary),
+                  ],
                 ],
               ),
             ),
           ),
         ),
-        if (priced.overridden)
+        if (edited)
           DecoratedBox(
             decoration: BoxDecoration(
               color: colors.warningTint,
@@ -266,7 +254,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
       children: [
         MoneyField(
           label: l10n.unitPriceLabel,
-          currency: widget.priced.unitPrice.currency,
+          currency: widget.currency,
           controller: _price,
           errorText: _priceError,
           textInputAction: TextInputAction.done,
@@ -286,12 +274,12 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
               variant: AppButtonVariant.secondary,
               onPressed: _stopEditing,
             ),
-            if (widget.priced.overridden)
+            if (widget.item.isPriceEdited)
               AppButton(
                 label: l10n.restoreOriginalPrice,
                 variant: AppButtonVariant.ghost,
                 onPressed: () {
-                  widget.onPrice(null);
+                  widget.onPrice(_listPrice);
                   _stopEditing();
                 },
               ),
@@ -301,12 +289,3 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     );
   }
 }
-
-/// The copy for a line the server refused.
-String saleLineProblemText(AppLocalizations l10n, SaleLineProblem problem) =>
-    switch (problem) {
-      SaleLineProblem.insufficientStock => l10n.lineNowOutOfStock,
-      SaleLineProblem.belowCost => l10n.lineBelowCost,
-      SaleLineProblem.productNotFound => l10n.lineProductGone,
-      SaleLineProblem.invalidQuantity => l10n.lineInvalidQuantity,
-    };

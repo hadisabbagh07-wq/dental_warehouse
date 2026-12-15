@@ -27,9 +27,10 @@ abstract final class KKeys {
   /// Currency prices are shown in on this device: `syp` / `usd`.
   static const priceCurrency = 'price_currency';
 
-  /// Prefix of the open sale draft (JSON, no cost prices). One per user on
-  /// this device: the key is `sale_draft_<userId>` (`saleDraftOf`).
-  static const saleDraft = 'sale_draft';
+  /// Prefix of the open server draft's id (an int, nothing else). One per
+  /// user on this device: the key is `sale_draft_id_<userId>`
+  /// (`saleDraftOf`).
+  static const saleDraft = 'sale_draft_id';
 
   static String saleDraftOf(int userId) => '${saleDraft}_$userId';
 }

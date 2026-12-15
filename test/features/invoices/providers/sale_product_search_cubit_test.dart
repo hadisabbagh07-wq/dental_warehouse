@@ -1,37 +1,32 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/scripted_products_repo.dart';
+import '../../../helpers/catalog_app.dart' show ScriptedCatalogRepo;
 
 const _debounce = Duration(milliseconds: 20);
 const _wait = Duration(milliseconds: 60);
 
 void main() {
-  late ScriptedProductsRepo repo;
+  late ScriptedCatalogRepo repo;
   setUp(
-    () => repo = ScriptedProductsRepo(
-      FakeProductsRepo(
-        permissions: () async => const {},
-        latency: Duration.zero,
-      ),
-    ),
+    () => repo = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero)),
   );
 
   SaleProductSearchCubit build() =>
       SaleProductSearchCubit(repo, debounce: _debounce);
 
   blocTest<SaleProductSearchCubit, SaleProductSearchState>(
-    'finds by SKU after the debounce',
+    'finds by product code after the debounce',
     build: build,
     act: (c) => c.textChanged(' CMP-101 '),
     wait: _wait,
     expect: () => [
       const SaleProductSearchState.searching('CMP-101'),
       isA<SaleSearchResults>()
-          .having((s) => s.products.single.sku, 'sku', 'CMP-101')
+          .having((s) => s.products.single.productCode, 'code', 'CMP-101')
           .having((s) => s.fromCache, 'cache', isFalse),
     ],
   );

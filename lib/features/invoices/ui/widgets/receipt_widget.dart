@@ -1,23 +1,24 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/invoice/payment_plan.dart';
+import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-/// The printed receipt, 80 mm wide ([KSpacing.receiptWidth]). Phase 6
-/// renders this widget to a bitmap for the thermal printer, so it shows
-/// only what is on [invoice]: never a cost price.
+/// The printed receipt, 80 mm wide ([KSpacing.receiptWidth]), in
+/// [currency]. It is rendered to a bitmap for the thermal printer later,
+/// so it shows only what the server sent on [invoice]: never a cost price,
+/// and no amount the app computed.
 class ReceiptWidget extends StatelessWidget {
-  const new({required this.invoice, super.key});
+  const new({required this.invoice, required this.currency, super.key});
 
-  final SaleInvoiceModel invoice;
+  final InvoiceModel invoice;
+  final Currency currency;
 
   static final _date = DateFormat('yyyy/MM/dd  HH:mm', 'en');
 
@@ -28,7 +29,9 @@ class ReceiptWidget extends StatelessWidget {
     final typo = context.typo;
     const formatter = MoneyFormatter();
     final i = invoice;
-    final other = i.currency == Currency.syp ? Currency.usd : Currency.syp;
+    final total = i.totals.adjusted.inCurrency(currency);
+    final listTotal = i.totals.real.inCurrency(currency);
+    final due = i.payment.due.inCurrency(currency);
     final small = typo.label.copyWith(color: colors.muted);
     const divider = Padding(
       padding: EdgeInsetsDirectional.symmetric(vertical: KSpacing.s8),
@@ -53,50 +56,56 @@ class ReceiptWidget extends StatelessWidget {
           ),
           const SizedBox(height: KSpacing.s4),
           Text(
-            l10n.receiptNumber(i.number),
+            l10n.receiptNumber(i.invoiceNumber),
             textAlign: TextAlign.center,
             style: typo.bodyStrong.copyWith(color: colors.ink),
           ),
-          Text(
-            _date.format(i.createdAt.toLocal()),
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.ltr,
-            style: small,
-          ),
+          if (i.finalizedAt ?? i.createdAt case final at?)
+            Text(
+              _date.format(at.toLocal()),
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: small,
+            ),
           divider,
           _Pair(
             label: l10n.saleCustomerLabel,
             value: i.customer?.name ?? l10n.walkInCustomer,
           ),
-          if (i.createdByName case final seller?)
-            _Pair(label: l10n.receiptSeller, value: seller),
+          if (i.seller case final seller?)
+            _Pair(label: l10n.receiptSeller, value: seller.name),
           _Pair(
             label: l10n.paymentTypeLabel,
-            value: switch (i.paymentType) {
-              PaymentType.cash => l10n.paymentCash,
-              PaymentType.credit => l10n.paymentCredit,
-              PaymentType.partial => l10n.paymentPartial,
+            value: switch (i.payment.status) {
+              PaymentStatus.paid => l10n.paymentFull,
+              PaymentStatus.partial => l10n.paymentPartial,
+              PaymentStatus.unpaid => l10n.paymentCredit,
+              PaymentStatus.unknown => i.payment.summary ?? '',
             },
           ),
           _Pair(
             label: l10n.salePriceTierLabel,
-            value: switch (i.tier) {
-              PriceTier.student => l10n.studentPriceShort,
-              _ => l10n.retailPriceShort,
-            },
+            value: i.priceTierLabel ?? l10n.tierShort(i.priceTier),
           ),
           divider,
-          for (final line in i.lines) ..._line(context, line),
+          for (final item in i.items) ..._line(context, item, currency),
           divider,
-          _Pair(label: l10n.saleTotal, money: i.total, strong: true),
+          if (total.isLessThan(listTotal))
+            _Pair(label: l10n.receiptTotalBeforeDiscount, money: listTotal),
+          _Pair(label: l10n.saleTotal, money: total, strong: true),
           _Pair(
             label: l10n.receiptEquivalent,
-            money: i.rate.convert(i.total, other),
+            money: i.totals.adjusted.inCurrency(currency.other),
           ),
-          _Pair(label: l10n.receiptRate, value: formatter.rate(i.rate)),
-          _Pair(label: l10n.receiptPaid, money: i.paid),
-          if (i.debtAdded.isPositive)
-            _Pair(label: l10n.receiptRemaining, money: i.debtAdded),
+          _Pair(
+            label: l10n.receiptRate,
+            value: formatter.rateValue(i.exchangeRate),
+          ),
+          _Pair(
+            label: l10n.receiptPaid,
+            money: i.payment.paid.inCurrency(currency),
+          ),
+          if (!due.isZero) _Pair(label: l10n.receiptRemaining, money: due),
           divider,
           Text(l10n.receiptThanks, textAlign: TextAlign.center, style: small),
         ],
@@ -105,37 +114,40 @@ class ReceiptWidget extends StatelessWidget {
   }
 }
 
-/// One line as the customer sees it (Saleh, Phase 4a review): a price
-/// lowered in the invoice is the base price and a discount under it; a
-/// raised price is just the price. Never "معدّل" or the original price.
-List<Widget> _line(BuildContext context, SaleInvoiceLineModel line) {
+/// One line as the customer sees it (Saleh, Phase 4a review): the price
+/// sold at, and for a lowered price the list total before the discount.
+/// Never "معدّل". The server sends both totals; the app subtracts nothing.
+List<Widget> _line(
+  BuildContext context,
+  InvoiceItemModel item,
+  Currency currency,
+) {
   final l10n = context.l10n;
   final colors = context.colors;
   final typo = context.typo;
   const formatter = MoneyFormatter();
   final small = typo.label.copyWith(color: colors.muted);
-  final discounted = line.unitPrice < line.basePrice;
-  final shownPrice = discounted ? line.basePrice : line.unitPrice;
-  final gross = Money(
-    shownPrice.minorUnits * line.quantity,
-    shownPrice.currency,
-  );
-  Widget row(String left, Money right) => Row(
-    children: [
-      Expanded(child: Text(left, style: small)),
-      _Money(right),
-    ],
-  );
+  final unit = item.adjustedUnitPrice.inCurrency(currency);
+  final lowered = unit.isLessThan(item.realUnitPrice.inCurrency(currency));
   return [
-    Text(line.name, style: typo.body.copyWith(color: colors.ink)),
-    row(
-      l10n.receiptLineDetail(line.quantity, formatter.format(shownPrice)),
-      gross,
+    Text(item.productName, style: typo.body.copyWith(color: colors.ink)),
+    Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.receiptLineDetail(item.quantity, formatter.formatValue(unit)),
+            style: small,
+          ),
+        ),
+        _Money(item.adjustedLineTotal.inCurrency(currency)),
+      ],
     ),
-    if (discounted)
-      row(
-        l10n.receiptDiscount(formatter.format(gross - line.total)),
-        line.total - gross,
+    if (lowered)
+      Text(
+        l10n.receiptBeforeDiscount(
+          formatter.formatValue(item.realLineTotal.inCurrency(currency)),
+        ),
+        style: small,
       ),
     const SizedBox(height: KSpacing.s8),
   ];
@@ -144,16 +156,14 @@ List<Widget> _line(BuildContext context, SaleInvoiceLineModel line) {
 class _Money extends StatelessWidget {
   const new(this.amount, {this.strong = false});
 
-  final Money amount;
+  final MoneyValue amount;
   final bool strong;
 
   @override
   Widget build(BuildContext context) {
     final typo = context.typo;
-    // A discount is negative: in right-to-left text the minus reads
-    // first, as Arabic receipts print it.
     return Text(
-      const MoneyFormatter().format(amount),
+      const MoneyFormatter().formatValue(amount),
       // As PriceText: "$" before the number; SYP follows the RTL text.
       textDirection: amount.currency == Currency.usd ? TextDirection.ltr : null,
       style: (strong ? typo.bodyStrong : typo.body).copyWith(
@@ -169,7 +179,7 @@ class _Pair extends StatelessWidget {
 
   final String label;
   final String? value;
-  final Money? money;
+  final MoneyValue? money;
   final bool strong;
 
   @override

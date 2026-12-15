@@ -13,4 +13,7 @@ enum Currency {
 
   /// How many minor units make one major unit.
   final int minorUnitsPerMajor;
+
+  /// The other currency of a `MoneyPair` (the "≈" equivalent).
+  Currency get other => this == usd ? syp : usd;
 }

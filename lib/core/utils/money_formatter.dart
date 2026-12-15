@@ -44,6 +44,11 @@ final class MoneyFormatter {
     };
   }
 
+  /// A server exchange rate (SYP per USD) as grouped whole lira: `13,000`
+  /// (display only).
+  String rateValue(MoneyValue rate) =>
+      _grouped.format(_shown(rate.units.abs(), MoneyValue.scale));
+
   /// [abs] ten-thousandths shown in steps of [step], half away from zero.
   static int _shown(int abs, int step) => (abs + step ~/ 2) ~/ step;
 

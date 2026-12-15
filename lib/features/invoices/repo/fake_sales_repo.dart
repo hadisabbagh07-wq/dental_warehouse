@@ -62,6 +62,9 @@ final class FakeSalesRepo
   /// When true every call fails with an [ApiErrorType.network] error.
   bool offline = false;
 
+  /// When set every call fails with it (a server down, for screens).
+  ApiError? failure;
+
   /// Seller of the seeded invoices that belong to "another worker".
   static const otherSellerId = 99;
   static const returnWindowDays = 30;
@@ -118,6 +121,7 @@ final class FakeSalesRepo
   Future<ApiError?> _call() async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (offline) return const ApiError(ApiErrorType.network);
+    if (failure case final f?) return f;
     if (_user() == null) {
       return const ApiError(
         ApiErrorType.unauthorized,

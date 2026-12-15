@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,15 +11,26 @@ import 'package:material_ui/material_ui.dart';
 class HeroSummaryCard extends StatelessWidget {
   const new({
     required this.title,
-    required this.amount,
+    required Money this.amount,
     this.subtitle,
     this.icon,
     this.isLoading = false,
     super.key,
-  });
+  }) : value = null;
+
+  /// A server amount (one side of a `MoneyPair`), shown as sent.
+  const new value({
+    required this.title,
+    required MoneyValue this.value,
+    this.subtitle,
+    this.icon,
+    this.isLoading = false,
+    super.key,
+  }) : amount = null;
 
   final String title;
-  final Money amount;
+  final Money? amount;
+  final MoneyValue? value;
   final String? subtitle;
   final IconData? icon;
   final bool isLoading;
@@ -58,11 +70,17 @@ class HeroSummaryCard extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: PriceText(
-                      amount,
-                      size: PriceSize.large,
-                      color: onHero,
-                    ),
+                    child: amount != null
+                        ? PriceText(
+                            amount!,
+                            size: PriceSize.large,
+                            color: onHero,
+                          )
+                        : PriceText.value(
+                            value!,
+                            size: PriceSize.large,
+                            color: onHero,
+                          ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: KSpacing.s4),

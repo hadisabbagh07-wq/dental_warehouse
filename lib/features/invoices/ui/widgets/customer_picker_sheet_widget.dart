@@ -8,18 +8,19 @@ import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What the picker returns: the chosen customer (null for "زبون نقدي"),
-/// or `add` when "إضافة زبون" was tapped. A closed picker returns null.
-typedef PickedCustomer = ({InvoiceCustomerModel? customer, bool add});
+/// What the picker returns: the chosen customer, or `add` (customer null)
+/// when "إضافة زبون" was tapped. A server draft cannot go back to a
+/// walk-in sale, so there is no "زبون نقدي" row. A closed picker returns null.
+typedef PickedCustomer = ({CustomerModel? customer, bool add});
 
 /// Opens the customer picker above the payment sheet.
 Future<PickedCustomer?> showCustomerPicker(BuildContext context) =>
@@ -44,7 +45,7 @@ class CustomerPickerSheetWidget extends StatelessWidget {
     final l10n = context.l10n;
     final cubit = context.read<SaleCustomerPickerCubit>();
     final state = context.watch<SaleCustomerPickerCubit>().state;
-    void pick(InvoiceCustomerModel? c) =>
+    void pick(CustomerModel c) =>
         Navigator.pop<PickedCustomer>(context, (customer: c, add: false));
 
     return AppBottomSheet(
@@ -69,12 +70,6 @@ class CustomerPickerSheetWidget extends StatelessWidget {
             onChanged: cubit.textChanged,
           ),
           const SizedBox(height: KSpacing.s12),
-          _CustomerTile(
-            icon: Icons.person_outline_rounded,
-            name: l10n.walkInCustomer,
-            onTap: () => pick(null),
-          ),
-          const SizedBox(height: KSpacing.s8),
           switch (state) {
             SaleCustomerPickerLoading() => const LoadingSkeleton(count: 3),
             SaleCustomerPickerEmpty(:final query) => EmptyState(
@@ -99,8 +94,7 @@ class CustomerPickerSheetWidget extends StatelessWidget {
                     icon: Icons.person_rounded,
                     name: c.name,
                     phone: c.phone,
-                    onTap: () =>
-                        pick(InvoiceCustomerModel(id: c.id, name: c.name)),
+                    onTap: () => pick(c),
                   ),
                   const SizedBox(height: KSpacing.s8),
                 ],

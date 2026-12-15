@@ -60,4 +60,10 @@ void main() {
       expect(value.toDecimalString(), '57.8556');
     });
   });
+
+  test('rateValue shows whole lira per dollar, grouped', () {
+    const f = MoneyFormatter();
+    expect(f.rateValue(MoneyValue.parse(13000, Currency.syp)), '13,000');
+    expect(f.rateValue(MoneyValue.parse('13250.5', Currency.syp)), '13,251');
+  });
 }

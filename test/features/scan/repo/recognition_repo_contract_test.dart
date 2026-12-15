@@ -14,7 +14,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/api_fixtures.dart';
-import '../../products/repo/products_repo_contract_test.dart' show dioFor;
+import '../../../helpers/dio_for.dart';
 
 const _folder = '05_product_lookup_barcode_code_photo';
 

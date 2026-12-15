@@ -43,9 +43,8 @@ void registerFakeRepos(GetIt sl) {
     )
     ..registerLazySingleton<CatalogReader>(FakeCatalogRepo.new)
     ..registerLazySingleton<ExchangeRateRepo>(FakeExchangeRateRepo.new)
-    // Plays the server over the fake catalog and customers, so a sale
-    // lowers the stock you see.
-    ..registerLazySingleton<InvoiceCreator>(
+    // The old invoices list, returns and corrections (until PR 40).
+    ..registerLazySingleton<InvoiceReader>(
       () => FakeInvoicesRepo(
         permissions: storedPermissions,
         catalog: sl<ProductsReader>() as FakeProductsRepo,
