@@ -1,0 +1,574 @@
+import 'package:dental_warehouse/core/data/models/app_user_model.dart';
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
+import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../products/repo/products_repo_contract_test.dart' show dioFor;
+import 'fake_laravel_sales.dart';
+
+final worker = AppUserModel(
+  id: const UserId(1),
+  name: 'سامر',
+  email: 'worker@demo.local',
+  role: Role.worker,
+  permissions: defaultPermissionsFor(Role.worker),
+);
+
+final admin = AppUserModel(
+  id: const UserId(2),
+  name: 'ريم',
+  email: 'admin@demo.local',
+  role: Role.admin,
+  permissions: defaultPermissionsFor(Role.admin),
+);
+
+/// The four interfaces, all served by one repo.
+typedef SalesHarness = ({
+  SaleDraftRepo sale,
+  InvoiceReader reader,
+  ReturnsRepo returns,
+  DebtsRepo debts,
+  void Function(AppUserModel user) signIn,
+  void Function({required bool offline}) setOffline,
+
+  /// Moves the clock of the fake server.
+  void Function(Duration by) wait,
+});
+
+/// Product 1: 40 in stock, barcode 6291000000013, doctor 45 USD /
+/// 585,000 SYP, student 40 USD / 520,000 SYP.
+const _p1 = 1;
+const _p1Barcode = '6291000000013';
+const _doctor = CustomerId(2);
+const _student = CustomerId(3);
+
+MoneyValue _usd(String v) => MoneyValue.parse(v, Currency.usd);
+MoneyValue _syp(String v) => MoneyValue.parse(v, Currency.syp);
+
+SalesHarness _harness({required bool overHttp}) {
+  var user = worker;
+  var now = DateTime.utc(2026, 12, 13, 9);
+  final fake = FakeSalesRepo(
+    user: () => user,
+    now: () => now,
+    latency: Duration.zero,
+  );
+  final server = FakeLaravelSales(fake);
+  final impl = overHttp
+      ? SalesRepoImpl(SalesWebServices(dioFor(server)))
+      : null;
+  return (
+    sale: impl ?? fake,
+    reader: impl ?? fake,
+    returns: impl ?? fake,
+    debts: impl ?? fake,
+    signIn: (u) => user = u,
+    setOffline: ({required offline}) =>
+        overHttp ? server.offline = offline : fake.offline = offline,
+    wait: (by) => now = now.add(by),
+  );
+}
+
+T _ok<T>(ApiResult<T> result) {
+  if (result case Failure(:final error)) {
+    fail('Expected success, got ${error.type} ${error.code}');
+  }
+  return result.dataOrNull as T;
+}
+
+ApiError _err(ApiResult<Object?> result) =>
+    result.errorOrNull ?? (throw TestFailure('Expected a failure'));
+
+void main() {
+  runSalesContract('FakeSalesRepo', () => _harness(overHttp: false));
+  runSalesContract('SalesRepoImpl', () => _harness(overHttp: true));
+}
+
+void runSalesContract(String name, SalesHarness Function() create) {
+  group('$name contract', () {
+    late SalesHarness h;
+
+    setUp(() => h = create());
+
+    Future<InvoiceModel> draftWith({
+      CustomerId? customer = _doctor,
+      int quantity = 2,
+    }) async {
+      final draft = _ok(
+        await h.sale.open(OpenDraftRequest(customerId: customer?.value)),
+      );
+      return _ok<InvoiceModel>(
+        await h.sale.addItem(
+          draft.id,
+          AddItemRequest.product(_p1, quantity: quantity),
+        ),
+      );
+    }
+
+    Future<InvoiceModel> finalInvoice({
+      PaymentMode mode = PaymentMode.full,
+      MoneyValue? paid,
+    }) async {
+      final draft = await draftWith();
+      return _ok<InvoiceModel>(
+        await h.sale.finalize(
+          draft.id,
+          FinalizeRequest(
+            paymentMode: mode,
+            paymentCurrency: MoneyCurrency.syp,
+            paidAmount: paid,
+          ),
+        ),
+      );
+    }
+
+    group('sale draft', () {
+      test('opens on the customer role, empty', () async {
+        final draft = _ok(
+          await h.sale.open(OpenDraftRequest(customerId: _student.value)),
+        );
+        expect(draft.status, InvoiceStatus.draft);
+        expect(draft.priceTier, PricingTier.student);
+        expect(draft.customer?.id, _student);
+        expect(draft.items, isEmpty);
+        expect(draft.totals.adjusted.syp.isZero, isTrue);
+      });
+
+      test('a walk-in sale is public', () async {
+        final draft = _ok(await h.sale.open(const OpenDraftRequest()));
+        expect(draft.customer, isNull);
+        expect(draft.priceTier, PricingTier.public);
+      });
+
+      test('add by id: the server prices the line and totals', () async {
+        final draft = await draftWith();
+        final line = draft.items.single;
+        expect(line.productId, _p1);
+        expect(line.realUnitPrice.usd, _usd('45'));
+        expect(line.adjustedLineTotal.syp, _syp('1170000'));
+        expect(draft.totals.adjusted, line.adjustedLineTotal);
+        expect(draft.payment.due, draft.totals.adjusted);
+      });
+
+      test('add by barcode, and the same product again merges', () async {
+        final draft = await draftWith(quantity: 1);
+        final again = _ok(
+          await h.sale.addItem(
+            draft.id,
+            const AddItemRequest.barcode(_p1Barcode, quantity: 2),
+          ),
+        );
+        expect(again.items.single.quantity, 3);
+      });
+
+      test('more than the stock is insufficient_stock on quantity', () async {
+        final draft = _ok(await h.sale.open(const OpenDraftRequest()));
+        final error = _err(
+          await h.sale.addItem(
+            draft.id,
+            const AddItemRequest.product(_p1, quantity: 41),
+          ),
+        );
+        expect(error.type, ApiErrorType.validation);
+        expect(error.code, ApiCodes.insufficientStock);
+        expect(error.fieldErrors.keys, contains('quantity'));
+      });
+
+      test('an unknown product is product_not_found', () async {
+        final draft = _ok(await h.sale.open(const OpenDraftRequest()));
+        final error = _err(
+          await h.sale.addItem(
+            draft.id,
+            const AddItemRequest.product(9999, quantity: 1),
+          ),
+        );
+        expect(error.type, ApiErrorType.notFound);
+        expect(error.code, ApiCodes.productNotFound);
+      });
+
+      test('change a quantity, then remove the line', () async {
+        final draft = await draftWith();
+        final item = draft.items.single.id;
+        final changed = _ok(await h.sale.changeQuantity(draft.id, item, 5));
+        expect(changed.items.single.quantity, 5);
+        final removed = _ok(await h.sale.removeItem(draft.id, item));
+        expect(removed.items, isEmpty);
+      });
+
+      test('a new tier reprices lines on list price', () async {
+        final draft = await draftWith();
+        final student = _ok(
+          await h.sale.update(
+            draft.id,
+            const UpdateDraftRequest(priceTier: PricingTier.student),
+          ),
+        );
+        expect(student.priceTier, PricingTier.student);
+        expect(student.items.single.realUnitPrice.usd, _usd('40'));
+      });
+
+      test('change the customer and notes', () async {
+        final draft = await draftWith(customer: null);
+        final changed = _ok(
+          await h.sale.update(
+            draft.id,
+            UpdateDraftRequest(
+              customerId: _student.value,
+              priceTier: PricingTier.student,
+              notes: 'تسليم بكرا',
+            ),
+          ),
+        );
+        expect(changed.customer?.id, _student);
+        expect(changed.notes, 'تسليم بكرا');
+      });
+
+      test('a worker editing prices gets 403 forbidden', () async {
+        final draft = await draftWith();
+        final error = _err(
+          await h.sale.editPrices(
+            draft.id,
+            EditPricesRequest(
+              currency: MoneyCurrency.syp,
+              items: [
+                EditedPriceRequest(
+                  id: draft.items.single.id,
+                  adjustedUnitPrice: _syp('560000'),
+                ),
+              ],
+            ),
+          ),
+        );
+        expect(error.type, ApiErrorType.permission);
+        expect(error.statusCode, 403);
+        expect(error.code, ApiCodes.forbidden);
+      });
+
+      test(
+        'an admin edits a price; far below the list is below_cost',
+        () async {
+          h.signIn(admin);
+          final draft = await draftWith();
+          final item = draft.items.single.id;
+          final edited = _ok(
+            await h.sale.editPrices(
+              draft.id,
+              EditPricesRequest(
+                currency: MoneyCurrency.syp,
+                items: [
+                  EditedPriceRequest(
+                    id: item,
+                    adjustedUnitPrice: _syp('560000'),
+                  ),
+                ],
+              ),
+            ),
+          );
+          expect(edited.items.single.isPriceEdited, isTrue);
+          expect(edited.items.single.adjustedUnitPrice.syp, _syp('560000'));
+          final error = _err(
+            await h.sale.editPrices(
+              draft.id,
+              EditPricesRequest(
+                currency: MoneyCurrency.usd,
+                items: [
+                  EditedPriceRequest(id: item, adjustedUnitPrice: _usd('1')),
+                ],
+              ),
+            ),
+          );
+          expect(error.code, ApiCodes.belowCost);
+        },
+      );
+
+      test('debt without a customer is customer_required', () async {
+        final draft = await draftWith(customer: null);
+        final error = _err(
+          await h.sale.finalize(
+            draft.id,
+            const FinalizeRequest(
+              paymentMode: PaymentMode.debt,
+              paymentCurrency: MoneyCurrency.usd,
+            ),
+          ),
+        );
+        expect(error.type, ApiErrorType.validation);
+        expect(error.code, ApiCodes.customerRequired);
+      });
+
+      test('finalize full: paid; partial: partly paid', () async {
+        final full = await finalInvoice();
+        expect(full.status, InvoiceStatus.finalized);
+        expect(full.payment.status, PaymentStatus.paid);
+        expect(full.payment.due.syp.isZero, isTrue);
+        expect(full.returns.isWindowOpen, isTrue);
+        final partial = await finalInvoice(
+          mode: PaymentMode.partial,
+          paid: _syp('170000'),
+        );
+        expect(partial.payment.status, PaymentStatus.partial);
+        expect(partial.payment.paid.syp, _syp('170000'));
+        expect(partial.payment.due.syp, _syp('1000000'));
+      });
+
+      test('a final invoice is not a draft any more', () async {
+        final invoice = await finalInvoice();
+        final error = _err(
+          await h.sale.addItem(
+            invoice.id,
+            const AddItemRequest.product(_p1, quantity: 1),
+          ),
+        );
+        expect(error.type, ApiErrorType.notFound);
+        expect(error.code, ApiCodes.draftNotFound);
+      });
+
+      test('cancel: 403 for a worker, cancelled for an admin', () async {
+        final draft = await draftWith();
+        expect(_err(await h.sale.cancel(draft.id)).code, ApiCodes.forbidden);
+        h.signIn(admin);
+        final cancelled = _ok(await h.sale.cancel(draft.id));
+        expect(cancelled.status, InvoiceStatus.cancelled);
+      });
+
+      test('the kept draft id reads the draft back', () async {
+        final draft = await draftWith();
+        expect(_ok(await h.sale.draft(draft.id)).items, hasLength(1));
+      });
+    });
+
+    group('reading invoices', () {
+      test('a worker lists only their own, newest first', () async {
+        final first = await finalInvoice();
+        h.wait(const Duration(minutes: 1));
+        final second = await finalInvoice();
+        final page = _ok(await h.reader.invoices(const InvoicesQueryRequest()));
+        expect(page.items.map((i) => i.id), [second.id, first.id]);
+        expect(page.items.first.items, isEmpty, reason: 'list rows');
+        expect(page.pagination.total, 2);
+      });
+
+      test('an admin lists everyone, and filters', () async {
+        await finalInvoice();
+        h.signIn(admin);
+        final all = _ok(await h.reader.invoices(const InvoicesQueryRequest()));
+        expect(all.items.length, greaterThan(1));
+        final byName = _ok(
+          await h.reader.invoices(
+            const InvoicesQueryRequest(customerName: 'ليلى'),
+          ),
+        );
+        expect(byName.items.every((i) => i.customer?.id == _doctor), isTrue);
+        final drafts = _ok(
+          await h.reader.invoices(
+            const InvoicesQueryRequest(status: InvoiceStatus.draft),
+          ),
+        );
+        expect(drafts.items, isEmpty);
+      });
+
+      test("another worker's invoice is 403", () async {
+        h.signIn(admin);
+        final others = _ok(
+          await h.reader.invoices(const InvoicesQueryRequest()),
+        ).items;
+        final theirs = others.firstWhere(
+          (i) => i.seller?.id == FakeSalesRepo.otherSellerId,
+        );
+        h.signIn(worker);
+        expect(
+          _err(await h.reader.invoice(theirs.id)).code,
+          ApiCodes.forbidden,
+        );
+        expect(
+          _err(await h.reader.byNumber(theirs.invoiceNumber)).code,
+          ApiCodes.forbidden,
+        );
+      });
+
+      test('by number: found, or 404 not_found', () async {
+        final invoice = await finalInvoice();
+        final found = _ok(await h.reader.byNumber(invoice.invoiceNumber));
+        expect(found.id, invoice.id);
+        expect(found.items, isNotEmpty);
+        final error = _err(await h.reader.byNumber('INV-000000-99999'));
+        expect(error.type, ApiErrorType.notFound);
+        expect(error.code, ApiCodes.notFound);
+      });
+    });
+
+    group('returns', () {
+      test('a worker tapping an item gets 403 forbidden', () async {
+        final invoice = await finalInvoice();
+        final error = _err(
+          await h.returns.returnItem(invoice.id, invoice.items.single.id),
+        );
+        expect(error.code, ApiCodes.forbidden);
+      });
+
+      test('tap, reissue, and the settlement reduces the debt first', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
+        final item = invoice.items.single.id;
+        final tap = _ok(
+          await h.returns.returnItem(invoice.id, item, quantity: 1),
+        );
+        expect(tap.returned.deferred, isTrue);
+        expect(tap.returned.total.syp, _syp('585000'));
+        expect(tap.invoice.items.single.returnableQuantity, 1);
+        expect(
+          _err(await h.returns.returnItem(invoice.id, item, quantity: 2)).type,
+          ApiErrorType.validation,
+          reason: 'only 1 left',
+        );
+
+        final fresh = _ok(
+          await h.returns.reissue(
+            invoice.id,
+            const ReissueRequest(settlement: ReturnSettlement.storeCredit),
+          ),
+        );
+        expect(fresh.reissue.reason, ReissueReason.returned);
+        expect(fresh.reissue.replaces?.id, invoice.id);
+        expect(fresh.items.single.quantity, 1);
+        expect(fresh.payment.due.syp, _syp('585000'));
+
+        final old = _ok(await h.reader.invoice(invoice.id));
+        expect(old.status, InvoiceStatus.replaced);
+        expect(old.reissue.replacedBy?.id, fresh.id);
+
+        final settled = _ok(await h.returns.returnsOf(invoice.id)).single;
+        expect(settled.deferred, isFalse);
+        expect(settled.reissuedInvoiceId, fresh.id);
+        expect(settled.settlement.debtReduced.syp, _syp('585000'));
+        expect(settled.settlement.storeCredit.syp.isZero, isTrue);
+
+        final again = _err(
+          await h.returns.reissue(
+            invoice.id,
+            const ReissueRequest(settlement: ReturnSettlement.storeCredit),
+          ),
+        );
+        expect(again.code, ApiCodes.validationFailed);
+        expect(again.fieldErrors.keys, contains('invoice'));
+      });
+
+      test('a paid invoice refunds in the chosen currency', () async {
+        final invoice = await finalInvoice();
+        h.signIn(admin);
+        await h.returns.returnItem(
+          invoice.id,
+          invoice.items.single.id,
+          quantity: 1,
+        );
+        _ok(
+          await h.returns.reissue(
+            invoice.id,
+            const ReissueRequest(
+              settlement: ReturnSettlement.refund,
+              refundCurrency: MoneyCurrency.usd,
+              refundMethod: PaymentMethod.cash,
+            ),
+          ),
+        );
+        final refund = _ok(await h.returns.returnsOf(invoice.id))
+            .single
+            .settlement
+            .refund;
+        expect(refund.currency, MoneyCurrency.usd);
+        expect(refund.amount, _usd('45'));
+        expect(refund.method, PaymentMethod.cash);
+      });
+
+      test('after the window it is return_window_closed', () async {
+        final invoice = await finalInvoice();
+        h
+          ..signIn(admin)
+          ..wait(const Duration(days: 32));
+        final error = _err(
+          await h.returns.returnItem(invoice.id, invoice.items.single.id),
+        );
+        expect(error.code, ApiCodes.returnWindowClosed);
+      });
+    });
+
+    group('debts', () {
+      test('pay part of an invoice: the server value and allocation', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        final payment = _ok(
+          await h.debts.pay(
+            invoice.id,
+            PayInvoiceRequest(amount: _usd('10'), currency: MoneyCurrency.usd),
+          ),
+        );
+        expect(payment.amount, _usd('10'));
+        expect(payment.value.syp, _syp('130000'));
+        expect(payment.allocations.single.invoiceId, invoice.id);
+        final after = _ok(await h.reader.invoice(invoice.id));
+        expect(after.invoiceNumber, invoice.invoiceNumber);
+        expect(after.payment.status, PaymentStatus.partial);
+        expect(after.payments, hasLength(1));
+      });
+
+      test('more than due is validation_failed on amount', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        final error = _err(
+          await h.debts.pay(
+            invoice.id,
+            PayInvoiceRequest(
+              amount: _usd('1000'),
+              currency: MoneyCurrency.usd,
+            ),
+          ),
+        );
+        expect(error.code, ApiCodes.validationFailed);
+        expect(error.fieldErrors.keys, contains('amount'));
+      });
+
+      test('the account: 403 for a worker, balances for an admin', () async {
+        await finalInvoice(mode: PaymentMode.debt);
+        expect(_err(await h.debts.account(_doctor)).code, ApiCodes.forbidden);
+        h.signIn(admin);
+        final account = _ok(await h.debts.account(_doctor));
+        expect(account.customer.id, _doctor);
+        expect(account.outstandingDebt.syp.isZero, isFalse);
+        expect(account.openInvoices, isNotEmpty);
+        expect(account.openInvoicesCount, account.openInvoices.length);
+      });
+    });
+
+    test('offline is a network error', () async {
+      h.setOffline(offline: true);
+      expect(
+        _err(await h.reader.invoices(const InvoicesQueryRequest())).type,
+        ApiErrorType.network,
+      );
+      expect(
+        _err(await h.sale.open(const OpenDraftRequest())).type,
+        ApiErrorType.network,
+      );
+    });
+
+    test('product 1 prices are the fake catalog ones', () {
+      expect(
+        fakeCatalog.firstWhere((p) => p.id == _p1).prices.doctor.usd,
+        _usd('45'),
+      );
+    });
+  });
+}

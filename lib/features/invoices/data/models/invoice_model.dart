@@ -1,0 +1,228 @@
+import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/data/models/money_pair.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_refs_model.dart';
+import 'package:json_annotation/json_annotation.dart';
+import 'package:meta/meta.dart';
+
+export 'invoice_enums.dart';
+export 'invoice_refs_model.dart';
+
+part 'invoice_model.g.dart';
+
+/// A Laravel invoice (docs/api_contract.md "Invoice"): a draft being sold,
+/// a final invoice, or a cancelled / replaced one. Every amount is the
+/// server's; the app renders it as sent. List rows (`GET /invoices`) come
+/// without [items] and [payments] (empty lists here).
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoiceModel {
+  const new({
+    required this.id,
+    required this.invoiceNumber,
+    required this.status,
+    required this.priceTier,
+    required this.exchangeRate,
+    required this.totals,
+    required this.payment,
+    required this.returns,
+    required this.reissue,
+    this.statusLabel,
+    this.priceTierLabel,
+    this.customer,
+    this.seller,
+    this.notes,
+    this.items = const [],
+    this.payments = const [],
+    this.finalizedAt,
+    this.createdAt,
+  });
+
+  factory fromJson(Map<String, Object?> json) => _$InvoiceModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoiceModelToJson(this);
+
+  final int id;
+  final String invoiceNumber;
+
+  @JsonKey(unknownEnumValue: InvoiceStatus.unknown)
+  final InvoiceStatus status;
+  final String? statusLabel;
+  final PricingTier priceTier;
+  final String? priceTierLabel;
+
+  /// SYP per USD the server used for this invoice.
+  @SypValueConverter()
+  final MoneyValue exchangeRate;
+
+  /// `null` for a walk-in sale.
+  final CustomerModel? customer;
+  final PersonRefModel? seller;
+  final InvoiceTotalsModel totals;
+  final InvoicePaymentInfoModel payment;
+  final InvoiceReturnsInfoModel returns;
+  final InvoiceReissueModel reissue;
+  final String? notes;
+  final List<InvoiceItemModel> items;
+  final List<InvoicePaymentEntryModel> payments;
+  final DateTime? finalizedAt;
+  final DateTime? createdAt;
+
+  bool get isDraft => status == InvoiceStatus.draft;
+}
+
+/// `totals`: list prices ([real]) and after price edits ([adjusted]). The
+/// customer owes [adjusted].
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoiceTotalsModel {
+  const new({required this.real, required this.adjusted});
+
+  factory fromJson(Map<String, Object?> json) =>
+      _$InvoiceTotalsModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoiceTotalsModelToJson(this);
+
+  final MoneyPair real;
+  final MoneyPair adjusted;
+}
+
+/// `payment`.
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoicePaymentInfoModel {
+  const new({
+    required this.status,
+    required this.paid,
+    required this.due,
+    this.summary,
+    this.dueDate,
+    this.isOverdue = false,
+  });
+
+  factory fromJson(Map<String, Object?> json) =>
+      _$InvoicePaymentInfoModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoicePaymentInfoModelToJson(this);
+
+  @JsonKey(unknownEnumValue: PaymentStatus.unknown)
+  final PaymentStatus status;
+  final MoneyPair paid;
+  final MoneyPair due;
+
+  /// The server's sentence, shown for an unknown [status].
+  final String? summary;
+  final DateTime? dueDate;
+  final bool isOverdue;
+}
+
+/// `returns`: the return window and what was returned so far.
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoiceReturnsInfoModel {
+  const new({
+    required this.returned,
+    this.windowDays,
+    this.deadline,
+    this.isWindowOpen = false,
+  });
+
+  factory fromJson(Map<String, Object?> json) =>
+      _$InvoiceReturnsInfoModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoiceReturnsInfoModelToJson(this);
+
+  final int? windowDays;
+
+  /// `null` on a draft.
+  final DateTime? deadline;
+  final bool isWindowOpen;
+  final MoneyPair returned;
+}
+
+/// `reissue`: the invoice this one replaces, or the one that replaced it.
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoiceReissueModel {
+  const new({this.reason, this.reasonLabel, this.replaces, this.replacedBy});
+
+  factory fromJson(Map<String, Object?> json) =>
+      _$InvoiceReissueModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoiceReissueModelToJson(this);
+
+  @JsonKey(unknownEnumValue: ReissueReason.unknown)
+  final ReissueReason? reason;
+  final String? reasonLabel;
+  final InvoiceRefModel? replaces;
+  final InvoiceRefModel? replacedBy;
+}
+
+/// One line. A line was edited when [adjustedUnitPrice] differs from
+/// [realUnitPrice] (both as sent).
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoiceItemModel {
+  const new({
+    required this.id,
+    required this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.realUnitPrice,
+    required this.adjustedUnitPrice,
+    required this.realLineTotal,
+    required this.adjustedLineTotal,
+    this.returnedQuantity = 0,
+    this.returnableQuantity = 0,
+  });
+
+  factory fromJson(Map<String, Object?> json) =>
+      _$InvoiceItemModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoiceItemModelToJson(this);
+
+  final int id;
+  final int productId;
+  final String productName;
+  final int quantity;
+  final int returnedQuantity;
+  final int returnableQuantity;
+  final MoneyPair realUnitPrice;
+  final MoneyPair adjustedUnitPrice;
+  final MoneyPair realLineTotal;
+  final MoneyPair adjustedLineTotal;
+
+  bool get isPriceEdited => adjustedUnitPrice != realUnitPrice;
+}
+
+/// One entry of `payments` on an invoice.
+@immutable
+@JsonSerializable(fieldRename: FieldRename.snake)
+final class InvoicePaymentEntryModel {
+  const new({
+    required this.paymentId,
+    required this.amount,
+    required this.currency,
+    this.method = PaymentMethod.cash,
+    this.paidAt,
+    this.isVoided = false,
+  });
+
+  factory fromJson(Map<String, Object?> json) =>
+      _$InvoicePaymentEntryModelFromJson(json);
+
+  Map<String, Object?> toJson() => _$InvoicePaymentEntryModelToJson(this);
+
+  final int paymentId;
+  final MoneyPair amount;
+
+  /// The currency the customer paid in.
+  final MoneyCurrency currency;
+
+  @JsonKey(unknownEnumValue: PaymentMethod.unknown)
+  final PaymentMethod method;
+  final DateTime? paidAt;
+  final bool isVoided;
+}
