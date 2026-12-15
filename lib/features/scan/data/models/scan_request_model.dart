@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:meta/meta.dart';
 
 /// Why the scanner was opened.
@@ -23,7 +23,7 @@ final class ScanRequestModel {
   final ScanPurpose purpose;
 
   /// Quantities already on the sale, so the scanner stops at the stock.
-  final Map<ProductId, int> inCart;
+  final Map<int, int> inCart;
 }
 
 /// One product scanned during a sale, and how many times.

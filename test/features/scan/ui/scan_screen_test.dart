@@ -16,8 +16,8 @@ import '../../../helpers/customers_app.dart' show settle;
 import '../../../helpers/sale_app.dart';
 import '../../../helpers/scan_fakes.dart';
 
-/// Product 1 (40 in stock), product 3 and product 9 (no barcode: label
-/// DW-000009) from the fake catalog.
+/// Product 1 (40 in stock), product 3 and product 9 (no barcode: code
+/// CMP-109) from the fake catalog.
 const _p1 = '6291000000013';
 const _p3 = '6291000000037';
 const _unknown = '4006381333931';
@@ -70,7 +70,7 @@ void main() {
     testWidgets('back keeps what was scanned', (tester) async {
       await pumpSaleApp(tester);
       await _openScanner(tester);
-      await _read(tester, 'dw-000009');
+      await _read(tester, 'CMP-109');
       await tester.tap(find.byTooltip('إغلاق'));
       await settle(tester);
       expect(_sale(tester).draft.lines.single.productId.value, 9);
@@ -126,7 +126,7 @@ void main() {
     testWidgets('a misread says so and looks nothing up', (tester) async {
       final app = await pumpSaleApp(tester);
       await _openScanner(tester);
-      app.products.failure = const ApiError(ApiErrorType.server);
+      app.lookup.failure = const ApiError(ApiErrorType.server);
       await _read(tester, '6291000000014');
       expect(
         find.text('لم يُقرأ الرمز بوضوح. قرّب الكاميرا وامسح مرة أخرى.'),
@@ -137,10 +137,10 @@ void main() {
     testWidgets('offline: says so, retry adds once back', (tester) async {
       final app = await pumpSaleApp(tester);
       await _openScanner(tester);
-      app.products.failure = const ApiError(ApiErrorType.network);
+      app.lookup.failure = const ApiError(ApiErrorType.network);
       await _read(tester, _p1);
       expect(find.text('تعذّر البحث عن الرمز: لا يوجد اتصال.'), findsOneWidget);
-      app.products.failure = null;
+      app.lookup.failure = null;
       await tester.tap(find.text('إعادة المحاولة'));
       await settle(tester);
       expect(find.text('أُضيف منتج واحد'), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
       await _openScanner(tester);
       await tester.tap(find.text('إدخال الرمز يدوياً'));
       await settle(tester);
-      await tester.enterText(find.byType(TextField).last, 'DW-000009');
+      await tester.enterText(find.byType(TextField).last, 'CMP-109');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);
       expect(find.text('أُضيف منتج واحد'), findsOneWidget);

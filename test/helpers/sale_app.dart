@@ -10,12 +10,15 @@ import 'package:dental_warehouse/features/invoices/data/models/sale_draft_model.
 import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'auth_harness.dart';
+import 'catalog_app.dart' show ScriptedCatalogRepo;
 import 'customers_app.dart' show appRouter, settle, workerToken;
 import 'pump_component.dart';
 import 'scripted_products_repo.dart';
@@ -58,6 +61,9 @@ typedef SaleApp = ({
 
   /// The catalog the server sells from (`takeStock`).
   FakeProductsRepo catalog,
+
+  /// The Laravel catalog the scanner looks codes up in.
+  ScriptedCatalogRepo lookup,
 });
 
 /// Pumps the app signed in with [token] and opens the new sale over the
@@ -85,7 +91,9 @@ Future<SaleApp> pumpSaleApp(
   );
   final catalog = sl<ProductsReader>() as FakeProductsRepo;
   final products = ScriptedProductsRepo(catalog);
+  final lookup = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
   sl
+    ..registerSingleton<CatalogReader>(lookup)
     ..registerSingleton<ExchangeRateRepo>(rate)
     ..registerSingleton<ProductsReader>(products)
     ..registerSingleton<CatalogFiltersRepo>(products);
@@ -100,6 +108,7 @@ Future<SaleApp> pumpSaleApp(
     drafts: drafts,
     invoices: sl<InvoiceCreator>() as FakeInvoicesRepo,
     catalog: catalog,
+    lookup: lookup,
   );
   setup?.call(sale);
   await tester.pumpWidget(app);

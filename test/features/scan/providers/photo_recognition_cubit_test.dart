@@ -1,11 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/scan/providers/photo_recognition/photo_recognition_cubit.dart';
 import 'package:dental_warehouse/features/scan/repo/barcode_recognizer.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
@@ -14,8 +11,8 @@ import 'package:dental_warehouse/features/scan/repo/image_similarity_recognizer.
 import 'package:dental_warehouse/features/scan/repo/ocr_recognizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/catalog_app.dart';
 import '../../../helpers/scan_fakes.dart';
-import '../../../helpers/scripted_products_repo.dart';
 
 const _photo = '/fake/photo-1.jpg';
 
@@ -26,17 +23,14 @@ RecognitionCandidate _similar(int id, double score) => RecognitionCandidate(
 );
 
 void main() {
-  late ScriptedProductsRepo products;
+  late ScriptedCatalogRepo products;
   late FakePhotoTextReader text;
   late FakePhotoBarcodeReader codes;
   late FakePhotoFiles files;
   late FakeRecognitionRepo server;
 
   setUp(() {
-    final perms = defaultPermissionsFor(Role.worker);
-    products = ScriptedProductsRepo(
-      FakeProductsRepo(permissions: () async => perms, latency: Duration.zero),
-    );
+    products = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
     text = FakePhotoTextReader();
     codes = FakePhotoBarcodeReader();
     files = FakePhotoFiles();
@@ -56,7 +50,7 @@ void main() {
 
   List<int> ids(PhotoRecognitionState s) => switch (s) {
     PhotoRecognitionResults(:final candidates) => [
-      for (final c in candidates) c.product.id.value,
+      for (final c in candidates) c.product.id,
     ],
     _ => const [],
   };
@@ -92,7 +86,7 @@ void main() {
   blocTest<PhotoRecognitionCubit, PhotoRecognitionState>(
     'a code and the text agreeing with the server rank first',
     setUp: () {
-      codes.codes = ['DW-000013'];
+      codes.codes = ['BUR-113'];
       server.answer = Success([_similar(9, .82), _similar(13, .61)]);
     },
     build: build,
@@ -107,6 +101,22 @@ void main() {
     'offline: device results, with the similarity named as failed',
     setUp: () {
       server.offline = true;
+      text.text = 'REF CMP-102';
+    },
+    build: build,
+    act: (c) => c.analyse(_photo),
+    skip: 1,
+    expect: () => [
+      isA<PhotoRecognitionResults>()
+          .having((s) => ids(s).first, 'first', 2)
+          .having((s) => s.failed, 'failed', {RecognitionSource.similarity}),
+    ],
+  );
+
+  blocTest<PhotoRecognitionCubit, PhotoRecognitionState>(
+    'recognition busy (503 service_busy): device results, similarity failed',
+    setUp: () {
+      server.busy = true;
       text.text = 'REF CMP-102';
     },
     build: build,
@@ -191,16 +201,16 @@ void main() {
 
     test('tap, tap again clears; tap and confirm closes with it', () async {
       final cubit = await analysed()
-        ..select(const ProductId(13));
-      expect((cubit.state as PhotoRecognitionResults).selected?.value, 13);
-      cubit.select(const ProductId(13));
+        ..select(13);
+      expect((cubit.state as PhotoRecognitionResults).selected, 13);
+      cubit.select(13);
       expect((cubit.state as PhotoRecognitionResults).selected, isNull);
       cubit
-        ..select(const ProductId(9))
-        ..select(const ProductId(13))
+        ..select(9)
+        ..select(13)
         ..confirm();
       final done = cubit.state as PhotoRecognitionDone;
-      expect(done.outcome.product?.id.value, 13);
+      expect(done.outcome.product?.id, 13);
       expect(done.outcome.searchByName, isFalse);
     });
 
@@ -231,7 +241,7 @@ void main() {
     build: build,
     act: (c) => c
       ..captureFailed()
-      ..select(const ProductId(1))
+      ..select(1)
       ..confirm(),
     expect: () => [const PhotoRecognitionState.camera(captureFailed: true)],
   );

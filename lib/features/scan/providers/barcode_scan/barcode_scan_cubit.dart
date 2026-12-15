@@ -1,7 +1,7 @@
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,7 +28,7 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
   }) : _clock = clock ?? DateTime.now,
        super(BarcodeScanState.scanning(purpose: request.purpose));
 
-  final ProductsReader _reader;
+  final CatalogReader _reader;
   final ScanRequestModel request;
   final DateTime Function() _clock;
   final Duration repeatWindow;
@@ -105,7 +105,7 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
       return;
     }
     emit(s.copyWith(busy: true));
-    final result = await _reader.byCode(code);
+    final result = await _reader.byCode(code.value);
     if (isClosed) return;
     final now = state;
     if (now is! BarcodeScanScanning) return;

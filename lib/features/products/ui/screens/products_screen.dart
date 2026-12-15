@@ -83,7 +83,7 @@ class _CatalogViewState extends State<_CatalogView> {
     );
     if (outcome == null || !mounted) return;
     if (outcome.open case final product?) {
-      widget.onOpen?.call(product.id.value);
+      widget.onOpen?.call(product.id);
     }
     if (outcome.searchByName) _searchFocus.requestFocus();
   }

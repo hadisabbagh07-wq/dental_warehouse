@@ -27,7 +27,8 @@ class PhotoCandidateWidget extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typo;
     final product = candidate.product;
-    final code = product.barcode ?? product.internalCode;
+    final code = product.barcode;
+    final image = product.imageUrl;
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
@@ -49,7 +50,11 @@ class PhotoCandidateWidget extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ProductThumb(name: product.name, tintIndex: product.id.value),
+                ProductThumb(
+                  name: product.name,
+                  tintIndex: product.category.id,
+                  image: ProductThumb.imageFor(image),
+                ),
                 const SizedBox(width: KSpacing.s12),
                 Expanded(
                   child: Column(
@@ -63,7 +68,7 @@ class PhotoCandidateWidget extends StatelessWidget {
                       ),
                       const SizedBox(height: KSpacing.s4),
                       Text(
-                        [product.sku, ?code].join(' · '),
+                        [product.productCode, ?code].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textDirection: TextDirection.ltr,

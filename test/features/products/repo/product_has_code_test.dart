@@ -13,8 +13,14 @@ void main() {
 
   test('an internal label matches only its own product', () {
     final labelled = product.copyWith(barcode: null, internalCode: 'DW-000001');
-    expect(productHasCode(labelled, const InternalProductCode(1)), isTrue);
-    expect(productHasCode(labelled, const InternalProductCode(2)), isFalse);
+    expect(
+      productHasCode(labelled, const OtherProductCode('DW-000001')),
+      isTrue,
+    );
+    expect(
+      productHasCode(labelled, const OtherProductCode('DW-000002')),
+      isFalse,
+    );
   });
 
   test('a misread never matches', () {

@@ -1,5 +1,4 @@
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
-import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 
@@ -905,7 +904,7 @@ ProductModel _p(
   stockQuantity: stock,
   lowStockThreshold: low,
   barcode: barcode,
-  internalCode: barcode == null ? InternalProductCode.labelFor(id) : null,
+  internalCode: barcode == null ? 'DW-${id.toString().padLeft(6, '0')}' : null,
   prices: ProductPrices.validate(
     retail: Money.usdCents(retail),
     student: Money.usdCents(student),

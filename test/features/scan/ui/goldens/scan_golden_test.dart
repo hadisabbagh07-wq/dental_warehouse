@@ -109,7 +109,7 @@ void main() {
   testWidgets('offline lookup', (tester) async {
     final app = await pumpSaleApp(tester);
     await openScanner(tester);
-    app.products.failure = const ApiError(ApiErrorType.network);
+    app.lookup.failure = const ApiError(ApiErrorType.network);
     await read(tester, '6291000000013');
     await shot(tester, 'scan_offline');
   });
@@ -119,7 +119,7 @@ void main() {
     await openScanner(tester);
     await tester.tap(find.text('إدخال الرمز يدوياً'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField).last, 'DW-000009');
+    await tester.enterText(find.byType(TextField).last, 'CMP-109');
     await settle(tester);
     await shot(tester, 'scan_type_code');
   });

@@ -5,10 +5,10 @@ import 'package:dental_warehouse/features/scan/repo/photo_files.dart';
 import 'package:dental_warehouse/features/scan/repo/recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/recognizer_failure.dart';
 
-/// The server compares the photo with the catalog's pictures
-/// (`POST /products/recognize`). Sends a JPEG of at most 1024 px with the
-/// device's text as a hint, then deletes that copy. Fails offline: the
-/// other recognizers still answer.
+/// The server identifies the photo (`POST /products/identify`). Sends a
+/// JPEG of at most 1024 px, then deletes that copy. Fails offline or
+/// while recognition is down (`503 service_busy`): the other recognizers
+/// still answer.
 final class ImageSimilarityRecognizer implements ProductRecognizer {
   const new(this._repo, this._files);
 
