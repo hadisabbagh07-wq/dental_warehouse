@@ -49,6 +49,8 @@
   "greeting": "Hello, {name}",
   "roleWorker": "Worker",
   "roleAdmin": "Admin",
+  "roleSuperAdmin": "Super admin",
+  "dashboardOnlyAccount": "This account is for the web dashboard",
   "quickActions": "Quick actions",
   "newSaleInvoice": "New sales invoice",
   "newPurchaseInvoice": "New purchase invoice",

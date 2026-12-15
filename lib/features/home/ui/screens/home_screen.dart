@@ -80,6 +80,7 @@ class HomeScreen extends StatelessWidget {
                           switch (user.role) {
                             Role.worker => l10n.roleWorker,
                             Role.admin => l10n.roleAdmin,
+                            Role.superAdmin => l10n.roleSuperAdmin,
                           },
                           style: typo.label.copyWith(
                             color: colors.primaryStrong,

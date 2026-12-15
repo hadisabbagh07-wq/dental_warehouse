@@ -211,6 +211,14 @@
   "@roleAdmin": {
     "description": "Role name."
   },
+  "roleSuperAdmin": "مدير عام",
+  "@roleSuperAdmin": {
+    "description": "Role name of the dashboard-only super admin."
+  },
+  "dashboardOnlyAccount": "هذا الحساب مخصص للوحة التحكم",
+  "@dashboardOnlyAccount": {
+    "description": "Login error: a super_admin account uses the web dashboard, not the app."
+  },
   "quickActions": "إجراءات سريعة",
   "@quickActions": {
     "description": "Home section title."

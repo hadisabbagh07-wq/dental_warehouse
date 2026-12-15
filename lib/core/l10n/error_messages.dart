@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/logic/business/customers/credit_limit.dart
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 
 /// Arabic copy for errors. Server messages arrive in Arabic and are shown
@@ -26,6 +27,7 @@ extension ErrorMessages on AppLocalizations {
 
   /// By [ApiError.type], never by comparing message strings.
   String errorMessage(ApiError error) => switch (error) {
+    ApiError(code: ApiCodes.dashboardOnly) => dashboardOnlyAccount,
     ApiError(type: ApiErrorType.network) => noConnectionTryAgain,
     ApiError(type: ApiErrorType.timeout || ApiErrorType.server) => serverError,
     ApiError(
@@ -33,7 +35,8 @@ extension ErrorMessages on AppLocalizations {
           ApiErrorType.conflict ||
           ApiErrorType.permission ||
           ApiErrorType.notFound ||
-          ApiErrorType.rateLimited,
+          ApiErrorType.rateLimited ||
+          ApiErrorType.unauthorized,
       :final message?,
     ) =>
       message,

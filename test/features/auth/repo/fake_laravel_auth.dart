@@ -2,20 +2,29 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
-import 'package:dental_warehouse/features/auth/data/models/permission_wire.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dio/dio.dart';
 
+String roleWire(Role role) => switch (role) {
+  Role.superAdmin => 'super_admin',
+  Role.admin => 'admin',
+  Role.worker => 'worker',
+};
+
+/// The `user` object as the collection sends it.
 Map<String, Object?> userJson(AppUserModel user) => {
   'id': user.id.value,
   'name': user.name,
   'email': user.email,
-  'role': roleToWire(user.role),
-  'permissions': [
-    for (final Permission p in user.permissions) permissionToWire(p),
-  ],
+  'phone': null,
+  'role': roleWire(user.role),
+  'role_label': roleWire(user.role),
+  'is_active': true,
 };
+
+Map<String, Object?> envelope(int code, Object? data, {String message = ''}) =>
+    {'success': code < 400, 'code': code, 'message': message, 'data': data};
 
 /// A tiny stand-in for the Laravel auth endpoints, following
 /// docs/api_contract.md, so the API repository runs the shared contract.
@@ -27,6 +36,9 @@ final class FakeLaravelAuth implements HttpClientAdapter {
   bool offline = false;
   int _next = 0;
   final List<RequestOptions> requests = [];
+
+  /// Tokens revoked by `POST /auth/logout`.
+  final List<String> revoked = [];
 
   @override
   Future<ResponseBody> fetch(
@@ -49,11 +61,9 @@ final class FakeLaravelAuth implements HttpClientAdapter {
     return switch ((options.method, options.path)) {
       ('POST', '/auth/login') => _login(options.data as Map<String, Object?>),
       ('GET', '/auth/me') =>
-        user == null
-            ? _json(401, {'message': 'Unauthenticated.'})
-            : _json(200, {'data': userJson(user)}),
+        user == null ? _unauthenticated() : _json(200, userJson(user)),
       ('POST', '/auth/logout') => _logout(bearer),
-      _ => _json(404, {'message': 'Not found'}),
+      _ => _json(404, {'error_code': 'not_found'}, message: 'Not found'),
     };
   }
 
@@ -65,32 +75,39 @@ final class FakeLaravelAuth implements HttpClientAdapter {
         )
         .firstOrNull;
     if (account == null) {
-      return _json(422, {
-        'message': FakeAuthRepo.wrongCredentialsMessage,
-        'errors': {
-          'email': [FakeAuthRepo.wrongCredentialsMessage],
-        },
-      });
+      return _json(401, {
+        'error_code': 'invalid_credentials',
+      }, message: FakeAuthRepo.wrongCredentialsMessage);
     }
     final token = '${++_next}|sanctum';
     _tokens[token] = account.user;
-    return _json(200, {'token': token, 'user': userJson(account.user)});
+    return _json(200, {
+      'token': token,
+      'token_type': 'Bearer',
+      'user': userJson(account.user),
+    });
   }
 
   ResponseBody _logout(String? bearer) {
     if (bearer == null || _tokens.remove(bearer) == null) {
-      return _json(401, {'message': 'Unauthenticated.'});
+      return _unauthenticated();
     }
-    return ResponseBody.fromString('', 204);
+    revoked.add(bearer);
+    return _json(200, null);
   }
 
-  static ResponseBody _json(int status, Object body) => ResponseBody.fromString(
-    jsonEncode(body),
-    status,
-    headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    },
-  );
+  static ResponseBody _unauthenticated() => _json(401, {
+    'error_code': 'unauthenticated',
+  }, message: 'Unauthenticated.');
+
+  static ResponseBody _json(int status, Object? data, {String message = ''}) =>
+      ResponseBody.fromString(
+        jsonEncode(envelope(status, data, message: message)),
+        status,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
 
   @override
   void close({bool force = false}) {}

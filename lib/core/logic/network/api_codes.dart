@@ -1,0 +1,22 @@
+/// The `data.error_code` values of the Laravel API (docs/api_contract.md),
+/// plus the app's own codes. Code compares an error code with these,
+/// never message text (see `ApiError.code`).
+abstract final class ApiCodes {
+  static const validationFailed = 'validation_failed';
+  static const invalidCredentials = 'invalid_credentials';
+  static const unauthenticated = 'unauthenticated';
+  static const forbidden = 'forbidden';
+  static const notFound = 'not_found';
+  static const productNotFound = 'product_not_found';
+  static const draftNotFound = 'draft_not_found';
+  static const insufficientStock = 'insufficient_stock';
+  static const belowCost = 'below_cost';
+  static const customerRequired = 'customer_required';
+  static const returnWindowClosed = 'return_window_closed';
+  static const tooManyRequests = 'too_many_requests';
+  static const serviceBusy = 'service_busy';
+  static const serverError = 'server_error';
+
+  /// App code: a `super_admin` signed in; that account uses the dashboard.
+  static const dashboardOnly = 'dashboard_only';
+}

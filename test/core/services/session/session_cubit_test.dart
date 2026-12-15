@@ -10,7 +10,7 @@ import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final AppUserModel _worker = DemoAccounts.all.first.user;
-final AppUserModel _admin = DemoAccounts.all.last.user;
+final AppUserModel _admin = DemoAccounts.all[1].user;
 
 void main() {
   late InMemoryTokenService tokens;

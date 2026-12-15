@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dental_warehouse/features/auth/data/models/demo_logins_model.dart';
@@ -23,6 +24,10 @@ abstract final class DemoAccounts {
   static const workerPassword = 'Worker123!';
   static const adminEmail = 'admin@demo.local';
   static const adminPassword = 'Admin123!';
+
+  /// A dashboard-only account: the app refuses it (ADR-0005).
+  static const superAdminEmail = 'super@demo.local';
+  static const superAdminPassword = 'Super123!';
 
   /// What the dev login screen shows (registered by `fake_repos.dart`).
   static const logins = DemoLoginsModel(
@@ -51,6 +56,16 @@ abstract final class DemoAccounts {
         permissions: defaultPermissionsFor(Role.admin),
       ),
     ),
+    FakeAccount(
+      password: superAdminPassword,
+      user: AppUserModel(
+        id: const UserId(3),
+        name: 'Super Admin',
+        email: superAdminEmail,
+        role: Role.superAdmin,
+        permissions: defaultPermissionsFor(Role.superAdmin),
+      ),
+    ),
   ];
 }
 
@@ -63,9 +78,9 @@ final class FakeAuthRepo implements AuthRepo {
     this.latency = const Duration(milliseconds: 600),
   }) : _accounts = accounts ?? DemoAccounts.all;
 
-  /// The message Laravel sends for wrong credentials (422 on `email`).
-  static const wrongCredentialsMessage =
-      'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+  /// The message Laravel sends for wrong credentials (401,
+  /// `invalid_credentials`).
+  static const wrongCredentialsMessage = 'بيانات الدخول غير صحيحة.';
 
   final TokenService _tokens;
   final List<FakeAccount> _accounts;
@@ -96,14 +111,15 @@ final class FakeAuthRepo implements AuthRepo {
     if (account == null) {
       return const Failure(
         ApiError(
-          ApiErrorType.validation,
-          statusCode: 422,
+          ApiErrorType.unauthorized,
+          statusCode: 401,
           message: wrongCredentialsMessage,
-          fieldErrors: {
-            Credentials.emailField: [wrongCredentialsMessage],
-          },
+          code: ApiCodes.invalidCredentials,
         ),
       );
+    }
+    if (!account.user.role.usesApp) {
+      return const Failure(AuthRepo.dashboardOnlyError);
     }
     await _tokens.write(_tokenFor(account.user));
     return Success(account.user);

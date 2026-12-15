@@ -1,12 +1,15 @@
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 
-/// The permissions a role has when the server sends only the role.
+/// The permissions of a role: the one place they are decided (ADR-0005).
+/// The server sends only the role, and stays the authority: hiding UI is
+/// never the security control.
 ///
-/// When the server sends a permission list, that list wins.
+/// [Role.superAdmin] gets none: it uses the web dashboard only.
 Set<Permission> defaultPermissionsFor(Role role) => switch (role) {
   Role.worker => _worker,
   Role.admin => _admin,
+  Role.superAdmin => const {},
 };
 
 final Set<Permission> _worker = Set.unmodifiable({

@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
+import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -15,20 +16,35 @@ final class AuthRepoImpl implements AuthRepo {
   final TokenService _tokens;
 
   @override
-  Future<ApiResult<AppUserModel>> login(Credentials credentials) {
-    return ErrorHandler.guard(() async {
-      final response = await _api.login(
-        LoginRequest.fromCredentials(credentials),
-      );
-      if (response.token.isEmpty) {
-        throw const InvalidDataException('empty token');
-      }
-      // Parse the user before storing the token, so a bad payload never
-      // leaves a half-open session behind.
-      final user = response.user.toAppUser();
-      await _tokens.write(response.token);
-      return user;
-    });
+  Future<ApiResult<AppUserModel>> login(Credentials credentials) async {
+    final result = await apiCall(
+      () => _api.login(LoginRequest.fromCredentials(credentials)),
+    );
+    switch (result) {
+      case Failure(:final error):
+        return Failure(error);
+      case Success(data: final response):
+        final parsed = await ErrorHandler.guard(() async {
+          if (response.token.isEmpty) {
+            throw const InvalidDataException('empty token');
+          }
+          // Parse the user before storing the token, so a bad payload never
+          // leaves a half-open session behind.
+          return response.user.toAppUser();
+        });
+        final user = parsed.dataOrNull;
+        if (user == null) return Failure(parsed.errorOrNull!);
+        if (!user.role.usesApp) {
+          // A super_admin uses the dashboard only: revoke the new token at
+          // once (best effort) and store nothing (ADR-0005).
+          await ErrorHandler.guard(
+            () => _api.revoke('Bearer ${response.token}'),
+          );
+          return const Failure(AuthRepo.dashboardOnlyError);
+        }
+        await _tokens.write(response.token);
+        return Success(user);
+    }
   }
 
   @override
@@ -44,13 +60,20 @@ final class AuthRepoImpl implements AuthRepo {
   @override
   Future<ApiResult<AppUserModel?>> currentUser() async {
     if (await _tokens.read() == null) return const Success(null);
-    final result = await ErrorHandler.guard<AppUserModel?>(
-      () async => (await _api.me()).data.toAppUser(),
-    );
-    if (result.errorOrNull?.type == ApiErrorType.unauthorized) {
-      await _tokens.clear();
-      return const Success(null);
+    final result = await apiCall(_api.me);
+    switch (result) {
+      case Failure(:final error) when error.type == ApiErrorType.unauthorized:
+        await _tokens.clear();
+        return const Success(null);
+      case Failure(:final error):
+        return Failure(error);
+      case Success(:final data):
+        final user = await ErrorHandler.guard(() async => data.toAppUser());
+        if (user.dataOrNull case final u? when !u.role.usesApp) {
+          await logout();
+          return const Success(null);
+        }
+        return user;
     }
-    return result;
   }
 }
