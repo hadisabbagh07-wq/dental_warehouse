@@ -28,6 +28,8 @@ import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/providers/customer_account/customer_account_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
@@ -303,6 +305,19 @@ void registerInvoiceCubits(
         id,
         refundCurrency: currency,
       ),
+    )
+    // The params are the invoice id and the payment currency to start with.
+    ..registerFactoryParam<DebtPaymentCubit, int, MoneyCurrency>(
+      (id, currency) => DebtPaymentCubit(
+        sl<InvoiceReader>(),
+        sl<DebtsRepo>(),
+        id,
+        startCurrency: currency,
+      ),
+    )
+    // The param is the customer id.
+    ..registerFactoryParam<CustomerAccountCubit, CustomerId, void>(
+      (customer, _) => CustomerAccountCubit(sl<DebtsRepo>(), customer),
     )
     // The param is the signed-in seller's id.
     ..registerFactoryParam<SaleDraftCubit, int, void>(

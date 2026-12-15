@@ -44,6 +44,13 @@ final class MoneyFormatter {
     };
   }
 
+  /// As [formatValue], for an amount inside Arabic text: a dollar amount
+  /// is kept left to right (`يعادل $135.00`, not `يعادل 135.00$`).
+  String formatValueInText(MoneyValue value) => switch (value.currency) {
+    Currency.usd => '\u2066${formatValue(value)}\u2069',
+    Currency.syp => formatValue(value),
+  };
+
   /// A server exchange rate (SYP per USD) as grouped whole lira: `13,000`
   /// (display only).
   String rateValue(MoneyValue rate) =>

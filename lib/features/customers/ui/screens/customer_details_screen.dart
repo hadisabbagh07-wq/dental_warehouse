@@ -194,8 +194,20 @@ class _Details extends StatelessWidget {
             title: l10n.debtsSection,
             children: [
               Text(
-                l10n.debtsComingSoon,
+                l10n.accountHint,
                 style: typo.label.copyWith(color: colors.muted),
+              ),
+              AppButton(
+                label: l10n.accountOpen,
+                icon: Icons.account_balance_wallet_outlined,
+                variant: AppButtonVariant.secondary,
+                expand: true,
+                onPressed: () => unawaited(
+                  context.pushNamed<Object?>(
+                    Routes.customerAccountName,
+                    pathParameters: {'id': '${c.id.value}'},
+                  ),
+                ),
               ),
             ],
           ),

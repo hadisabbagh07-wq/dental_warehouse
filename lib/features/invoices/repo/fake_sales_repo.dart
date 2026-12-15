@@ -706,6 +706,10 @@ final class FakeSalesRepo
       paid = _plus(paid, i.paid);
       due = _plus(due, i.due);
     }
+    var overdue = _zero;
+    for (final i in finals) {
+      if (_overdue(i)) overdue = _plus(overdue, i.due);
+    }
     var credit = _zero;
     for (final r in _returns) {
       if (r.customer?.id == customer) credit = _plus(credit, r.storeCredit);
@@ -720,7 +724,7 @@ final class FakeSalesRepo
         invoiced: invoiced,
         paid: paid,
         outstandingDebt: due,
-        overdueDebt: _zero,
+        overdueDebt: overdue,
         credit: credit,
         netBalance: _minus(due, credit),
         openInvoicesCount: open.length,
@@ -731,6 +735,7 @@ final class FakeSalesRepo
               invoiceNumber: i.number,
               finalizedAt: i.finalizedAt,
               dueDate: i.dueDate,
+              isOverdue: _overdue(i),
               paymentStatus: i.paymentStatus,
               total: i.adjustedTotal,
               paid: i.paid,
@@ -740,6 +745,13 @@ final class FakeSalesRepo
       ),
     );
   }
+
+  /// A final invoice with something left, past its due date.
+  bool _overdue(_Invoice i) =>
+      i.status == InvoiceStatus.finalized &&
+      i.dueDate != null &&
+      !i.due.usd.isZero &&
+      _now().isAfter(i.dueDate!);
 
   // ---------------------------------------------------- fake money maths
 
@@ -819,11 +831,7 @@ final class FakeSalesRepo
             'دفع ${_money(i.paid.usd)} من ${_money(adjusted.usd)} \$ '
             '(${_money(i.paid.syp)} من ${_money(adjusted.syp)} ل.س)',
         dueDate: i.dueDate,
-        isOverdue:
-            i.status == InvoiceStatus.finalized &&
-            i.dueDate != null &&
-            due.usd.units > 0 &&
-            _now().isAfter(i.dueDate!),
+        isOverdue: _overdue(i),
       ),
       returns: InvoiceReturnsInfoModel(
         windowDays: returnWindowDays,

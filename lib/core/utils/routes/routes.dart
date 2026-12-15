@@ -14,6 +14,10 @@ abstract final class Routes {
   static const customerNew = '/customers/new';
   static const customerDetails = '/customers/:id';
   static const customerEdit = '/customers/:id/edit';
+
+  /// A customer's balance and open invoices (Admin; the server answers a
+  /// worker with `403`).
+  static const customerAccount = '/customers/:id/account';
   static const settings = '/settings';
   static const newSale = '/invoices/new';
 
@@ -26,6 +30,12 @@ abstract final class Routes {
 
   /// Return goods from a final invoice; closes with the new invoice id.
   static const saleReturn = '/invoices/:id/return';
+
+  /// "تسديد دين" on an invoice; closes with a `DebtReceipt`.
+  static const debtPayment = '/invoices/:id/pay';
+
+  /// Right after a debt payment; the `DebtReceipt` travels as `extra`.
+  static const paymentReceipt = '/invoices/:id/payment-receipt';
 
   static const newPurchase = '/purchases/new';
 
@@ -52,11 +62,14 @@ abstract final class Routes {
   static const customerNewName = 'customerNew';
   static const customerDetailsName = 'customerDetails';
   static const customerEditName = 'customerEdit';
+  static const customerAccountName = 'customerAccount';
   static const settingsName = 'settings';
   static const newSaleName = 'newSale';
   static const saleReceiptName = 'saleReceipt';
   static const invoiceDetailsName = 'invoiceDetails';
   static const saleReturnName = 'saleReturn';
+  static const debtPaymentName = 'debtPayment';
+  static const paymentReceiptName = 'paymentReceipt';
   static const newPurchaseName = 'newPurchase';
   static const scanName = 'scan';
   static const scanPhotoName = 'scanPhoto';
