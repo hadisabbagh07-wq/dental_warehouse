@@ -1,7 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
@@ -16,22 +14,17 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockRepo extends Mock implements CustomersRepo;
 
-class _MockAdmin extends Mock implements CustomerAdminRepo;
-
 FakeCustomersRepo _repo(Role role) => FakeCustomersRepo(
   permissions: () async => defaultPermissionsFor(role),
   latency: Duration.zero,
 );
 
-CustomerFormValues _valid({String usd = '', String syp = ''}) =>
-    CustomerFormValues(
-      name: 'عيادة الأمل',
-      type: CustomerType.clinic,
-      phone: '0944 000 111',
-      organization: 'عيادة الأمل',
-      creditUsd: usd,
-      creditSyp: syp,
-    );
+const _valid = CustomerFormValues(
+  name: 'د. ياسر عبد الله',
+  role: CustomerRole.pharmacist,
+  phone: '0944 999 888',
+  shopName: 'صيدلية الحياة',
+);
 
 void _fill(CustomerFormCubit c, CustomerFormValues v) =>
     c.edit('all', (_) => v);
@@ -39,18 +32,17 @@ void _fill(CustomerFormCubit c, CustomerFormValues v) =>
 void main() {
   setUpAll(() {
     registerFallbackValue(const CustomerId(0));
-    registerFallbackValue(const CreditLimit());
     registerFallbackValue(
       CustomerDraft.validate(
         name: 'x',
-        type: CustomerType.other,
+        role: CustomerRole.public,
         phone: '0944000111',
       ).valueOrNull,
     );
   });
 
   test('add starts as an empty, clean form', () {
-    final c = CustomerFormCubit(_MockRepo(), _MockAdmin());
+    final c = CustomerFormCubit(_MockRepo());
     addTearDown(c.close);
     expect(c.state, isA<CustomerFormEditing>());
     expect(c.state.isDirty, isFalse);
@@ -60,13 +52,13 @@ void main() {
 
   blocTest<CustomerFormCubit, CustomerFormState>(
     'invalid input shows field errors and never reaches the repo',
-    build: () => CustomerFormCubit(_MockRepo(), _MockAdmin()),
+    build: () => CustomerFormCubit(_MockRepo()),
     act: (c) => c.submit(),
     verify: (c) {
       final s = c.state as CustomerFormEditing;
       expect(s.fieldErrors.keys, {
         CustomerDraft.nameField,
-        CustomerDraft.typeField,
+        CustomerDraft.roleField,
         CustomerDraft.phoneField,
       });
       expect(s.submitting, isFalse);
@@ -75,109 +67,79 @@ void main() {
 
   blocTest<CustomerFormCubit, CustomerFormState>(
     'editing a field clears only its errors',
-    build: () => CustomerFormCubit(_MockRepo(), _MockAdmin()),
+    build: () => CustomerFormCubit(_MockRepo()),
     act: (c) async {
       await c.submit();
       c.edit(CustomerDraft.nameField, (v) => v.copyWith(name: 'أ'));
     },
     verify: (c) => expect((c.state as CustomerFormEditing).fieldErrors.keys, {
-      CustomerDraft.typeField,
+      CustomerDraft.roleField,
       CustomerDraft.phoneField,
     }),
   );
 
   blocTest<CustomerFormCubit, CustomerFormState>(
     'a worker adds a customer: submitting, then saved',
-    build: () {
-      final repo = _repo(Role.worker);
-      return CustomerFormCubit(repo, repo);
-    },
+    build: () => CustomerFormCubit(_repo(Role.worker)),
     act: (c) async {
-      _fill(c, _valid());
+      _fill(c, _valid);
       await c.submit();
     },
     skip: 1,
     expect: () => [
       isA<CustomerFormEditing>().having((s) => s.submitting, 'sub', isTrue),
       isA<CustomerFormSaved>()
-          .having((s) => s.customer.name, 'name', 'عيادة الأمل')
-          .having((s) => s.customer.phone, 'phone', '0944000111'),
+          .having((s) => s.customer.name, 'name', 'د. ياسر عبد الله')
+          .having((s) => s.customer.role, 'role', CustomerRole.pharmacist)
+          .having((s) => s.customer.shopName, 'shop', 'صيدلية الحياة')
+          .having((s) => s.customer.phone, 'phone', '0944999888'),
     ],
   );
 
-  blocTest<CustomerFormCubit, CustomerFormState>(
-    'bad credit amounts are field errors (admin)',
-    build: () {
-      final repo = _repo(Role.admin);
-      return CustomerFormCubit(repo, repo, canEditCreditLimit: true);
-    },
-    act: (c) async {
-      _fill(c, _valid(usd: '1.234', syp: 'abc'));
-      await c.submit();
-    },
-    verify: (c) => expect((c.state as CustomerFormEditing).fieldErrors, {
-      CreditLimit.usdField: [AmountError.tooManyDecimals],
-      CreditLimit.sypField: [AmountError.invalid],
-    }),
-  );
-
-  late FakeCustomersRepo adminRepo;
-  blocTest<CustomerFormCubit, CustomerFormState>(
-    'admin adds with a credit limit: both are saved',
-    setUp: () => adminRepo = _repo(Role.admin),
-    build: () =>
-        CustomerFormCubit(adminRepo, adminRepo, canEditCreditLimit: true),
-    act: (c) async {
-      _fill(c, _valid(usd: '150', syp: '٥٠٠٠٠٠'));
-      await c.submit();
-    },
-    verify: (c) async {
-      final saved = (c.state as CustomerFormSaved).customer;
-      const limit = CreditLimit(
-        usd: Money.usdCents(15000),
-        syp: Money.syp(500000),
-      );
-      expect(saved.creditLimit, limit);
-      expect((await adminRepo.get(saved.id)).dataOrNull?.creditLimit, limit);
-    },
-  );
-
-  test('edit: loads the customer, an unchanged limit is not re-sent', () async {
-    final repo = _MockRepo();
-    final admin = _MockAdmin();
-    when(() => repo.get(const CustomerId(1)))
-        .thenAnswer((_) async => Success(fakeCustomers.first));
-    when(() => repo.update(any(), any()))
-        .thenAnswer((_) async => Success(fakeCustomers.first));
-    final c = CustomerFormCubit(
-      repo,
-      admin,
-      id: const CustomerId(1),
-      canEditCreditLimit: true,
-    );
+  test('edit: loads the customer, then saves the changes', () async {
+    final repo = _repo(Role.admin);
+    final c = CustomerFormCubit(repo, id: const CustomerId(2));
     addTearDown(c.close);
 
     expect(c.state, const CustomerFormState.loading());
     await c.load();
     final loaded = c.state as CustomerFormEditing;
-    // Grouped as typed in the field (Phase 4a review).
-    expect(loaded.values.creditUsd, '1,500.00');
-    expect(loaded.values.creditSyp, '5,000,000');
+    expect(loaded.values.role, CustomerRole.doctor);
+    expect(loaded.values.shopName, 'مركز حداد لطب الأسنان');
     expect(c.state.isDirty, isFalse);
 
-    c.edit(CustomerDraft.notesField, (v) => v.copyWith(notes: 'جديد'));
+    c.edit(CustomerDraft.shopNameField, (v) => v.copyWith(shopName: ' '));
     await c.submit();
-    expect(c.state, isA<CustomerFormSaved>());
-    verify(() => repo.update(const CustomerId(1), any())).called(1);
-    verifyNever(() => admin.setCreditLimit(any(), any()));
+    final saved = (c.state as CustomerFormSaved).customer;
+    expect(saved.shopName, isNull);
+    expect((await repo.get(const CustomerId(2))).dataOrNull?.shopName, isNull);
   });
+
+  test(
+    'a worker editing gets the 403 as a form error; nothing saved',
+    () async {
+      final repo = _repo(Role.worker);
+      final c = CustomerFormCubit(repo, id: const CustomerId(2));
+      addTearDown(c.close);
+      await c.load();
+      c.edit(CustomerDraft.notesField, (v) => v.copyWith(notes: 'جديد'));
+      await c.submit();
+
+      final s = c.state as CustomerFormEditing;
+      expect(s.error?.type, ApiErrorType.permission);
+      expect(s.fieldErrors, isEmpty);
+      expect(s.submitting, isFalse);
+      expect(s.isDirty, isTrue);
+      expect((await repo.get(const CustomerId(2))).dataOrNull?.notes, isNull);
+    },
+  );
 
   blocTest<CustomerFormCubit, CustomerFormState>(
     'edit: a failed load is a failure state',
-    build: () {
-      final repo = _repo(Role.worker)..offline = true;
-      return CustomerFormCubit(repo, repo, id: const CustomerId(1));
-    },
+    build: () => CustomerFormCubit(
+      _repo(Role.worker)..offline = true,
+      id: const CustomerId(1),
+    ),
     act: (c) => c.load(),
     expect: () => [
       const CustomerFormState.loading(),
@@ -195,54 +157,59 @@ void main() {
             ApiErrorType.validation,
             statusCode: 422,
             fieldErrors: {
-              'phone': ['رقم الهاتف مستخدم لزبون آخر'],
+              'role': ['دور الزبون لازم يكون: student أو doctor.'],
             },
           ),
         ),
       );
-      return CustomerFormCubit(repo, _MockAdmin());
+      return CustomerFormCubit(repo);
     },
     act: (c) async {
-      _fill(c, _valid());
+      _fill(c, _valid);
       await c.submit();
     },
     verify: (c) {
       final s = c.state as CustomerFormEditing;
       expect(s.fieldErrors, {
-        'phone': ['رقم الهاتف مستخدم لزبون آخر'],
+        'role': ['دور الزبون لازم يكون: student أو doctor.'],
       });
       expect(s.error, isNull);
       expect(s.submitting, isFalse);
     },
   );
 
-  test('a failed credit-limit save keeps the form; retry updates, never adds '
-      'a second customer', () async {
+  test('a failed add keeps the form; the retry adds once', () async {
     final repo = _MockRepo();
-    final admin = _MockAdmin();
-    final created = fakeCustomers.first.copyWith(id: const CustomerId(50));
-    when(() => repo.create(any())).thenAnswer((_) async => Success(created));
-    when(() => repo.update(any(), any()))
-        .thenAnswer((_) async => Success(created));
-    var limitCalls = 0;
-    when(() => admin.setCreditLimit(any(), any())).thenAnswer((_) async {
-      limitCalls++;
-      return limitCalls == 1
+    var calls = 0;
+    when(() => repo.create(any())).thenAnswer((_) async {
+      calls++;
+      return calls == 1
           ? const Failure(ApiError(ApiErrorType.network))
-          : Success(created);
+          : Success(fakeCustomers.last);
     });
-    final c = CustomerFormCubit(repo, admin, canEditCreditLimit: true);
+    final c = CustomerFormCubit(repo);
     addTearDown(c.close);
 
-    _fill(c, _valid(usd: '10'));
+    _fill(c, _valid);
     await c.submit();
     final failed = c.state as CustomerFormEditing;
     expect(failed.error?.type, ApiErrorType.network);
     expect(failed.submitting, isFalse);
 
     await c.submit();
-    expect(c.state, isA<CustomerFormSaved>());
-    verify(() => repo.create(any())).called(1);
-    verify(() => repo.update(const CustomerId(50), any())).called(1);
+    expect(c.state, CustomerFormState.saved(fakeCustomers.last));
+    verify(() => repo.create(any())).called(2);
+    verifyNever(() => repo.update(any(), any()));
+  });
+
+  test('a second submit while saving is ignored', () async {
+    final repo = _repo(Role.worker);
+    final c = CustomerFormCubit(repo);
+    addTearDown(c.close);
+    _fill(c, _valid);
+    await Future.wait([c.submit(), c.submit()]);
+    final page = (await repo.list(query: 'صيدلية الحياة')).dataOrNull!;
+    // The seed already has one; the form added exactly one more.
+    expect(page.items, hasLength(2));
   });
 }

@@ -13,9 +13,6 @@ enum Permission {
   /// List, search, add and edit a customer's basic data. Every role.
   manageCustomers,
 
-  /// Set or change a customer's credit limit. Admin.
-  editCreditLimit,
-
   /// See debt details and payment history. Admin.
   viewDebts,
 

@@ -1,6 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/data/models/customer_page_model.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -26,6 +26,8 @@ List<CustomerId> _ids(CustomersListState s) => switch (s) {
   CustomersListSuccess(:final customers) => [for (final c in customers) c.id],
   _ => const [],
 };
+
+const _onePage = Pagination(currentPage: 1, lastPage: 1, perPage: 20, total: 1);
 
 void main() {
   blocTest<CustomersListCubit, CustomersListState>(
@@ -164,16 +166,8 @@ void main() {
 
   test('a slow answer to an older search never replaces a newer one', () async {
     final repo = _MockRepo();
-    final slow = CustomerPageModel(
-      customers: [fakeCustomers[0]],
-      page: 1,
-      hasMore: false,
-    );
-    final fast = CustomerPageModel(
-      customers: [fakeCustomers[1]],
-      page: 1,
-      hasMore: false,
-    );
+    final slow = PageData(items: [fakeCustomers[0]], pagination: _onePage);
+    final fast = PageData(items: [fakeCustomers[1]], pagination: _onePage);
     when(() => repo.list(query: 'a')).thenAnswer((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 40));
       return Success(slow);
@@ -201,4 +195,44 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 40));
     verifyNever(() => repo.list(query: any(named: 'query')));
   });
+
+  blocTest<CustomersListCubit, CustomersListState>(
+    'a role chip lists only that role and keeps it on refresh',
+    build: () => CustomersListCubit(_fake()),
+    act: (c) async {
+      await c.load();
+      await c.roleChanged(CustomerRole.student);
+      await c.refresh();
+    },
+    skip: 3,
+    expect: () => [
+      isA<CustomersListSuccess>()
+          .having(_ids, 'ids', [const CustomerId(3), const CustomerId(6)])
+          .having((s) => s.role, 'role', CustomerRole.student)
+          .having((s) => s.isFiltered, 'filtered', isTrue),
+    ],
+  );
+
+  blocTest<CustomersListCubit, CustomersListState>(
+    'no match for a role is empty with that role; clear shows everyone',
+    build: () => CustomersListCubit(
+      FakeCustomersRepo(
+        permissions: () async => const {},
+        seed: [fakeCustomers.first],
+        latency: Duration.zero,
+      ),
+    ),
+    act: (c) async {
+      await c.roleChanged(CustomerRole.pharmacist);
+      await c.clearSearch();
+    },
+    expect: () => [
+      const CustomersListState.loading(role: CustomerRole.pharmacist),
+      const CustomersListState.empty(role: CustomerRole.pharmacist),
+      const CustomersListState.loading(),
+      isA<CustomersListSuccess>()
+          .having(_ids, 'ids', [const CustomerId(1)])
+          .having((s) => s.role, 'role', isNull),
+    ],
+  );
 }

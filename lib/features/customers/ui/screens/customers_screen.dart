@@ -16,6 +16,8 @@ import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_state.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_badge_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_chips_widget.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -105,25 +107,36 @@ class _CustomersViewState extends State<_CustomersView> {
               onChanged: _cubit.queryChanged,
             ),
           ),
+          BlocSelector<CustomersListCubit, CustomersListState, CustomerRole?>(
+            selector: (s) => s.role,
+            builder: (context, role) => CustomerRoleChipsWidget(
+              selected: role,
+              onSelected: (r) => unawaited(_cubit.roleChanged(r)),
+            ),
+          ),
+          const SizedBox(height: KSpacing.s8),
           Expanded(
             child: BlocBuilder<CustomersListCubit, CustomersListState>(
               builder: (context, state) => switch (state) {
                 CustomersListInitial() || CustomersListLoading() =>
                   const _Padded(child: CustomerRowsSkeletonWidget()),
-                CustomersListEmpty(:final query) when query.isEmpty =>
-                  _centered(
-                    child: EmptyState(
-                      icon: Icons.groups_outlined,
-                      title: l10n.customersNoneTitle,
-                      message: l10n.customersNoneMessage,
-                      actionLabel: canAdd ? l10n.addCustomer : null,
-                      onAction: canAdd ? add : null,
-                    ),
+                final CustomersListEmpty s when !s.isFiltered => _centered(
+                  child: EmptyState(
+                    icon: Icons.groups_outlined,
+                    title: l10n.customersNoneTitle,
+                    message: l10n.customersNoneMessage,
+                    actionLabel: canAdd ? l10n.addCustomer : null,
+                    onAction: canAdd ? add : null,
                   ),
-                CustomersListEmpty(:final query) => _centered(
+                ),
+                CustomersListEmpty(:final query, :final role) => _centered(
                   child: EmptyState(
                     icon: Icons.search_off_rounded,
-                    title: l10n.customersNoResultsTitle(query),
+                    title: l10n.customersNoResultsTitle(
+                      query.isEmpty && role != null
+                          ? l10n.customerRole(role)
+                          : query,
+                    ),
                     message: l10n.customersNoResultsMessage,
                     actionLabel: l10n.clearSearchAction,
                     onAction: _clearSearch,

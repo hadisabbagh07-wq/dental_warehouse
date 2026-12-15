@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/data/models/customer_page_model.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -12,68 +12,88 @@ import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
   new({
     required this._permissions,
-    List<CustomerModel> seed = fakeCustomers,
+    List<CustomerModel>? seed,
     this.latency = const Duration(milliseconds: 400),
     this.pageSize = 20,
-  }) : _customers = [...seed],
-       _nextId = seed.fold(0, (max, c) => c.id.value > max ? c.id.value : max);
+    this.workersMayEdit = false,
+  }) : _customers = [...seed ?? fakeCustomers] {
+    _nextId = _customers.fold(
+      0,
+      (max, c) => c.id.value > max ? c.id.value : max,
+    );
+  }
 
   final PermissionsLookup _permissions;
   final List<CustomerModel> _customers;
-  int _nextId;
+  late int _nextId;
   final Duration latency;
   final int pageSize;
+
+  /// False (the default) plays today's Laravel, which answers `403` to a
+  /// user without `deleteCustomer` (a worker) on `PUT /customers/{id}`
+  /// (ADR-0005).
+  final bool workersMayEdit;
 
   /// When true every call fails with an [ApiErrorType.network] error.
   bool offline = false;
 
-  static const _notFound = ApiError(ApiErrorType.notFound, statusCode: 404);
+  static const _notFound = ApiError(
+    ApiErrorType.notFound,
+    statusCode: 404,
+    code: 'not_found',
+  );
+  static const _forbidden = ApiError(
+    ApiErrorType.permission,
+    statusCode: 403,
+    code: 'forbidden',
+  );
 
   Future<ApiError?> _call([Permission? required]) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (offline) return const ApiError(ApiErrorType.network);
     if (required != null && !(await _permissions()).contains(required)) {
-      return const ApiError(ApiErrorType.permission, statusCode: 403);
+      return _forbidden;
     }
     return null;
   }
 
-  /// The server leaves out the credit limit for users without viewDebts.
-  Future<CustomerModel> _visible(CustomerModel c) async =>
-      (await _permissions()).contains(Permission.viewDebts)
-      ? c
-      : c.copyWith(creditLimit: null);
-
-  /// The customer as stored, credit limit included, with no latency or
-  /// permission check. Only for other fakes that play the server
-  /// (`FakeInvoicesRepo`).
+  /// The customer as stored, with no latency or permission check. Only for
+  /// other fakes that play the server (`FakeInvoicesRepo`).
   CustomerModel? peek(CustomerId id) =>
       _customers.where((c) => c.id == id).firstOrNull;
 
   int _indexOf(CustomerId id) => _customers.indexWhere((c) => c.id == id);
 
   @override
-  Future<ApiResult<CustomerPageModel>> list({
+  Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
+    CustomerRole? role,
     int page = 1,
   }) async {
     if (await _call() case final failure?) return Failure(failure);
     final q = query.trim().toLowerCase();
-    final matches = _customers.where(
-      (c) =>
-          q.isEmpty ||
-          c.name.toLowerCase().contains(q) ||
-          c.phone.contains(q) ||
-          (c.phone2?.contains(q) ?? false) ||
-          (c.organization?.toLowerCase().contains(q) ?? false),
-    );
+    final matches = _customers
+        .where(
+          (c) =>
+              (role == null || c.role == role) &&
+              (q.isEmpty ||
+                  c.name.toLowerCase().contains(q) ||
+                  c.phone.contains(q) ||
+                  (c.shopName?.toLowerCase().contains(q) ?? false)),
+        )
+        .toList();
     final start = (page - 1) * pageSize;
     final slice = matches.skip(start).take(pageSize).toList();
+    final lastPage = matches.isEmpty ? 1 : (matches.length / pageSize).ceil();
     return Success(
-      CustomerPageModel(
-        customers: [for (final c in slice) await _visible(c)],
-        page: page,
-        hasMore: matches.length > start + slice.length,
+      PageData(
+        items: slice,
+        pagination: Pagination(
+          currentPage: page,
+          lastPage: lastPage,
+          perPage: pageSize,
+          total: matches.length,
+        ),
       ),
     );
   }
@@ -83,7 +103,7 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
     if (await _call() case final failure?) return Failure(failure);
     final i = _indexOf(id);
     if (i < 0) return const Failure(_notFound);
-    return Success(await _visible(_customers[i]));
+    return Success(_customers[i]);
   }
 
   @override
@@ -91,9 +111,9 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
     if (await _call(Permission.manageCustomers) case final f?) {
       return Failure(f);
     }
-    final customer = _fromDraft(CustomerId(++_nextId), draft, null);
+    final customer = _fromDraft(CustomerId(++_nextId), draft);
     _customers.insert(0, customer);
-    return Success(await _visible(customer));
+    return Success(customer);
   }
 
   @override
@@ -104,26 +124,14 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
     if (await _call(Permission.manageCustomers) case final f?) {
       return Failure(f);
     }
-    final i = _indexOf(id);
-    if (i < 0) return const Failure(_notFound);
-    _customers[i] = _fromDraft(id, draft, _customers[i].creditLimit);
-    return Success(await _visible(_customers[i]));
-  }
-
-  @override
-  Future<ApiResult<CustomerModel>> setCreditLimit(
-    CustomerId id,
-    CreditLimit limit,
-  ) async {
-    // Checked on the device before any call, as in CustomersRepoImpl.
-    if (creditLimitError(limit) case final error?) return Failure(error);
-    if (await _call(Permission.editCreditLimit) case final f?) {
-      return Failure(f);
+    if (!workersMayEdit &&
+        !(await _permissions()).contains(Permission.deleteCustomer)) {
+      return const Failure(_forbidden);
     }
     final i = _indexOf(id);
     if (i < 0) return const Failure(_notFound);
-    _customers[i] = _customers[i].copyWith(creditLimit: limit);
-    return Success(await _visible(_customers[i]));
+    _customers[i] = _fromDraft(id, draft, createdAt: _customers[i].createdAt);
+    return Success(_customers[i]);
   }
 
   @override
@@ -137,17 +145,17 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
 
   static CustomerModel _fromDraft(
     CustomerId id,
-    CustomerDraft d,
-    CreditLimit? limit,
-  ) => CustomerModel(
+    CustomerDraft d, {
+    DateTime? createdAt,
+  }) => CustomerModel(
     id: id,
     name: d.name,
-    type: d.type,
+    role: d.role,
+    roleLabel: fakeRoleLabels[d.role],
     phone: d.phone,
-    phone2: d.phone2,
+    shopName: d.shopName,
     address: d.address,
-    organization: d.organization,
     notes: d.notes,
-    creditLimit: limit ?? const CreditLimit(),
+    createdAt: createdAt,
   );
 }

@@ -1,57 +1,57 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Invalid<CustomerDraft> failureOf({
-    String name = 'عيادة الشفاء',
-    CustomerType? type = CustomerType.clinic,
+    String name = 'صيدلية الحياة',
+    CustomerRole? role = CustomerRole.pharmacist,
     String phone = '0944123456',
-    String phone2 = '',
-  }) => CustomerDraft.validate(
-    name: name,
-    type: type,
-    phone: phone,
-    phone2: phone2,
-  ) as Invalid<CustomerDraft>;
+  }) =>
+      CustomerDraft.validate(name: name, role: role, phone: phone)
+          as Invalid<CustomerDraft>;
 
   test('accepts the required fields and trims every value', () {
     final draft = CustomerDraft.validate(
-      name: '  عيادة الشفاء ',
-      type: CustomerType.clinic,
-      phone: ' 0944 123-456 ',
-      address: '  دمشق - المزة ',
-      organization: ' ',
-      notes: ' يدفع آخر الشهر ',
+      name: '  د. ياسر عبد الله ',
+      role: CustomerRole.pharmacist,
+      phone: ' 0944 999-888 ',
+      shopName: ' صيدلية الحياة ',
+      address: '  دمشق - المالكي ',
+      notes: ' ',
     ).valueOrNull!;
-    expect(draft.name, 'عيادة الشفاء');
-    expect(draft.type, CustomerType.clinic);
-    expect(draft.phone, '0944123456');
-    expect(draft.phone2, isNull);
-    expect(draft.address, 'دمشق - المزة');
-    expect(draft.organization, isNull);
-    expect(draft.notes, 'يدفع آخر الشهر');
+    expect(draft.name, 'د. ياسر عبد الله');
+    expect(draft.role, CustomerRole.pharmacist);
+    expect(draft.phone, '0944999888');
+    expect(draft.shopName, 'صيدلية الحياة');
+    expect(draft.address, 'دمشق - المالكي');
+    expect(draft.notes, isNull);
   });
 
   test('Arabic-Indic digits and a leading + are accepted', () {
-    final draft = CustomerDraft.validate(
-      name: 'د. ليلى',
-      type: CustomerType.dentist,
-      phone: '٠٩٤٤١٢٣٤٥٦',
-      phone2: '+963 11 222 3333',
+    final local = CustomerDraft.validate(
+      name: 'ريم سليمان',
+      role: CustomerRole.student,
+      phone: '٠٩٦٦١٢٣٤٥٦',
     ).valueOrNull!;
-    expect(draft.phone, '0944123456');
-    expect(draft.phone2, '+963112223333');
+    final international = CustomerDraft.validate(
+      name: 'ريم سليمان',
+      role: CustomerRole.student,
+      phone: '+963 11 222 3333',
+    ).valueOrNull!;
+    expect(local.phone, '0966123456');
+    expect(local.shopName, isNull);
+    expect(international.phone, '+963112223333');
   });
 
-  test('name, type and phone are required', () {
-    final failure = failureOf(name: ' ', type: null, phone: '');
+  test('name, role and phone are required', () {
+    final failure = failureOf(name: ' ', role: null, phone: '');
     expect(failure.errorsFor(CustomerDraft.nameField), [
       CustomerDraftError.nameRequired,
     ]);
-    expect(failure.errorsFor(CustomerDraft.typeField), [
-      CustomerDraftError.typeRequired,
+    expect(failure.errorsFor(CustomerDraft.roleField), [
+      CustomerDraftError.roleRequired,
     ]);
     expect(failure.errorsFor(CustomerDraft.phoneField), [
       CustomerDraftError.phoneRequired,
@@ -69,17 +69,16 @@ void main() {
         CustomerDraftError.phoneInvalid,
       ], reason: phone);
     }
-    expect(failureOf(phone2: '12').errorsFor(CustomerDraft.phone2Field), [
-      CustomerDraftError.phoneInvalid,
-    ]);
   });
 
-  test('every customer type has a stable order for pickers', () {
-    expect(CustomerType.values, [
-      CustomerType.clinic,
-      CustomerType.dentist,
-      CustomerType.student,
-      CustomerType.other,
+  test('field names are the Laravel keys, so server errors land on them', () {
+    expect(CustomerDraft.shopNameField, 'shop_name');
+    expect(CustomerDraft.roleField, 'role');
+    expect(CustomerRole.values.map((r) => r.name), [
+      'student',
+      'doctor',
+      'pharmacist',
+      'public',
     ]);
   });
 }

@@ -1,44 +1,31 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'customer_form_state.freezed.dart';
 
 /// What the form fields hold, as typed. Validation turns it into a
-/// `CustomerDraft` and a `CreditLimit` only on save.
+/// `CustomerDraft` only on save.
 @freezed
 abstract class CustomerFormValues with _$CustomerFormValues {
   const factory({
     @Default('') String name,
-    CustomerType? type,
+    CustomerRole? role,
     @Default('') String phone,
-    @Default('') String phone2,
+    @Default('') String shopName,
     @Default('') String address,
-    @Default('') String organization,
     @Default('') String notes,
-    @Default('') String creditUsd,
-    @Default('') String creditSyp,
   }) = _CustomerFormValues;
 
   const new _();
 
   factory fromCustomer(CustomerModel c) => CustomerFormValues(
     name: c.name,
-    type: c.type,
+    role: c.role,
     phone: c.phone,
-    phone2: c.phone2 ?? '',
+    shopName: c.shopName ?? '',
     address: c.address ?? '',
-    organization: c.organization ?? '',
     notes: c.notes ?? '',
-    creditUsd: switch (c.creditLimit?.usd) {
-      final usd? => AmountInput.format(usd),
-      null => '',
-    },
-    creditSyp: switch (c.creditLimit?.syp) {
-      final syp? => AmountInput.format(syp),
-      null => '',
-    },
   );
 }
 

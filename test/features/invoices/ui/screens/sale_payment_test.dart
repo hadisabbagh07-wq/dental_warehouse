@@ -139,7 +139,7 @@ void main() {
       matching: find.byType(EditableText),
     );
     await tester.enterText(field('اسم الزبون'), 'عيادة الأمل');
-    await tester.tap(find.text('عيادة'));
+    await tester.tap(find.text('طبيب'));
     await settle(tester);
     await tester.enterText(field('الهاتف'), '0944 111 222');
     await settle(tester);

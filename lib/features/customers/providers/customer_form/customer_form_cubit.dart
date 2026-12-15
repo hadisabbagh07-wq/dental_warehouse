@@ -1,7 +1,4 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
-import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -10,13 +7,12 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Add ([id] null) or edit a customer. Validates locally first (pure
-/// business rules), so invalid input never reaches the server. The credit
-/// limit is saved only when [canEditCreditLimit] (the UI shows its fields
-/// only then; the server checks again).
+/// business rules), so invalid input never reaches the server. A `403` on
+/// edit stays on the form with its error (the screen says the edit is not
+/// available for this account).
 class CustomerFormCubit extends Cubit<CustomerFormState> {
-  new(this._repo, this._admin, {this.id, this.canEditCreditLimit = false})
-    : _savedId = id,
-      super(
+  new(this._repo, {this.id})
+    : super(
         id == null
             ? const CustomerFormState.editing(
                 values: CustomerFormValues(),
@@ -26,14 +22,7 @@ class CustomerFormCubit extends Cubit<CustomerFormState> {
       );
 
   final CustomersRepo _repo;
-  final CustomerAdminRepo _admin;
   final CustomerId? id;
-  final bool canEditCreditLimit;
-
-  /// Set once the customer exists on the server, so a retry after a failed
-  /// credit-limit save updates instead of adding a second customer.
-  CustomerId? _savedId;
-  CreditLimit? _savedLimit;
 
   /// Loads the customer to edit (also "retry"). Does nothing for "add".
   Future<void> load() async {
@@ -44,7 +33,6 @@ class CustomerFormCubit extends Cubit<CustomerFormState> {
     if (isClosed) return;
     switch (result) {
       case Success(:final data):
-        _savedLimit = data.creditLimit;
         final values = CustomerFormValues.fromCustomer(data);
         emit(CustomerFormState.editing(values: values, initial: values));
       case Failure(:final error):
@@ -73,88 +61,41 @@ class CustomerFormCubit extends Cubit<CustomerFormState> {
 
     final draft = CustomerDraft.validate(
       name: v.name,
-      type: v.type,
+      role: v.role,
       phone: v.phone,
-      phone2: v.phone2,
+      shopName: v.shopName,
       address: v.address,
-      organization: v.organization,
       notes: v.notes,
     );
-    final usd = _amount(v.creditUsd, Currency.usd, CreditLimit.usdField);
-    final syp = _amount(v.creditSyp, Currency.syp, CreditLimit.sypField);
-    final errors = <String, List<String>>{
-      if (draft case Invalid(:final fieldErrors)) ...fieldErrors,
-      ...usd.errors,
-      ...syp.errors,
-    };
     final valid = draft.valueOrNull;
-    if (errors.isNotEmpty || valid == null) {
-      emit(current.copyWith(fieldErrors: errors, error: null));
+    if (draft case Invalid(:final fieldErrors)) {
+      emit(current.copyWith(fieldErrors: fieldErrors, error: null));
       return;
     }
+    if (valid == null) return;
 
     emit(
       current.copyWith(submitting: true, fieldErrors: const {}, error: null),
     );
-    final existing = _savedId;
-    final saved = existing == null
+    final editId = id;
+    final saved = editId == null
         ? await _repo.create(valid)
-        : await _repo.update(existing, valid);
+        : await _repo.update(editId, valid);
     if (isClosed) return;
     switch (saved) {
-      case Failure(:final error):
-        _fail(current, error);
       case Success(:final data):
-        _savedId = data.id;
-        await _saveLimit(
-          current,
-          data,
-          CreditLimit(usd: usd.money, syp: syp.money),
+        emit(CustomerFormState.saved(data));
+      case Failure(:final error):
+        final isFieldError =
+            error.type == ApiErrorType.validation &&
+            error.fieldErrors.isNotEmpty;
+        emit(
+          current.copyWith(
+            submitting: false,
+            fieldErrors: isFieldError ? error.fieldErrors : const {},
+            error: isFieldError ? null : error,
+          ),
         );
     }
   }
-
-  Future<void> _saveLimit(
-    CustomerFormEditing current,
-    CustomerModel customer,
-    CreditLimit limit,
-  ) async {
-    if (!canEditCreditLimit || limit == (_savedLimit ?? const CreditLimit())) {
-      emit(CustomerFormState.saved(customer));
-      return;
-    }
-    final result = await _admin.setCreditLimit(customer.id, limit);
-    if (isClosed) return;
-    switch (result) {
-      case Success(:final data):
-        _savedLimit = limit;
-        emit(CustomerFormState.saved(data));
-      case Failure(:final error):
-        _fail(current, error);
-    }
-  }
-
-  void _fail(CustomerFormEditing current, ApiError error) {
-    final isFieldError =
-        error.type == ApiErrorType.validation && error.fieldErrors.isNotEmpty;
-    emit(
-      current.copyWith(
-        submitting: false,
-        fieldErrors: isFieldError ? error.fieldErrors : const {},
-        error: isFieldError ? null : error,
-      ),
-    );
-  }
-
-  static ({Money? money, Map<String, List<String>> errors}) _amount(
-    String text,
-    Currency currency,
-    String field,
-  ) => switch (AmountInput.parse(text, currency)) {
-    Valid(:final value) => (money: value, errors: const {}),
-    Invalid(:final fieldErrors) => (
-      money: null,
-      errors: {field: fieldErrors[AmountInput.field]!},
-    ),
-  };
 }

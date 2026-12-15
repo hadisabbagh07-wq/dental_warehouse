@@ -20,7 +20,6 @@ void main() {
     test('admin-only customer permissions are not given to workers', () {
       final worker = defaultPermissionsFor(Role.worker);
       for (final p in [
-        Permission.editCreditLimit,
         Permission.viewDebts,
         Permission.deleteCustomer,
         Permission.viewWholesalePrice,

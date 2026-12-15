@@ -45,11 +45,11 @@ class SaleCustomerPickerCubit extends Cubit<SaleCustomerPickerState> {
     final result = await _customers.list(query: query);
     if (isClosed || id != _latest) return;
     emit(switch (result) {
-      Success(:final data) when data.customers.isEmpty =>
+      Success(:final data) when data.items.isEmpty =>
         SaleCustomerPickerState.empty(query),
       Success(:final data) => SaleCustomerPickerState.results(
         query: query,
-        customers: data.customers,
+        customers: data.items,
       ),
       Failure(:final error) => SaleCustomerPickerState.failure(query, error),
     });
