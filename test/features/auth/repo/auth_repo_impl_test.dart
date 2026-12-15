@@ -116,7 +116,7 @@ void main() {
     );
     expect(
       (await repo.currentUser()).errorOrNull,
-      const ApiError(ApiErrorType.server, statusCode: 503),
+      const ApiError(ApiErrorType.server, statusCode: 503, message: 'down'),
     );
     expect(await tokens.read(), '1|t');
   });

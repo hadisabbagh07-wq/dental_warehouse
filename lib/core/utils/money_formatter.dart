@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:intl/intl.dart';
 
 /// Formats money for display. CLAUDE.md section 6:
@@ -25,6 +26,26 @@ final class MoneyFormatter {
       }(),
     };
   }
+
+  /// A server amount for display (ADR-0005): USD with 2 decimals, SYP with
+  /// none. Only the shown digits are cut (half away from zero); the value
+  /// itself is never changed or used in maths.
+  String formatValue(MoneyValue value) {
+    final sign = value.isNegative ? '-' : '';
+    final abs = value.units.abs();
+    return switch (value.currency) {
+      Currency.syp =>
+        '$sign${_grouped.format(_shown(abs, MoneyValue.scale))} $sypSuffix',
+      Currency.usd => () {
+        final cents = _shown(abs, MoneyValue.scale ~/ 100);
+        final fraction = (cents % 100).toString().padLeft(2, '0');
+        return '$sign\$${_grouped.format(cents ~/ 100)}.$fraction';
+      }(),
+    };
+  }
+
+  /// [abs] ten-thousandths shown in steps of [step], half away from zero.
+  static int _shown(int abs, int step) => (abs + step ~/ 2) ~/ step;
 
   /// An exchange rate as lira per dollar, grouped: `13,000`.
   String rate(ExchangeRate rate) => _grouped.format(rate.sypPerUsd);

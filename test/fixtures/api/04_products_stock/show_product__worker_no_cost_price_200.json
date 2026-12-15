@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/products/4",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "id": 4,
+      "name": "أموكسيسيلين 500 ملغ (16 كبسولة)",
+      "product_code": "MED-004",
+      "manufacturer": "Asia Pharma",
+      "barcode": "6291000000134",
+      "description": "مضاد حيوي واسع الطيف",
+      "image_url": "http://127.0.0.1:8100/images/products/med-004.jpg",
+      "category": {
+        "id": 3,
+        "name": "مضادات حيوية",
+        "parent": {
+          "id": 1,
+          "name": "أدوية"
+        }
+      },
+      "prices": {
+        "student": {
+          "usd": 1.5,
+          "syp": 199.5
+        },
+        "doctor": {
+          "usd": 1.55,
+          "syp": 206
+        },
+        "pharmacist": {
+          "usd": 1.4,
+          "syp": 186
+        },
+        "public": {
+          "usd": 1.75,
+          "syp": 233
+        }
+      },
+      "stock_quantity": 190,
+      "min_stock_alert": 30,
+      "is_low_stock": false,
+      "is_active": true,
+      "created_at": "2026-12-11T19:59:28+00:00"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/invoices/number/{{debt_invoice_number}}",
+  "request_body": null,
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "هي الفاتورة مو إلك، بتقدر تشوف بس الفواتير يلي بعتها.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

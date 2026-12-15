@@ -1,0 +1,27 @@
+{
+  "method": "POST",
+  "path": "/invoices",
+  "request_body": {
+    "items": [
+      {
+        "product_id": 1,
+        "quantity": 1
+      }
+    ],
+    "payment_mode": "debt"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "اربط الفاتورة بزبون قبل البيع بالدين أو بدفعة جزئية.",
+    "data": {
+      "error_code": "customer_required",
+      "errors": {
+        "customer_id": [
+          "اربط الفاتورة بزبون قبل البيع بالدين أو بدفعة جزئية."
+        ]
+      }
+    }
+  }
+}

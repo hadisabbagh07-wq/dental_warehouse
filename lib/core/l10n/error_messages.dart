@@ -29,7 +29,11 @@ extension ErrorMessages on AppLocalizations {
     ApiError(type: ApiErrorType.network) => noConnectionTryAgain,
     ApiError(type: ApiErrorType.timeout || ApiErrorType.server) => serverError,
     ApiError(
-      type: ApiErrorType.validation || ApiErrorType.conflict,
+      type: ApiErrorType.validation ||
+          ApiErrorType.conflict ||
+          ApiErrorType.permission ||
+          ApiErrorType.notFound ||
+          ApiErrorType.rateLimited,
       :final message?,
     ) =>
       message,

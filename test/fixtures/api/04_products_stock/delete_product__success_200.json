@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/products/{{syp_product_id}}",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم حذف المنتج بنجاح.",
+    "data": null
+  }
+}

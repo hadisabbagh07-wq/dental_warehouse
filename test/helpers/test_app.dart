@@ -5,6 +5,8 @@ import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
+import 'package:dental_warehouse/features/auth/data/models/demo_logins_model.dart';
+import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,6 +35,10 @@ Widget testScope({
   sl.allowReassignment = true;
   addTearDown(sl.reset);
   sl.registerSingleton<AppConfig>(cfg);
+  // Like main_dev.dart's fake registrations: demo logins in fake dev builds.
+  if (cfg.isDev && cfg.useFakeData) {
+    sl.registerSingleton<DemoLoginsModel>(DemoAccounts.logins);
+  }
   final session = auth?.install(cfg);
   return MultiBlocProvider(
     providers: [

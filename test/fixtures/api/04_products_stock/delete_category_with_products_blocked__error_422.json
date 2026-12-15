@@ -1,0 +1,19 @@
+{
+  "method": "DELETE",
+  "path": "/categories/{{subcategory_id}}",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "لا يمكن حذف فئة فيها منتجات، انقل المنتجات لفئة ثانية أولاً.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "category": [
+          "لا يمكن حذف فئة فيها منتجات، انقل المنتجات لفئة ثانية أولاً."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/invoices/number/{{debt_invoice_number}}",
+  "request_body": null,
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "لا يوجد فاتورة بهالرقم.",
+    "data": {
+      "error_code": "not_found"
+    }
+  }
+}

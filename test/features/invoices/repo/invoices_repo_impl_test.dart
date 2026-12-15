@@ -79,15 +79,13 @@ void main() {
     expect(body['payment'], {'type': 'cash'});
   });
 
-  test('an answer lost after the server saved is retried with the same key '
-      'and yields the one invoice', () async {
+  // ADR-0005: the backend does not honour Idempotency-Key yet, so a lost
+  // answer is reported, never retried (a retry could save a second sale).
+  test('an answer lost after the server saved is not retried', () async {
     server.dropNextAnswer = true;
     final saved = await repo.createSale(sale(), idempotencyKey: 'k-lost');
-    expect(saved.dataOrNull?.number, 'S-000501');
-    expect(server.requests, hasLength(2));
-    expect(server.requests.map((r) => r.headers['Idempotency-Key']).toSet(), {
-      'k-lost',
-    });
+    expect(saved.errorOrNull?.type, ApiErrorType.timeout);
+    expect(server.requests, hasLength(1));
     expect(catalog.peek(composite)!.stockQuantity, 38);
   });
 

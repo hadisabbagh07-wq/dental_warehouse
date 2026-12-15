@@ -18,18 +18,15 @@ import 'package:dental_warehouse/core/theme/theme_cubit.dart';
 import 'package:dental_warehouse/features/auth/providers/login/login_cubit.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo_impl.dart';
-import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/auth/web_services/auth_web_services.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_cubit.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/customers_repo_impl.dart';
-import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/customers/web_services/customers_web_services.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
-import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
 import 'package:dental_warehouse/features/invoices/data/models/sale_invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_audit/invoice_audit_cubit.dart';
@@ -41,7 +38,6 @@ import 'package:dental_warehouse/features/invoices/providers/sale_customer_picke
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_cubit.dart';
-import 'package:dental_warehouse/features/invoices/repo/fake_invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
@@ -52,7 +48,6 @@ import 'package:dental_warehouse/features/products/providers/catalog_filters/cat
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_cache.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_repo_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/products_web_services.dart';
@@ -61,7 +56,6 @@ import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_sc
 import 'package:dental_warehouse/features/scan/providers/camera_permission/camera_permission_cubit.dart';
 import 'package:dental_warehouse/features/scan/providers/photo_recognition/photo_recognition_cubit.dart';
 import 'package:dental_warehouse/features/scan/repo/barcode_recognizer.dart';
-import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/image_similarity_recognizer.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_recognizer.dart';
@@ -89,13 +83,21 @@ final GetIt sl = GetIt.instance;
 ///
 /// Lifetimes: config and cache are singletons; web services, repos and
 /// app-wide cubits (ThemeCubit, SessionCubit) are lazy singletons; screen
-/// cubits (LoginCubit) are factories. `USE_FAKE_DATA` picks the fake repo
-/// behind each interface, here and nowhere else.
+/// cubits (LoginCubit) are factories.
+///
+/// `USE_FAKE_DATA` swaps the repos for fakes through [registerFakeRepos].
+/// Only `main_dev.dart` passes it, so the prod build never imports a
+/// `fake_*` file (CLAUDE.md section 3; tool/prod_import_audit.dart).
 Future<void> setupDI({
   required AppConfig config,
   required String cacheDirectory,
   ConnectivityCheck? isOnline,
+  FakeRepoRegistrar? registerFakeRepos,
 }) async {
+  if (config.useFakeData && registerFakeRepos == null) {
+    throw StateError('USE_FAKE_DATA is for dev builds only (main_dev.dart).');
+  }
+  final real = !config.useFakeData;
   final cache = await CachingServices.open(
     directory: cacheDirectory,
     boxName: KKeys.cacheBox,
@@ -103,9 +105,6 @@ Future<void> setupDI({
   sl
     ..registerSingleton<AppConfig>(config)
     ..registerSingleton<CachingServices>(cache)
-    ..registerLazySingleton<TokenService>(
-      () => config.useFakeData ? InMemoryTokenService() : SecureTokenService(),
-    )
     ..registerLazySingleton<SessionExpiry>(
       SessionExpiry.new,
       dispose: (expiry) => expiry.dispose(),
@@ -127,21 +126,30 @@ Future<void> setupDI({
       () => ThemeCubit(sl<CachingServices>()),
       dispose: (cubit) => cubit.close(),
     );
-  _registerAuth(config);
-  _registerCustomers(config);
-  _registerCatalog(config);
-  _registerInvoices(config);
-  _registerScan(config);
+  if (real) {
+    sl.registerLazySingleton<TokenService>(SecureTokenService.new);
+  }
+  _registerAuth(real: real);
+  _registerCustomers(real: real);
+  _registerCatalog(real: real);
+  _registerInvoices(real: real);
+  _registerScan(real: real);
+  if (!real) registerFakeRepos!(sl);
 }
 
-void _registerAuth(AppConfig config) {
+/// Registers the fake repo behind every repo interface (and an in-memory
+/// token store). Implemented in `fake_repos.dart`, which only
+/// `main_dev.dart` imports.
+typedef FakeRepoRegistrar = void Function(GetIt sl);
+
+void _registerAuth({required bool real}) {
+  sl.registerLazySingleton<AuthWebServices>(() => AuthWebServices(sl<Dio>()));
+  if (real) {
+    sl.registerLazySingleton<AuthRepo>(
+      () => AuthRepoImpl(sl<AuthWebServices>(), sl<TokenService>()),
+    );
+  }
   sl
-    ..registerLazySingleton<AuthWebServices>(() => AuthWebServices(sl<Dio>()))
-    ..registerLazySingleton<AuthRepo>(
-      () => config.useFakeData
-          ? FakeAuthRepo(tokens: sl<TokenService>())
-          : AuthRepoImpl(sl<AuthWebServices>(), sl<TokenService>()),
-    )
     ..registerLazySingleton<SessionCubit>(
       () => SessionCubit(sl<AuthRepo>(), sl<SessionExpiry>()),
       dispose: (cubit) => cubit.close(),
@@ -153,26 +161,34 @@ void _registerAuth(AppConfig config) {
 
 /// The signed-in user's permissions, as the server would know them from
 /// the token. Fake repos answer with it.
-Future<Set<Permission>> _storedPermissions() async =>
+Future<Set<Permission>> storedPermissions() async =>
     (await sl<AuthRepo>().currentUser()).dataOrNull?.permissions ?? const {};
 
-void _registerCatalog(AppConfig config) {
+void _registerCatalog({required bool real}) {
   sl
     ..registerLazySingleton<ProductsWebServices>(
       () => ProductsWebServices(sl<Dio>()),
     )
     ..registerLazySingleton<ExchangeRateWebServices>(
       () => ExchangeRateWebServices(sl<Dio>()),
-    )
-    // One instance serves every invoices interface.
-    ..registerLazySingleton<ProductsReader>(
-      () => config.useFakeData
-          ? FakeProductsRepo(permissions: _storedPermissions)
-          : ProductsRepoImpl(
-              sl<ProductsWebServices>(),
-              CatalogCache(sl<CachingServices>()),
-            ),
-    )
+    );
+  if (real) {
+    sl
+      // One instance serves every products interface.
+      ..registerLazySingleton<ProductsReader>(
+        () => ProductsRepoImpl(
+          sl<ProductsWebServices>(),
+          CatalogCache(sl<CachingServices>()),
+        ),
+      )
+      ..registerLazySingleton<ExchangeRateRepo>(
+        () => ExchangeRateRepoImpl(
+          sl<ExchangeRateWebServices>(),
+          sl<CachingServices>(),
+        ),
+      );
+  }
+  sl
     ..registerLazySingleton<CatalogFiltersRepo>(
       () => sl<ProductsReader>() as CatalogFiltersRepo,
     )
@@ -181,36 +197,21 @@ void _registerCatalog(AppConfig config) {
     )
     ..registerLazySingleton<ExchangeRateCubit>(
       () => ExchangeRateCubit(sl<ExchangeRateRepo>()),
-    )
-    ..registerLazySingleton<ExchangeRateRepo>(
-      () => config.useFakeData
-          ? FakeExchangeRateRepo()
-          : ExchangeRateRepoImpl(
-              sl<ExchangeRateWebServices>(),
-              sl<CachingServices>(),
-            ),
     );
   registerCatalogCubits(sl);
 }
 
-void _registerInvoices(AppConfig config) {
+void _registerInvoices({required bool real}) {
+  sl.registerLazySingleton<InvoicesWebServices>(
+    () => InvoicesWebServices(sl<Dio>()),
+  );
+  if (real) {
+    // One instance serves every invoices interface.
+    sl.registerLazySingleton<InvoiceCreator>(
+      () => InvoicesRepoImpl(sl<InvoicesWebServices>()),
+    );
+  }
   sl
-    ..registerLazySingleton<InvoicesWebServices>(
-      () => InvoicesWebServices(sl<Dio>()),
-    )
-    // One instance serves every invoices interface. The fake plays the
-    // server over the fake catalog and customers, so a sale lowers the
-    // stock you see.
-    ..registerLazySingleton<InvoiceCreator>(
-      () => config.useFakeData
-          ? FakeInvoicesRepo(
-              permissions: _storedPermissions,
-              catalog: sl<ProductsReader>() as FakeProductsRepo,
-              customers: (sl<CustomersRepo>() as FakeCustomersRepo).peek,
-              createdByName: () => sl<SessionCubit>().state.user?.name,
-            )
-          : InvoicesRepoImpl(sl<InvoicesWebServices>()),
-    )
     ..registerLazySingleton<CustomerCreditRepo>(
       () => sl<InvoiceCreator>() as CustomerCreditRepo,
     )
@@ -232,16 +233,18 @@ void _registerInvoices(AppConfig config) {
   registerInvoiceCubits(sl);
 }
 
-void _registerScan(AppConfig config) {
+void _registerScan({required bool real}) {
+  sl.registerLazySingleton<ScanWebServices>(() => ScanWebServices(sl<Dio>()));
+  if (real) {
+    sl
+      ..registerLazySingleton<RecognitionRepo>(
+        () => RecognitionRepoImpl(sl<ScanWebServices>()),
+      )
+      ..registerLazySingleton<OcrCatalogSource>(
+        () => CachedOcrCatalog(CatalogCache(sl<CachingServices>())),
+      );
+  }
   sl
-    ..registerLazySingleton<ScanWebServices>(() => ScanWebServices(sl<Dio>()))
-    // Image similarity: the fake ranks the fake catalog until the server
-    // endpoint exists (docs/api_contract.md).
-    ..registerLazySingleton<RecognitionRepo>(
-      () => config.useFakeData
-          ? FakeRecognitionRepo()
-          : RecognitionRepoImpl(sl<ScanWebServices>()),
-    )
     ..registerLazySingleton<CameraPermissionService>(
       () => const DeviceCameraPermission(),
     )
@@ -260,12 +263,7 @@ void _registerScan(AppConfig config) {
       MobileScannerPhotoReader.new,
       dispose: (reader) => (reader as MobileScannerPhotoReader).close(),
     )
-    ..registerLazySingleton<PhotoFiles>(() => const DevicePhotoFiles())
-    ..registerLazySingleton<OcrCatalogSource>(
-      () => config.useFakeData
-          ? const FakeOcrCatalog()
-          : CachedOcrCatalog(CatalogCache(sl<CachingServices>())),
-    );
+    ..registerLazySingleton<PhotoFiles>(() => const DevicePhotoFiles());
   registerScanCubits(sl);
 }
 
@@ -347,24 +345,19 @@ void registerInvoiceCubits(
     );
 }
 
-void _registerCustomers(AppConfig config) {
-  sl
-    ..registerLazySingleton<CustomersWebServices>(
-      () => CustomersWebServices(sl<Dio>()),
-    )
-    // One instance serves both interfaces, so the fake's data is shared.
-    ..registerLazySingleton<CustomersRepo>(
-      () => config.useFakeData
-          ? FakeCustomersRepo(
-              // The fake plays the server: it checks the stored session's
-              // permissions, as Laravel would from the token.
-              permissions: _storedPermissions,
-            )
-          : CustomersRepoImpl(sl<CustomersWebServices>()),
-    )
-    ..registerLazySingleton<CustomerAdminRepo>(
-      () => sl<CustomersRepo>() as CustomerAdminRepo,
+void _registerCustomers({required bool real}) {
+  sl.registerLazySingleton<CustomersWebServices>(
+    () => CustomersWebServices(sl<Dio>()),
+  );
+  if (real) {
+    // One instance serves both interfaces.
+    sl.registerLazySingleton<CustomersRepo>(
+      () => CustomersRepoImpl(sl<CustomersWebServices>()),
     );
+  }
+  sl.registerLazySingleton<CustomerAdminRepo>(
+    () => sl<CustomersRepo>() as CustomerAdminRepo,
+  );
   registerCustomerCubits(sl);
 }
 

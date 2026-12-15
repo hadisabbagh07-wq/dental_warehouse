@@ -1,0 +1,61 @@
+{
+  "method": "GET",
+  "path": "/categories?parent_id=0",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "id": 1,
+        "name": "أدوية",
+        "type": "category",
+        "parent_id": null,
+        "parent": null,
+        "description": "أدوية بوصفة وبدون وصفة",
+        "sort_order": 1,
+        "is_active": true,
+        "products_count": 0,
+        "created_at": "2026-12-11T19:59:28+00:00"
+      },
+      {
+        "id": 7,
+        "name": "مستلزمات طبية",
+        "type": "category",
+        "parent_id": null,
+        "parent": null,
+        "description": "مستهلكات العيادات والمشافي",
+        "sort_order": 2,
+        "is_active": true,
+        "products_count": 0,
+        "created_at": "2026-12-11T19:59:28+00:00"
+      },
+      {
+        "id": 11,
+        "name": "أجهزة طبية",
+        "type": "category",
+        "parent_id": null,
+        "parent": null,
+        "description": "أجهزة قياس منزلية",
+        "sort_order": 3,
+        "is_active": true,
+        "products_count": 0,
+        "created_at": "2026-12-11T19:59:28+00:00"
+      },
+      {
+        "id": 15,
+        "name": "عناية شخصية",
+        "type": "category",
+        "parent_id": null,
+        "parent": null,
+        "description": "عناية بالبشرة والفم",
+        "sort_order": 4,
+        "is_active": true,
+        "products_count": 0,
+        "created_at": "2026-12-11T19:59:28+00:00"
+      }
+    ]
+  }
+}

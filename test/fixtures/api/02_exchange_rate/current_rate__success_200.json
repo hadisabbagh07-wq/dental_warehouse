@@ -1,0 +1,15 @@
+{
+  "method": "GET",
+  "path": "/exchange-rates/current",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "usd_to_syp": 150,
+      "currency": "SYP"
+    }
+  }
+}

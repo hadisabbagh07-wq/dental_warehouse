@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/customers/999999",
+  "request_body": null,
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "الزبون غير موجود.",
+    "data": {
+      "error_code": "not_found"
+    }
+  }
+}

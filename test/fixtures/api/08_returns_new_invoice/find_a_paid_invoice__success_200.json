@@ -1,0 +1,162 @@
+{
+  "method": "GET",
+  "path": "/invoices/6",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "id": 6,
+      "invoice_number": "INV-202612-00006",
+      "status": "final",
+      "status_label": "نهائية",
+      "price_tier": "pharmacist",
+      "price_tier_label": "صيدلي",
+      "exchange_rate": 150,
+      "customer": {
+        "id": 4,
+        "name": "د. رنا الخطيب",
+        "shop_name": "صيدلية الياسمين",
+        "role": "pharmacist",
+        "role_label": "صيدلي",
+        "phone": "0944111222"
+      },
+      "seller": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "totals": {
+        "real": {
+          "usd": 60,
+          "syp": 9000
+        },
+        "adjusted": {
+          "usd": 60,
+          "syp": 9000
+        }
+      },
+      "payment": {
+        "status": "partial",
+        "paid": {
+          "usd": 20,
+          "syp": 3000
+        },
+        "due": {
+          "usd": 40,
+          "syp": 6000
+        },
+        "summary": "دفع 20 من 60 $ (3000 من 9000 ل.س)",
+        "due_date": "2026-12-21",
+        "is_overdue": false
+      },
+      "returns": {
+        "window_days": 30,
+        "deadline": "2027-01-07T23:59:59+00:00",
+        "is_window_open": true,
+        "returned": {
+          "usd": 0,
+          "syp": 0
+        }
+      },
+      "reissue": {
+        "reason": null,
+        "reason_label": null,
+        "replaces": null,
+        "replaced_by": null
+      },
+      "notes": "[تجريبي]",
+      "items": [
+        {
+          "id": 15,
+          "product_id": 15,
+          "product_name": "سرنغات 5 مل (علبة 100)",
+          "quantity": 4,
+          "returned_quantity": 0,
+          "returnable_quantity": 4,
+          "real_unit_price": {
+            "usd": 5,
+            "syp": 750
+          },
+          "adjusted_unit_price": {
+            "usd": 5,
+            "syp": 750
+          },
+          "real_line_total": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "adjusted_line_total": {
+            "usd": 20,
+            "syp": 3000
+          }
+        },
+        {
+          "id": 16,
+          "product_id": 16,
+          "product_name": "كانيولا وريدية G22",
+          "quantity": 50,
+          "returned_quantity": 0,
+          "returnable_quantity": 50,
+          "real_unit_price": {
+            "usd": 0.4,
+            "syp": 60
+          },
+          "adjusted_unit_price": {
+            "usd": 0.4,
+            "syp": 60
+          },
+          "real_line_total": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "adjusted_line_total": {
+            "usd": 20,
+            "syp": 3000
+          }
+        },
+        {
+          "id": 17,
+          "product_id": 14,
+          "product_name": "كمامات طبية 3 طبقات (علبة 50)",
+          "quantity": 10,
+          "returned_quantity": 0,
+          "returnable_quantity": 10,
+          "real_unit_price": {
+            "usd": 2,
+            "syp": 300
+          },
+          "adjusted_unit_price": {
+            "usd": 2,
+            "syp": 300
+          },
+          "real_line_total": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "adjusted_line_total": {
+            "usd": 20,
+            "syp": 3000
+          }
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": 5,
+          "amount": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "currency": "syp",
+          "original_amount": 3000,
+          "method": "cash",
+          "paid_at": "2026-12-11T19:59:28+00:00",
+          "is_voided": false
+        }
+      ],
+      "finalized_at": "2026-12-08T13:15:00+00:00",
+      "created_at": "2026-12-08T13:15:00+00:00"
+    }
+  }
+}

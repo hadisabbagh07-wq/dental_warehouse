@@ -98,13 +98,18 @@ enum ApiErrorType {
   /// example `rate_changed`; see [ApiError.code].
   conflict,
 
+  /// Too many requests (429, `too_many_requests`); the login allows 5 a
+  /// minute.
+  rateLimited,
+
   /// Anything else, including invalid response data.
   unknown,
 }
 
 /// A failed call. [message] is a server message meant for the user, if
 /// any; [fieldErrors] maps a field to its messages, as Laravel sends them;
-/// [code] is the server's machine-readable reason (`rate_changed`) and
+/// [code] is the server's machine-readable reason (`data.error_code`, for
+/// example `invalid_credentials`) and
 /// [fieldCodes] maps a field to its reason (`lines.0.quantity` →
 /// `insufficient_stock`): code compares these, never messages. [cause] is
 /// for logs only and never shown or compared.

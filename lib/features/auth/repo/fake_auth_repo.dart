@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/logic/business/permissions/role_permission
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
+import 'package:dental_warehouse/features/auth/data/models/demo_logins_model.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:meta/meta.dart';
 
@@ -22,6 +23,12 @@ abstract final class DemoAccounts {
   static const workerPassword = 'Worker123!';
   static const adminEmail = 'admin@demo.local';
   static const adminPassword = 'Admin123!';
+
+  /// What the dev login screen shows (registered by `fake_repos.dart`).
+  static const logins = DemoLoginsModel(
+    worker: (email: workerEmail, password: workerPassword),
+    admin: (email: adminEmail, password: adminPassword),
+  );
 
   static final List<FakeAccount> all = [
     FakeAccount(

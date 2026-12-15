@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/exchange-rates",
+  "request_body": {
+    "usd_to_syp": 133
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "سعر الصرف يجب أن يكون أكبر من صفر.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "usd_to_syp": [
+          "سعر الصرف يجب أن يكون أكبر من صفر."
+        ]
+      }
+    }
+  }
+}

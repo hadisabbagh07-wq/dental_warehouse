@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/auth/me",
+  "request_body": null,
+  "status": 401,
+  "response": {
+    "success": false,
+    "code": 401,
+    "message": "انتهت الجلسة، سجّل الدخول مجدداً.",
+    "data": {
+      "error_code": "unauthenticated"
+    }
+  }
+}

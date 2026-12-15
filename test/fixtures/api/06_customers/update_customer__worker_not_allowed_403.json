@@ -1,0 +1,20 @@
+{
+  "method": "PUT",
+  "path": "/customers/{{customer_id}}",
+  "request_body": {
+    "name": "د. ياسر عبد الله",
+    "shop_name": "صيدلية الحياة الجديدة",
+    "role": "pharmacist",
+    "phone": "0944999888",
+    "address": "دمشق - المالكي"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

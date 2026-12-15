@@ -8,9 +8,9 @@ import 'package:dental_warehouse/features/products/data/models/product_model.dar
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:dental_warehouse/features/scan/providers/photo_recognition/photo_recognition_cubit.dart';
 import 'package:dental_warehouse/features/scan/repo/barcode_recognizer.dart';
+import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/image_similarity_recognizer.dart';
-import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_recognizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 

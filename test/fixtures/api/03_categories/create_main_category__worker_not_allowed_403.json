@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/categories",
+  "request_body": {
+    "name": "مستحضرات أطفال",
+    "description": "حليب وحفاضات وعناية",
+    "sort_order": 5
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

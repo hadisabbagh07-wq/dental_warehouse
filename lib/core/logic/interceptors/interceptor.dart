@@ -58,9 +58,17 @@ final class AppInterceptor extends QueuedInterceptor {
     final hadToken = err.requestOptions.headers.containsKey('Authorization');
     if (err.response?.statusCode == 401 &&
         hadToken &&
+        !_isWrongCredentials(err.response?.data) &&
         !EndPoints.sessionPaths.contains(err.requestOptions.path)) {
       _onUnauthorized?.call();
     }
     handler.next(err);
   }
+
+  /// `401 invalid_credentials` is a wrong email or password on login, not
+  /// an expired session (docs/api_contract.md).
+  static bool _isWrongCredentials(Object? body) =>
+      body is Map &&
+      body['data'] is Map &&
+      (body['data'] as Map)['error_code'] == 'invalid_credentials';
 }
