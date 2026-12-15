@@ -5,25 +5,19 @@ import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/info_card.dart';
-import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
-import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
-import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_state.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/code_line_widget.dart';
-import 'package:dental_warehouse/features/products/ui/widgets/cost_price_card_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/price_tier_labels.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_header_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_skeleton_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/tier_price_card_widget.dart';
@@ -31,14 +25,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One product: photo placeholder, name, brand and category, one card per
-/// price tier the user may see (wholesale only with `viewWholesalePrice`),
-/// stock, barcode and SKU. Opens inside the Products tab, so going back
-/// keeps the catalog's scroll position and filters.
+/// One product: photo (or initials), name, manufacturer and category, one
+/// card per price of its price group (never a cost), stock, barcode,
+/// product code and description. Opens inside the Products tab, so going
+/// back keeps the catalog's scroll position and filters.
 class ProductDetailsScreen extends StatelessWidget {
   const new({required this.id, super.key});
 
-  final ProductId id;
+  final int id;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -51,46 +45,8 @@ class ProductDetailsScreen extends StatelessWidget {
   );
 }
 
-class _DetailsView extends StatefulWidget {
+class _DetailsView extends StatelessWidget {
   const new();
-
-  @override
-  State<_DetailsView> createState() => _DetailsViewState();
-}
-
-class _DetailsViewState extends State<_DetailsView> {
-  /// Hides the cost price when the app goes to the background.
-  late final AppLifecycleListener _lifecycle;
-
-  void _hideCost() => context.read<ProductDetailsCubit>().hideCost();
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Another tab is shown: this page stays alive (offstage, tickers off),
-    // so the cost price is hidden for when the user comes back.
-    if (!TickerMode.valuesOf(context).enabled) _hideCost();
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(
-      onStateChange: (s) {
-        if (s != AppLifecycleState.resumed) _hideCost();
-      },
-    );
-    // A deep link may open this page first: make sure there is a rate.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<ExchangeRateCubit>().ensureLoaded());
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,11 +102,7 @@ class _Details extends StatelessWidget {
     final typo = context.typo;
     final p = state.product;
     final currency = context.watch<CurrencyCubit>().state;
-    final rateState = context.watch<ExchangeRateCubit>().state;
-    final rate = rateState.rate;
-    final permissions =
-        context.watch<SessionCubit>().state.user?.permissions ?? const {};
-    final prices = shownPrices(p.prices, permissions);
+    final description = p.description?.trim() ?? '';
 
     return ListView(
       padding: const EdgeInsetsDirectional.only(
@@ -160,11 +112,7 @@ class _Details extends StatelessWidget {
         bottom: KSpacing.bottomNavClearance,
       ),
       children: [
-        ProductDetailsHeaderWidget(
-          product: p,
-          category: state.category,
-          brand: state.brand,
-        ),
+        ProductDetailsHeaderWidget(product: p),
         const SizedBox(height: KSpacing.s24),
         Row(
           children: [
@@ -184,33 +132,13 @@ class _Details extends StatelessWidget {
             ),
           ],
         ),
-        if (currency == Currency.syp &&
-            rate == null &&
-            rateState is ExchangeRateUnavailable) ...[
+        for (final price in p.shownPrices) ...[
           const SizedBox(height: KSpacing.s12),
-          StatusBanner.notice(
-            message: l10n.pricesInUsdNote,
-            onRetry: () => unawaited(context.read<ExchangeRateCubit>().load()),
+          TierPriceCardWidget(
+            label: l10n.tierLong(price.tier),
+            value: price.price.inCurrency(currency),
           ),
         ],
-        for (final price in prices)
-          if (price.tier != PriceTier.wholesale) ...[
-            const SizedBox(height: KSpacing.s12),
-            TierPriceCardWidget(price: price, currency: currency, rate: rate),
-          ],
-        // Only with viewWholesalePrice and a cost from the server; hidden
-        // until the eye is pressed.
-        for (final price in prices)
-          if (price.tier == PriceTier.wholesale) ...[
-            const SizedBox(height: KSpacing.s12),
-            CostPriceCardWidget(
-              price: price,
-              currency: currency,
-              rate: rate,
-              visible: state.costVisible,
-              onToggle: context.read<ProductDetailsCubit>().toggleCost,
-            ),
-          ],
         const SizedBox(height: KSpacing.s24),
         InfoCard(
           title: l10n.stockSection,
@@ -218,12 +146,25 @@ class _Details extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    l10n.stockQuantityUnit(p.stockQuantity, p.unit),
-                    style: typo.bodyStrong.copyWith(
-                      color: colors.ink,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.stockQuantityPlain(p.stockQuantity),
+                        style: typo.bodyStrong.copyWith(
+                          color: colors.ink,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (p.minStockAlert > 0)
+                        Text(
+                          l10n.minStockAlertLine(p.minStockAlert),
+                          style: typo.label.copyWith(
+                            color: colors.muted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 StockBadge(level: stockLevelOf(p.stockStatus)),
@@ -243,11 +184,20 @@ class _Details extends StatelessWidget {
             ),
             CodeLineWidget(
               label: l10n.skuLabel,
-              value: p.sku,
+              value: p.productCode,
               copyLabel: l10n.copySku,
             ),
           ],
         ),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: KSpacing.s12),
+          InfoCard(
+            title: l10n.descriptionSection,
+            children: [
+              Text(description, style: typo.body.copyWith(color: colors.ink)),
+            ],
+          ),
+        ],
       ],
     );
   }

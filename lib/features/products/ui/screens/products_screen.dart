@@ -14,11 +14,9 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
-import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
-import 'package:dental_warehouse/features/products/data/models/catalog_filters_model.dart';
-import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_options_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_search_model.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/catalog_filter_sheet_widget.dart';
@@ -30,13 +28,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Products tab: search, category chips, filter sheet, SYP/USD toggle and
-/// the catalog list. Never shows wholesale prices.
+/// Products tab: search, main-category chips, filter sheet (subcategory,
+/// manufacturer, low stock), SYP/USD toggle and the catalog list. Each
+/// card shows the prices of the product's price group; never a cost.
 class ProductsScreen extends StatelessWidget {
   const new({super.key, this.onOpen});
 
-  /// Opens a product's details (wired with the details route).
-  final ValueChanged<ProductModel>? onOpen;
+  /// Opens a product's details by id (wired with the details route).
+  final ValueChanged<int>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +64,7 @@ class ProductsScreen extends StatelessWidget {
 class _CatalogView extends StatefulWidget {
   const new({required this.onOpen});
 
-  final ValueChanged<ProductModel>? onOpen;
+  final ValueChanged<int>? onOpen;
 
   @override
   State<_CatalogView> createState() => _CatalogViewState();
@@ -75,15 +74,6 @@ class _CatalogViewState extends State<_CatalogView> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
 
-  @override
-  void initState() {
-    super.initState();
-    // After the first frame: emitting while the tree builds is not allowed.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<ExchangeRateCubit>().ensureLoaded());
-    });
-  }
-
   /// A code found opens the product; "بحث بالاسم" comes back to the
   /// search field.
   Future<void> _scan() async {
@@ -92,7 +82,9 @@ class _CatalogViewState extends State<_CatalogView> {
       extra: const ScanRequestModel.catalog(),
     );
     if (outcome == null || !mounted) return;
-    if (outcome.open case final product?) widget.onOpen?.call(product);
+    if (outcome.open case final product?) {
+      widget.onOpen?.call(product.id.value);
+    }
     if (outcome.searchByName) _searchFocus.requestFocus();
   }
 
@@ -105,7 +97,15 @@ class _CatalogViewState extends State<_CatalogView> {
 
   CatalogCubit get _cubit => context.read<CatalogCubit>();
 
-  Future<void> _openFilters(CatalogFiltersModel options) async {
+  Future<void> _openFilters() async {
+    final filters = context.read<CatalogFiltersCubit>();
+    await filters.refreshManufacturers();
+    if (!mounted) return;
+    final options = switch (filters.state) {
+      CatalogFiltersSuccess(:final options) => options,
+      _ => null,
+    };
+    if (options == null) return;
     final chosen = await showCatalogFilterSheet(
       context: context,
       options: options,
@@ -124,11 +124,11 @@ class _CatalogViewState extends State<_CatalogView> {
     final l10n = context.l10n;
     final currency = context.watch<CurrencyCubit>().state;
     final filters = context.watch<CatalogFiltersCubit>().state;
-    final query = context.select<CatalogCubit, CatalogQueryModel>(
+    final query = context.select<CatalogCubit, CatalogSearchModel>(
       (c) => c.state.query,
     );
     final options = switch (filters) {
-      CatalogFiltersSuccess(:final filters) => filters,
+      CatalogFiltersSuccess(:final options) => options,
       _ => null,
     };
 
@@ -171,7 +171,7 @@ class _CatalogViewState extends State<_CatalogView> {
                   count: query.activeFilterCount,
                   onPressed: options == null
                       ? null
-                      : () => unawaited(_openFilters(options)),
+                      : () => unawaited(_openFilters()),
                 ),
               ],
             ),
@@ -179,9 +179,7 @@ class _CatalogViewState extends State<_CatalogView> {
           if (options != null && options.categories.isNotEmpty) ...[
             CategoryChipsBarWidget(
               categories: options.categories,
-              selected: query.categories.length == 1
-                  ? query.categories.single
-                  : null,
+              selected: query.mainCategoryId,
               onSelected: (id) => unawaited(_cubit.selectCategory(id)),
             ),
             const SizedBox(height: KSpacing.s12),
@@ -243,19 +241,13 @@ class _ProductList extends StatelessWidget {
 
   final CatalogSuccess state;
   final Currency currency;
-  final CatalogFiltersModel? options;
-  final ValueChanged<ProductModel>? onOpen;
+  final CatalogOptionsModel? options;
+  final ValueChanged<int>? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.read<CatalogCubit>();
-    final rateState = context.watch<ExchangeRateCubit>().state;
-    final rate = rateState.rate;
-    final tints = {
-      for (final c in options?.categories ?? const <CategoryModel>[])
-        c.id: c.tintIndex,
-    };
     final products = state.products;
     final notices = <Widget>[
       if (state.staleError case final error?
@@ -267,13 +259,6 @@ class _ProductList extends StatelessWidget {
         StatusBanner.offline(
           message: l10n.cachedCatalogNote(_time(context, at)),
           onRetry: cubit.refresh,
-        ),
-      if (currency == Currency.syp &&
-          rate == null &&
-          rateState is ExchangeRateUnavailable)
-        StatusBanner.notice(
-          message: l10n.pricesInUsdNote,
-          onRetry: () => unawaited(context.read<ExchangeRateCubit>().load()),
         ),
     ];
 
@@ -311,9 +296,9 @@ class _ProductList extends StatelessWidget {
             return CatalogProductCardWidget(
               product: p,
               currency: currency,
-              rate: rate,
-              tintIndex: tints[p.categoryId] ?? p.categoryId.value,
-              onTap: open == null ? null : () => open(p),
+              // The same tint as on the details page.
+              tintIndex: p.category.id,
+              onTap: open == null ? null : () => open(p.id),
             );
           },
         ),

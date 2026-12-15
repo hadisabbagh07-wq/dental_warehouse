@@ -15,9 +15,9 @@ import 'package:dental_warehouse/features/scan/repo/ocr_recognizer.dart';
 import 'package:dental_warehouse/features/scan/repo/recognizer_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/catalog_app.dart';
 import '../../../helpers/fake_caching_services.dart';
 import '../../../helpers/scan_fakes.dart';
+import '../../../helpers/scripted_products_repo.dart';
 
 const _photo = CapturedImage(path: '/fake/photo-1.jpg');
 

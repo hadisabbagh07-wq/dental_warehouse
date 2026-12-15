@@ -1,31 +1,28 @@
 import 'package:dental_warehouse/core/components/product_thumb.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/responsive.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The top of the details page: the photo placeholder on the category
-/// tint (photos come later), the name, and the brand and category.
+/// The top of the details page: the product photo (or its initials on the
+/// category tint when there is none or it fails to load), the name, and
+/// the manufacturer and category ("أدوية › مضادات حيوية").
 class ProductDetailsHeaderWidget extends StatelessWidget {
-  const new({
-    required this.product,
-    required this.category,
-    required this.brand,
-    super.key,
-  });
+  const new({required this.product, super.key});
 
   final ProductModel product;
-  final CategoryModel? category;
-  final BrandModel? brand;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typo;
-    final meta = [?brand?.name, ?category?.name].join(' · ');
+    final category = product.category;
+    final path = [?category.parent?.name, category.name].join(' › ');
+    final meta = [?product.manufacturer, path].join(' · ');
     final thumb = context.widthPercent(28);
+    final image = product.imageUrl;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -35,15 +32,18 @@ class ProductDetailsHeaderWidget extends StatelessWidget {
             children: [
               ProductThumb(
                 name: product.name,
-                tintIndex: category?.tintIndex ?? 0,
+                tintIndex: category.id,
                 size: thumb,
+                image: ProductThumb.imageFor(image),
               ),
-              const SizedBox(height: KSpacing.s4),
-              Text(
-                context.l10n.noPhotoYet,
-                textAlign: TextAlign.center,
-                style: typo.label.copyWith(color: colors.muted),
-              ),
+              if (image == null) ...[
+                const SizedBox(height: KSpacing.s4),
+                Text(
+                  context.l10n.noPhoto,
+                  textAlign: TextAlign.center,
+                  style: typo.label.copyWith(color: colors.muted),
+                ),
+              ],
             ],
           ),
         ),
@@ -59,10 +59,8 @@ class ProductDetailsHeaderWidget extends StatelessWidget {
                   style: typo.title.copyWith(color: colors.ink),
                 ),
               ),
-              if (meta.isNotEmpty) ...[
-                const SizedBox(height: KSpacing.s4),
-                Text(meta, style: typo.label.copyWith(color: colors.muted)),
-              ],
+              const SizedBox(height: KSpacing.s4),
+              Text(meta, style: typo.label.copyWith(color: colors.muted)),
             ],
           ),
         ),

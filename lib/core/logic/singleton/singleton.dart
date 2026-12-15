@@ -42,7 +42,6 @@ import 'package:dental_warehouse/features/invoices/repo/invoices_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/invoices_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_store.dart';
 import 'package:dental_warehouse/features/invoices/web_services/invoices_web_services.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
@@ -411,18 +410,14 @@ Future<bool> _connectivityPlusCheck() async {
 /// register exactly what the app does, over test repos.
 void registerCatalogCubits(GetIt sl) {
   sl
-    ..registerFactory<CatalogCubit>(() => CatalogCubit(sl<ProductsReader>()))
+    ..registerFactory<CatalogCubit>(() => CatalogCubit(sl<CatalogReader>()))
     ..registerFactory<CatalogFiltersCubit>(
-      () => CatalogFiltersCubit(sl<CatalogFiltersRepo>()),
+      () => CatalogFiltersCubit(sl<CatalogReader>()),
     )
     ..registerFactory<FilterCountCubit>(
-      () => FilterCountCubit(sl<ProductsReader>()),
+      () => FilterCountCubit(sl<CatalogReader>()),
     )
-    ..registerFactoryParam<ProductDetailsCubit, ProductId, void>(
-      (id, _) => ProductDetailsCubit(
-        sl<ProductsReader>(),
-        sl<CatalogFiltersRepo>(),
-        id,
-      ),
+    ..registerFactoryParam<ProductDetailsCubit, int, void>(
+      (id, _) => ProductDetailsCubit(sl<CatalogReader>(), id),
     );
 }

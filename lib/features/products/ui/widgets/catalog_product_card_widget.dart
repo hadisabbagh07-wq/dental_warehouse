@@ -1,19 +1,18 @@
 import 'package:dental_warehouse/core/components/product_card.dart';
+import 'package:dental_warehouse/core/components/product_thumb.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/exchange_rate.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_tier.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/price_tier_labels.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A catalog row: retail and student prices in the chosen currency (SYP
-/// needs a [rate]; without one they stay in USD). Never wholesale.
+/// A catalog row: the product's photo (or initials), name, product code,
+/// the prices of its price group in the chosen currency, and stock.
 class CatalogProductCardWidget extends StatelessWidget {
   const new({
     required this.product,
     required this.currency,
-    required this.rate,
     required this.tintIndex,
     this.onTap,
     super.key,
@@ -21,26 +20,24 @@ class CatalogProductCardWidget extends StatelessWidget {
 
   final ProductModel product;
   final Currency currency;
-  final ExchangeRate? rate;
   final int tintIndex;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final prices = product.prices;
+    final image = product.imageUrl;
     return ProductCard(
       name: product.name,
-      code: product.sku,
-      price: priceIn(prices.retail, currency, rate),
-      priceLabel: l10n.retailPriceShort,
-      otherTier: (
-        label: l10n.studentPriceShort,
-        price: priceIn(prices.student, currency, rate),
-      ),
+      code: product.productCode,
+      tierPrices: [
+        for (final p in product.shownPrices)
+          (label: l10n.tierShort(p.tier), value: p.price.inCurrency(currency)),
+      ],
       stockLevel: stockLevelOf(product.stockStatus),
       stockQuantity: product.stockQuantity > 0 ? product.stockQuantity : null,
       tintIndex: tintIndex,
+      image: ProductThumb.imageFor(image),
       onTap: onTap,
     );
   }

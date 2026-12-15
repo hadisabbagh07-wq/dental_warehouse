@@ -4,7 +4,7 @@ import 'package:dental_warehouse/features/invoices/providers/sale_product_search
 import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/catalog_app.dart' show ScriptedProductsRepo;
+import '../../../helpers/scripted_products_repo.dart';
 
 const _debounce = Duration(milliseconds: 20);
 const _wait = Duration(milliseconds: 60);

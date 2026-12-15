@@ -1771,5 +1771,38 @@
   "photoSelected": "محدد",
   "@photoSelected": {
     "description": "Phase 5 photo recognition."
-  }
+  },
+  "priceTierStudent": "طالب",
+  "priceTierDoctor": "طبيب",
+  "priceTierPharmacist": "صيدلي",
+  "priceTierPublic": "عموم",
+  "priceTierStudentLong": "سعر الطالب",
+  "priceTierDoctorLong": "سعر الطبيب",
+  "priceTierPharmacistLong": "سعر الصيدلي",
+  "priceTierPublicLong": "سعر العموم",
+  "filterMainCategory": "التصنيف",
+  "filterSubcategory": "التصنيف الفرعي",
+  "filterManufacturer": "الشركة المصنّعة",
+  "anyManufacturer": "الكل",
+  "stockFilterAny": "الكل",
+  "stockFilterLowOrOut": "منخفض أو نافد",
+  "allSubcategories": "الكل",
+  "noPhoto": "لا توجد صورة",
+  "minStockAlertLine": "حد التنبيه: {quantity}",
+  "@minStockAlertLine": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "stockQuantityPlain": "{quantity}",
+  "@stockQuantityPlain": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "descriptionSection": "الوصف"
 }

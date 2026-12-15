@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,10 +18,11 @@ import 'package:material_ui/material_ui.dart';
 class ProductCard extends StatelessWidget {
   const new({
     required this.name,
-    required this.price,
     required this.stockLevel,
     required this.tintIndex,
     this.code,
+    this.price,
+    this.tierPrices,
     this.originalPrice,
     this.secondaryPrice,
     this.priceLabel,
@@ -30,13 +32,20 @@ class ProductCard extends StatelessWidget {
     this.onTap,
     this.onAdd,
     super.key,
-  });
+  }) : assert(
+         price != null || tierPrices != null,
+         'a card shows a price or tier prices',
+       );
 
   final String name;
 
   /// Shown under the name, for example "CMP-014".
   final String? code;
-  final Money price;
+  final Money? price;
+
+  /// Server prices with their tier names, shown side by side; the first in
+  /// the price colour. Used instead of [price] by the catalog.
+  final List<({String label, MoneyValue value})>? tierPrices;
 
   /// Set when the price was overridden; shown struck through.
   final Money? originalPrice;
@@ -107,13 +116,26 @@ class ProductCard extends StatelessWidget {
                         runSpacing: KSpacing.s4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (priceLabel case final label?)
-                            _TierPrice(
-                              label: label,
-                              child: PriceText(price, original: originalPrice),
-                            )
-                          else
-                            PriceText(price, original: originalPrice),
+                          if (tierPrices case final tiers?)
+                            for (final (i, t) in tiers.indexed)
+                              _TierPrice(
+                                label: t.label,
+                                child: PriceText.value(
+                                  t.value,
+                                  color: i == 0 ? null : colors.ink,
+                                ),
+                              )
+                          else if (price case final price?)
+                            if (priceLabel case final label?)
+                              _TierPrice(
+                                label: label,
+                                child: PriceText(
+                                  price,
+                                  original: originalPrice,
+                                ),
+                              )
+                            else
+                              PriceText(price, original: originalPrice),
                           if (otherTier case (:final label, :final price))
                             _TierPrice(
                               label: label,

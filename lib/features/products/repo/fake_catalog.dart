@@ -921,6 +921,7 @@ final List<ProductModel> fakeCatalog = List.unmodifiable([
     85,
     110,
     '6291000000617',
+    description: 'باراسيتامول لتسكين الألم وخفض الحرارة',
   ),
   _p(
     62,
@@ -949,6 +950,7 @@ final List<ProductModel> fakeCatalog = List.unmodifiable([
     140,
     175,
     '6291000000631',
+    description: 'مضاد حيوي واسع الطيف',
   ),
   _p(
     64,
@@ -1061,6 +1063,7 @@ ProductModel _p(
   int public,
   String? barcode, {
   bool active = true,
+  String? description,
 }) {
   final mainId = _mainOf(subcategory);
   final (mainName, group) = _main[mainId]!;
@@ -1070,6 +1073,7 @@ ProductModel _p(
     productCode: code,
     manufacturer: manufacturer,
     barcode: barcode,
+    description: description,
     category: CategoryModel(
       id: subcategory,
       name: _subcategories[subcategory]!,

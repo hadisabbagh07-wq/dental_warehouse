@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_search_model.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_state.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:dental_warehouse/features/products/providers/catalog/catalog_state.dart';
@@ -16,7 +15,7 @@ class CatalogCubit extends Cubit<CatalogState> {
   new(this._reader, {this.debounce = const Duration(milliseconds: 300)})
     : super(const CatalogState.initial());
 
-  final ProductsReader _reader;
+  final CatalogReader _reader;
   final Duration debounce;
   Timer? _timer;
   int _request = 0;
@@ -34,20 +33,22 @@ class CatalogCubit extends Cubit<CatalogState> {
     );
   }
 
-  /// The chips row: one category, or every category with null ("الكل").
-  Future<void> selectCategory(CategoryId? id) =>
-      _search(state.query.copyWith(categories: {?id}, page: 1));
+  /// The chips row: one main category, or all with null ("الكل"). A
+  /// subcategory chosen in the sheet is dropped.
+  Future<void> selectCategory(int? mainId) => _search(
+    state.query.copyWith(mainCategoryId: mainId, subcategoryId: null, page: 1),
+  );
 
   /// The filter sheet's result: its filters replace the current ones; the
   /// search text stays.
-  Future<void> applyFilters(CatalogQueryModel filters) =>
+  Future<void> applyFilters(CatalogSearchModel filters) =>
       _search(filters.copyWith(text: state.query.text, page: 1));
 
   Future<void> clearFilters() =>
       _search(state.query.withoutFilters().copyWith(page: 1));
 
   /// "No results" → start over: no text, no filters.
-  Future<void> clearAll() => _search(const CatalogQueryModel());
+  Future<void> clearAll() => _search(const CatalogSearchModel());
 
   /// Pull to refresh: keeps the list on screen; a failure shows a banner.
   Future<void> refresh() async {
@@ -55,15 +56,15 @@ class CatalogCubit extends Cubit<CatalogState> {
     if (shown is! CatalogSuccess) return await load();
     final id = ++_request;
     final query = shown.query.copyWith(page: 1);
-    final result = await _reader.list(query);
+    final result = await _reader.products(query.toRequest());
     if (isClosed || id != _request) return;
     switch (result) {
-      case Success(:final data) when data.products.isEmpty:
+      case Success(:final data) when data.items.isEmpty:
         emit(CatalogState.empty(query: query));
       case Success(:final data):
         emit(
           CatalogState.success(
-            products: data.products,
+            products: data.items,
             query: query,
             hasMore: data.hasMore,
             cachedAt: data.cachedAt,
@@ -82,13 +83,13 @@ class CatalogCubit extends Cubit<CatalogState> {
     final id = ++_request;
     emit(shown.copyWith(loadingMore: true, staleError: null));
     final query = shown.query.copyWith(page: shown.query.page + 1);
-    final result = await _reader.list(query);
+    final result = await _reader.products(query.toRequest());
     if (isClosed || id != _request) return;
     switch (result) {
       case Success(:final data):
         emit(
           shown.copyWith(
-            products: [...shown.products, ...data.products],
+            products: [...shown.products, ...data.items],
             query: query,
             hasMore: data.hasMore,
             loadingMore: false,
@@ -100,18 +101,18 @@ class CatalogCubit extends Cubit<CatalogState> {
     }
   }
 
-  Future<void> _search(CatalogQueryModel query) async {
+  Future<void> _search(CatalogSearchModel query) async {
     _timer?.cancel();
     final id = ++_request;
     emit(CatalogState.loading(query: query));
-    final result = await _reader.list(query);
+    final result = await _reader.products(query.toRequest());
     if (isClosed || id != _request) return;
     emit(switch (result) {
-      Success(:final data) when data.products.isEmpty => CatalogState.empty(
+      Success(:final data) when data.items.isEmpty => CatalogState.empty(
         query: query,
       ),
       Success(:final data) => CatalogState.success(
-        products: data.products,
+        products: data.items,
         query: query,
         hasMore: data.hasMore,
         cachedAt: data.cachedAt,

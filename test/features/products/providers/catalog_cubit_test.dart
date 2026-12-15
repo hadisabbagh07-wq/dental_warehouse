@@ -1,46 +1,54 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/products/data/models/catalog_query_model.dart';
-import 'package:dental_warehouse/features/products/data/models/product_model.dart';
-import 'package:dental_warehouse/features/products/data/models/product_page_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_options_model.dart';
+import 'package:dental_warehouse/features/products/data/models/catalog_search_model.dart';
+import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
+import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products.dart';
-import 'package:dental_warehouse/features/products/repo/fake_products_repo.dart';
-import 'package:dental_warehouse/features/products/repo/products_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockReader extends Mock implements ProductsReader;
-
-class _MockFilters extends Mock implements CatalogFiltersRepo;
+class _MockReader extends Mock implements CatalogReader;
 
 const _offline = ApiError(ApiErrorType.network);
 
-FakeProductsRepo _fake({int pageSize = 20}) => FakeProductsRepo(
-  permissions: () async => const {},
-  latency: Duration.zero,
-  pageSize: pageSize,
-);
+FakeCatalogRepo _fake() => FakeCatalogRepo(latency: Duration.zero);
 
 List<int> _ids(CatalogState s) => switch (s) {
-  CatalogSuccess(:final products) => [for (final p in products) p.id.value],
+  CatalogSuccess(:final products) => [for (final p in products) p.id],
   _ => const [],
 };
 
+ProductsPageModel _page(List<int> ids, {DateTime? cachedAt}) =>
+    ProductsPageModel(
+      items: [for (final id in ids) fakeCatalog.firstWhere((p) => p.id == id)],
+      pagination: Pagination(
+        currentPage: 1,
+        lastPage: 1,
+        perPage: 15,
+        total: ids.length,
+      ),
+      cachedAt: cachedAt,
+    );
+
 void main() {
-  setUpAll(() => registerFallbackValue(const CatalogQueryModel()));
+  setUpAll(() => registerFallbackValue(const ProductsQueryRequest()));
 
   blocTest<CatalogCubit, CatalogState>(
     'load: skeleton, then the first page',
     build: () => CatalogCubit(_fake()),
     act: (c) => c.load(),
     expect: () => [
-      const CatalogState.loading(query: CatalogQueryModel()),
+      const CatalogState.loading(query: CatalogSearchModel()),
       isA<CatalogSuccess>()
-          .having((s) => s.products, 'products', hasLength(20))
+          .having((s) => s.products, 'products', hasLength(15))
           .having((s) => s.hasMore, 'hasMore', isTrue)
           .having((s) => s.cachedAt, 'cachedAt', isNull),
     ],
@@ -48,17 +56,12 @@ void main() {
 
   blocTest<CatalogCubit, CatalogState>(
     'an empty catalog is empty',
-    build: () => CatalogCubit(
-      FakeProductsRepo(
-        permissions: () async => const {},
-        seed: const [],
-        latency: Duration.zero,
-      ),
-    ),
+    build: () =>
+        CatalogCubit(FakeCatalogRepo(seed: const [], latency: Duration.zero)),
     act: (c) => c.load(),
     expect: () => [
-      const CatalogState.loading(query: CatalogQueryModel()),
-      const CatalogState.empty(query: CatalogQueryModel()),
+      const CatalogState.loading(query: CatalogSearchModel()),
+      const CatalogState.empty(query: CatalogSearchModel()),
     ],
   );
 
@@ -67,8 +70,8 @@ void main() {
     build: () => CatalogCubit(_fake()..offline = true),
     act: (c) => c.load(),
     expect: () => [
-      const CatalogState.loading(query: CatalogQueryModel()),
-      const CatalogState.failure(error: _offline, query: CatalogQueryModel()),
+      const CatalogState.loading(query: CatalogSearchModel()),
+      const CatalogState.failure(error: _offline, query: CatalogSearchModel()),
     ],
   );
 
@@ -83,7 +86,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 60));
     },
     expect: () => [
-      const CatalogState.loading(query: CatalogQueryModel(text: 'فوجي')),
+      const CatalogState.loading(query: CatalogSearchModel(text: 'فوجي')),
       isA<CatalogSuccess>().having(_ids, 'ids', [4, 5]),
     ],
   );
@@ -92,63 +95,104 @@ void main() {
     expect(CatalogCubit(_fake()).debounce, const Duration(milliseconds: 300));
   });
 
-  test('chips pick one category or all; filters keep the text', () async {
+  test('the search becomes the Laravel query', () {
+    expect(
+      const CatalogSearchModel(
+        text: ' فوجي ',
+        mainCategoryId: 100,
+        manufacturer: 'GC',
+        lowStock: true,
+        page: 2,
+      ).toRequest(),
+      const ProductsQueryRequest(
+        search: 'فوجي',
+        categoryId: 100,
+        manufacturer: 'GC',
+        lowStock: true,
+        page: 2,
+      ),
+    );
+    expect(
+      const CatalogSearchModel(
+        mainCategoryId: 100,
+        subcategoryId: 2,
+      ).toRequest().categoryId,
+      2,
+      reason: 'the subcategory is narrower',
+    );
+    expect(const CatalogSearchModel(text: '  ').toRequest().search, isNull);
+    expect(
+      const CatalogSearchModel(
+        mainCategoryId: 1,
+        subcategoryId: 2,
+        manufacturer: 'x',
+        lowStock: true,
+      ).activeFilterCount,
+      3,
+    );
+  });
+
+  test('chips pick a main category or all; filters keep the text', () async {
     final cubit = CatalogCubit(_fake(), debounce: Duration.zero);
     addTearDown(cubit.close);
     await cubit.load();
-    cubit.textChanged('سنابل');
+
+    await cubit.selectCategory(fakePharmacyCategoryId);
+    expect(_ids(cubit.state), [61, 62, 63, 64, 65, 66, 67]);
+
+    cubit.textChanged('مضمضة');
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.query.text, 'سنابل');
-
-    await cubit.selectCategory(const CategoryId(2));
-    expect(cubit.state.query.categories, {const CategoryId(2)});
-    expect(cubit.state.query.text, 'سنابل');
-    expect(_ids(cubit.state), [11, 12, 17]);
-
-    await cubit.selectCategory(null);
-    expect(cubit.state.query.categories, isEmpty);
+    expect(_ids(cubit.state), [65]);
 
     await cubit.applyFilters(
-      const CatalogQueryModel(
+      const CatalogSearchModel(
         text: 'ignored',
-        stock: {StockStatus.out},
+        mainCategoryId: fakePharmacyCategoryId,
+        subcategoryId: 202,
         page: 4,
       ),
     );
-    expect(cubit.state.query.text, 'سنابل');
+    expect(cubit.state.query.text, 'مضمضة');
     expect(cubit.state.query.page, 1);
+    expect(cubit.state, isA<CatalogEmpty>(), reason: 'no mouthwash there');
+
+    await cubit.selectCategory(null);
+    expect(cubit.state.query.mainCategoryId, isNull);
+    expect(cubit.state.query.subcategoryId, isNull);
+    expect(_ids(cubit.state), [65]);
+
+    await cubit.applyFilters(const CatalogSearchModel(lowStock: true));
     expect(cubit.state.query.activeFilterCount, 1);
-    expect(cubit.state, isA<CatalogEmpty>(), reason: 'no out-of-stock burs');
+    expect(_ids(cubit.state), [65], reason: 'out of stock counts as low');
 
     await cubit.clearFilters();
-    expect(cubit.state.query, const CatalogQueryModel(text: 'سنابل'));
-    expect(_ids(cubit.state), [11, 12, 17]);
+    expect(cubit.state.query, const CatalogSearchModel(text: 'مضمضة'));
   });
 
   test('loadMore appends the next page, then stops', () async {
-    final cubit = CatalogCubit(_fake(pageSize: 25));
+    final cubit = CatalogCubit(_fake());
     addTearDown(cubit.close);
     await cubit.load();
-    await cubit.loadMore();
-    await cubit.loadMore();
-    expect(_ids(cubit.state), [for (var i = 1; i <= 60; i++) i]);
+    for (var i = 0; i < 5; i++) {
+      await cubit.loadMore();
+    }
+    expect(_ids(cubit.state), hasLength(67));
     expect((cubit.state as CatalogSuccess).hasMore, isFalse);
-    await cubit.loadMore();
-    expect(_ids(cubit.state), hasLength(60));
+    expect(_ids(cubit.state), isNot(contains(68)));
   });
 
   test('a failed refresh or next page keeps the list with a banner', () async {
-    final repo = _fake(pageSize: 25);
+    final repo = _fake();
     final cubit = CatalogCubit(repo);
     addTearDown(cubit.close);
     await cubit.load();
     repo.offline = true;
     await cubit.refresh();
-    expect(_ids(cubit.state), hasLength(25));
+    expect(_ids(cubit.state), hasLength(15));
     expect((cubit.state as CatalogSuccess).staleError, _offline);
     await cubit.loadMore();
-    expect(_ids(cubit.state), hasLength(25));
+    expect(_ids(cubit.state), hasLength(15));
     expect((cubit.state as CatalogSuccess).loadingMore, isFalse);
     repo.offline = false;
     await cubit.refresh();
@@ -156,18 +200,10 @@ void main() {
   });
 
   test('cached (offline) data is marked with its age', () async {
-    final at = DateTime.utc(2026, 12, 9, 7);
+    final at = DateTime.utc(2026, 12, 13, 7);
     final reader = _MockReader();
-    when(() => reader.list(any())).thenAnswer(
-      (_) async => Success(
-        ProductPageModel(
-          products: fakeProducts.take(2).toList(),
-          page: 1,
-          hasMore: false,
-          cachedAt: at,
-        ),
-      ),
-    );
+    when(() => reader.products(any()))
+        .thenAnswer((_) async => Success(_page([1, 2], cachedAt: at)));
     final cubit = CatalogCubit(reader);
     addTearDown(cubit.close);
     await cubit.load();
@@ -175,53 +211,46 @@ void main() {
   });
 
   test('a slow old search never overwrites a newer one', () async {
-    final slow = Completer<ApiResult<ProductPageModel>>();
+    final slow = Completer<ApiResult<ProductsPageModel>>();
     final reader = _MockReader();
-    when(() => reader.list(any())).thenAnswer((inv) {
-      final q = inv.positionalArguments.single as CatalogQueryModel;
-      if (q.categories.isEmpty) return slow.future;
-      return Future.syncValue(
-        Success(
-          ProductPageModel(
-            products: [fakeProducts[3]],
-            page: 1,
-            hasMore: false,
-          ),
-        ),
-      );
+    when(() => reader.products(any())).thenAnswer((inv) {
+      final q = inv.positionalArguments.single as ProductsQueryRequest;
+      if (q.categoryId == null) return slow.future;
+      return Future.syncValue(Success(_page([4])));
     });
     final cubit = CatalogCubit(reader);
     addTearDown(cubit.close);
     unawaited(cubit.load());
-    await cubit.selectCategory(const CategoryId(1));
-    slow.complete(
-      Success(
-        ProductPageModel(products: fakeProducts, page: 1, hasMore: false),
-      ),
-    );
+    await cubit.selectCategory(fakeDentalCategoryId);
+    slow.complete(Success(_page([1, 2, 3])));
     await Future<void>.delayed(Duration.zero);
     expect(_ids(cubit.state), [4]);
   });
 
   group('CatalogFiltersCubit', () {
-    blocTest<CatalogFiltersCubit, CatalogFiltersState>(
-      'loads once',
-      build: () => CatalogFiltersCubit(_fake()),
-      act: (c) async {
-        await c.load();
-        await c.load();
-      },
-      expect: () => [
-        const CatalogFiltersState.loading(),
-        const CatalogFiltersState.success(fakeCatalogFilters),
-      ],
-    );
+    test('loads the tree and manufacturers once', () async {
+      final cubit = CatalogFiltersCubit(_fake());
+      addTearDown(cubit.close);
+      final states = <CatalogFiltersState>[];
+      final sub = cubit.stream.listen(states.add);
+      await cubit.load();
+      await cubit.load();
+      await sub.cancel();
+      expect(states.first, const CatalogFiltersState.loading());
+      final options = (states.last as CatalogFiltersSuccess).options;
+      expect(states, hasLength(2));
+      expect(options.categories, fakeCategoryTree);
+      expect(options.manufacturers, contains('GSK'));
+      expect(options.subcategoriesOf(fakePharmacyCategoryId), hasLength(3));
+      expect(options.subcategoriesOf(null), isEmpty);
+    });
 
     blocTest<CatalogFiltersCubit, CatalogFiltersState>(
       'failure',
       build: () {
-        final repo = _MockFilters();
-        when(repo.filters).thenAnswer((_) async => const Failure(_offline));
+        final repo = _MockReader();
+        when(repo.categories).thenAnswer((_) async => const Failure(_offline));
+        when(repo.manufacturers).thenAnswer((_) async => const []);
         return CatalogFiltersCubit(repo);
       },
       act: (c) => c.load(),
@@ -230,5 +259,22 @@ void main() {
         const CatalogFiltersState.failure(_offline),
       ],
     );
+
+    test('manufacturers are read again before the sheet opens', () async {
+      final repo = _MockReader();
+      when(repo.categories).thenAnswer((_) async => Success(fakeCategoryTree));
+      var names = <String>[];
+      when(repo.manufacturers).thenAnswer((_) async => names);
+      final cubit = CatalogFiltersCubit(repo);
+      addTearDown(cubit.close);
+      await cubit.refreshManufacturers();
+      expect(cubit.state, const CatalogFiltersState.initial());
+      await cubit.load();
+      names = ['GC', 'GSK'];
+      await cubit.refreshManufacturers();
+      final options = (cubit.state as CatalogFiltersSuccess).options;
+      expect(options.manufacturers, ['GC', 'GSK']);
+      expect(options, isA<CatalogOptionsModel>());
+    });
   });
 }

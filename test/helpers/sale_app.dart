@@ -16,9 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'auth_harness.dart';
-import 'catalog_app.dart' show ScriptedProductsRepo;
 import 'customers_app.dart' show appRouter, settle, workerToken;
 import 'pump_component.dart';
+import 'scripted_products_repo.dart';
 import 'test_app.dart';
 
 /// Demo users of `FakeAuthRepo`: the token decides who is signed in.
