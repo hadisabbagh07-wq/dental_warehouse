@@ -24,6 +24,9 @@ abstract final class Routes {
   /// after [newSale] so `new` is never read as an id.
   static const invoiceDetails = '/invoices/:id';
 
+  /// Return goods from a final invoice; closes with the new invoice id.
+  static const saleReturn = '/invoices/:id/return';
+
   static const newPurchase = '/purchases/new';
 
   /// The barcode scanner, over everything. A `ScanRequestModel` travels
@@ -53,6 +56,7 @@ abstract final class Routes {
   static const newSaleName = 'newSale';
   static const saleReceiptName = 'saleReceipt';
   static const invoiceDetailsName = 'invoiceDetails';
+  static const saleReturnName = 'saleReturn';
   static const newPurchaseName = 'newPurchase';
   static const scanName = 'scan';
   static const scanPhotoName = 'scanPhoto';

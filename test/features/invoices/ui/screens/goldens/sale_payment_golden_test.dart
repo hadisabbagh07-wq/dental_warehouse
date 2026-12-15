@@ -146,7 +146,7 @@ void main() {
     await tap(tester, find.text('دين'));
     await tap(tester, button('حفظ كدين وطباعة'));
     await scrollToEnd(tester);
-    // "المتبقي (دين)" right after "المدفوع": the server's remaining, in USD.
+    // "المتبقي" right after "المدفوع": the server's remaining, in USD.
     await shoot(tester, 'receipt_debt_light');
   });
 

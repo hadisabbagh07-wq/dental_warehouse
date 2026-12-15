@@ -91,12 +91,12 @@ class _Line extends StatelessWidget {
                 Icon(
                   Icons.undo_rounded,
                   size: KSpacing.s16,
-                  color: colors.onDangerTint,
+                  color: colors.muted,
                 ),
                 const SizedBox(width: KSpacing.s4),
                 Text(
                   l10n.invoiceLineReturned(returned, line.quantity),
-                  style: typo.label.copyWith(color: colors.onDangerTint),
+                  style: typo.label.copyWith(color: colors.muted),
                 ),
               ],
             ),

@@ -514,7 +514,7 @@ final class FakeSalesRepo
           invoiceId: invoice.id,
           invoiceNumber: invoice.number,
           customer: invoice.customer,
-          processedBy: _user()!,
+          processedBy: (id: _user()!.id.value, name: _user()!.name),
           returnedAt: _now(),
         )..also(_returns.add));
     ret.items.add((line: line, quantity: count));
@@ -889,10 +889,7 @@ final class FakeSalesRepo
       final c? => PersonRefModel(id: c.id.value, name: c.name),
       null => null,
     },
-    processedBy: PersonRefModel(
-      id: r.processedBy.id.value,
-      name: r.processedBy.name,
-    ),
+    processedBy: PersonRefModel(id: r.processedBy.id, name: r.processedBy.name),
     total: r.total,
     settlement: ReturnSettlementModel(
       debtReduced: r.debtReduced,
@@ -1046,6 +1043,22 @@ final class FakeSalesRepo
       ..status = InvoiceStatus.replaced
       ..reason = ReissueReason.returned
       ..replacedBy = reissued;
+    // One of the three came back; it was paid, so it became store credit.
+    final line = old.items.single..returned = 1;
+    _returns.add(
+      _Return(
+          id: _nextReturn++,
+          invoiceId: old.id,
+          invoiceNumber: old.number,
+          customer: old.customer,
+          processedBy: (id: 2, name: 'رامي الحلبي'),
+          returnedAt: _now().subtract(const Duration(days: 8)),
+        )
+        ..items.add((line: line, quantity: 1))
+        ..deferred = false
+        ..storeCredit = line.adjusted
+        ..reissuedInvoiceId = reissued.id,
+    );
     sale(
       496,
       ago: const Duration(days: 4),
@@ -1182,7 +1195,7 @@ final class _Return {
   final int invoiceId;
   final String invoiceNumber;
   final CustomerModel? customer;
-  final AppUserModel processedBy;
+  final ({int id, String name}) processedBy;
   final DateTime returnedAt;
   final items = <({_Item line, int quantity})>[];
   bool deferred = true;
