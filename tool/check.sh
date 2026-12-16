@@ -130,6 +130,11 @@ if tracked=$(git ls-files | grep -E '(^|/)failures/'); then
 fi
 pass "no failures/ files tracked"
 
+step "Every EndPoints path is in docs/api_contract.md"
+dart run tool/endpoints_contract_audit.dart \
+  || fail "add the missing paths to docs/api_contract.md (CLAUDE.md section 10)"
+pass "every EndPoints path is in docs/api_contract.md"
+
 step "Goldens byte-identical (visual contract)"
 tool/golden_hashes.sh || fail "a golden changed: stop and show Saleh before/after images"
 pass "goldens match test/goldens.sha256"

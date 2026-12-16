@@ -162,6 +162,20 @@ void main() {
             .having((s) => s.staleError, 'stale', _offline),
       ],
     );
+
+    test('a next page after a failed one clears the banner', () async {
+      final c = CustomersListCubit(repo);
+      addTearDown(c.close);
+      await c.load();
+      repo.offline = true;
+      await c.loadMore();
+      expect((c.state as CustomersListSuccess).staleError, _offline);
+      repo.offline = false;
+      await c.loadMore();
+      final s = c.state as CustomersListSuccess;
+      expect(_ids(s), hasLength(6));
+      expect(s.staleError, isNull);
+    });
   });
 
   test('a slow answer to an older search never replaces a newer one', () async {

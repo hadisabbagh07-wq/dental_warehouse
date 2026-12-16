@@ -199,6 +199,21 @@ void main() {
     expect((cubit.state as CatalogSuccess).staleError, isNull);
   });
 
+  test('a next page after a failed one clears the banner', () async {
+    final repo = _fake();
+    final cubit = CatalogCubit(repo);
+    addTearDown(cubit.close);
+    await cubit.load();
+    repo.offline = true;
+    await cubit.loadMore();
+    expect((cubit.state as CatalogSuccess).staleError, _offline);
+    repo.offline = false;
+    await cubit.loadMore();
+    final s = cubit.state as CatalogSuccess;
+    expect(_ids(s), hasLength(30));
+    expect(s.staleError, isNull);
+  });
+
   test('cached (offline) data is marked with its age', () async {
     final at = DateTime.utc(2026, 12, 13, 7);
     final reader = _MockReader();

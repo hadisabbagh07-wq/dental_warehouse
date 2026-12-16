@@ -55,11 +55,13 @@ void main() {
         ErrorHandler.handle(
           _status(422, {
             'message': 'البيانات غير صالحة',
-            'errors': {
-              'price_usd_cents': ['السعر أقل من سعر التكلفة'],
-              'qty': 'الكمية مطلوبة',
-              'ignored': 5,
-              'empty': <Object?>[],
+            'data': {
+              'errors': {
+                'price_usd_cents': ['السعر أقل من سعر التكلفة'],
+                'qty': 'الكمية مطلوبة',
+                'ignored': 5,
+                'empty': <Object?>[],
+              },
             },
           }),
         ),
@@ -79,14 +81,21 @@ void main() {
       const empty = ApiError(ApiErrorType.validation, statusCode: 422);
       expect(ErrorHandler.handle(_status(422, 'oops')), empty);
       expect(
-        ErrorHandler.handle(_status(422, {'message': '', 'errors': 'x'})),
+        ErrorHandler.handle(
+          _status(422, {
+            'message': '',
+            'data': {'errors': 'x'},
+          }),
+        ),
         empty,
       );
       expect(
         ErrorHandler.handle(
           _status(422, {
-            'errors': {
-              1: ['x'],
+            'data': {
+              'errors': {
+                1: ['x'],
+              },
             },
           }),
         ),
@@ -94,7 +103,8 @@ void main() {
       );
     });
 
-    test('422 reads our machine codes next to the messages', () {
+    test('the old contract (top-level code, errors, error_codes) is '
+        'ignored', () {
       expect(
         ErrorHandler.handle(
           _status(422, {
@@ -103,39 +113,24 @@ void main() {
             'errors': {
               'lines.1.quantity': ['الكمية أكبر من المتوفر'],
             },
-            'error_codes': {
-              'lines.1.quantity': 'insufficient_stock',
-              'lines.2.unit_price': 'below_cost',
-              'bad': 3,
-              'blank': '',
-              4: 'x',
-            },
+            'error_codes': {'lines.1.quantity': 'insufficient_stock'},
           }),
         ),
         const ApiError(
           ApiErrorType.validation,
           statusCode: 422,
           message: 'تعذّر حفظ الفاتورة',
-          code: 'invalid_lines',
-          fieldErrors: {
-            'lines.1.quantity': ['الكمية أكبر من المتوفر'],
-          },
-          fieldCodes: {
-            'lines.1.quantity': 'insufficient_stock',
-            'lines.2.unit_price': 'below_cost',
-          },
         ),
-      );
-      expect(
-        ErrorHandler.handle(_status(422, {'code': '', 'error_codes': 'x'})),
-        const ApiError(ApiErrorType.validation, statusCode: 422),
       );
     });
 
     test('409 is a conflict with its code and message', () {
       expect(
         ErrorHandler.handle(
-          _status(409, {'message': 'تغيّر سعر الصرف', 'code': 'rate_changed'}),
+          _status(409, {
+            'message': 'تغيّر سعر الصرف',
+            'data': {'error_code': 'rate_changed'},
+          }),
         ),
         const ApiError(
           ApiErrorType.conflict,

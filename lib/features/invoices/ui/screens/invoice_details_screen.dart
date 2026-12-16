@@ -253,7 +253,10 @@ class _Details extends StatelessWidget {
               onPressed: () => unawaited(_openReturn(context, i.id)),
             ),
           ],
-          if (i.status == InvoiceStatus.finalized &&
+          // Not while a return waits for its reissue: the reissue changes
+          // what is owed.
+          if (state.pending == null &&
+              i.status == InvoiceStatus.finalized &&
               !i.payment.due.usd.isZero) ...[
             const SizedBox(height: KSpacing.s12),
             AppButton(

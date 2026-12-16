@@ -109,10 +109,8 @@ enum ApiErrorType {
 /// A failed call. [message] is a server message meant for the user, if
 /// any; [fieldErrors] maps a field to its messages, as Laravel sends them;
 /// [code] is the server's machine-readable reason (`data.error_code`, for
-/// example `invalid_credentials`) and
-/// [fieldCodes] maps a field to its reason (`lines.0.quantity` →
-/// `insufficient_stock`): code compares these, never messages. [cause] is
-/// for logs only and never shown or compared.
+/// example `invalid_credentials`): code compares it, never messages.
+/// [cause] is for logs only and never shown or compared.
 @immutable
 final class ApiError {
   const new(
@@ -121,7 +119,6 @@ final class ApiError {
     this.statusCode,
     this.fieldErrors = const {},
     this.code,
-    this.fieldCodes = const {},
     this.cause,
   });
 
@@ -130,7 +127,6 @@ final class ApiError {
   final int? statusCode;
   final Map<String, List<String>> fieldErrors;
   final String? code;
-  final Map<String, String> fieldCodes;
   final Object? cause;
 
   List<String> errorsFor(String field) => fieldErrors[field] ?? const [];
@@ -142,8 +138,7 @@ final class ApiError {
       other.message == message &&
       other.statusCode == statusCode &&
       other.code == code &&
-      _sameFieldErrors(other.fieldErrors, fieldErrors) &&
-      _sameFieldCodes(other.fieldCodes, fieldCodes);
+      _sameFieldErrors(other.fieldErrors, fieldErrors);
 
   @override
   int get hashCode => Object.hash(
@@ -156,15 +151,11 @@ final class ApiError {
         (e) => Object.hash(e.key, Object.hashAll(e.value)),
       ),
     ),
-    Object.hashAllUnordered(
-      fieldCodes.entries.map((e) => Object.hash(e.key, e.value)),
-    ),
   );
 
   @override
   String toString() =>
-      'ApiError(${type.name}, $statusCode, $code, $message, $fieldErrors, '
-      '$fieldCodes)';
+      'ApiError(${type.name}, $statusCode, $code, $message, $fieldErrors)';
 }
 
 bool _sameFieldErrors(
@@ -181,6 +172,3 @@ bool _sameFieldErrors(
   }
   return true;
 }
-
-bool _sameFieldCodes(Map<String, String> a, Map<String, String> b) =>
-    a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
