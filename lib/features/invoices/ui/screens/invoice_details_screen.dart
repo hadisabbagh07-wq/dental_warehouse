@@ -20,6 +20,7 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_state.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/payment_receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_amounts_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_lines_card_widget.dart';
@@ -152,6 +153,24 @@ class _Details extends StatelessWidget {
     }
   }
 
+  /// Opens "تسديد دين"; after a payment, reloads this invoice and shows
+  /// the payment receipt.
+  Future<void> _openPayment(BuildContext context, int id) async {
+    final cubit = context.read<InvoiceDetailsCubit>();
+    final router = GoRouter.of(context);
+    final receipt = await router.pushNamed<DebtReceipt>(
+      Routes.debtPaymentName,
+      pathParameters: {'id': '$id'},
+    );
+    if (receipt == null) return;
+    unawaited(cubit.refresh());
+    await router.pushNamed<Object?>(
+      Routes.paymentReceiptName,
+      pathParameters: {'id': '$id'},
+      extra: receipt,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -232,6 +251,16 @@ class _Details extends StatelessWidget {
               variant: AppButtonVariant.secondary,
               expand: true,
               onPressed: () => unawaited(_openReturn(context, i.id)),
+            ),
+          ],
+          if (i.status == InvoiceStatus.finalized &&
+              !i.payment.due.usd.isZero) ...[
+            const SizedBox(height: KSpacing.s12),
+            AppButton(
+              label: l10n.debtPayAction,
+              icon: Icons.payments_outlined,
+              expand: true,
+              onPressed: () => unawaited(_openPayment(context, i.id)),
             ),
           ],
           const SizedBox(height: KSpacing.s16),

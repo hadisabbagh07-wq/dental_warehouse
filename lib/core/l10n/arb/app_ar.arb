@@ -380,10 +380,6 @@
   "@debtsSection": {
     "description": "Section title on customer details (admin)."
   },
-  "debtsComingSoon": "تظهر هنا ديون الزبون ودفعاته بعد إضافة الفواتير.",
-  "@debtsComingSoon": {
-    "description": "Placeholder for the debts section."
-  },
   "editCustomer": "تعديل",
   "@editCustomer": {
     "description": "Button that opens the edit form."
@@ -2069,5 +2065,173 @@
   "returnContinueReissue": "متابعة إعادة الإصدار",
   "@returnContinueReissue": {
     "description": "Invoice details: a return was tapped but not reissued"
+  },
+  "debtPayAction": "تسديد دين",
+  "@debtPayAction": {
+    "description": "Invoice details: open the debt payment"
+  },
+  "debtPayTitle": "تسديد دين",
+  "@debtPayTitle": {
+    "description": "Debt payment screen title"
+  },
+  "debtPayInvoice": "الفاتورة {number}",
+  "@debtPayInvoice": {
+    "description": "Debt payment: which invoice",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "debtEquivalent": "يعادل {amount}",
+  "@debtEquivalent": {
+    "description": "Debt payment: remaining in the other currency (server value)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtPayRemaining": "كامل المتبقي",
+  "@debtPayRemaining": {
+    "description": "Debt payment: fill the whole remaining"
+  },
+  "debtPayHint": "تبقى الفاتورة برقمها نفسه، ويحسب الخادم المتبقي بعد الدفعة.",
+  "@debtPayHint": {
+    "description": "Debt payment hint"
+  },
+  "debtPaySubmit": "تسجيل الدفعة",
+  "@debtPaySubmit": {
+    "description": "Debt payment: main button"
+  },
+  "debtPayConfirmTitle": "تسجيل دفعة {amount}؟",
+  "@debtPayConfirmTitle": {
+    "description": "Debt payment: confirm",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtPayConfirmMessage": "تُسجَّل الدفعة على الفاتورة {number} ولا يمكن التراجع عنها من التطبيق.",
+  "@debtPayConfirmMessage": {
+    "description": "Debt payment: confirm",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "debtPayForbidden": "تسديد الدين غير متاح لحسابك حالياً",
+  "@debtPayForbidden": {
+    "description": "Debt payment: 403"
+  },
+  "debtNothingDue": "لا دين على هذه الفاتورة.",
+  "@debtNothingDue": {
+    "description": "Debt payment: nothing to pay"
+  },
+  "paymentReceiptTitle": "إيصال دفعة",
+  "@paymentReceiptTitle": {
+    "description": "Payment receipt screen title"
+  },
+  "paymentReceiptNumber": "دفعة رقم {id}",
+  "@paymentReceiptNumber": {
+    "description": "Payment receipt header",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentReceiptInvoice": "الفاتورة",
+  "@paymentReceiptInvoice": {
+    "description": "Payment receipt: invoice number label"
+  },
+  "paymentReceiptPaidOff": "سُدّدت الفاتورة بالكامل",
+  "@paymentReceiptPaidOff": {
+    "description": "Payment receipt: nothing left"
+  },
+  "paymentReceiptRemainingMissing": "افتح الفاتورة لمعرفة المتبقي بعد الدفعة.",
+  "@paymentReceiptRemainingMissing": {
+    "description": "Payment receipt: the invoice could not be read again"
+  },
+  "accountOpen": "عرض حساب الزبون",
+  "@accountOpen": {
+    "description": "Customer details: open the account"
+  },
+  "accountHint": "الرصيد والفواتير المفتوحة",
+  "@accountHint": {
+    "description": "Customer details: debts card"
+  },
+  "accountTitle": "حساب {name}",
+  "@accountTitle": {
+    "description": "Customer account title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountScreenTitle": "حساب الزبون",
+  "@accountScreenTitle": {
+    "description": "Customer account title before it loads"
+  },
+  "accountOutstanding": "الدين المستحق",
+  "@accountOutstanding": {
+    "description": "Account figure"
+  },
+  "accountOverdue": "منه متأخر السداد",
+  "@accountOverdue": {
+    "description": "Account figure"
+  },
+  "accountCredit": "رصيد للزبون",
+  "@accountCredit": {
+    "description": "Account figure"
+  },
+  "accountNetBalance": "صافي الرصيد",
+  "@accountNetBalance": {
+    "description": "Account figure"
+  },
+  "accountInvoiced": "إجمالي الفواتير",
+  "@accountInvoiced": {
+    "description": "Account figure"
+  },
+  "accountPaid": "إجمالي المدفوع",
+  "@accountPaid": {
+    "description": "Account figure"
+  },
+  "accountOpenInvoices": "الفواتير المفتوحة ({count})",
+  "@accountOpenInvoices": {
+    "description": "Account: open invoices section",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountNoOpenInvoices": "لا فواتير مفتوحة على هذا الزبون.",
+  "@accountNoOpenInvoices": {
+    "description": "Account: no open invoices"
+  },
+  "accountForbiddenTitle": "الحساب غير متاح",
+  "@accountForbiddenTitle": {
+    "description": "Account: 403 title"
+  },
+  "accountForbiddenMessage": "حساب الزبون متاح للمدير فقط.",
+  "@accountForbiddenMessage": {
+    "description": "Account: 403 message"
+  },
+  "accountLoadError": "تعذّر تحميل حساب الزبون",
+  "@accountLoadError": {
+    "description": "Account: load error"
+  },
+  "accountInvoiceDue": "المتبقي {amount}",
+  "@accountInvoiceDue": {
+    "description": "Account: open invoice remaining",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

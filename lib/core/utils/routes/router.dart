@@ -14,9 +14,12 @@ import 'package:dental_warehouse/features/customers/ui/screens/customer_details_
 import 'package:dental_warehouse/features/customers/ui/screens/customer_form_screen.dart';
 import 'package:dental_warehouse/features/customers/ui/screens/customers_screen.dart';
 import 'package:dental_warehouse/features/home/ui/screens/home_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/customer_account_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/debt_payment_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoice_details_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/payment_receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
@@ -113,6 +116,12 @@ final class AppRouter {
               CustomerFormScreen(id: _customerId(state)),
         ),
         GoRoute(
+          path: Routes.customerAccount,
+          name: Routes.customerAccountName,
+          builder: (context, state) =>
+              CustomerAccountScreen(id: _customerId(state)),
+        ),
+        GoRoute(
           path: Routes.settings,
           name: Routes.settingsName,
           builder: (context, state) => const SettingsScreen(),
@@ -143,6 +152,21 @@ final class AppRouter {
           path: Routes.saleReturn,
           name: Routes.saleReturnName,
           builder: (context, state) => SaleReturnScreen(id: _invoiceId(state)),
+        ),
+        GoRoute(
+          path: Routes.debtPayment,
+          name: Routes.debtPaymentName,
+          builder: (context, state) => DebtPaymentScreen(id: _invoiceId(state)),
+        ),
+        GoRoute(
+          path: Routes.paymentReceipt,
+          name: Routes.paymentReceiptName,
+          builder: (context, state) => PaymentReceiptScreen(
+            receipt: switch (state.extra) {
+              final DebtReceipt receipt => receipt,
+              _ => null,
+            },
+          ),
         ),
         GoRoute(
           path: Routes.scan,

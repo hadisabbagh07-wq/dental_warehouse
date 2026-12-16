@@ -3,10 +3,10 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_parts_widget.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
@@ -69,13 +69,13 @@ class ReceiptWidget extends StatelessWidget {
               style: small,
             ),
           divider,
-          _Pair(
+          ReceiptPair(
             label: l10n.saleCustomerLabel,
             value: i.customer?.name ?? l10n.walkInCustomer,
           ),
           if (i.seller case final seller?)
-            _Pair(label: l10n.receiptSeller, value: seller.name),
-          _Pair(
+            ReceiptPair(label: l10n.receiptSeller, value: seller.name),
+          ReceiptPair(
             label: l10n.paymentTypeLabel,
             value: switch (i.payment.status) {
               PaymentStatus.paid => l10n.paymentFull,
@@ -84,7 +84,7 @@ class ReceiptWidget extends StatelessWidget {
               PaymentStatus.unknown => i.payment.summary ?? '',
             },
           ),
-          _Pair(
+          ReceiptPair(
             label: l10n.salePriceTierLabel,
             value: i.priceTierLabel ?? l10n.tierShort(i.priceTier),
           ),
@@ -92,21 +92,25 @@ class ReceiptWidget extends StatelessWidget {
           for (final item in i.items) ..._line(context, item, currency),
           divider,
           if (total.isLessThan(listTotal))
-            _Pair(label: l10n.receiptTotalBeforeDiscount, money: listTotal),
-          _Pair(label: l10n.saleTotal, money: total, strong: true),
-          _Pair(
+            ReceiptPair(
+              label: l10n.receiptTotalBeforeDiscount,
+              money: listTotal,
+            ),
+          ReceiptPair(label: l10n.saleTotal, money: total, strong: true),
+          ReceiptPair(
             label: l10n.receiptEquivalent,
             money: i.totals.adjusted.inCurrency(currency.other),
           ),
-          _Pair(
+          ReceiptPair(
             label: l10n.receiptRate,
             value: formatter.rateValue(i.exchangeRate),
           ),
-          _Pair(
+          ReceiptPair(
             label: l10n.receiptPaid,
             money: i.payment.paid.inCurrency(currency),
           ),
-          if (!due.isZero) _Pair(label: l10n.receiptRemaining, money: due),
+          if (!due.isZero)
+            ReceiptPair(label: l10n.receiptRemaining, money: due),
           divider,
           Text(l10n.receiptThanks, textAlign: TextAlign.center, style: small),
         ],
@@ -140,7 +144,7 @@ List<Widget> _line(
             style: small,
           ),
         ),
-        _Money(item.adjustedLineTotal.inCurrency(currency)),
+        ReceiptMoney(item.adjustedLineTotal.inCurrency(currency)),
       ],
     ),
     if (lowered)
@@ -152,64 +156,4 @@ List<Widget> _line(
       ),
     const SizedBox(height: KSpacing.s8),
   ];
-}
-
-class _Money extends StatelessWidget {
-  const new(this.amount, {this.strong = false});
-
-  final MoneyValue amount;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    final typo = context.typo;
-    return Text(
-      const MoneyFormatter().formatValue(amount),
-      // As PriceText: "$" before the number; SYP follows the RTL text.
-      textDirection: amount.currency == Currency.usd ? TextDirection.ltr : null,
-      style: (strong ? typo.bodyStrong : typo.body).copyWith(
-        color: context.colors.ink,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-  }
-}
-
-class _Pair extends StatelessWidget {
-  const new({required this.label, this.value, this.money, this.strong = false});
-
-  final String label;
-  final String? value;
-  final MoneyValue? money;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typo;
-    final style = (strong ? typo.bodyStrong : typo.body).copyWith(
-      color: colors.ink,
-    );
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: KSpacing.s4),
-      child: MergeSemantics(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: Text(label, style: style)),
-            if (money case final m?)
-              _Money(m, strong: strong)
-            else
-              Flexible(
-                child: Text(
-                  value ?? '',
-                  textAlign: TextAlign.end,
-                  style: style,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

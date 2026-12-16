@@ -395,8 +395,21 @@ directly (0 in the examples).
 
 - "تسديد دين" uses `POST /invoices/{id}/payments`; the invoice keeps its
   number.
-- Paying more than due: `422 validation_failed` (key `amount`).
+- Paying more than due: `422 validation_failed` (key `amount`); the app
+  shows the server's message under the amount field.
+- The app shows "تسديد دين" on a final invoice whose `payment.due.usd` is
+  not zero, for workers and admins. "كامل المتبقي" sends
+  `payment.due[currency]` exactly as the server sent it. After a payment
+  the app reads `GET /invoices/{id}` again for the new remaining (the
+  `Payment` response has no invoice) and prints a payment receipt.
 - `POST /invoices/{id}/settle` (issues a new invoice) is not used for now.
+
+| Method | Path | `data` |
+| --- | --- | --- |
+| GET | `/customers/{id}/account` (admin) | the account (see Customers) |
+
+- The customer account opens from the admin's customer details ("عرض حساب
+  الزبون"); a worker gets `403` and sees "حساب الزبون متاح للمدير فقط.".
 
 ## Not used by the app
 
@@ -431,6 +444,12 @@ What Laravel should change. The app already handles today's behaviour.
   customer off a draft. Until then the sale's customer picker has no
   "زبون نقدي" row once a draft exists, and a worker who picked the wrong
   customer is stuck with it (draft cancel is `403` for workers).
+- Payments: confirm whether a worker may `POST /invoices/{id}/payments` on
+  their own invoice (the collection shows no `403`; the app allows it and
+  shows "تسديد الدين غير متاح لحسابك حالياً" on a `403`).
+- Reissue after a return the invoice's debt fully covers: the app sends
+  `settlement: store_credit` (nothing is left to refund). Confirm Laravel
+  accepts that, or make `settlement` optional when the debt takes it all.
 - Send the discount amount ready-made on each item (and the invoice
   total discount). Until then the receipt prints "قبل الخصم" with the list
   total next to a lowered line, because the app may not subtract amounts;
