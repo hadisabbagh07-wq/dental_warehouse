@@ -1,0 +1,253 @@
+{
+  "method": "GET",
+  "path": "/returns?per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 4,
+          "return_number": "RET-202612-00004",
+          "invoice": {
+            "id": 6,
+            "invoice_number": "INV-202612-00006"
+          },
+          "customer": {
+            "id": 4,
+            "name": "د. رنا الخطيب"
+          },
+          "processed_by": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "total": {
+            "usd": 5,
+            "syp": 750
+          },
+          "settlement": {
+            "debt_reduced": {
+              "usd": 0,
+              "syp": 0
+            },
+            "store_credit": {
+              "usd": 0,
+              "syp": 0
+            },
+            "refund": {
+              "usd": 0,
+              "currency": null,
+              "amount": null,
+              "method": null
+            }
+          },
+          "deferred": false,
+          "reissued_invoice_id": 17,
+          "reason": "الزبون غيّر رأيو",
+          "window_overridden": false,
+          "returned_at": "2026-12-17T21:57:14+00:00",
+          "items": [
+            {
+              "invoice_item_id": 15,
+              "product_id": 15,
+              "product_name": "سرنغات 5 مل (علبة 100)",
+              "quantity": 1,
+              "restocked": true,
+              "unit_price": {
+                "usd": 5,
+                "syp": 750
+              },
+              "line_total": {
+                "usd": 5,
+                "syp": 750
+              }
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "return_number": "RET-202612-00003",
+          "invoice": {
+            "id": 14,
+            "invoice_number": "INV-202612-00014"
+          },
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد"
+          },
+          "processed_by": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "total": {
+            "usd": 3.4,
+            "syp": 452.2
+          },
+          "settlement": {
+            "debt_reduced": {
+              "usd": 0,
+              "syp": 0
+            },
+            "store_credit": {
+              "usd": 0,
+              "syp": 0
+            },
+            "refund": {
+              "usd": 0,
+              "currency": null,
+              "amount": null,
+              "method": null
+            }
+          },
+          "deferred": false,
+          "reissued_invoice_id": 16,
+          "reason": null,
+          "window_overridden": false,
+          "returned_at": "2026-12-17T21:57:13+00:00",
+          "items": [
+            {
+              "invoice_item_id": 37,
+              "product_id": 9,
+              "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
+              "quantity": 1,
+              "restocked": true,
+              "unit_price": {
+                "usd": 3.4,
+                "syp": 450
+              },
+              "line_total": {
+                "usd": 3.4,
+                "syp": 450
+              }
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "return_number": "RET-202612-00002",
+          "invoice": {
+            "id": 14,
+            "invoice_number": "INV-202612-00014"
+          },
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد"
+          },
+          "processed_by": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "total": {
+            "usd": 3.4,
+            "syp": 452.2
+          },
+          "settlement": {
+            "debt_reduced": {
+              "usd": 0,
+              "syp": 0
+            },
+            "store_credit": {
+              "usd": 0,
+              "syp": 0
+            },
+            "refund": {
+              "usd": 0,
+              "currency": null,
+              "amount": null,
+              "method": null
+            }
+          },
+          "deferred": false,
+          "reissued_invoice_id": 16,
+          "reason": null,
+          "window_overridden": false,
+          "returned_at": "2026-12-17T21:57:13+00:00",
+          "items": [
+            {
+              "invoice_item_id": 37,
+              "product_id": 9,
+              "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
+              "quantity": 1,
+              "restocked": true,
+              "unit_price": {
+                "usd": 3.4,
+                "syp": 450
+              },
+              "line_total": {
+                "usd": 3.4,
+                "syp": 450
+              }
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "return_number": "RET-202612-00001",
+          "invoice": {
+            "id": 10,
+            "invoice_number": "INV-202612-00010"
+          },
+          "customer": {
+            "id": 10,
+            "name": "سعاد قاسم"
+          },
+          "processed_by": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "total": {
+            "usd": 13.5,
+            "syp": 2025
+          },
+          "settlement": {
+            "debt_reduced": {
+              "usd": 0,
+              "syp": 0
+            },
+            "store_credit": {
+              "usd": 13.5,
+              "syp": 2025
+            },
+            "refund": {
+              "usd": 0,
+              "currency": null,
+              "amount": null,
+              "method": null
+            }
+          },
+          "deferred": false,
+          "reissued_invoice_id": 11,
+          "reason": "علبة شرائح زيادة",
+          "window_overridden": false,
+          "returned_at": "2026-12-17T21:57:04+00:00",
+          "items": [
+            {
+              "invoice_item_id": 27,
+              "product_id": 21,
+              "product_name": "شرائح سكر (50 شريحة)",
+              "quantity": 1,
+              "restocked": true,
+              "unit_price": {
+                "usd": 13.5,
+                "syp": 2025
+              },
+              "line_total": {
+                "usd": 13.5,
+                "syp": 2025
+              }
+            }
+          ]
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 4
+      }
+    }
+  }
+}

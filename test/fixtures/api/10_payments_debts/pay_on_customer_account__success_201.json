@@ -1,0 +1,42 @@
+{
+  "method": "POST",
+  "path": "/customers/{{customer_id}}/payments",
+  "request_body": {
+    "amount": 1000,
+    "currency": "syp",
+    "method": "cash"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تمت الإضافة بنجاح.",
+    "data": {
+      "id": 11,
+      "customer": {
+        "id": 11,
+        "name": "د. ياسر عبد الله"
+      },
+      "currency": "syp",
+      "amount": 1000,
+      "value": {
+        "usd": 7.5188,
+        "syp": 1000
+      },
+      "exchange_rate": 133,
+      "method": "cash",
+      "note": null,
+      "paid_at": "2026-12-17T21:57:14+00:00",
+      "is_voided": false,
+      "voided_at": null,
+      "void_reason": null,
+      "allocations": [
+        {
+          "invoice_id": 13,
+          "invoice_number": "INV-202612-00013",
+          "amount_usd": 2.8
+        }
+      ]
+    }
+  }
+}

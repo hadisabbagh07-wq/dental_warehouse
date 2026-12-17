@@ -12,7 +12,8 @@
     "code": 201,
     "message": "تمت الإضافة بنجاح.",
     "data": {
-      "id": 18,
+      "id": 7,
+      "key": null,
       "name": "مستحضرات أطفال",
       "type": "category",
       "parent_id": null,
@@ -22,7 +23,7 @@
       "is_active": true,
       "products_count": 0,
       "subcategories": [],
-      "created_at": "2026-12-11T19:59:30+00:00"
+      "created_at": "2026-12-17T21:57:09+00:00"
     }
   }
 }

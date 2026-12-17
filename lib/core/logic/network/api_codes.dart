@@ -6,6 +6,7 @@ abstract final class ApiCodes {
   static const invalidCredentials = 'invalid_credentials';
   static const unauthenticated = 'unauthenticated';
   static const forbidden = 'forbidden';
+  static const invoiceEditForbidden = 'invoice_edit_forbidden';
   static const notFound = 'not_found';
   static const productNotFound = 'product_not_found';
   static const draftNotFound = 'draft_not_found';

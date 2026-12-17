@@ -32,7 +32,7 @@ CustomersRepoImpl _over(HttpClientAdapter adapter) => CustomersRepoImpl(
 
 CustomerDraft _draftOf(Map<String, Object?> body) => CustomerDraft.validate(
   name: body['name']! as String,
-  role: CustomerRole.values.byName(body['role']! as String),
+  priceTier: PriceTier.values.byName(body['price_tier']! as String),
   phone: body['phone']! as String,
   shopName: body['shop_name'] as String? ?? '',
   address: body['address'] as String? ?? '',
@@ -51,14 +51,14 @@ void main() {
   });
 
   test(
-    'list sends search, role and page; a blank search is left out',
+    'list sends search, price_tier and page; a blank search is left out',
     () async {
       await repo.list(query: '   ', page: 2);
-      await repo.list(query: ' حداد ', role: CustomerRole.doctor);
+      await repo.list(query: ' حداد ', priceTier: PriceTier.first);
       expect(server.requests[0].uri.queryParameters, {'page': '2'});
       expect(server.requests[1].uri.queryParameters, {
         'search': 'حداد',
-        'role': 'doctor',
+        'price_tier': 'first',
         'page': '1',
       });
     },
@@ -67,7 +67,7 @@ void main() {
   test(
     'an edit is a PUT of the collection body, cleared fields as null',
     () async {
-      final fixture = apiFixture('06_customers/update_customer__success_200');
+      final fixture = apiFixture('07_customers/update_customer__success_200');
       final body = fixture.requestBody! as Map<String, Object?>;
       await repo.update(const CustomerId(9), _draftOf(body));
       final sent = server.requests.single;
@@ -80,7 +80,7 @@ void main() {
   test('the collection examples parse', () async {
     final list = (await _over(
       FakeAdapter(
-        body: apiResponse('06_customers/list_customers__success_200'),
+        body: apiResponse('07_customers/list_customers__success_200'),
       ),
     ).list()).dataOrNull!;
     expect(list.items, isNotEmpty);
@@ -91,23 +91,23 @@ void main() {
               FakeAdapter(
                 status: 201,
                 body: apiResponse(
-                  '06_customers/create_customer_without_shop_student__success_201',
+                  '07_customers/create_customer_without_shop_student__success_201',
                 ),
               ),
             ).create(
               _draftOf({
                 'name': 'ريم سليمان',
-                'role': 'student',
+                'price_tier': 'first',
                 'phone': '0966123456',
               }),
             ))
             .dataOrNull!;
-    expect(created.role, CustomerRole.student);
+    expect(created.priceTier, PriceTier.first);
     expect(created.shopName, isNull);
 
     final deleted = await _over(
       FakeAdapter(
-        body: apiResponse('06_customers/delete_customer__success_200'),
+        body: apiResponse('07_customers/delete_customer__success_200'),
       ),
     ).delete(const CustomerId(12));
     expect(deleted.isSuccess, isTrue);
@@ -119,12 +119,16 @@ void main() {
               FakeAdapter(
                 status: 403,
                 body: apiResponse(
-                  '06_customers/update_customer__worker_not_allowed_403',
+                  '07_customers/update_customer__worker_not_allowed_403',
                 ),
               ),
             ).update(
               const CustomerId(9),
-              _draftOf({'name': 'x', 'role': 'public', 'phone': '0944000111'}),
+              _draftOf({
+                'name': 'x',
+                'price_tier': 'second',
+                'phone': '0944000111',
+              }),
             ))
             .errorOrNull!;
     expect(forbidden.type, ApiErrorType.permission);
@@ -135,22 +139,26 @@ void main() {
               FakeAdapter(
                 status: 422,
                 body: apiResponse(
-                  '06_customers/create_customer_worker__invalid_role_422',
+                  '07_customers/create_customer_worker__invalid_role_422',
                 ),
               ),
             ).create(
-              _draftOf({'name': 'x', 'role': 'public', 'phone': '0944000111'}),
+              _draftOf({
+                'name': 'x',
+                'price_tier': 'second',
+                'phone': '0944000111',
+              }),
             ))
             .errorOrNull!;
     expect(invalid.type, ApiErrorType.validation);
-    expect(invalid.fieldErrors.keys, [CustomerDraft.roleField]);
+    expect(invalid.fieldErrors.keys, [CustomerDraft.priceTierField]);
   });
 
-  test('a customer with a bad role is an unknown error, not a crash', () async {
+  test('a bad price_tier is an unknown error, not a crash', () async {
     final row = {
-      ...apiData('06_customers/show_customer__success_200')!
+      ...apiData('07_customers/show_customer__success_200')!
           as Map<String, Object?>,
-      'role': 'hospital',
+      'price_tier': 'third',
     };
     final result = await _over(
       FakeAdapter(

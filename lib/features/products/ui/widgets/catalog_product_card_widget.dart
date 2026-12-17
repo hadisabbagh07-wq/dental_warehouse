@@ -32,7 +32,10 @@ class CatalogProductCardWidget extends StatelessWidget {
       code: product.productCode,
       tierPrices: [
         for (final p in product.shownPrices)
-          (label: l10n.tierShort(p.tier), value: p.price.inCurrency(currency)),
+          (
+            label: l10n.tierShort(product.priceLabels, p.tier),
+            value: p.price.inCurrency(currency),
+          ),
       ],
       stockLevel: stockLevelOf(product.stockStatus),
       stockQuantity: product.stockQuantity > 0 ? product.stockQuantity : null,

@@ -320,13 +320,6 @@
   "@customersLoadError": {
     "description": "Customers list failed to load."
   },
-  "customerRoleStudent": "طالب",
-  "customerRoleDoctor": "طبيب",
-  "customerRolePharmacist": "صيدلي",
-  "customerRolePublic": "عموم",
-  "@customerRoleStudent": {
-    "description": "Customer role (Laravel `role`); the server `role_label` wins when sent."
-  },
   "customerDetailsTitle": "تفاصيل الزبون",
   "@customerDetailsTitle": {
     "description": "Customer details page title."
@@ -367,7 +360,7 @@
   "@customerNameLabel": {
     "description": "Field label."
   },
-  "customerTypeLabel": "نوع الزبون",
+  "customerTypeLabel": "فئة السعر",
   "@customerTypeLabel": {
     "description": "Field label."
   },
@@ -442,7 +435,7 @@
   "@nameRequired": {
     "description": "Validation."
   },
-  "roleRequired": "اختر نوع الزبون.",
+  "roleRequired": "اختر فئة السعر.",
   "@roleRequired": {
     "description": "Validation."
   },
@@ -1182,6 +1175,12 @@
   "priceTierDoctorLong": "سعر الطبيب",
   "priceTierPharmacistLong": "سعر الصيدلي",
   "priceTierPublicLong": "سعر العموم",
+  "priceTierFirst": "السعر الأول",
+  "priceTierSecond": "السعر الثاني",
+  "priceTierWholesale": "جملة",
+  "priceTierRetail": "مفرق",
+  "priceTierWholesaleLong": "سعر الجملة",
+  "priceTierRetailLong": "سعر المفرق",
   "filterMainCategory": "التصنيف",
   "filterSubcategory": "التصنيف الفرعي",
   "filterManufacturer": "الشركة المصنّعة",
@@ -1244,6 +1243,7 @@
   "@paymentMethodCash": {
     "description": "Finalize: payment method cash"
   },
+  "paymentMethodCard": "بطاقة",
   "paymentMethodBank": "تحويل بنكي",
   "@paymentMethodBank": {
     "description": "Finalize: payment method bank transfer"

@@ -1,0 +1,81 @@
+{
+  "method": "GET",
+  "path": "/products?category_key=dental&per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 26,
+          "name": "غسول فم 250 مل",
+          "product_code": "CARE-004",
+          "manufacturer": "Listerine",
+          "barcode": "6291000000325",
+          "description": "غسول فم بالنعناع",
+          "image_url": "http://127.0.0.1:8000/images/products/care-004.jpg",
+          "category": {
+            "id": 3,
+            "key": "dental",
+            "name": "أسنان",
+            "parent": null
+          },
+          "prices": {
+            "first": {
+              "usd": 3.4,
+              "syp": 450
+            },
+            "second": {
+              "usd": 2.8,
+              "syp": 370
+            }
+          },
+          "stock_quantity": 69,
+          "min_stock_alert": 10,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-17T21:57:03+00:00"
+        },
+        {
+          "id": 25,
+          "name": "معجون أسنان للأسنان الحساسة 75 مل",
+          "product_code": "CARE-003",
+          "manufacturer": "Sensodyne",
+          "barcode": "6291000000318",
+          "description": "معجون للأسنان الحساسة",
+          "image_url": "http://127.0.0.1:8000/images/products/care-003.jpg",
+          "category": {
+            "id": 3,
+            "key": "dental",
+            "name": "أسنان",
+            "parent": null
+          },
+          "prices": {
+            "first": {
+              "usd": 2.5,
+              "syp": 330
+            },
+            "second": {
+              "usd": 2,
+              "syp": 270
+            }
+          },
+          "stock_quantity": 113,
+          "min_stock_alert": 20,
+          "is_low_stock": false,
+          "is_active": true,
+          "created_at": "2026-12-17T21:57:03+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 2
+      }
+    }
+  }
+}

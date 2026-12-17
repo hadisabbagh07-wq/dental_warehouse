@@ -1,0 +1,39 @@
+{
+  "method": "POST",
+  "path": "/purchases",
+  "request_body": {
+    "supplier_name": "شركة الأمل للتجهيزات الطبية",
+    "supplier_invoice_number": "A-7781",
+    "currency": "usd",
+    "update_cost_price": true,
+    "notes": "بضاعة الشهر",
+    "items": [
+      {
+        "product_id": 1,
+        "quantity": 100,
+        "unit_cost": 0.55
+      },
+      {
+        "barcode": "6291000000356",
+        "quantity": 10,
+        "unit_cost": 10.5,
+        "first_price": 16,
+        "second_price": 14.5
+      }
+    ]
+  },
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "لا يوجد منتج بهذا الباركود. ضيف المنتج أولاً.",
+    "data": {
+      "error_code": "product_not_found",
+      "errors": {
+        "items.0.barcode": [
+          "لا يوجد منتج بهذا الباركود. ضيف المنتج أولاً."
+        ]
+      }
+    }
+  }
+}

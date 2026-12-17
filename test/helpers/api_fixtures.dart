@@ -15,7 +15,7 @@ typedef ApiFixture = ({
 const _root = 'test/fixtures/api';
 
 /// The fixture `test/fixtures/api/<name>.json`, for example
-/// `06_customers/show_customer__success_200`.
+/// `07_customers/show_customer__success_200`.
 ApiFixture apiFixture(String name) => _read(File('$_root/$name.json'), name);
 
 /// The response body of [apiFixture].
@@ -24,7 +24,7 @@ Map<String, Object?> apiResponse(String name) => apiFixture(name).response;
 /// The `data` of [apiResponse].
 Object? apiData(String name) => apiResponse(name)['data'];
 
-/// Every fixture, or those of one [folder] (`14_error_codes_reference`).
+/// Every fixture, or those of one [folder] (`15_error_codes_reference`).
 List<ApiFixture> allApiFixtures({String? folder}) {
   final dir = Directory(folder == null ? _root : '$_root/$folder');
   final files =

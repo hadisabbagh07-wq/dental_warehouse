@@ -30,16 +30,22 @@ abstract final class EndPoints {
   static const invoiceReissue = '/invoices/{id}/reissue';
   static const invoiceReturns = '/invoices/{id}/returns';
   static const invoicePayments = '/invoices/{id}/payments';
+  static const invoicePaymentStatus = '/invoices/{id}/payment-status';
   static const customerAccount = '/customers/{id}/account';
 
-  // Catalog (read-only in this phase).
+  // Catalog. `POST /products` (multipart) is admin only.
   static const products = '/products';
+  static const productsSearch = '/products/search';
   static const product = '/products/{id}';
   static const productsIdentify = '/products/identify';
 
   // Laravel catalog (ADR-0005). `{code}` is URL-encoded by the repo.
   static const productByBarcode = '/products/barcode/{code}';
   static const categories = '/categories';
+
+  // Purchase invoices (stock in), admin only.
+  static const purchases = '/purchases';
+  static const purchase = '/purchases/{id}';
 
   // Exchange rate set by the Super Admin (dashboard).
   static const exchangeRateCurrent = '/exchange-rates/current';

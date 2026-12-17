@@ -1,6 +1,5 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -100,13 +99,13 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         id,
         UpdateDraftRequest(
           customerId: customer.id.value,
-          priceTier: byHand ? null : tierForCustomer(null, customer.role),
+          priceTier: byHand ? null : customer.priceTier,
         ),
       ),
     );
   }
 
-  Future<void> setTier(PricingTier tier) => _change(
+  Future<void> setTier(PriceTier tier) => _change(
     SaleAction.tier,
     (id) => _repo.update(id, UpdateDraftRequest(priceTier: tier)),
     tierByHand: true,

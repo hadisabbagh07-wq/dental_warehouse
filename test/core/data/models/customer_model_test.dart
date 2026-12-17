@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/api_fixtures.dart';
 
 Map<String, Object?> _customer([Map<String, Object?> extra = const {}]) => {
-  ...apiData('06_customers/show_customer__success_200')!
+  ...apiData('07_customers/show_customer__success_200')!
       as Map<String, Object?>,
   ...extra,
 };
@@ -21,11 +21,11 @@ void main() {
   test('every customer in the collection examples parses', () {
     var count = 0;
     for (final f in allApiFixtures()) {
-      if (!f.name.startsWith('06_customers/')) continue;
+      if (!f.name.startsWith('07_customers/')) continue;
       final data = f.response['data'];
       final rows = switch (data) {
         {'items': final List<Object?> items} => items,
-        {'role': _} => [data],
+        {'price_tier': _} => [data],
         _ => const <Object?>[],
       };
       for (final row in rows.cast<Map<String, Object?>>()) {
@@ -36,17 +36,17 @@ void main() {
     expect(count, greaterThan(4));
   });
 
-  test('reads role, role_label and shop_name; blanks may be null', () {
+  test('reads price_tier, its label and shop_name; blanks may be null', () {
     final c = CustomerModel.fromJson(
-      apiData('06_customers/create_customer_without_shop_student__success_201')!
+      apiData('07_customers/create_customer_without_shop_student__success_201')!
           as Map<String, Object?>,
     )..validate();
     expect(c.id, const CustomerId(12));
-    expect(c.role, CustomerRole.student);
-    expect(c.roleLabel, 'طالب');
+    expect(c.priceTier, PriceTier.first);
+    expect(c.priceTierLabel, 'السعر الأول');
     expect(c.shopName, isNull);
     expect(c.address, isNull);
-    expect(c.createdAt, DateTime.utc(2026, 12, 11, 19, 59, 31));
+    expect(c.createdAt, DateTime.utc(2026, 12, 17, 21, 57, 12));
   });
 
   test('every sample customer round-trips through the wire format', () {
@@ -57,7 +57,8 @@ void main() {
 
   test('bad data becomes an unknown ApiError', () async {
     for (final bad in [
-      _customer({'role': 'hospital'}),
+      _customer({'price_tier': 'third'}),
+      _customer({'price_tier': null}),
       _customer({'id': -1}),
       _customer({'name': ' '}),
       _customer({'phone': ''}),

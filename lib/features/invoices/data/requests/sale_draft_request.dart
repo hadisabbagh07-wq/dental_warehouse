@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -18,7 +18,7 @@ final class OpenDraftRequest {
   const new({this.customerId, this.priceTier, this.notes});
 
   final int? customerId;
-  final PricingTier? priceTier;
+  final PriceTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$OpenDraftRequestToJson(this);
@@ -65,7 +65,7 @@ final class UpdateDraftRequest {
   const new({this.customerId, this.priceTier, this.notes});
 
   final int? customerId;
-  final PricingTier? priceTier;
+  final PriceTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$UpdateDraftRequestToJson(this);

@@ -1,0 +1,16 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/{{invoice_id}}/items/{{invoice_item_id}}",
+  "request_body": {
+    "quantity": 6
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "تعديل الفاتورة بعد إنهائها للسوبر أدمن بس.",
+    "data": {
+      "error_code": "invoice_edit_forbidden"
+    }
+  }
+}

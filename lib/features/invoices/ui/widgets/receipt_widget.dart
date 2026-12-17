@@ -30,7 +30,6 @@ class ReceiptWidget extends StatelessWidget {
     const formatter = MoneyFormatter();
     final i = invoice;
     final total = i.totals.adjusted.inCurrency(currency);
-    final listTotal = i.totals.real.inCurrency(currency);
     // Debts are kept in USD: the remaining debt always prints in dollars.
     final due = i.payment.due.inCurrency(Currency.usd);
     final small = typo.label.copyWith(color: colors.muted);
@@ -86,16 +85,11 @@ class ReceiptWidget extends StatelessWidget {
           ),
           ReceiptPair(
             label: l10n.salePriceTierLabel,
-            value: i.priceTierLabel ?? l10n.tierShort(i.priceTier),
+            value: i.priceTierLabel ?? l10n.tierGeneric(i.priceTier),
           ),
           divider,
           for (final item in i.items) ..._line(context, item, currency),
           divider,
-          if (total.isLessThan(listTotal))
-            ReceiptPair(
-              label: l10n.receiptTotalBeforeDiscount,
-              money: listTotal,
-            ),
           ReceiptPair(label: l10n.saleTotal, money: total, strong: true),
           ReceiptPair(
             label: l10n.receiptEquivalent,
@@ -133,7 +127,6 @@ List<Widget> _line(
   const formatter = MoneyFormatter();
   final small = typo.label.copyWith(color: colors.muted);
   final unit = item.adjustedUnitPrice.inCurrency(currency);
-  final lowered = unit.isLessThan(item.realUnitPrice.inCurrency(currency));
   return [
     Text(item.productName, style: typo.body.copyWith(color: colors.ink)),
     Row(
@@ -147,13 +140,6 @@ List<Widget> _line(
         ReceiptMoney(item.adjustedLineTotal.inCurrency(currency)),
       ],
     ),
-    if (lowered)
-      Text(
-        l10n.receiptBeforeDiscount(
-          formatter.formatValue(item.realLineTotal.inCurrency(currency)),
-        ),
-        style: small,
-      ),
     const SizedBox(height: KSpacing.s8),
   ];
 }

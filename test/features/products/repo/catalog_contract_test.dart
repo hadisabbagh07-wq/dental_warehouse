@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
@@ -105,7 +105,8 @@ void runCatalogContract(String name, CatalogHarness Function() create) {
     test('a product by id; inactive or missing is product_not_found', () async {
       final p = (await h.reader.product(63)).dataOrNull!;
       expect(p.productCode, 'MED-004');
-      expect(p.priceGroup, PriceGroup.pharmacy);
+      expect(p.category.mainKey, 'pharmacists');
+      expect(p.priceLabels, PriceLabelSet.pharmacistPublic);
       expect(
         (await h.reader.product(68)).errorOrNull,
         isA<ApiError>()

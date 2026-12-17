@@ -74,7 +74,7 @@ class _Line extends StatelessWidget {
                 size: PriceSize.small,
                 color: colors.muted,
                 originalValue: line.isPriceEdited
-                    ? line.realUnitPrice.inCurrency(currency)
+                    ? line.realUnitPrice?.inCurrency(currency)
                     : null,
               ),
               if (line.isPriceEdited)

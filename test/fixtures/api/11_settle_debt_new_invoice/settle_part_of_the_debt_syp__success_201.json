@@ -1,0 +1,121 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{reissued_invoice_id}}/settle",
+  "request_body": {
+    "amount": 1000,
+    "currency": "syp",
+    "method": "cash"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تم التسديد. انلغت الفاتورة INV-202612-00016 وطلعت الفاتورة الجديدة INV-202612-00019.",
+    "data": {
+      "id": 19,
+      "invoice_number": "INV-202612-00019",
+      "status": "final",
+      "status_label": "نهائية",
+      "price_tier": "first",
+      "price_tier_label": "السعر الأول",
+      "exchange_rate": 133,
+      "customer": {
+        "id": 2,
+        "name": "د. منى حداد",
+        "shop_name": "مستوصف الأمل",
+        "price_tier": "first",
+        "price_tier_label": "السعر الأول",
+        "phone": "0500000001"
+      },
+      "seller": {
+        "id": 4,
+        "name": "لين (وركر)"
+      },
+      "totals": {
+        "adjusted": {
+          "usd": 28,
+          "syp": 3720
+        }
+      },
+      "payment": {
+        "status": "partial",
+        "paid": {
+          "usd": 22.5918,
+          "syp": 3001.48
+        },
+        "due": {
+          "usd": 5.4082,
+          "syp": 718.52
+        },
+        "summary": "دفع 22.59 من 28 $ (3001.48 من 3720 ل.س)",
+        "due_date": "2026-12-31",
+        "is_overdue": false
+      },
+      "returns": {
+        "window_days": 30,
+        "deadline": "2027-01-16T23:59:59+00:00",
+        "is_window_open": true,
+        "returned": {
+          "usd": 0,
+          "syp": 0
+        }
+      },
+      "reissue": {
+        "reason": "settlement",
+        "reason_label": "تسديد دين",
+        "replaces": {
+          "id": 16,
+          "invoice_number": "INV-202612-00016"
+        },
+        "replaced_by": null
+      },
+      "notes": "بدل الفاتورة INV-202612-00014 (مرتجع) | بدل الفاتورة INV-202612-00016 (تسديد دين)",
+      "items": [
+        {
+          "id": 43,
+          "product_id": 19,
+          "product_name": "جهاز قياس ضغط ديجيتال",
+          "quantity": 1,
+          "returned_quantity": 0,
+          "returnable_quantity": 1,
+          "adjusted_unit_price": {
+            "usd": 28,
+            "syp": 3720
+          },
+          "adjusted_line_total": {
+            "usd": 28,
+            "syp": 3720
+          }
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": 9,
+          "amount": {
+            "usd": 15.0649,
+            "syp": 2001.48
+          },
+          "currency": "syp",
+          "original_amount": 2000,
+          "method": "cash",
+          "paid_at": "2026-12-17T21:57:13+00:00",
+          "is_voided": false
+        },
+        {
+          "payment_id": 13,
+          "amount": {
+            "usd": 7.5269,
+            "syp": 1000
+          },
+          "currency": "syp",
+          "original_amount": 1000,
+          "method": "cash",
+          "paid_at": "2026-12-17T21:57:15+00:00",
+          "is_voided": false
+        }
+      ],
+      "finalized_at": "2026-12-17T21:57:13+00:00",
+      "created_at": "2026-12-17T21:57:15+00:00"
+    }
+  }
+}

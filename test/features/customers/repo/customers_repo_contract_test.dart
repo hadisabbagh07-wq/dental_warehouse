@@ -31,7 +31,7 @@ CustomerDraft draft({
   String shopName = 'صيدلية الحياة',
 }) => CustomerDraft.validate(
   name: name,
-  role: CustomerRole.pharmacist,
+  priceTier: PriceTier.first,
   phone: '0944999000',
   shopName: shopName,
   address: 'دمشق - المالكي',
@@ -115,25 +115,26 @@ void runContract(String name, Factory create) {
       expect(last.pagination.hasMore, isFalse);
     });
 
-    test('filters by role, with or without a search', () async {
+    test('filters by price tier, with or without a search', () async {
       final repo = create(worker, 20).repo;
-      Future<List<int>> ids({String q = '', CustomerRole? role}) async =>
+      Future<List<int>> ids({String q = '', PriceTier? tier}) async =>
           (await repo.list(
             query: q,
-            role: role,
+            priceTier: tier,
           )).dataOrNull!.items.map((c) => c.id.value).toList();
 
-      expect(await ids(role: CustomerRole.student), [3, 6]);
-      expect(await ids(role: CustomerRole.pharmacist), [9]);
-      expect(await ids(q: 'رنا', role: CustomerRole.doctor), isEmpty);
+      expect(await ids(tier: PriceTier.second), [3, 6, 7]);
+      expect(await ids(tier: PriceTier.first), [1, 2, 4, 5, 8, 9]);
+      expect(await ids(q: 'رنا', tier: PriceTier.first), isEmpty);
+      expect(await ids(q: 'رنا', tier: PriceTier.second), [6]);
     });
 
     test('a worker adds a customer', () async {
       final repo = create(worker, 20).repo;
       final created = (await repo.create(draft())).dataOrNull!;
       expect(created.name, 'د. ياسر عبد الله');
-      expect(created.role, CustomerRole.pharmacist);
-      expect(created.roleLabel, 'صيدلي');
+      expect(created.priceTier, PriceTier.first);
+      expect(created.priceTierLabel, 'السعر الأول');
       expect(created.shopName, 'صيدلية الحياة');
       expect((await repo.get(created.id)).dataOrNull, created);
     });
@@ -157,7 +158,7 @@ void runContract(String name, Factory create) {
       )).dataOrNull!;
       expect(edited.id, const CustomerId(2));
       expect(edited.name, 'د. ليلى حداد');
-      expect(edited.role, CustomerRole.pharmacist);
+      expect(edited.priceTier, PriceTier.first);
       expect(edited.shopName, isNull);
       expect((await repo.get(const CustomerId(2))).dataOrNull, edited);
     });

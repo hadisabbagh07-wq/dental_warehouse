@@ -13,7 +13,7 @@ import 'dart:convert';
 import 'dart:io';
 
 const outDir = 'test/fixtures/api';
-const skippedFolders = {'11. Reports (super admin)', '12. Users (super admin)'};
+const skippedFolders = {'12. Reports (super admin)', '13. Users (super admin)'};
 
 final _token = RegExp(r'\d+\|[A-Za-z0-9]{20,}');
 
@@ -65,6 +65,7 @@ void main(List<String> args) {
 }
 
 Object? _requestBody(Object? body) {
+  if (body is Map && body['mode'] == 'formdata') return _formFields(body);
   if (body is! Map || body['mode'] != 'raw') return null;
   final raw = (body['raw'] as String).replaceAllMapped(
     RegExp(r'\{\{(\w+)\}\}'),
@@ -76,6 +77,15 @@ Object? _requestBody(Object? body) {
     return raw;
   }
 }
+
+/// The text fields of a multipart body, as strings (files are left out).
+Map<String, String> _formFields(Map<Object?, Object?> body) => {
+  for (final field
+      in (body['formdata'] as List<Object?>? ?? const [])
+          .cast<Map<String, Object?>>())
+    if (field['type'] != 'file' && field['disabled'] != true)
+      field['key']! as String: field['value'] as String? ?? '',
+};
 
 Object? _scrub(Object? json) => switch (json) {
   final Map<String, Object?> map => {

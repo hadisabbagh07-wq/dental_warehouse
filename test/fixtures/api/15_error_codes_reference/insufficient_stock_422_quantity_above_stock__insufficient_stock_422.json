@@ -1,0 +1,39 @@
+{
+  "method": "POST",
+  "path": "/invoices",
+  "request_body": {
+    "items": [
+      {
+        "product_id": 1,
+        "quantity": 1
+      },
+      {
+        "product_id": 2,
+        "quantity": 1
+      },
+      {
+        "product_id": 3,
+        "quantity": 1
+      },
+      {
+        "product_id": 19,
+        "quantity": 5000
+      }
+    ],
+    "payment_mode": "full"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "المخزون غير كافٍ للمنتج «جهاز قياس ضغط ديجيتال» (المتاح: 23).",
+    "data": {
+      "error_code": "insufficient_stock",
+      "errors": {
+        "items.3.quantity": [
+          "المتاح: 23"
+        ]
+      }
+    }
+  }
+}

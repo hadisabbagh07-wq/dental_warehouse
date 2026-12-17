@@ -61,7 +61,7 @@ class CustomerFormCubit extends Cubit<CustomerFormState> {
 
     final draft = CustomerDraft.validate(
       name: v.name,
-      role: v.role,
+      priceTier: v.priceTier,
       phone: v.phone,
       shopName: v.shopName,
       address: v.address,

@@ -51,8 +51,8 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   MoneyValue get _unit =>
       widget.item.adjustedUnitPrice.inCurrency(widget.currency);
 
-  MoneyValue get _listPrice =>
-      widget.item.realUnitPrice.inCurrency(widget.currency);
+  MoneyValue? get _listPrice =>
+      widget.item.realUnitPrice?.inCurrency(widget.currency);
 
   void _startEditing() => setState(() {
     _price = TextEditingController(text: AmountInput.formatValue(_unit));
@@ -279,7 +279,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 label: l10n.restoreOriginalPrice,
                 variant: AppButtonVariant.ghost,
                 onPressed: () {
-                  widget.onPrice(_listPrice);
+                  if (_listPrice case final list?) widget.onPrice(list);
                   _stopEditing();
                 },
               ),

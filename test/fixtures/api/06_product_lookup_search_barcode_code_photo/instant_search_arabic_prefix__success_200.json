@@ -1,0 +1,30 @@
+{
+  "method": "GET",
+  "path": "/products/search?q=اموكسي&limit=10",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "id": 4,
+        "name": "أموكسيسيلين 500 ملغ (16 كبسولة)",
+        "product_code": "MED-004",
+        "manufacturer": "Asia Pharma",
+        "barcode": "6291000000134",
+        "image_url": "http://127.0.0.1:8000/images/products/med-004.jpg",
+        "price": {
+          "tier": "first",
+          "tier_label": "السعر الأول",
+          "usd": 1.75,
+          "syp": 230
+        },
+        "stock_quantity": 190,
+        "is_low_stock": false,
+        "is_active": true
+      }
+    ]
+  }
+}

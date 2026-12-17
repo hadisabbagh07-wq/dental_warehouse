@@ -1,7 +1,6 @@
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
@@ -33,25 +32,36 @@ void main() {
     expect(count, greaterThan(10));
   });
 
-  test('reads every field; cost is never read', () {
+  test('reads every field; cost (super admin example) is never read', () {
+    expect(_product()['prices'], contains('cost'));
     final p = ProductModel.fromJson(_product());
     expect(p.id, 4);
     expect(p.productCode, 'MED-004');
     expect(p.manufacturer, 'Asia Pharma');
     expect(p.barcode, '6291000000134');
     expect(p.imageUrl, endsWith('med-004.jpg'));
-    expect(p.category.id, 3);
-    expect(p.category.parent?.id, 1);
+    expect(p.category.id, 1);
+    expect(p.category.key, 'human');
+    expect(p.category.parent, isNull);
     expect(p.category.mainCategoryId, 1);
     expect(p.stockQuantity, 190);
     expect(p.minStockAlert, 30);
     expect(p.isLowStock, isFalse);
     expect(p.isActive, isTrue);
-    expect(p.createdAt, DateTime.utc(2026, 12, 11, 19, 59, 28));
-    expect(const MoneyFormatter().formatValue(p.prices.student.syp), '200 ل.س');
-    expect(p.prices.student.syp.toDecimalString(), '199.5');
-    expect(const MoneyFormatter().formatValue(p.prices.public.usd), r'$1.75');
+    expect(p.createdAt, DateTime.utc(2026, 12, 17, 21, 57, 3));
+    expect(p.prices.first.syp.toDecimalString(), '230');
+    expect(p.prices.second.syp.toDecimalString(), '190');
+    expect(const MoneyFormatter().formatValue(p.prices.first.usd), r'$1.75');
+    expect(p.prices.of(PriceTier.second), p.prices.second);
     expect(p.toJson().toString(), isNot(contains('cost')));
+  });
+
+  test('the worker example (no cost) reads the same prices', () {
+    final worker = ProductModel.fromJson(
+      apiData('04_products_stock/show_product__worker_no_cost_price_200')!
+          as Map<String, Object?>,
+    );
+    expect(worker, ProductModel.fromJson(_product()));
   });
 
   test('to JSON and back is the same product', () {
@@ -68,7 +78,7 @@ void main() {
         'barcode': null,
         'description': null,
         'image_url': null,
-        'category': {'id': 7, 'name': 'x', 'parent': null},
+        'category': {'id': 7, 'key': null, 'name': 'x', 'parent': null},
       }..remove('min_stock_alert'),
     );
     expect(p.manufacturer, isNull);
@@ -104,63 +114,86 @@ void main() {
     expect(with_(50).stockStatus, StockStatus.inStock);
   });
 
-  group('price group', () {
+  group('price labels', () {
     ProductModel inCategory(Map<String, Object?> category) =>
         ProductModel.fromJson({..._product(), 'category': category});
 
-    test('without price_group or a map entry: unknown, all four', () {
+    test('a main category key names the prices', () {
       final p = ProductModel.fromJson(_product());
-      expect(p.priceGroup, isNull);
-      expect(p.shownPrices.map((s) => s.tier), PricingTier.values);
-      expect(p.priceFor(CustomerRole.pharmacist).tier, PricingTier.pharmacist);
+      expect(p.category.mainKey, 'human');
+      expect(p.priceLabels, PriceLabelSet.doctorPublic);
+      expect(p.shownPrices.map((s) => s.tier), PriceTier.values);
+      expect(p.shownPrices.first.price, p.prices.first);
+      expect(p.priceFor(PriceTier.second), p.prices.second);
     });
 
-    test('price_group on the parent or the category is used', () {
-      final dental = inCategory({
-        'id': 3,
-        'name': 'x',
-        'parent': {'id': 1, 'name': 'y', 'price_group': 'dental'},
-      });
-      expect(dental.priceGroup, PriceGroup.dental);
-      expect(dental.shownPrices.map((s) => s.tier), [
-        PricingTier.student,
-        PricingTier.doctor,
-      ]);
-      expect(dental.shownPrices.last.price, dental.prices.doctor);
-      final forPublic = dental.priceFor(CustomerRole.public);
-      expect(forPublic.tier, PricingTier.doctor);
-      expect(forPublic.price, dental.prices.doctor);
+    test('a subcategory product takes the key of its parent', () {
+      final created = ProductModel.fromJson(
+        apiData('04_products_stock/create_product_usd__success_201')!
+            as Map<String, Object?>,
+      );
+      expect(created.category.key, isNull);
+      expect(created.category.parent?.key, isNull);
+      expect(created.priceLabels, PriceLabelSet.generic);
 
-      final pharmacy = inCategory({
-        'id': 3,
+      final labs = inCategory({
+        'id': 30,
+        'key': null,
         'name': 'x',
-        'price_group': 'pharmacy',
-        'parent': null,
+        'parent': {'id': 2, 'key': 'labs', 'name': 'مخابر'},
       });
-      expect(pharmacy.priceGroup, PriceGroup.pharmacy);
-      expect(pharmacy.priceFor(CustomerRole.student).tier, PricingTier.public);
+      expect(labs.category.mainKey, 'labs');
+      expect(labs.category.mainCategoryId, 2);
+      expect(labs.priceLabels, PriceLabelSet.wholesaleRetail);
     });
 
-    test('an unknown price_group value counts as not sent', () {
-      final p = inCategory({'id': 3, 'name': 'x', 'price_group': 'vet'});
-      expect(p.category.priceGroup, isNull);
-      expect(p.priceGroup, isNull);
+    test('an unknown key gives the generic names', () {
+      final p = inCategory({'id': 3, 'key': 'vet', 'name': 'x'});
+      expect(p.priceLabels, PriceLabelSet.generic);
     });
   });
 
-  test('the category tree example parses with two levels', () {
+  test('the category tree example: six main categories with fixed keys', () {
     final tree = [
       for (final row
           in apiData('03_categories/categories_tree__success_200')!
               as List<Object?>)
         CategoryTreeModel.fromJson(row! as Map<String, Object?>),
     ];
-    expect(tree.first.type, CategoryType.category);
+    expect(tree.map((c) => c.key), [
+      'human',
+      'labs',
+      'dental',
+      'pharmacists',
+      'braces',
+      'medical_devices',
+    ]);
+    expect(tree.every((c) => c.type == CategoryType.category), isTrue);
     expect(tree.first.parentId, isNull);
-    final sub = tree.first.subcategories.first;
-    expect(sub.type, CategoryType.subcategory);
-    expect(sub.parentId, tree.first.id);
-    expect(sub.subcategories, isEmpty);
     expect(CategoryTreeModel.fromJson(tree.first.toJson()), tree.first);
+  });
+
+  test('a subcategory in the tree has key null and its parent id', () {
+    final main = CategoryTreeModel.fromJson(const {
+      'id': 7,
+      'key': null,
+      'name': 'مستحضرات أطفال',
+      'type': 'category',
+      'parent_id': null,
+      'subcategories': [
+        {
+          'id': 8,
+          'key': null,
+          'name': 'حليب أطفال وأغذية',
+          'type': 'subcategory',
+          'parent_id': 7,
+        },
+      ],
+    });
+    final sub = main.subcategories.single;
+    expect(sub.type, CategoryType.subcategory);
+    expect(sub.key, isNull);
+    expect(sub.parentId, 7);
+    expect(sub.subcategories, isEmpty);
   });
 }

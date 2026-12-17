@@ -5,7 +5,6 @@ import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
@@ -163,8 +162,8 @@ final class FakeLaravelSales implements HttpClientAdapter {
     };
   }
 
-  static PricingTier? _tier(Object? v) =>
-      v == null ? null : PricingTier.values.byName(v as String);
+  static PriceTier? _tier(Object? v) =>
+      v == null ? null : PriceTier.values.byName(v as String);
 
   static DateTime? _date(String? v) => v == null ? null : DateTime.parse(v);
 

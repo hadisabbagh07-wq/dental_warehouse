@@ -9,7 +9,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +30,7 @@ class SaleSearchResultsWidget extends StatelessWidget {
 
   final SaleProductSearchState state;
   final Currency currency;
-  final PricingTier tier;
+  final PriceTier tier;
   final ValueChanged<ProductModel> onAdd;
   final VoidCallback onRetry;
 
@@ -64,7 +64,7 @@ class SaleSearchResultsWidget extends StatelessWidget {
                 code: p.productCode,
                 tierPrices: [
                   (
-                    label: l10n.tierShort(tier),
+                    label: l10n.tierShort(p.priceLabels, tier),
                     value: p.prices.of(tier).inCurrency(currency),
                   ),
                 ],

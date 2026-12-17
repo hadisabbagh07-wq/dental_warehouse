@@ -1,0 +1,108 @@
+{
+  "method": "GET",
+  "path": "/invoices/{{return_invoice_id}}",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "id": 14,
+      "invoice_number": "INV-202612-00014",
+      "status": "replaced",
+      "status_label": "مستبدلة بفاتورة جديدة",
+      "price_tier": "first",
+      "price_tier_label": "السعر الأول",
+      "exchange_rate": 133,
+      "customer": {
+        "id": 2,
+        "name": "د. منى حداد",
+        "shop_name": "مستوصف الأمل",
+        "price_tier": "first",
+        "price_tier_label": "السعر الأول",
+        "phone": "0500000001"
+      },
+      "seller": {
+        "id": 4,
+        "name": "لين (وركر)"
+      },
+      "totals": {
+        "adjusted": {
+          "usd": 34.8,
+          "syp": 4620
+        }
+      },
+      "payment": {
+        "status": "unpaid",
+        "paid": {
+          "usd": 0,
+          "syp": 0
+        },
+        "due": {
+          "usd": 34.8,
+          "syp": 4620
+        },
+        "summary": "دفع 0 من 34.8 $ (0 من 4620 ل.س)",
+        "due_date": "2026-12-31",
+        "is_overdue": false
+      },
+      "returns": {
+        "window_days": 30,
+        "deadline": "2027-01-16T23:59:59+00:00",
+        "is_window_open": false,
+        "returned": {
+          "usd": 6.8,
+          "syp": 902.76
+        }
+      },
+      "reissue": {
+        "reason": "return",
+        "reason_label": "مرتجع",
+        "replaces": null,
+        "replaced_by": {
+          "id": 16,
+          "invoice_number": "INV-202612-00016"
+        }
+      },
+      "notes": null,
+      "items": [
+        {
+          "id": 36,
+          "product_id": 19,
+          "product_name": "جهاز قياس ضغط ديجيتال",
+          "quantity": 1,
+          "returned_quantity": 0,
+          "returnable_quantity": 1,
+          "adjusted_unit_price": {
+            "usd": 28,
+            "syp": 3720
+          },
+          "adjusted_line_total": {
+            "usd": 28,
+            "syp": 3720
+          }
+        },
+        {
+          "id": 37,
+          "product_id": 9,
+          "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
+          "quantity": 2,
+          "returned_quantity": 2,
+          "returnable_quantity": 0,
+          "adjusted_unit_price": {
+            "usd": 3.4,
+            "syp": 450
+          },
+          "adjusted_line_total": {
+            "usd": 6.8,
+            "syp": 900
+          }
+        }
+      ],
+      "payments": [],
+      "finalized_at": "2026-12-17T21:57:13+00:00",
+      "created_at": "2026-12-17T21:57:13+00:00"
+    }
+  }
+}

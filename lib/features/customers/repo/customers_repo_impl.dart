@@ -19,7 +19,7 @@ final class CustomersRepoImpl implements CustomersRepo, CustomerAdminRepo {
   @override
   Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
-    CustomerRole? role,
+    PriceTier? priceTier,
     int page = 1,
   }) {
     final q = query.trim();
@@ -27,7 +27,7 @@ final class CustomersRepoImpl implements CustomersRepo, CustomerAdminRepo {
       apiCall(
         () => _api.list(
           search: q.isEmpty ? null : q,
-          role: role?.name,
+          priceTier: priceTier?.name,
           page: page,
         ),
       ),

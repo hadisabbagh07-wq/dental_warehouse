@@ -52,8 +52,8 @@ void main() {
     tester,
   ) async {
     final app = await openSheet(tester);
-    // Walk-in, public tier: 2 × 672,750 + 672,750 = 2,018,250 SYP.
-    expect(find.textContaining('2,018,250', findRichText: true), findsWidgets);
+    // Walk-in, first price: 2 × 585,000 + 585,000 = 1,755,000 SYP.
+    expect(find.textContaining('1,755,000', findRichText: true), findsWidgets);
     await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.textContaining('فاتورة رقم'), findsOneWidget);
@@ -114,9 +114,9 @@ void main() {
   ) async {
     await openSheet(tester);
     await tap(tester, find.text('دولار').last);
-    expect(find.textContaining(r'$155.25', findRichText: true), findsWidgets);
+    expect(find.textContaining(r'$135.00', findRichText: true), findsWidgets);
     await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
-    expect(find.textContaining(r'$155.25'), findsWidgets);
+    expect(find.textContaining(r'$135.00'), findsWidgets);
   });
 
   testWidgets('cash or bank transfer', (tester) async {
@@ -154,23 +154,27 @@ void main() {
     expect(find.textContaining('المبلغ'), findsWidgets);
   });
 
-  testWidgets('a lowered price prints the list total before the discount', (
-    tester,
-  ) async {
-    await pumpSaleApp(tester, token: adminToken);
-    await seedSale(tester, items: [(1, 2)]);
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await settle(tester);
-    await tester.enterText(find.byType(EditableText).last, '600000');
-    await tester.tap(find.text('اعتماد السعر'));
-    await settle(tester);
-    await tap(tester, _button('حفظ وطباعة'));
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
-    // 2 × 672,750 = 1,345,500 at the list price.
-    expect(find.text('قبل الخصم 1,345,500 ل.س'), findsOneWidget);
-    expect(find.text('الإجمالي قبل الخصم'), findsOneWidget);
-    expect(find.textContaining('معدّل'), findsNothing);
-  });
+  testWidgets(
+    'a lowered price prints only the server amounts (no list total)',
+    (tester) async {
+      await pumpSaleApp(tester, token: adminToken);
+      await seedSale(tester, items: [(1, 2)]);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText).last, '600000');
+      await tester.tap(find.text('اعتماد السعر'));
+      await settle(tester);
+      await tap(tester, _button('حفظ وطباعة'));
+      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      // v12: admins get no list prices, so nothing "before the discount".
+      expect(find.textContaining('قبل الخصم'), findsNothing);
+      expect(
+        find.textContaining('1,200,000', findRichText: true),
+        findsWidgets,
+      );
+      expect(find.textContaining('معدّل'), findsNothing);
+    },
+  );
 
   testWidgets('"فاتورة جديدة" on the receipt opens a new draft', (
     tester,

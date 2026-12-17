@@ -10,6 +10,7 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
@@ -17,8 +18,7 @@ import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_state.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_badge_widget.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_chips_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_price_tier_chips_widget.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -108,11 +108,11 @@ class _CustomersViewState extends State<_CustomersView> {
               onChanged: _cubit.queryChanged,
             ),
           ),
-          BlocSelector<CustomersListCubit, CustomersListState, CustomerRole?>(
-            selector: (s) => s.role,
-            builder: (context, role) => CustomerRoleChipsWidget(
-              selected: role,
-              onSelected: (r) => unawaited(_cubit.roleChanged(r)),
+          BlocSelector<CustomersListCubit, CustomersListState, PriceTier?>(
+            selector: (s) => s.priceTier,
+            builder: (context, priceTier) => CustomerPriceTierChipsWidget(
+              selected: priceTier,
+              onSelected: (r) => unawaited(_cubit.priceTierChanged(r)),
             ),
           ),
           const SizedBox(height: KSpacing.s8),
@@ -130,12 +130,12 @@ class _CustomersViewState extends State<_CustomersView> {
                     onAction: canAdd ? add : null,
                   ),
                 ),
-                CustomersListEmpty(:final query, :final role) => _centered(
+                CustomersListEmpty(:final query, :final priceTier) => _centered(
                   child: EmptyState(
                     icon: Icons.search_off_rounded,
                     title: l10n.customersNoResultsTitle(
-                      query.isEmpty && role != null
-                          ? l10n.customerRole(role)
+                      query.isEmpty && priceTier != null
+                          ? l10n.tierGeneric(priceTier)
                           : query,
                     ),
                     message: l10n.customersNoResultsMessage,

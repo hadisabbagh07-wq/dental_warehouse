@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{reissued_invoice_id}}/payments",
+  "request_body": {
+    "amount": 5,
+    "currency": "usd",
+    "method": "cash"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

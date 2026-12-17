@@ -2,7 +2,6 @@ import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
@@ -114,23 +113,23 @@ void main() {
   });
 
   group('customer and tier', () {
-    test('the tier follows the customer role', () async {
+    test('the tier follows the customer price tier', () async {
       final cubit = build();
       await cubit.start();
       await cubit.setCustomer(_customer(3));
       expect(ready(cubit).invoice.customer?.id, const CustomerId(3));
-      expect(ready(cubit).invoice.priceTier, PricingTier.student);
+      expect(ready(cubit).invoice.priceTier, PriceTier.second);
       await cubit.setCustomer(_customer(9));
-      expect(ready(cubit).invoice.priceTier, PricingTier.pharmacist);
+      expect(ready(cubit).invoice.priceTier, PriceTier.first);
     });
 
     test('a tier picked by hand stays when the customer changes', () async {
       final cubit = build();
       await cubit.start();
-      await cubit.setTier(PricingTier.doctor);
+      await cubit.setTier(PriceTier.first);
       expect(ready(cubit).tierByHand, isTrue);
       await cubit.setCustomer(_customer(3));
-      expect(ready(cubit).invoice.priceTier, PricingTier.doctor);
+      expect(ready(cubit).invoice.priceTier, PriceTier.first);
     });
   });
 
@@ -144,7 +143,7 @@ void main() {
       final s = ready(cubit);
       expect(s.error?.type, ApiErrorType.permission);
       expect(s.failedAction, SaleAction.price);
-      expect(s.invoice.items.single.isPriceEdited, isFalse);
+      expect(s.invoice.items.single.adjustedUnitPrice, item.adjustedUnitPrice);
     });
 
     test('an admin edits the unit price in the shown currency', () async {
@@ -155,7 +154,6 @@ void main() {
       final item = ready(cubit).invoice.items.single;
       await cubit.setPrice(item.id, MoneyValue.parse(500000, Currency.syp));
       final edited = ready(cubit).invoice.items.single;
-      expect(edited.isPriceEdited, isTrue);
       expect(
         edited.adjustedUnitPrice.syp,
         MoneyValue.parse(500000, Currency.syp),

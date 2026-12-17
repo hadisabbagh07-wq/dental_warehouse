@@ -1,0 +1,66 @@
+{
+  "method": "POST",
+  "path": "/purchases",
+  "request_body": {
+    "supplier_name": "مستودع الشام",
+    "currency": "syp",
+    "update_cost_price": false,
+    "items": [
+      {
+        "product_id": 2,
+        "quantity": 24,
+        "unit_cost": 120
+      }
+    ]
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تم إدخال فاتورة الشراء وزاد المخزون.",
+    "data": {
+      "id": 3,
+      "purchase_number": "PUR-202612-00003",
+      "status": "final",
+      "status_label": "مُدخلة للمستودع",
+      "supplier_name": "مستودع الشام",
+      "supplier_invoice_number": null,
+      "purchased_at": "2026-12-17",
+      "currency": "syp",
+      "exchange_rate": 133,
+      "items_count": 1,
+      "total_quantity": 24,
+      "total": {
+        "usd": 21.6552,
+        "syp": 2880
+      },
+      "notes": null,
+      "user": {
+        "id": 1,
+        "name": "Super Admin"
+      },
+      "cancelled_by": null,
+      "cancelled_at": null,
+      "items": [
+        {
+          "id": 3,
+          "product_id": 2,
+          "product_name": "بروفين 400 ملغ (30 حبة)",
+          "product_code": "MED-002",
+          "barcode": "6291000000110",
+          "quantity": 24,
+          "stock_quantity_now": 174,
+          "unit_cost": {
+            "usd": 0.9023,
+            "syp": 120
+          },
+          "line_total": {
+            "usd": 21.6552,
+            "syp": 2880
+          }
+        }
+      ],
+      "created_at": "2026-12-17T21:57:10+00:00"
+    }
+  }
+}

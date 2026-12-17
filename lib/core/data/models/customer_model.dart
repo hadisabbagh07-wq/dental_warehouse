@@ -1,9 +1,10 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
 
-export 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+export 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart'
+    show PriceTier;
 
 part 'customer_model.g.dart';
 
@@ -30,9 +31,9 @@ final class CustomerModel {
   const new({
     required this.id,
     required this.name,
-    required this.role,
+    required this.priceTier,
     required this.phone,
-    this.roleLabel,
+    this.priceTierLabel,
     this.shopName,
     this.address,
     this.notes,
@@ -45,11 +46,12 @@ final class CustomerModel {
   final CustomerId id;
   final String name;
 
-  /// Picks the price the customer pays (`tierForCustomer`).
-  final CustomerRole role;
+  /// The price the customer pays by default (`first | second`); a new
+  /// sale starts on it.
+  final PriceTier priceTier;
 
-  /// The server's Arabic name of [role], shown when sent.
-  final String? roleLabel;
+  /// The server's Arabic name of [priceTier], shown when sent.
+  final String? priceTierLabel;
   final String? shopName;
   final String phone;
   final String? address;
@@ -75,8 +77,8 @@ final class CustomerModel {
       other is CustomerModel &&
       other.id == id &&
       other.name == name &&
-      other.role == role &&
-      other.roleLabel == roleLabel &&
+      other.priceTier == priceTier &&
+      other.priceTierLabel == priceTierLabel &&
       other.shopName == shopName &&
       other.phone == phone &&
       other.address == address &&
@@ -87,8 +89,8 @@ final class CustomerModel {
   int get hashCode => Object.hash(
     id,
     name,
-    role,
-    roleLabel,
+    priceTier,
+    priceTierLabel,
     shopName,
     phone,
     address,
@@ -97,5 +99,5 @@ final class CustomerModel {
   );
 
   @override
-  String toString() => 'CustomerModel(${id.value}, $name, ${role.name})';
+  String toString() => 'CustomerModel(${id.value}, $name, ${priceTier.name})';
 }

@@ -6,7 +6,6 @@ import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,10 +25,10 @@ class SaleHeaderWidget extends StatelessWidget {
   });
 
   final Currency currency;
-  final PricingTier tier;
+  final PriceTier tier;
   final CustomerModel? customer;
   final ValueChanged<Currency> onCurrency;
-  final ValueChanged<PricingTier>? onTier;
+  final ValueChanged<PriceTier>? onTier;
 
   /// Picks a customer; null shows the chip without an action.
   final VoidCallback? onCustomer;
@@ -58,12 +57,12 @@ class SaleHeaderWidget extends StatelessWidget {
         const SizedBox(height: KSpacing.s12),
         labelled(
           l10n.salePriceTierLabel,
-          SegmentedSwitch<PricingTier>(
+          SegmentedSwitch<PriceTier>(
             selected: tier,
             onChanged: onTier,
             options: [
-              for (final t in PricingTier.values)
-                SegmentOption(value: t, label: l10n.tierShort(t)),
+              for (final t in PriceTier.values)
+                SegmentOption(value: t, label: l10n.tierGeneric(t)),
             ],
           ),
         ),

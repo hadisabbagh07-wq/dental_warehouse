@@ -6,7 +6,7 @@ import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dio/dio.dart';
 
 /// A small stand-in for the Laravel customer endpoints
-/// (docs/api_contract.md): the envelope, `search` / `role` / `page`, and
+/// (docs/api_contract.md): the envelope, `search` / `price_tier` / `page`, and
 /// the `403` Laravel answers today to a worker's `PUT`.
 final class FakeLaravelCustomers implements HttpClientAdapter {
   new({required this.permissions, this.pageSize = 20})
@@ -18,12 +18,7 @@ final class FakeLaravelCustomers implements HttpClientAdapter {
   bool offline = false;
   final List<RequestOptions> requests = [];
 
-  static const _labels = {
-    'student': 'طالب',
-    'doctor': 'طبيب',
-    'pharmacist': 'صيدلي',
-    'public': 'عموم',
-  };
+  static const _labels = {'first': 'السعر الأول', 'second': 'السعر الثاني'};
 
   int get _nextId =>
       _rows.map((r) => r['id']! as int).fold(0, (a, b) => a > b ? a : b) + 1;
@@ -86,8 +81,8 @@ final class FakeLaravelCustomers implements HttpClientAdapter {
       'id': id,
       'name': b['name'],
       'shop_name': b['shop_name'],
-      'role': b['role'],
-      'role_label': _labels[b['role']],
+      'price_tier': b['price_tier'],
+      'price_tier_label': _labels[b['price_tier']],
       'phone': b['phone'],
       'address': b['address'],
       'notes': b['notes'],
@@ -97,10 +92,10 @@ final class FakeLaravelCustomers implements HttpClientAdapter {
 
   ResponseBody _list(Map<String, dynamic> query) {
     final q = (query['search'] as String? ?? '').toLowerCase();
-    final role = query['role'] as String?;
+    final tier = query['price_tier'] as String?;
     final page = query['page'] as int? ?? 1;
     final matches = _rows.where((r) {
-      if (role != null && r['role'] != role) return false;
+      if (tier != null && r['price_tier'] != tier) return false;
       if (q.isEmpty) return true;
       return [
         r['name'],

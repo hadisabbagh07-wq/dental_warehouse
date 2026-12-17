@@ -1,0 +1,14 @@
+{
+  "method": "GET",
+  "path": "/purchases/{{purchase_id}}",
+  "request_body": null,
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "العنصر المطلوب غير موجود.",
+    "data": {
+      "error_code": "not_found"
+    }
+  }
+}

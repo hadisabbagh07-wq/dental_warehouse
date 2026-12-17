@@ -1,9 +1,7 @@
-import 'package:dental_warehouse/core/constants/design/k_price_groups.dart';
 import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_prices_model.dart';
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -15,13 +13,13 @@ export 'package:dental_warehouse/core/data/models/product_prices_model.dart';
 part 'product_model.g.dart';
 
 /// One price to show: its tier and the server's amounts.
-typedef TierPrice = ({PricingTier tier, MoneyPair price});
+typedef TierPrice = ({PriceTier tier, MoneyPair price});
 
 /// The `product` object of the API, as sent (docs/api_contract.md).
 /// Shared by the catalog, the sale and the scanner.
 ///
-/// Unknown keys are ignored, so `prices.cost` (admins) and `price`
-/// (`price_tier` lists) are never read.
+/// Unknown keys are ignored, so `prices.cost` (super admins) is never
+/// read.
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class ProductModel {
@@ -84,25 +82,16 @@ final class ProductModel {
       ? StockStatus.low
       : StockStatus.inStock;
 
-  /// `category.price_group` when sent, else `KPriceGroups`, else unknown.
-  PriceGroup? get priceGroup => resolvePriceGroup(
-    sent: category.sentPriceGroup,
-    mainCategoryId: category.mainCategoryId,
-    byMainCategory: KPriceGroups.byMainCategory,
-  );
+  /// The names of this product's two prices (`KPriceLabels`).
+  PriceLabelSet get priceLabels => category.priceLabels;
 
-  /// The prices shown for this product, in display order.
+  /// The prices shown for this product, in display order: first, second.
   List<TierPrice> get shownPrices => [
-    for (final tier in tiersShownFor(priceGroup))
-      (tier: tier, price: prices.of(tier)),
+    for (final tier in PriceTier.values) (tier: tier, price: prices.of(tier)),
   ];
 
-  /// What a customer of [role] pays (display only; the server prices the
-  /// sale).
-  TierPrice priceFor(CustomerRole role) {
-    final tier = tierForCustomer(priceGroup, role);
-    return (tier: tier, price: prices.of(tier));
-  }
+  /// The list price for [tier] (display only; the server prices the sale).
+  MoneyPair priceFor(PriceTier tier) => prices.of(tier);
 
   @override
   bool operator ==(Object other) =>

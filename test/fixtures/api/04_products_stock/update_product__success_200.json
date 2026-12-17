@@ -7,10 +7,8 @@
     "manufacturer": "Nestle",
     "category_id": "{{subcategory_id}}",
     "cost_price": 7.5,
-    "student_price": 9,
-    "doctor_price": 9.3,
-    "pharmacist_price": 8.7,
-    "public_price": 10.5,
+    "first_price": 10.5,
+    "second_price": 8.7,
     "min_stock_alert": 5,
     "is_active": true
   },
@@ -20,44 +18,38 @@
     "code": 200,
     "message": "تم التعديل بنجاح.",
     "data": {
-      "id": 27,
+      "id": 31,
       "name": "حليب نان 1 (400 غ)",
       "product_code": "BABY-001",
       "manufacturer": "Nestle",
       "barcode": null,
       "description": null,
-      "image_url": "http://127.0.0.1:8100/storage/products/W2xzf2kbmt14u5OfV2ei9j86QuDqSkewKR3b1kjl.jpg",
+      "image_url": null,
       "category": {
-        "id": 19,
+        "id": 8,
+        "key": null,
         "name": "حليب أطفال وأغذية",
         "parent": {
-          "id": 18,
+          "id": 7,
+          "key": null,
           "name": "مستحضرات أطفال"
         }
       },
       "prices": {
-        "student": {
-          "usd": 9,
-          "syp": 1197
-        },
-        "doctor": {
-          "usd": 9.3,
-          "syp": 1237
-        },
-        "pharmacist": {
-          "usd": 8.7,
-          "syp": 1157
-        },
-        "public": {
+        "first": {
           "usd": 10.5,
-          "syp": 1396.5
+          "syp": 1400
+        },
+        "second": {
+          "usd": 8.7,
+          "syp": 1160
         }
       },
       "stock_quantity": 40,
       "min_stock_alert": 5,
       "is_low_stock": false,
       "is_active": true,
-      "created_at": "2026-12-11T19:59:30+00:00"
+      "created_at": "2026-12-17T21:57:10+00:00"
     }
   }
 }

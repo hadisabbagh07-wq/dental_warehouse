@@ -1,0 +1,77 @@
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
+import 'package:json_annotation/json_annotation.dart';
+
+part 'purchase_request.g.dart';
+
+/// Body of `POST /purchases` (docs/api_contract.md "Purchases"). Admin only.
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class PurchaseRequest {
+  const new({
+    required this.supplierName,
+    required this.currency,
+    required this.items,
+    this.supplierInvoiceNumber,
+    this.purchasedAt,
+    this.updateCostPrice = true,
+    this.notes,
+  });
+
+  final String supplierName;
+  final String? supplierInvoiceNumber;
+
+  /// Default today on the server.
+  @JsonKey(toJson: dateJson)
+  final DateTime? purchasedAt;
+
+  /// The currency of every `unit_cost` and new price on the lines.
+  final MoneyCurrency currency;
+
+  /// On by default in the app (Saleh, 2026-12-17).
+  final bool updateCostPrice;
+  final String? notes;
+  final List<PurchaseLineRequest> items;
+
+  Map<String, Object?> toJson() => _$PurchaseRequestToJson(this);
+}
+
+/// One line: [productId] or [barcode], [quantity], [unitCost], and
+/// optional new selling prices, all in the purchase's currency.
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class PurchaseLineRequest {
+  const new({
+    required this.quantity,
+    required this.unitCost,
+    this.productId,
+    this.barcode,
+    this.firstPrice,
+    this.secondPrice,
+  }) : assert(
+         (productId == null) != (barcode == null),
+         'a line has a product_id or a barcode',
+       );
+
+  final int? productId;
+  final String? barcode;
+  final int quantity;
+
+  @JsonKey(toJson: amountJson)
+  final MoneyValue unitCost;
+
+  @JsonKey(toJson: amountJsonOrNull)
+  final MoneyValue? firstPrice;
+
+  @JsonKey(toJson: amountJsonOrNull)
+  final MoneyValue? secondPrice;
+
+  Map<String, Object?> toJson() => _$PurchaseLineRequestToJson(this);
+}

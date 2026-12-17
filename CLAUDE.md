@@ -13,28 +13,32 @@ The app is **Arabic-first, RTL**. One app, role-based UI:
 
 | Role | Can do |
 |---|---|
-| Worker (`worker`) | Browse/search/filter products, sell through the server draft flow, recognize products by camera, print, add and edit customers, see **only their own** invoices, start returns and debt payments from the invoice search |
-| Admin (`admin`) | Everything Worker can + see **all** invoices, delete customers, see a customer's account (balance + open invoices) |
+| Worker (`worker`) | Browse/search/filter products, sell through the server draft flow (add, quantity, invoice tier, finalize full or debt), recognize products by camera, print, list and add customers, see **only their own** invoices |
+| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), cancel a **draft**, returns, debt payments ("تسديد دين"), payment status, add products, purchases, edit/delete customers, a customer's account |
 | Super Admin (`super_admin`) | Uses the web dashboard only. After login the app revokes the token (`POST /auth/logout`), stores nothing and shows "هذا الحساب مخصص للوحة التحكم" |
 
-The API contract is the backend's Postman collection, written down in `docs/api_contract.md`
-(ADR-0005). The server computes and rounds every amount; the app only parses and shows them.
+The API contract is the backend's Postman collection (v12), written down in `docs/api_contract.md`
+(ADR-0005, ADR-0006). The server computes and rounds every amount; the app only parses and shows them.
 
 Business rules:
 
 - Login is **email + password**. No self-service password reset; the dashboard resets passwords.
-- Permissions are derived from the role in **one place** (`core/logic/business/permissions/`); there is no server permission list.
-- Where the app allows something Laravel still answers `403` to, keep the action and show a clear message on that `403`: price edit "تعديل السعر غير متاح لحسابك حالياً"; item return "الإرجاع غير متاح لحسابك حالياً"; customer edit "تعديل الزبون غير متاح لحسابك حالياً"; draft cancel "إلغاء الفاتورة غير متاح لحسابك حالياً"; another worker's invoice "هذه الفاتورة لبائع آخر". Backend follow-ups are listed in `docs/api_contract.md`.
-- Every product has 4 prices, each a `MoneyPair {usd, syp}` from the server: `student`, `doctor`, `pharmacist`, `public`. **Cost is never read, shown or cached, for any role.** Inactive products are hidden from the catalog and the sale.
-- Price groups: `dental` (all its subcategories) shows student + doctor; `pharmacy` shows pharmacist + public. The group comes from `category.price_group` when sent, otherwise from the main-category map in `core/constants/design/k_price_groups.dart`; an unknown group shows all four.
-- Price for a customer (display only, one pure function): dental: student → student, doctor → doctor, pharmacist/public → doctor; pharmacy: pharmacist → pharmacist, public → public, student/doctor → public.
-- A sale is a **server draft** (`/invoices/draft`): items, price tier and line prices change on the server; the screen renders only server totals; the device keeps only the draft id; offline disables editing. The tier defaults to the customer's role and follows a customer change unless the user set the tier by hand.
-- Finalize: `payment_mode` full | partial (`paid_amount`) | debt, in `payment_currency` usd | syp, `payment_method` cash (default) | bank_transfer. Partial and debt need a customer (`customer_required`).
+- Permissions are derived from the role in **one place** (`core/logic/business/permissions/`); there is no server permission list. A worker never sees an action the role table above does not give them. Admins never see cancel on a final invoice and cannot edit a finalized invoice (`invoice_edit_forbidden`).
+- A worker opening another worker's invoice gets `403`: show "هذه الفاتورة لبائع آخر". Any other `403` shows the server message.
+- Every product has 2 prices, each a `MoneyPair {usd, syp}` from the server: `prices.first`, `prices.second`. SYP product prices come rounded to the nearest 10. **Cost is never shown or cached, for any role**: the admin enters `cost_price` when adding a product and `unit_cost` on purchase lines, and the app never displays cost afterwards (purchase screens hide `unit_cost`, `line_total` and `total`). Inactive products are hidden from the catalog and the sale.
+- Categories: the six main categories have a fixed `key` (`human | labs | dental | pharmacists | braces | medical_devices`); subcategories have `key: null`. Main key = `category.key ?? category.parent?.key`.
+- Price labels: **one** pure function (`priceLabelsFor`) and **one** table (`KPriceLabels` in `core/constants/design/`), Arabic text in ARB, never in widgets: human طبيب / عموم; dental طبيب / طالب; labs جملة / مفرق; pharmacists, braces, medical_devices صيدلي / عموم; null or unknown "السعر الأول" / "السعر الثاني". Product cards, details and catalog filters use the category names; the invoice tier switch and the customer form use "السعر الأول" / "السعر الثاني". Invoice lines and search results carry no category: look the product up in the cached catalog, else show the generic names.
+- Customers have a `price_tier` (`first | second`), no role.
+- A sale is a **server draft** (`/invoices/draft`): items, invoice `price_tier` (`PATCH /invoices/{id}`) and line prices change on the server; the screen renders only server totals; the device keeps only the draft id; offline disables editing. Items added to a draft lower stock at once. The tier defaults to the customer's tier and follows a customer change unless the user set the tier by hand.
+- Finalize offers only "مدفوعة" (`payment_mode: full`) or "دين" (`debt`, needs a customer: `customer_required`), in `payment_currency` usd | syp, `payment_method` cash (default) | card | bank_transfer. **Never send `partial` or `paid_amount`.**
+- 25% discount warning (admin, app only, no logging): a new unit price more than 25% below the line's list price for the invoice tier opens "خصم كبير" with "تأكيد السعر" / "تعديل". Never blocks. One pure function on exact decimals.
 - Below-cost prices, stock limits and the return window are enforced by the server (`below_cost`, `insufficient_stock`, `return_window_closed`); the app shows the message.
-- Returns: tap items to return, then reissue with a settlement (`store_credit` | `refund` + currency); the server reduces debt first. The app shows the settlement from `GET /invoices/{id}/returns`. The old invoice becomes `replaced`; the app opens the new one.
-- Debts: "تسديد دين" pays an invoice with `POST /invoices/{id}/payments` (the invoice keeps its number). `/settle` is not used for now.
-- Customer fields: name, role [student | doctor | pharmacist | public], shop name, phone, address, notes. No credit limit.
-- ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), or by photo (`/products/identify`).
+- Returns (admin): tap items to return, then reissue with a settlement (`store_credit` | `refund` + currency); the server reduces debt first. The app shows the settlement from `GET /invoices/{id}/returns`. The old invoice becomes `replaced`; the app opens the new one.
+- Debts (admin): "تسديد دين" pays an invoice with `POST /invoices/{id}/payments` (the invoice keeps its number), in one or more payments; after one the status shows "مدفوعة جزئياً". `/settle` is not used.
+- Payment status (admin, final invoices): `PATCH /invoices/{id}/payment-status` "مدفوعة" (currency + method) or "دين" (reason optional); confirm dialogs show exact server amounts; a `422` shows the server message.
+- Purchases (admin): `POST/GET /purchases`, `GET /purchases/{id}`; lines by product id or barcode, quantity, unit cost, optional new first/second price; `update_cost_price` on by default.
+- Customer fields: name, price tier [first | second], shop name, phone, address, notes. No credit limit.
+- ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), type-ahead `/products/search` (online, 300 ms debounce, cached catalog offline), or by photo (`/products/identify`).
 - 80 mm Bluetooth thermal printer (ESC/POS). Arabic is printed by **rendering the receipt widget to an image** and printing the bitmap.
 
 The server is the authority for permissions. Hiding UI is never the security control.
@@ -69,7 +73,7 @@ lib/
 ├── core/
 │   ├── components/                 # shared reusable widgets (the design-system components)
 │   ├── constants/
-│   │   ├── design/                 # k_colors.dart, k_spacing.dart, k_radii.dart, k_shadows.dart, k_fonts.dart, k_keys.dart, k_strings.dart, k_price_groups.dart (main category id → dental | pharmacy)
+│   │   ├── design/                 # k_colors.dart, k_spacing.dart, k_radii.dart, k_shadows.dart, k_fonts.dart, k_keys.dart, k_strings.dart, k_price_labels.dart (main category key → price label pair)
 │   │   └── server/
 │   │       ├── end_points.dart     # host (from --dart-define) + every path as static const String
 │   │       ├── request_configuration.dart  # single Dio instance + retry()
@@ -77,7 +81,7 @@ lib/
 │   │       └── app_config.dart     # flavour + USE_FAKE_DATA from --dart-define
 │   ├── data/models/                # models shared by 2+ features: base_response, page_data, money_pair, category, user…
 │   ├── logic/
-│   │   ├── business/               # PURE DART rules: money/ (parse + format only), pricing/ (price groups), permissions/, validation/
+│   │   ├── business/               # PURE DART rules: money/ (parse + format only), pricing/ (price labels, 25% warning), permissions/, validation/
 │   │   ├── interceptors/interceptor.dart   # auth header, locale, connectivity, 401 → logout
 │   │   ├── network/
 │   │   │   ├── api_result.dart     # sealed ApiResult<T> { Success(T data), Failure(ApiError) }
@@ -157,16 +161,17 @@ Pragmatism: no abstraction for something with one implementation that will never
 - **EndPoints:** `static const host = String.fromEnvironment('API_BASE_URL');` — never a hardcoded URL. Paths as `static const String`.
 - **Models / requests:** `@JsonSerializable(fieldRename: FieldRename.snake)`, immutable (final fields, const constructors), nullable where the API may omit. Dart names are the camelCase of the Laravel keys, exactly (`productCode`, `shopName`, `usdToSyp`). Enums use `@JsonEnum` with the exact Laravel values plus the server's `*_label` field for display. `freezed` is for Cubit states only. Validate at the boundary; invalid data → `ApiError`, never a crash.
 - **Envelope:** every response is `BaseResponse<T> {success, code, message, data}` (`genericArgumentFactories`); paged lists are `PageData<T> {items, pagination {currentPage, lastPage, perPage, total}}`. One helper maps `BaseResponse<T>` → `ApiResult<T>`.
-- **Errors:** non-2xx bodies use the same envelope. `ApiErrorType` comes from the HTTP status; `ApiError.code` = `data.error_code` (`validation_failed`, `invalid_credentials`, `unauthenticated`, `forbidden`, `not_found`, `product_not_found`, `draft_not_found`, `insufficient_stock`, `below_cost`, `customer_required`, `return_window_closed`, `too_many_requests`, `service_busy`, `server_error`); `fieldErrors` = `data.errors`. `401 invalid_credentials` on login is wrong credentials, not session expiry. Never log bodies.
+- **Errors:** non-2xx bodies use the same envelope. `ApiErrorType` comes from the HTTP status; `ApiError.code` = `data.error_code` (`validation_failed`, `invalid_credentials`, `unauthenticated`, `forbidden`, `invoice_edit_forbidden`, `not_found`, `product_not_found`, `draft_not_found`, `insufficient_stock`, `below_cost`, `customer_required`, `return_window_closed`, `too_many_requests`, `service_busy`, `server_error`); `fieldErrors` = `data.errors`. `401 invalid_credentials` on login is wrong credentials, not session expiry. Never log bodies.
 - **retry():** only on timeouts / connection errors / 5xx, and **only for idempotent requests (GET)**. Never auto-retry POST / PUT / PATCH / DELETE: the backend has no `Idempotency-Key` support, so a retry can create a duplicate invoice, payment or return. Never retry 4xx.
 - **Auth token:** saved by the auth repo / session service into `flutter_secure_storage`, not by the cubit. Never log tokens, passwords or full request bodies.
 - **States:** freezed sealed, concrete types, no generic `<T>`. Every screen state covers initial / loading / success / empty / failure.
 - Never decide success by comparing server message strings; use status codes / fields.
 - **Navigation:** all routes in `router.dart`, names from `routes.dart`, `context.goNamed / pushNamed`; auth + role redirect in GoRouter `redirect`.
-- **Hive cache:** product catalog, category tree and exchange rate are cached for fast search and offline viewing; cache keys in `KKeys`. Never cache the auth token or any cost price in Hive. The sale keeps only the server draft id.
+- **Hive cache:** product catalog, category tree and exchange rate are cached for fast search and offline viewing; cache keys in `KKeys`. Never cache the auth token or any cost amount in Hive. The sale keeps only the server draft id.
 
 Money (pure Dart, `core/logic/business/money/`):
 - **The server computes and rounds every amount.** No invoice, return, payment or exchange-rate maths in `lib/` (fakes for dev/tests may compute).
+- One named exception (ADR-0006): the 25% discount warning compares a new unit price with the list price, both server values, on exact integers (`core/logic/business/pricing/discount_warning.dart`). It produces no amount; the percent is shown rounded down.
 - Every amount is a `MoneyPair {usd, syp}` exactly as sent. Parse JSON numbers through their decimal text into integers, **never `double`**; `Money` only parses and formats (no `+`, `*`, conversion or rounding). Exchange rate = `usdToSyp`.
 - Display formatting only: USD with 2 decimals, SYP with no decimals.
 

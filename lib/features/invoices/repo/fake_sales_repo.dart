@@ -8,7 +8,6 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
@@ -182,18 +181,13 @@ final class FakeSalesRepo
       sellerId: user.id.value,
       sellerName: user.name,
       customer: customer,
-      tier:
-          request.priceTier ??
-          (customer == null ? PricingTier.public : _tierOf(customer.role)),
+      tier: request.priceTier ?? (customer?.priceTier ?? PriceTier.first),
       notes: request.notes,
       createdAt: _now(),
     );
     _invoices[draft.id] = draft;
     return Success(_model(draft));
   }
-
-  static PricingTier _tierOf(CustomerRole role) =>
-      PricingTier.values.byName(role.name);
 
   @override
   Future<ApiResult<InvoiceModel>> draft(int id) => invoice(id);
@@ -809,7 +803,6 @@ final class FakeSalesRepo
   static String _money(MoneyValue v) => v.toDecimalString();
 
   InvoiceModel _model(_Invoice i, {bool withLines = true}) {
-    final real = i.realTotal;
     final adjusted = i.adjustedTotal;
     final due = i.due;
     return InvoiceModel(
@@ -818,11 +811,12 @@ final class FakeSalesRepo
       status: i.status,
       statusLabel: _statusLabels[i.status],
       priceTier: i.tier,
-      priceTierLabel: fakeRoleLabels[CustomerRole.values.byName(i.tier.name)],
+      priceTierLabel: fakePriceTierLabels[i.tier],
       exchangeRate: _rate,
       customer: i.customer,
       seller: PersonRefModel(id: i.sellerId, name: i.sellerName),
-      totals: InvoiceTotalsModel(real: real, adjusted: adjusted),
+      // Admins and workers get no list prices (`real`): v12.
+      totals: InvoiceTotalsModel(adjusted: adjusted),
       payment: InvoicePaymentInfoModel(
         status: i.paymentStatus,
         paid: i.paid,
@@ -865,9 +859,7 @@ final class FakeSalesRepo
                   returnableQuantity: i.status == InvoiceStatus.finalized
                       ? line.returnable
                       : 0,
-                  realUnitPrice: line.real,
                   adjustedUnitPrice: line.adjusted,
-                  realLineTotal: _times(line.real, line.quantity),
                   adjustedLineTotal: _times(line.adjusted, line.quantity),
                 ),
             ]
@@ -947,14 +939,14 @@ final class FakeSalesRepo
       final customer = customers[n % customers.length];
       final product = products[n % products.length];
       final at = _now().subtract(Duration(days: 3 - n));
-      final price = product.prices.of(_tierOf(customer.role));
+      final price = product.prices.of(customer.priceTier);
       final invoice =
           _Invoice(
               id: const [497, 499, 501][n],
               sellerId: otherSellerId,
               sellerName: 'لين (وركر)',
               customer: customer,
-              tier: _tierOf(customer.role),
+              tier: customer.priceTier,
               createdAt: at,
             )
             ..items.add(
@@ -994,9 +986,7 @@ final class FakeSalesRepo
       Duration? dueIn,
     }) {
       final p = products[product % products.length];
-      final tier = customer == null
-          ? PricingTier.public
-          : _tierOf(customer.role);
+      final tier = customer?.priceTier ?? PriceTier.first;
       final price = p.prices.of(tier);
       final at = _now().subtract(ago);
       final invoice =
@@ -1155,7 +1145,7 @@ final class _Invoice {
   final String sellerName;
   final DateTime createdAt;
   CustomerModel? customer;
-  PricingTier tier;
+  PriceTier tier;
   String? notes;
   InvoiceStatus status = InvoiceStatus.draft;
   DateTime? finalizedAt;

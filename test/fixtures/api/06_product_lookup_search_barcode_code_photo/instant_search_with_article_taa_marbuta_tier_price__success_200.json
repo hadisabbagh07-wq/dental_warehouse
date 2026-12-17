@@ -1,0 +1,30 @@
+{
+  "method": "GET",
+  "path": "/products/search?q=شراب الاطفال&price_tier=second",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "id": 3,
+        "name": "سيتامول شراب أطفال 120 مل",
+        "product_code": "MED-003",
+        "manufacturer": "Unipharma",
+        "barcode": "6291000000127",
+        "image_url": "http://127.0.0.1:8000/images/products/med-003.jpg",
+        "price": {
+          "tier": "second",
+          "tier_label": "السعر الثاني",
+          "usd": 0.9,
+          "syp": 120
+        },
+        "stock_quantity": 147,
+        "is_low_stock": false,
+        "is_active": true
+      }
+    ]
+  }
+}

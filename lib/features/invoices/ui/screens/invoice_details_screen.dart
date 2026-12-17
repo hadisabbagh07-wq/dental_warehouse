@@ -297,7 +297,7 @@ class _Details extends StatelessWidget {
                 InfoLine(label: l10n.receiptSeller, value: seller),
               InfoLine(
                 label: l10n.salePriceTierLabel,
-                value: i.priceTierLabel ?? l10n.tierLong(i.priceTier),
+                value: i.priceTierLabel ?? l10n.tierGeneric(i.priceTier),
               ),
               InfoLine(
                 label: l10n.receiptRate,

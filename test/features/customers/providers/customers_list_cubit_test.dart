@@ -211,24 +211,28 @@ void main() {
   });
 
   blocTest<CustomersListCubit, CustomersListState>(
-    'a role chip lists only that role and keeps it on refresh',
+    'a price tier chip lists only that tier and keeps it on refresh',
     build: () => CustomersListCubit(_fake()),
     act: (c) async {
       await c.load();
-      await c.roleChanged(CustomerRole.student);
+      await c.priceTierChanged(PriceTier.second);
       await c.refresh();
     },
     skip: 3,
     expect: () => [
       isA<CustomersListSuccess>()
-          .having(_ids, 'ids', [const CustomerId(3), const CustomerId(6)])
-          .having((s) => s.role, 'role', CustomerRole.student)
+          .having(_ids, 'ids', [
+            const CustomerId(3),
+            const CustomerId(6),
+            const CustomerId(7),
+          ])
+          .having((s) => s.priceTier, 'tier', PriceTier.second)
           .having((s) => s.isFiltered, 'filtered', isTrue),
     ],
   );
 
   blocTest<CustomersListCubit, CustomersListState>(
-    'no match for a role is empty with that role; clear shows everyone',
+    'no match for a tier is empty with that tier; clear shows everyone',
     build: () => CustomersListCubit(
       FakeCustomersRepo(
         permissions: () async => const {},
@@ -237,16 +241,16 @@ void main() {
       ),
     ),
     act: (c) async {
-      await c.roleChanged(CustomerRole.pharmacist);
+      await c.priceTierChanged(PriceTier.second);
       await c.clearSearch();
     },
     expect: () => [
-      const CustomersListState.loading(role: CustomerRole.pharmacist),
-      const CustomersListState.empty(role: CustomerRole.pharmacist),
+      const CustomersListState.loading(priceTier: PriceTier.second),
+      const CustomersListState.empty(priceTier: PriceTier.second),
       const CustomersListState.loading(),
       isA<CustomersListSuccess>()
           .having(_ids, 'ids', [const CustomerId(1)])
-          .having((s) => s.role, 'role', isNull),
+          .having((s) => s.priceTier, 'tier', isNull),
     ],
   );
 }

@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "path": "/products/identify",
+  "request_body": {},
+  "status": 503,
+  "response": {
+    "success": false,
+    "code": 503,
+    "message": "خدمة Gemini مضغوطة حالياً، حاول بعد قليل.",
+    "data": {
+      "error_code": "service_busy"
+    }
+  }
+}

@@ -6,8 +6,8 @@ import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_chips_widget.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_price_tier_chips_widget.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +28,7 @@ Finder _field(String label) => find.descendant(
   matching: find.byType(TextField),
 );
 
-/// The page's vertical list (the role chips scroll sideways).
+/// The page's vertical list (the price tier chips scroll sideways).
 Finder get _pageList => find
     .descendant(
       of: find.byType(ListView),
@@ -60,9 +60,9 @@ Finder _onDetailsOf(String name) => find.descendant(
   matching: find.text(name),
 );
 
-/// A role chip of the form (the list's role chips stay under the page).
+/// A price tier chip of the form (the list's chips stay under the page).
 Finder _formRole(String label) => find.descendant(
-  of: find.byType(ChoiceChips<CustomerRole>),
+  of: find.byType(ChoiceChips<PriceTier>),
   matching: find.text(label),
 );
 
@@ -77,7 +77,7 @@ void main() {
       await pumpCustomersApp(tester);
       expect(find.byType(CustomerRowWidget), findsWidgets);
       expect(find.text(_laila), findsOneWidget);
-      expect(find.text('طالب'), findsWidgets);
+      expect(find.text('السعر الثاني'), findsWidgets);
       expect(find.text(_add), findsOneWidget);
       await tester.expectAccessible();
     });
@@ -104,18 +104,18 @@ void main() {
       expect(find.text(_laila), findsOneWidget);
     });
 
-    testWidgets('a role chip lists only that role', (tester) async {
+    testWidgets('a price tier chip lists only that tier', (tester) async {
       await pumpCustomersApp(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(CustomerRoleChipsWidget),
-          matching: find.text('صيدلي'),
+          of: find.byType(CustomerPriceTierChipsWidget),
+          matching: find.text('السعر الثاني'),
         ),
       );
       await settle(tester);
-      expect(find.byType(CustomerRowWidget), findsOneWidget);
-      expect(find.text('د. ياسر عبد الله'), findsOneWidget);
-      expect(find.text('صيدلية الحياة'), findsOneWidget);
+      expect(find.byType(CustomerRowWidget), findsNWidgets(3));
+      expect(find.text(_ahmad), findsOneWidget);
+      expect(find.text('رنا خليل'), findsOneWidget);
       expect(find.text(_laila), findsNothing);
     });
 
@@ -211,7 +211,7 @@ void main() {
     ) async {
       await pumpCustomersApp(tester, token: adminToken);
       await _openDetails(tester, _laila);
-      expect(find.text('طبيب'), findsWidgets);
+      expect(find.text('السعر الأول'), findsWidgets);
       expect(find.text('مركز حداد لطب الأسنان'), findsWidgets);
       expect(find.text('سقف الدين'), findsNothing);
       expect(find.text('الديون والدفعات'), findsOneWidget);
@@ -288,13 +288,13 @@ void main() {
 
       await _tapVisible(tester, 'حفظ الزبون');
       expect(find.text('اكتب اسم الزبون.'), findsOneWidget);
-      expect(find.text('اختر نوع الزبون.'), findsOneWidget);
+      expect(find.text('اختر فئة السعر.'), findsOneWidget);
       expect(find.text('اكتب رقم الهاتف.'), findsOneWidget);
 
       await tester.enterText(_field('اسم الزبون'), 'سارة يوسف');
       await settle(tester);
       expect(find.text('اكتب اسم الزبون.'), findsNothing);
-      await tester.tap(_formRole('طالب'));
+      await tester.tap(_formRole('السعر الثاني'));
       await settle(tester);
       expect(_field('اسم المحل أو العيادة'), findsOneWidget);
       await tester.enterText(_field('الهاتف'), '0944 555 666');
@@ -359,7 +359,7 @@ void main() {
       await tester.tap(find.text(_add));
       await settle(tester);
       await tester.enterText(_field('اسم الزبون'), 'سارة يوسف');
-      await tester.tap(_formRole('عموم'));
+      await tester.tap(_formRole('السعر الثاني'));
       await tester.enterText(_field('الهاتف'), '0944 555 666');
       repo.failure = networkError;
       await _tapVisible(tester, 'حفظ الزبون');
