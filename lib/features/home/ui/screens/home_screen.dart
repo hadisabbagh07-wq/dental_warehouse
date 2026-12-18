@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
           icon: Icons.point_of_sale_rounded,
           onPressed: () => context.pushNamed(Routes.newSaleName),
         ),
-      if (user.can(Permission.createPurchaseInvoice))
+      if (user.can(Permission.managePurchases))
         AppButton(
           label: l10n.newPurchaseInvoice,
           icon: Icons.local_shipping_outlined,

@@ -2,7 +2,7 @@ import 'package:dental_warehouse/core/components/placeholder_page.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Purchase invoices (needs `createPurchaseInvoice`). Comes later.
+/// Purchase invoices (needs `managePurchases`). Comes later.
 class NewPurchaseScreen extends StatelessWidget {
   const new({super.key});
 

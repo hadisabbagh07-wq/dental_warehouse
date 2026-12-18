@@ -1,10 +1,14 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart'
-    show adminToken, appRouter, settle;
+    show adminToken, appLocation, appRouter, settle;
 import '../../../../helpers/invoices_app.dart';
 
 // Arabic copy the user sees (app_ar.arb).
@@ -136,9 +140,30 @@ void main() {
     expect(_button(_reissue), findsOneWidget);
   });
 
-  testWidgets('a worker tapping an item sees the 403 message', (tester) async {
+  testWidgets('a worker sees no return; a link to it goes home', (
+    tester,
+  ) async {
     await pumpInvoicesApp(tester, location: '/invoices/498', push: true);
+    expect(find.text('فاتورة INV-202612-00498'), findsOneWidget);
+    expect(_button(_returnGoods), findsNothing);
+    appRouter(tester).go('/invoices/498/return');
+    await settle(tester);
+    expect(appLocation(tester), '/');
+  });
+
+  testWidgets('a 403 on the tap names the action', (tester) async {
+    await pumpInvoicesApp(
+      tester,
+      token: adminToken,
+      location: '/invoices/498',
+      push: true,
+    );
     await _tap(tester, _button(_returnGoods));
+    (sl<ReturnsRepo>() as FakeSalesRepo).failure = const ApiError(
+      ApiErrorType.permission,
+      statusCode: 403,
+      code: 'forbidden',
+    );
     await _tap(tester, _button(_return));
     await _confirm(tester, _return);
     expect(find.text('الإرجاع غير متاح لحسابك حالياً'), findsOneWidget);

@@ -4,11 +4,15 @@ library;
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart'
-    show adminToken, appRouter, settle, workerToken;
+    show adminToken, appRouter, settle;
 import '../../../../../helpers/invoices_app.dart';
 
 /// Returns on the Laravel invoices: picking items and a return the debt
@@ -114,8 +118,13 @@ void main() {
     });
   }
 
-  testWidgets('worker: 403 on the tap', (tester) async {
-    await openReturn(tester, token: workerToken);
+  testWidgets('a 403 on the tap (if Laravel ever sends one)', (tester) async {
+    await openReturn(tester);
+    (sl<ReturnsRepo>() as FakeSalesRepo).failure = const ApiError(
+      ApiErrorType.permission,
+      statusCode: 403,
+      code: 'forbidden',
+    );
     await tap(tester, button('إرجاع'));
     await confirm(tester, 'إرجاع');
     await shoot(tester, 'return_forbidden_light');

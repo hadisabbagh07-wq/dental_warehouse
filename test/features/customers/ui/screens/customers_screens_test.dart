@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_chips_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -193,14 +194,14 @@ void main() {
   });
 
   group('customer details', () {
-    testWidgets('a worker sees contact data and edit, no money or delete', (
+    testWidgets('a worker sees contact data; no edit, money or delete', (
       tester,
     ) async {
       await pumpCustomersApp(tester);
       await _openDetails(tester, _laila);
       expect(_onDetailsOf(_laila), findsOneWidget);
       expect(find.text('0933456789'), findsOneWidget);
-      expect(find.text('تعديل'), findsOneWidget);
+      expect(find.text('تعديل'), findsNothing);
       expect(find.text('سقف الدين'), findsNothing);
       expect(find.text('الديون والدفعات'), findsNothing);
       expect(find.text('حذف الزبون'), findsNothing);
@@ -307,13 +308,22 @@ void main() {
       expect(find.text('سارة يوسف'), findsOneWidget);
     });
 
-    testWidgets('a worker edit shows the 403 message and keeps the input', (
+    testWidgets('a worker deep-linking to the edit form goes home', (
       tester,
     ) async {
-      await pumpCustomersApp(tester);
+      await pumpCustomersApp(tester, location: '/customers/1/edit');
+      expect(_field('اسم الزبون'), findsNothing);
+      expect(find.text('حفظ التعديلات'), findsNothing);
+    });
+
+    testWidgets('a 403 on an edit shows the message and keeps the input', (
+      tester,
+    ) async {
+      final repo = await pumpCustomersApp(tester, token: adminToken);
       await _openDetails(tester, _laila);
       await _tapVisible(tester, 'تعديل');
       await tester.enterText(_field('اسم الزبون'), 'د. ليلى حداد الحلبي');
+      repo.failure = const ApiError(ApiErrorType.permission, statusCode: 403);
       await _tapVisible(tester, 'حفظ التعديلات');
       expect(_onEditForm, findsOneWidget);
       expect(find.text('تعديل الزبون غير متاح لحسابك حالياً'), findsOneWidget);
@@ -379,6 +389,7 @@ void main() {
     testWidgets('edit loading error retries', (tester) async {
       final repo = await pumpCustomersApp(
         tester,
+        token: adminToken,
         location: '/customers/1/edit',
         setup: (repo) => repo.failure = networkError,
       );

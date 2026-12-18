@@ -14,6 +14,7 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
@@ -182,7 +183,12 @@ class _SaleViewState extends State<_SaleView> {
       appBar: AppBar(
         title: Text(l10n.newSaleInvoice),
         actions: [
-          if (ready != null && ready.invoice.items.isNotEmpty)
+          if (ready != null &&
+              ready.invoice.items.isNotEmpty &&
+              (context.watch<SessionCubit>().state.user?.can(
+                    Permission.cancelDraft,
+                  ) ??
+                  false))
             IconButton(
               tooltip: l10n.newInvoice,
               onPressed: ready.canEdit
@@ -275,6 +281,9 @@ class _SaleBodyState extends State<_SaleBody> {
     final s = widget.state;
     final invoice = s.invoice;
     final editable = s.canEdit;
+    final canEditPrices =
+        context.watch<SessionCubit>().state.user?.can(Permission.editPrices) ??
+        false;
     const formatter = MoneyFormatter();
     const gap = SizedBox(height: KSpacing.s16);
 
@@ -335,7 +344,9 @@ class _SaleBodyState extends State<_SaleBody> {
               currency: currency,
               enabled: editable,
               onQuantity: (q) => unawaited(cubit.setQuantity(item.id, q)),
-              onPrice: (p) => unawaited(cubit.setPrice(item.id, p)),
+              onPrice: canEditPrices
+                  ? (p) => unawaited(cubit.setPrice(item.id, p))
+                  : null,
               onRemove: () => unawaited(cubit.removeItem(item.id)),
               onTier: (t) => unawaited(cubit.setLineTier(item.id, t)),
             ),

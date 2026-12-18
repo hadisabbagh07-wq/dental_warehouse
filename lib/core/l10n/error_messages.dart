@@ -25,6 +25,7 @@ extension ErrorMessages on AppLocalizations {
   /// By [ApiError.type], never by comparing message strings.
   String errorMessage(ApiError error) => switch (error) {
     ApiError(code: ApiCodes.dashboardOnly) => dashboardOnlyAccount,
+    ApiError(code: ApiCodes.invoiceEditForbidden) => invoiceEditForbidden,
     ApiError(type: ApiErrorType.network) => noConnectionTryAgain,
     ApiError(type: ApiErrorType.timeout || ApiErrorType.server) => serverError,
     ApiError(

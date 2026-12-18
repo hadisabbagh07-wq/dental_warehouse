@@ -117,8 +117,15 @@ void main() {
     await shoot(tester, 'sale_admin_override_dark');
   });
 
-  testWidgets('sale worker price edit: 403', (tester) async {
-    await withLines(tester);
+  testWidgets('sale price edit: 403 (if Laravel ever sends one)', (
+    tester,
+  ) async {
+    final app = await withLines(tester, token: adminToken);
+    app.sales.failure = const ApiError(
+      ApiErrorType.permission,
+      statusCode: 403,
+      code: 'forbidden',
+    );
     await editFirstPrice(tester, '560000');
     await shoot(tester, 'sale_price_forbidden_light');
   });
@@ -144,8 +151,8 @@ void main() {
     await shoot(tester, 'sale_search_empty_light');
   });
 
-  testWidgets('sale new invoice asks first', (tester) async {
-    await withLines(tester, dark: true);
+  testWidgets('sale new invoice asks first (admin)', (tester) async {
+    await withLines(tester, token: adminToken, dark: true);
     await tester.tap(find.byTooltip('فاتورة جديدة'));
     await settle(tester);
     await shoot(tester, 'sale_discard_dialog_dark');

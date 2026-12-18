@@ -12,8 +12,7 @@ import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../helpers/customers_app.dart'
-    show adminToken, settle, workerToken;
+import '../../../../../helpers/customers_app.dart' show adminToken, settle;
 import '../../../../../helpers/invoices_app.dart';
 
 /// Debts on the Laravel invoices: "تسديد دين" on 498 (1,755,000 left),
@@ -125,16 +124,10 @@ void main() {
     await shoot(tester, 'debt_pay_overpay_light');
   });
 
-  testWidgets('worker: pays their own invoice', (tester) async {
-    await openPayment(tester, token: workerToken);
-    await type(tester, '500000');
-    await shoot(tester, 'debt_pay_worker_light');
-  });
-
   testWidgets('a 403 on the payment (if Laravel ever sends one)', (
     tester,
   ) async {
-    await openPayment(tester, token: workerToken);
+    await openPayment(tester);
     await type(tester, '500000');
     (sl<DebtsRepo>() as FakeSalesRepo).failure = const ApiError(
       ApiErrorType.permission,
@@ -159,9 +152,4 @@ void main() {
       await shoot(tester, 'customer_account_admin_$theme');
     });
   }
-
-  testWidgets("customer account: a worker's link answers 403", (tester) async {
-    await pumpInvoicesApp(tester, location: '/customers/2/account', push: true);
-    await shoot(tester, 'customer_account_forbidden_light');
-  });
 }

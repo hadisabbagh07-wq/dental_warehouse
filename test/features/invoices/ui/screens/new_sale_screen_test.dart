@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,11 +114,23 @@ void main() {
     expect(find.text('عموم'), findsOneWidget);
   });
 
-  testWidgets('a worker price edit: 403 shows the price message', (
+  testWidgets('a worker sees the unit price but cannot change it', (
     tester,
   ) async {
     await pumpSaleApp(tester);
     await seedSale(tester, items: [(1, 1)]);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.text('اعتماد السعر'), findsNothing);
+  });
+
+  testWidgets('a 403 on a price edit shows the price message', (tester) async {
+    final app = await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    app.sales.failure = const ApiError(
+      ApiErrorType.permission,
+      statusCode: 403,
+      code: 'forbidden',
+    );
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await settle(tester);
     await tester.enterText(find.byType(EditableText).last, '500,000');
@@ -210,11 +223,24 @@ void main() {
     expect(find.text(_a2), findsOneWidget);
   });
 
-  testWidgets('new invoice asks first; a worker gets the cancel message', (
+  testWidgets('a worker has no "فاتورة جديدة" (cancelling is admin only)', (
     tester,
   ) async {
     await pumpSaleApp(tester);
     await seedSale(tester, items: [(1, 1)]);
+    expect(find.byTooltip('فاتورة جديدة'), findsNothing);
+  });
+
+  testWidgets('new invoice asks first; a 403 shows the cancel message', (
+    tester,
+  ) async {
+    final app = await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    app.sales.failure = const ApiError(
+      ApiErrorType.permission,
+      statusCode: 403,
+      code: 'forbidden',
+    );
     await tester.tap(find.byTooltip('فاتورة جديدة'));
     await settle(tester);
     expect(find.text('بدء فاتورة جديدة؟'), findsOneWidget);
