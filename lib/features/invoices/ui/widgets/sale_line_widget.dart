@@ -38,8 +38,10 @@ class SaleLineWidget extends StatefulWidget {
   final Currency currency;
   final ValueChanged<int> onQuantity;
 
-  /// A new unit price in [currency]; the list price restores it.
-  final ValueChanged<MoneyValue> onPrice;
+  /// A new unit price in [currency]; the list price restores it. Null
+  /// when the user may not change prices (`editPrices`): the price is
+  /// shown, not tappable.
+  final ValueChanged<MoneyValue>? onPrice;
   final VoidCallback onRemove;
 
   /// Sells the line at its other price.
@@ -76,7 +78,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   void _apply() {
     switch (AmountInput.parseValue(_price!.text, widget.currency)) {
       case Valid(value: final MoneyValue price):
-        widget.onPrice(price);
+        widget.onPrice?.call(price);
         _stopEditing();
       case Valid():
         setState(() => _priceError = context.l10n.amountInvalid);
@@ -233,6 +235,18 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     final l10n = context.l10n;
     final colors = context.colors;
     final edited = widget.item.isPriceEdited;
+    final price = PriceText.value(
+      _unit,
+      originalValue: edited ? _listPrice : null,
+      size: PriceSize.small,
+      color: colors.ink,
+    );
+    if (widget.onPrice == null) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: KSpacing.minTouchTarget),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: price),
+      );
+    }
     return Wrap(
       spacing: KSpacing.s8,
       runSpacing: KSpacing.s4,
@@ -252,12 +266,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  PriceText.value(
-                    _unit,
-                    originalValue: edited ? _listPrice : null,
-                    size: PriceSize.small,
-                    color: colors.ink,
-                  ),
+                  price,
                   if (widget.enabled) ...[
                     const SizedBox(width: KSpacing.s4),
                     Icon(Icons.edit_outlined, size: 18, color: colors.primary),
@@ -320,7 +329,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 label: l10n.restoreOriginalPrice,
                 variant: AppButtonVariant.ghost,
                 onPressed: () {
-                  if (_listPrice case final list?) widget.onPrice(list);
+                  if (_listPrice case final list?) widget.onPrice?.call(list);
                   _stopEditing();
                 },
               ),

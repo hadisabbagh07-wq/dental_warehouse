@@ -213,7 +213,7 @@ class _Details extends StatelessWidget {
           ),
         ],
         const SizedBox(height: KSpacing.s24),
-        if (user.can(Permission.manageCustomers))
+        if (user.can(Permission.editCustomer))
           AppButton(
             label: l10n.editCustomer,
             icon: Icons.edit_outlined,

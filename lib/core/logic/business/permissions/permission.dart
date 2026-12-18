@@ -1,29 +1,46 @@
-/// Capabilities the server grants to a user.
+/// What a signed-in user may do in the app.
 ///
-/// The server is the authority (CLAUDE.md section 1). The app reads the
-/// user's permissions from the login response and only hides what the user
-/// cannot do; it never relies on hiding as security. Widgets check a
-/// permission, never a role.
+/// Derived from the role in one place (`role_permissions.dart`); the server
+/// sends only the role and stays the authority. Widgets and route guards
+/// check a permission, never a role.
 enum Permission {
-  viewWholesalePrice,
-  manageProducts,
+  /// Open a draft, add items, change quantities, switch a line's price
+  /// and finalize it (full or debt). Every role.
   createSalesInvoice,
-  createPurchaseInvoice,
 
-  /// List, search, add and edit a customer's basic data. Every role.
+  /// List, search and add customers. Every role.
   manageCustomers,
 
-  /// See debt details and payment history. Admin.
-  viewDebts,
+  /// Change a customer's data. Admin.
+  editCustomer,
 
   /// Delete a customer. Admin.
   deleteCustomer,
-  recordPayment,
-  sellBelowCost,
 
-  /// Return goods from a saved sale (Phase 4b). Every role by default, so
-  /// the server can take it away later.
+  /// A customer's account: balance and open invoices. Admin.
+  viewDebts,
+
+  /// Change a line's unit price on a draft (25% warning). Admin.
+  editPrices,
+
+  /// Cancel a draft ("فاتورة جديدة" cancels the open one). Admin, drafts
+  /// only: nobody cancels a final invoice in the app.
+  cancelDraft,
+
+  /// Return items from a final invoice and reissue it. Admin.
   createReturn,
+
+  /// "تسديد دين": pay an invoice. Admin.
+  recordPayment,
+
+  /// Mark a final invoice paid or unpaid. Admin.
+  changePaymentStatus,
+
+  /// Add a product. Admin.
+  addProduct,
+
+  /// Record and read purchases. Admin.
+  managePurchases,
 
   /// See every seller's invoices (the server sends a worker only their
   /// own). Admin.

@@ -81,17 +81,34 @@ abstract final class Routes {
   /// open to every signed-in user. Checks use permissions, never roles.
   static const Map<String, Permission> required = {
     customers: Permission.manageCustomers,
+    customerEdit: Permission.editCustomer,
+    customerAccount: Permission.viewDebts,
     newSale: Permission.createSalesInvoice,
-    newPurchase: Permission.createPurchaseInvoice,
+    saleReturn: Permission.createReturn,
+    debtPayment: Permission.recordPayment,
+    paymentReceipt: Permission.recordPayment,
+    newPurchase: Permission.managePurchases,
   };
 
-  /// The permission [path] needs, matching the route or any page under it.
+  /// The permission [path] needs: that of the longest guarded route that
+  /// [path] is or lies under. A `:param` segment matches any one segment,
+  /// so `/invoices/7/return` needs what [saleReturn] needs.
   static Permission? permissionFor(String path) {
     final keys = required.keys.toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
+      ..sort((a, b) => _segments(b).length.compareTo(_segments(a).length));
+    final parts = _segments(path);
     for (final route in keys) {
-      if (path == route || path.startsWith('$route/')) return required[route];
+      final pattern = _segments(route);
+      if (pattern.length > parts.length) continue;
+      var match = true;
+      for (var i = 0; i < pattern.length && match; i++) {
+        match = pattern[i].startsWith(':') || pattern[i] == parts[i];
+      }
+      if (match) return required[route];
     }
     return null;
   }
+
+  static List<String> _segments(String path) =>
+      path.split('/').where((s) => s.isNotEmpty).toList();
 }

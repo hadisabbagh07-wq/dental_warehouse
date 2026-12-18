@@ -12,10 +12,12 @@ Set<Permission> defaultPermissionsFor(Role role) => switch (role) {
   Role.superAdmin => const {},
 };
 
+/// Sell (draft, add, quantity, line price name, finalize full or debt),
+/// list and add customers, their own invoices.
 final Set<Permission> _worker = Set.unmodifiable({
   Permission.createSalesInvoice,
   Permission.manageCustomers,
-  Permission.createReturn,
 });
 
+/// Everything.
 final Set<Permission> _admin = Set.unmodifiable(Permission.values);

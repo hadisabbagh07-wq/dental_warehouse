@@ -15,7 +15,6 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
     List<CustomerModel>? seed,
     this.latency = const Duration(milliseconds: 400),
     this.pageSize = 20,
-    this.workersMayEdit = false,
   }) : _customers = [...seed ?? fakeCustomers] {
     _nextId = _customers.fold(
       0,
@@ -28,11 +27,6 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
   late int _nextId;
   final Duration latency;
   final int pageSize;
-
-  /// False (the default) plays today's Laravel, which answers `403` to a
-  /// user without `deleteCustomer` (a worker) on `PUT /customers/{id}`
-  /// (ADR-0005).
-  final bool workersMayEdit;
 
   /// When true every call fails with an [ApiErrorType.network] error.
   bool offline = false;
@@ -121,12 +115,8 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
     CustomerId id,
     CustomerDraft draft,
   ) async {
-    if (await _call(Permission.manageCustomers) case final f?) {
+    if (await _call(Permission.editCustomer) case final f?) {
       return Failure(f);
-    }
-    if (!workersMayEdit &&
-        !(await _permissions()).contains(Permission.deleteCustomer)) {
-      return const Failure(_forbidden);
     }
     final i = _indexOf(id);
     if (i < 0) return const Failure(_notFound);

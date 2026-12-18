@@ -90,13 +90,41 @@ void main() {
 
   test('permissionFor matches a route and the pages under it', () {
     expect(Routes.permissionFor('/customers'), Permission.manageCustomers);
-    expect(Routes.permissionFor('/customers/3/edit'), isNotNull);
+    expect(Routes.permissionFor('/customers/3/edit'), Permission.editCustomer);
+    expect(Routes.permissionFor('/customers/3'), Permission.manageCustomers);
     expect(Routes.permissionFor('/customersx'), isNull);
     expect(Routes.permissionFor('/invoices'), isNull);
     expect(
       Routes.permissionFor('/invoices/new'),
       Permission.createSalesInvoice,
     );
+  });
+
+  test('a :param segment matches any one segment', () {
+    expect(Routes.permissionFor('/invoices/7'), isNull);
+    expect(Routes.permissionFor('/invoices/7/return'), Permission.createReturn);
+    expect(Routes.permissionFor('/invoices/7/pay'), Permission.recordPayment);
+    expect(
+      Routes.permissionFor('/invoices/7/payment-receipt'),
+      Permission.recordPayment,
+    );
+    expect(Routes.permissionFor('/invoices/7/receipt'), isNull);
+    expect(Routes.permissionFor('/customers/3/account'), Permission.viewDebts);
+    expect(Routes.permissionFor('/purchases/new'), Permission.managePurchases);
+  });
+
+  test('a worker deep-linking to an admin action goes home', () {
+    for (final path in [
+      '/invoices/7/return',
+      '/invoices/7/pay',
+      '/customers/3/edit',
+      '/customers/3/account',
+    ]) {
+      expect(go(path, worker), '/', reason: path);
+      expect(go(path, admin), isNull, reason: path);
+    }
+    expect(go('/invoices/7', worker), isNull);
+    expect(go('/customers/3', worker), isNull);
   });
 
   test('both roles see the customers tab; it follows the permission', () {

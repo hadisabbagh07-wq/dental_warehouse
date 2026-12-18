@@ -65,8 +65,7 @@ const networkError = ApiError(ApiErrorType.network);
 /// Pumps the whole app signed in with [token], replaces the customers
 /// backend with a [ScriptedCustomersRepo] over [seed], then opens
 /// [location]: with [push], on top of the customers list (so it has a
-/// back button). [setup] runs before the screen loads. [workersMayEdit]
-/// false plays today's Laravel (`403` on a worker's edit).
+/// back button). [setup] runs before the screen loads.
 Future<ScriptedCustomersRepo> pumpCustomersApp(
   WidgetTester tester, {
   String token = workerToken,
@@ -76,7 +75,6 @@ Future<ScriptedCustomersRepo> pumpCustomersApp(
   double textScale = 1,
   void Function(ScriptedCustomersRepo repo)? setup,
   bool push = false,
-  bool workersMayEdit = false,
 }) async {
   tester.usePhoneScreen();
   if (textScale != 1) {
@@ -95,7 +93,6 @@ Future<ScriptedCustomersRepo> pumpCustomersApp(
           harness.session.state.user?.permissions ?? const {},
       seed: seed ?? fakeCustomers,
       latency: Duration.zero,
-      workersMayEdit: workersMayEdit,
     ),
   );
   sl

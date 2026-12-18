@@ -5,11 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('defaultPermissionsFor', () {
-    test('a worker sells, returns, and manages customers basic data', () {
+    test('a worker sells and lists/adds customers, nothing else', () {
       expect(defaultPermissionsFor(Role.worker), {
         Permission.createSalesInvoice,
         Permission.manageCustomers,
-        Permission.createReturn,
       });
     });
 
@@ -17,17 +16,27 @@ void main() {
       expect(defaultPermissionsFor(Role.admin), Permission.values.toSet());
     });
 
-    test('admin-only customer permissions are not given to workers', () {
+    test('no admin-only action of the role table is given to a worker', () {
       final worker = defaultPermissionsFor(Role.worker);
       for (final p in [
-        Permission.viewDebts,
+        Permission.editCustomer,
         Permission.deleteCustomer,
-        Permission.viewWholesalePrice,
-        Permission.sellBelowCost,
+        Permission.viewDebts,
+        Permission.editPrices,
+        Permission.cancelDraft,
+        Permission.createReturn,
+        Permission.recordPayment,
+        Permission.changePaymentStatus,
+        Permission.addProduct,
+        Permission.managePurchases,
         Permission.viewAllInvoices,
       ]) {
-        expect(worker, isNot(contains(p)));
+        expect(worker, isNot(contains(p)), reason: p.name);
       }
+    });
+
+    test('a super admin gets nothing in the app', () {
+      expect(defaultPermissionsFor(Role.superAdmin), isEmpty);
     });
 
     test('the returned set cannot be modified', () {

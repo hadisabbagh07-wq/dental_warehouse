@@ -374,6 +374,10 @@
   },
   "shopNameLabel": "اسم المحل أو العيادة",
   "customerEditForbidden": "تعديل الزبون غير متاح لحسابك حالياً",
+  "invoiceEditForbidden": "لا يمكن تعديل فاتورة نهائية",
+  "@invoiceEditForbidden": {
+    "description": "403 invoice_edit_forbidden: someone tried to change a final invoice."
+  },
   "@shopNameLabel": {
     "description": "Customer shop, clinic or pharmacy name (Laravel `shop_name`)."
   },

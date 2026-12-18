@@ -8,7 +8,7 @@ import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/customers_app.dart'
-    show adminToken, appRouter, settle, workerToken;
+    show adminToken, appLocation, appRouter, settle;
 import '../../../../helpers/invoices_app.dart';
 
 // Arabic copy the user sees (app_ar.arb).
@@ -120,17 +120,20 @@ void main() {
     expect(due.syp.toDecimalString(), '1755000');
   });
 
-  testWidgets('a worker pays their own invoice', (tester) async {
-    await _openPayment(tester, token: workerToken);
-    await _type(tester, '1000');
-    await _tap(tester, _button(_submit).last);
-    await _confirm(tester);
-    expect(find.text(_receipt), findsWidgets);
+  testWidgets('a worker sees no "تسديد دين"; a link to it goes home', (
+    tester,
+  ) async {
+    await pumpInvoicesApp(tester, location: '/invoices/498', push: true);
+    expect(find.text('فاتورة INV-202612-00498'), findsOneWidget);
+    expect(_button(_payDebt), findsNothing);
+    appRouter(tester).go('/invoices/498/pay');
+    await settle(tester);
+    expect(find.byType(MoneyField), findsNothing);
   });
 
   testWidgets('a 403 on the payment names the action, offline says so; '
       'neither is retried', (tester) async {
-    await _openPayment(tester, token: workerToken);
+    await _openPayment(tester);
     await _type(tester, '1000');
     _server.failure = const ApiError(ApiErrorType.permission);
     await _tap(tester, _button(_submit).last);
@@ -246,13 +249,14 @@ void main() {
     expect(find.text('لا فواتير مفتوحة على هذا الزبون.'), findsOneWidget);
   });
 
-  testWidgets('worker: no account on customer details; a link answers 403', (
+  testWidgets('worker: no account on customer details; a link goes home', (
     tester,
   ) async {
     await pumpInvoicesApp(tester, location: '/customers/2', push: true);
     expect(_button(_account), findsNothing);
     appRouter(tester).go('/customers/2/account');
     await settle(tester);
-    expect(find.text('حساب الزبون متاح للمدير فقط.'), findsOneWidget);
+    expect(find.text('حساب الزبون متاح للمدير فقط.'), findsNothing);
+    expect(appLocation(tester), '/');
   });
 }

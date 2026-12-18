@@ -10,9 +10,11 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
@@ -33,6 +35,7 @@ import 'package:material_ui/material_ui.dart';
 /// One invoice as the server has it: status and payment badges, amounts
 /// in the app's display currency, lines, and a link to the invoice it
 /// replaced or that replaced it. Another seller's invoice (`403`) says so.
+/// Returns need `createReturn` and "تسديد دين" `recordPayment` (admin).
 class InvoiceDetailsScreen extends StatelessWidget {
   const new({required this.id, super.key});
 
@@ -182,6 +185,9 @@ class _Details extends StatelessWidget {
     final at = i.finalizedAt ?? i.createdAt;
     final replaces = i.reissue.replaces;
     final replacedBy = i.reissue.replacedBy;
+    final user = context.watch<SessionCubit>().state.user;
+    final canReturn = user?.can(Permission.createReturn) ?? false;
+    final canPay = user?.can(Permission.recordPayment) ?? false;
 
     return RefreshIndicator(
       onRefresh: cubit.refresh,
@@ -233,14 +239,17 @@ class _Details extends StatelessWidget {
             // Items were returned but the invoice was not reissued yet.
             const SizedBox(height: KSpacing.s12),
             ReturnPendingCardWidget(pending: pending, currency: currency),
-            const SizedBox(height: KSpacing.s12),
-            AppButton(
-              label: l10n.returnContinueReissue,
-              icon: Icons.autorenew_rounded,
-              expand: true,
-              onPressed: () => unawaited(_openReturn(context, i.id)),
-            ),
-          ] else if (i.status == InvoiceStatus.finalized &&
+            if (canReturn) ...[
+              const SizedBox(height: KSpacing.s12),
+              AppButton(
+                label: l10n.returnContinueReissue,
+                icon: Icons.autorenew_rounded,
+                expand: true,
+                onPressed: () => unawaited(_openReturn(context, i.id)),
+              ),
+            ],
+          ] else if (canReturn &&
+              i.status == InvoiceStatus.finalized &&
               i.returns.isWindowOpen &&
               i.items.any((line) => line.returnableQuantity > 0)) ...[
             const SizedBox(height: KSpacing.s12),
@@ -254,7 +263,8 @@ class _Details extends StatelessWidget {
           ],
           // Not while a return waits for its reissue: the reissue changes
           // what is owed.
-          if (state.pending == null &&
+          if (canPay &&
+              state.pending == null &&
               i.status == InvoiceStatus.finalized &&
               !i.payment.due.usd.isZero) ...[
             const SizedBox(height: KSpacing.s12),
