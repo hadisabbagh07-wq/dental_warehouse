@@ -740,6 +740,17 @@ final class FakeSalesRepo
             _invalid('payment_status', 'الفاتورة غير مدفوعة أصلاً.'),
           );
         }
+        // Target (backend follow-up): nobody can be asked to pay a
+        // walk-in debt.
+        if (invoice.customer == null) {
+          return Failure(
+            _invalid(
+              'payment_status',
+              'لا يمكن تحويل فاتورة بلا زبون إلى دين.',
+              code: ApiCodes.customerRequired,
+            ),
+          );
+        }
         // Voids this invoice's payments: a full debt again.
         for (final p in invoice.payments) {
           p.isVoided = true;

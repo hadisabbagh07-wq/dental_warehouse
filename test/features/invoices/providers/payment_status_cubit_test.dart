@@ -69,8 +69,8 @@ void main() {
 
   MoneyValue syp(int whole) => MoneyValue.parse(whole, Currency.syp);
 
-  // 498: partly paid (1,755,000 left). 500: a debt. 502: paid. 496:
-  // cancelled.
+  // 498: partly paid (1,755,000 left). 500: a debt. 497: paid (another
+  // seller's). 502: paid, walk-in. 496: cancelled.
   test('load: a partly paid invoice allows both, starts on "مدفوعة" with '
       'the exact remaining', () async {
     final c = cubit(498);
@@ -92,12 +92,13 @@ void main() {
 
   test('load: a paid invoice starts on "دين"; a debt allows only '
       '"مدفوعة"; a cancelled one allows nothing', () async {
-    final paid = cubit(502);
+    final paid = cubit(497);
     await paid.load();
     expect(ready(paid).change, PaymentStatusChange.unpaid);
     expect(ready(paid).invoice.paymentStatusChanges, [
       PaymentStatusChange.unpaid,
     ]);
+    expect(ready(paid).invoice.debtNeedsCustomer, isFalse);
 
     final debt = cubit(500);
     await debt.load();
@@ -109,6 +110,21 @@ void main() {
     await cancelled.load();
     expect(ready(cancelled).invoice.paymentStatusChanges, isEmpty);
     expect(ready(cancelled).canSubmit, isFalse);
+  });
+
+  test('a paid walk-in invoice cannot become a debt: no change allowed, '
+      'nothing is sent', () async {
+    final c = cubit(502);
+    await c.load();
+    final s = ready(c);
+    expect(s.invoice.customer, isNull);
+    expect(s.invoice.paymentStatusChanges, isEmpty);
+    expect(s.invoice.debtNeedsCustomer, isTrue);
+    expect(s.change, PaymentStatusChange.paid);
+    expect(s.canSubmit, isFalse);
+    c.setChange(PaymentStatusChange.unpaid);
+    await c.submit();
+    expect(spy.sent, isEmpty);
   });
 
   test("load failure: another seller's invoice is forbidden", () async {
@@ -147,7 +163,7 @@ void main() {
   });
 
   test('"دين": sends only the reason (none when blank)', () async {
-    final c = cubit(502);
+    final c = cubit(497);
     await c.load();
     c.setReason('   ');
     await c.submit();

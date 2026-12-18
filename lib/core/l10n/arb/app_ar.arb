@@ -1827,5 +1827,9 @@
   "paymentStatusNothing": "لا يمكن تغيير حالة الدفع لهذه الفاتورة.",
   "@paymentStatusNothing": {
     "description": "Payment status: nothing to change (not final, or nothing due or paid)"
+  },
+  "paymentStatusDebtNeedsCustomer": "لا يمكن تحويل فاتورة بلا زبون إلى دين.",
+  "@paymentStatusDebtNeedsCustomer": {
+    "description": "Payment status: why \"دين\" is disabled on a walk-in invoice"
   }
 }

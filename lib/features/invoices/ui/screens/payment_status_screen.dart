@@ -116,7 +116,8 @@ class _StatusView extends StatelessWidget {
         ),
       ),
       PaymentStatusReady(:final invoice)
-          when invoice.paymentStatusChanges.isEmpty =>
+          when invoice.paymentStatusChanges.isEmpty &&
+              !invoice.debtNeedsCustomer =>
         CenteredScroll(
           child: EmptyState(
             icon: Icons.info_outline_rounded,
@@ -200,29 +201,31 @@ class _Form extends StatelessWidget {
             ],
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            border: BorderDirectional(top: BorderSide(color: colors.border)),
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(KSpacing.s16),
-            child: AppButton(
-              label: paid
-                  ? l10n.paymentStatusSubmitPaid
-                  : l10n.paymentStatusSubmitUnpaid,
-              icon: paid ? Icons.done_all_rounded : Icons.money_off_rounded,
-              variant: paid
-                  ? AppButtonVariant.primary
-                  : AppButtonVariant.danger,
-              expand: true,
-              isLoading: state.saving,
-              onPressed: state.canSubmit
-                  ? () => unawaited(_submit(context))
-                  : null,
+        // A walk-in invoice with nothing due: nothing to send.
+        if (state.invoice.paymentStatusChanges.isNotEmpty)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: BorderDirectional(top: BorderSide(color: colors.border)),
+            ),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.all(KSpacing.s16),
+              child: AppButton(
+                label: paid
+                    ? l10n.paymentStatusSubmitPaid
+                    : l10n.paymentStatusSubmitUnpaid,
+                icon: paid ? Icons.done_all_rounded : Icons.money_off_rounded,
+                variant: paid
+                    ? AppButtonVariant.primary
+                    : AppButtonVariant.danger,
+                expand: true,
+                isLoading: state.saving,
+                onPressed: state.canSubmit
+                    ? () => unawaited(_submit(context))
+                    : null,
+              ),
             ),
           ),
-        ),
       ],
     );
   }

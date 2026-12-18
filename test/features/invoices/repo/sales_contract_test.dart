@@ -122,8 +122,9 @@ void runSalesContract(String name, SalesHarness Function() create) {
 
     Future<InvoiceModel> finalInvoice({
       PaymentMode mode = PaymentMode.full,
+      CustomerId? customer = _doctor,
     }) async {
-      final draft = await draftWith();
+      final draft = await draftWith(customer: customer);
       return _ok<InvoiceModel>(
         await h.sale.finalize(
           draft.id,
@@ -646,6 +647,21 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(after.payment.paid.usd.isZero, isTrue);
         expect(after.payment.due, invoice.totals.adjusted);
         expect(after.payments.single.isVoided, isTrue);
+      });
+
+      test('"دين" on a walk-in invoice is customer_required (target: '
+          'backend follow-up)', () async {
+        final invoice = await finalInvoice(customer: null);
+        expect(invoice.customer, isNull);
+        h.signIn(admin);
+        final error = _err(
+          await h.debts.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.unpaid(),
+          ),
+        );
+        expect(error.statusCode, 422);
+        expect(error.code, ApiCodes.customerRequired);
       });
 
       test('already paid is validation_failed with the message', () async {

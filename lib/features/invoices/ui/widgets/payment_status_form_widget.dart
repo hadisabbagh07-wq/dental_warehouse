@@ -18,7 +18,9 @@ import 'package:material_ui/material_ui.dart';
 /// The "حالة الدفع" form: the invoice and its current status, the change
 /// ("مدفوعة" / "دين", only those the invoice allows), and the exact server
 /// amount it records or voids. "مدفوعة" asks for a currency, a method and
-/// an optional note; "دين" for an optional reason.
+/// an optional note; "دين" for an optional reason. An invoice without a
+/// customer shows "دين" disabled with the reason, and nothing to fill in
+/// when no other change is left.
 class PaymentStatusFormWidget extends StatelessWidget {
   const new({required this.state, super.key});
 
@@ -33,9 +35,8 @@ class PaymentStatusFormWidget extends StatelessWidget {
     final s = state;
     final i = s.invoice;
     final idle = !s.saving;
-    final paid = s.change == PaymentStatusChange.paid;
     final changes = i.paymentStatusChanges;
-    final currency = s.currency.currency;
+    final noCustomer = i.debtNeedsCustomer;
     const gap = SizedBox(height: KSpacing.s16);
 
     return Column(
@@ -52,7 +53,7 @@ class PaymentStatusFormWidget extends StatelessWidget {
         ),
         const SizedBox(height: KSpacing.s8),
         InvoiceBadgesWidget(invoice: i),
-        if (changes.length > 1) ...[
+        if (changes.length > 1 || noCustomer) ...[
           gap,
           _Labelled(
             label: l10n.paymentStatusChangeLabel,
@@ -63,96 +64,121 @@ class PaymentStatusFormWidget extends StatelessWidget {
                 SegmentOption(
                   value: PaymentStatusChange.paid,
                   label: l10n.paymentStatusPaid,
+                  enabled: i.canMarkPaid,
                 ),
                 SegmentOption(
                   value: PaymentStatusChange.unpaid,
                   label: l10n.paymentCredit,
+                  enabled: i.canMarkUnpaid,
                 ),
               ],
             ),
           ),
+          if (noCustomer) ...[
+            const SizedBox(height: KSpacing.s8),
+            Text(
+              l10n.paymentStatusDebtNeedsCustomer,
+              key: const ValueKey('payment-status-needs-customer'),
+              style: typo.label.copyWith(color: colors.muted),
+            ),
+          ],
         ],
-        // "دين" pays nothing: its amount shows in the display currency.
-        if (paid) ...[
-          gap,
-          _Labelled(
-            label: l10n.paymentCurrencyLabel,
-            child: CurrencyToggle(
-              selected: currency,
-              onChanged: idle
-                  ? (c) => cubit.setCurrency(MoneyCurrency.of(c))
-                  : null,
-            ),
-          ),
-        ],
-        gap,
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceAlt,
-            borderRadius: KRadii.cardAll,
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(KSpacing.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  paid
-                      ? l10n.paymentStatusDueLabel
-                      : l10n.paymentStatusPaidLabel,
-                  style: typo.label.copyWith(color: colors.muted),
-                ),
-                const SizedBox(height: KSpacing.s4),
-                PriceText.value(
-                  paid ? s.dueAmount : s.paidAmount,
-                  size: PriceSize.large,
-                ),
-                const SizedBox(height: KSpacing.s4),
-                Text(
-                  l10n.debtEquivalent(
-                    const MoneyFormatter().formatValueInText(
-                      (paid ? i.payment.due : i.payment.paid).inCurrency(
-                        currency.other,
-                      ),
-                    ),
-                  ),
-                  style: typo.label.copyWith(color: colors.muted),
-                ),
-              ],
-            ),
-          ),
-        ),
-        gap,
-        if (paid) ...[
-          _Labelled(
-            label: l10n.paymentMethodLabel,
-            child: PaymentMethodSwitchWidget(
-              selected: s.method,
-              onChanged: idle ? cubit.setMethod : null,
-            ),
-          ),
-          gap,
-          AppTextField(
-            key: const ValueKey('payment-status-note'),
-            label: l10n.paymentStatusNoteLabel,
-            enabled: idle,
-            onChanged: cubit.setNote,
-          ),
-        ] else
-          AppTextField(
-            key: const ValueKey('payment-status-reason'),
-            label: l10n.paymentStatusReasonLabel,
-            enabled: idle,
-            maxLines: 3,
-            onChanged: cubit.setReason,
-          ),
-        const SizedBox(height: KSpacing.s12),
-        Text(
-          paid ? l10n.paymentStatusPaidHint : l10n.paymentStatusUnpaidHint,
-          style: typo.label.copyWith(color: colors.muted),
-        ),
+        if (changes.contains(s.change)) ..._details(context),
       ],
     );
+  }
+
+  /// The chosen change: currency, the exact server amount, then its fields.
+  List<Widget> _details(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typo = context.typo;
+    final cubit = context.read<PaymentStatusCubit>();
+    final s = state;
+    final i = s.invoice;
+    final idle = !s.saving;
+    final paid = s.change == PaymentStatusChange.paid;
+    final currency = s.currency.currency;
+    const gap = SizedBox(height: KSpacing.s16);
+    return [
+      // "دين" pays nothing: its amount shows in the display currency.
+      if (paid) ...[
+        gap,
+        _Labelled(
+          label: l10n.paymentCurrencyLabel,
+          child: CurrencyToggle(
+            selected: currency,
+            onChanged: idle
+                ? (c) => cubit.setCurrency(MoneyCurrency.of(c))
+                : null,
+          ),
+        ),
+      ],
+      gap,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceAlt,
+          borderRadius: KRadii.cardAll,
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.all(KSpacing.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                paid ? l10n.paymentStatusDueLabel : l10n.paymentStatusPaidLabel,
+                style: typo.label.copyWith(color: colors.muted),
+              ),
+              const SizedBox(height: KSpacing.s4),
+              PriceText.value(
+                paid ? s.dueAmount : s.paidAmount,
+                size: PriceSize.large,
+              ),
+              const SizedBox(height: KSpacing.s4),
+              Text(
+                l10n.debtEquivalent(
+                  const MoneyFormatter().formatValueInText(
+                    (paid ? i.payment.due : i.payment.paid).inCurrency(
+                      currency.other,
+                    ),
+                  ),
+                ),
+                style: typo.label.copyWith(color: colors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+      gap,
+      if (paid) ...[
+        _Labelled(
+          label: l10n.paymentMethodLabel,
+          child: PaymentMethodSwitchWidget(
+            selected: s.method,
+            onChanged: idle ? cubit.setMethod : null,
+          ),
+        ),
+        gap,
+        AppTextField(
+          key: const ValueKey('payment-status-note'),
+          label: l10n.paymentStatusNoteLabel,
+          enabled: idle,
+          onChanged: cubit.setNote,
+        ),
+      ] else
+        AppTextField(
+          key: const ValueKey('payment-status-reason'),
+          label: l10n.paymentStatusReasonLabel,
+          enabled: idle,
+          maxLines: 3,
+          onChanged: cubit.setReason,
+        ),
+      const SizedBox(height: KSpacing.s12),
+      Text(
+        paid ? l10n.paymentStatusPaidHint : l10n.paymentStatusUnpaidHint,
+        style: typo.label.copyWith(color: colors.muted),
+      ),
+    ];
   }
 }
 

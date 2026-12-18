@@ -15,7 +15,8 @@ import '../../../../../helpers/customers_app.dart' show adminToken, settle;
 import '../../../../../helpers/invoices_app.dart';
 
 /// "حالة الدفع" (admin): a debt (500) marked paid, a partly paid invoice
-/// (498) with both changes, a paid one (502) turned into a debt, both
+/// (498) with both changes, a paid one (497) turned into a debt, a paid
+/// walk-in (502) where "دين" is disabled, both
 /// confirms with the exact server amount, the server's 422 message, and
 /// the form at 1.3x text. These images are the PR screenshots.
 /// Generate on Linux only: flutter test --update-goldens --tags golden
@@ -75,14 +76,21 @@ void main() {
 
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
     testWidgets('a paid invoice, "دين" with a reason $theme', (tester) async {
-      await open(tester, 502, dark: dark);
+      await open(tester, 497, dark: dark);
       await tester.enterText(find.byType(AppTextField), 'شيك مرتجع');
       await shoot(tester, 'payment_status_unpaid_$theme');
     });
   }
 
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('a walk-in invoice: "دين" disabled $theme', (tester) async {
+      await open(tester, 502, dark: dark);
+      await shoot(tester, 'payment_status_walk_in_$theme');
+    });
+  }
+
   testWidgets('"دين" confirm', (tester) async {
-    await open(tester, 502);
+    await open(tester, 497);
     await tap(tester, button('تحويل الفاتورة إلى دين'));
     await shoot(tester, 'payment_status_unpaid_confirm_light');
   });

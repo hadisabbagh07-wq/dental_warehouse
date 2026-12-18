@@ -528,7 +528,12 @@ saving it is never shown.
   with the exact due amount) or "دين" (reason optional, confirm dialog with
   the exact paid amount). Only the changes the invoice allows are offered:
   "مدفوعة" while `payment.due` is not zero, "دين" while `payment.paid` is not
-  zero. Never retried automatically.
+  zero **and the invoice has a customer**. Never retried automatically.
+- A walk-in invoice (`customer: null`) can never become a debt: nobody can be
+  asked to pay it, and a final invoice cannot get a customer. The app shows
+  "دين" disabled with "لا يمكن تحويل فاتورة بلا زبون إلى دين." and sends
+  nothing. Target: `422 customer_required` (Backend follow-up 11); v12 does
+  not check it.
 
 ### Returns (admin)
 
@@ -706,6 +711,11 @@ says what the app does until then.
       keep their tier on a customer change (the app assumes yes).
     Until then the app, run against v12, sends `type` (Laravel answers
     `422` on `price_tier`) and shows no price name on lines.
+11. `PATCH /invoices/{id}/payment-status` with `{payment_status: "unpaid"}`
+    should answer `422 customer_required` when the invoice has no customer
+    (walk-in): nobody can be asked to pay that debt, and a final invoice
+    cannot get a customer. The app already never offers it (the fake answers
+    `customer_required`).
 
 Also noted, not asked yet:
 

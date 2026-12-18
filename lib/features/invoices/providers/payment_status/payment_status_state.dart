@@ -39,12 +39,20 @@ sealed class PaymentStatusState with _$PaymentStatusState {
 }
 
 /// Which changes an invoice allows: "مدفوعة" while something is due, "دين"
-/// once something is paid. Final invoices only.
+/// once something is paid and only with a customer (nobody can be asked to
+/// pay a walk-in debt, and a final invoice cannot get a customer). Final
+/// invoices only.
 extension PaymentStatusChangesX on InvoiceModel {
   bool get canMarkPaid =>
       status == InvoiceStatus.finalized && !payment.due.usd.isZero;
 
-  bool get canMarkUnpaid =>
+  bool get canMarkUnpaid => _paidFinal && customer != null;
+
+  /// "دين" would apply, but the invoice has no customer: the form shows it
+  /// disabled with the reason.
+  bool get debtNeedsCustomer => _paidFinal && customer == null;
+
+  bool get _paidFinal =>
       status == InvoiceStatus.finalized && !payment.paid.usd.isZero;
 
   List<PaymentStatusChange> get paymentStatusChanges => [

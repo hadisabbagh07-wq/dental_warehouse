@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/payment_status_screen.dart';
@@ -20,6 +21,7 @@ const _action = 'حالة الدفع';
 const _markPaid = 'تسجيل الفاتورة مدفوعة';
 const _markDebt = 'تحويل الفاتورة إلى دين';
 const _confirm = 'تأكيد';
+const _noCustomer = 'لا يمكن تحويل فاتورة بلا زبون إلى دين.';
 const _alreadyPaid = 'الفاتورة مدفوعة بالكامل أصلاً.';
 
 Finder _button(String label) => find.widgetWithText(AppButton, label);
@@ -65,7 +67,7 @@ void main() {
       'amount and the method; the invoice page reloads paid', (tester) async {
     await _open(tester, 500);
     // A debt: only "مدفوعة", so no switch.
-    expect(find.byType(SegmentedSwitch<Object?>), findsNothing);
+    expect(find.byType(SegmentedSwitch<PaymentStatusChange>), findsNothing);
     await _tap(tester, find.text('بطاقة'));
     await _tap(tester, _button(_markPaid));
     final due = (await _payment(500)).due.syp.toDecimalString();
@@ -85,15 +87,29 @@ void main() {
   testWidgets('admin turns a paid invoice into a debt with a reason', (
     tester,
   ) async {
-    await _open(tester, 502);
+    await _open(tester, 497);
     expect(_button(_markDebt), findsOneWidget);
     await tester.enterText(find.byType(AppTextField), 'شيك مرتجع');
     await _tap(tester, _button(_markDebt));
     expect(find.textContaining('إلغاء دفعات بقيمة'), findsOneWidget);
     await _confirmDialog(tester);
-    expect((await _payment(502)).status, PaymentStatus.unpaid);
+    expect((await _payment(497)).status, PaymentStatus.unpaid);
     await _top(tester);
     expect(_button('تسديد دين'), findsOneWidget);
+  });
+
+  testWidgets('a walk-in invoice: "دين" is disabled with the reason and '
+      'nothing can be sent', (tester) async {
+    await _open(tester, 502);
+    expect(find.text(_noCustomer), findsOneWidget);
+    expect(find.byType(SegmentedSwitch<PaymentStatusChange>), findsOneWidget);
+    // Tapping the disabled "دين" changes nothing.
+    await _tap(tester, find.text('دين').last);
+    expect(find.text(_noCustomer), findsOneWidget);
+    expect(find.byType(AppTextField), findsNothing);
+    expect(_button(_markDebt), findsNothing);
+    expect(_button(_markPaid), findsNothing);
+    expect((await _payment(502)).status, PaymentStatus.paid);
   });
 
   testWidgets('a partly paid invoice offers both; switching changes the '

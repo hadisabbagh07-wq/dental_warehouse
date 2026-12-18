@@ -5,14 +5,19 @@ import 'package:material_ui/material_ui.dart';
 
 @immutable
 class SegmentOption<T> {
-  const new({required this.value, required this.label});
+  const new({required this.value, required this.label, this.enabled = true});
 
   final T value;
   final String label;
+
+  /// False greys this option out and ignores taps on it; the others still
+  /// work.
+  final bool enabled;
 }
 
 /// Pill-shaped single choice between 2 to 4 options.
-/// Disabled when [onChanged] is null.
+/// Disabled when [onChanged] is null; one option alone when its
+/// [SegmentOption.enabled] is false.
 class SegmentedSwitch<T> extends StatelessWidget {
   const new({
     required this.options,
@@ -45,11 +50,13 @@ class SegmentedSwitch<T> extends StatelessWidget {
               child: _Segment(
                 label: option.label,
                 isSelected: option.value == selected,
-                enabled: enabled,
-                onTap: enabled ? () => onChanged!(option.value) : null,
+                enabled: enabled && option.enabled,
+                onTap: enabled && option.enabled
+                    ? () => onChanged!(option.value)
+                    : null,
                 selectedColor: colors.surface,
                 textStyle: typo.bodyStrong.copyWith(
-                  color: enabled ? colors.ink : colors.muted,
+                  color: enabled && option.enabled ? colors.ink : colors.muted,
                 ),
                 shadow: option.value == selected
                     ? context.elevation.card

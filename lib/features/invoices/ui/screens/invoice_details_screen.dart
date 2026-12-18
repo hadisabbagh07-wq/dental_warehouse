@@ -290,7 +290,7 @@ class _Details extends StatelessWidget {
           // Same rule: a pending return changes what is owed.
           if (canChangeStatus &&
               state.pending == null &&
-              i.paymentStatusChanges.isNotEmpty) ...[
+              (i.paymentStatusChanges.isNotEmpty || i.debtNeedsCustomer)) ...[
             const SizedBox(height: KSpacing.s12),
             AppButton(
               label: l10n.paymentStatusAction,

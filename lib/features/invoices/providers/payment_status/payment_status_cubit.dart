@@ -25,8 +25,8 @@ class PaymentStatusCubit extends Cubit<PaymentStatusState> {
   /// The currency the form starts with (the app's display currency).
   final MoneyCurrency startCurrency;
 
-  /// Reads the invoice. The form starts on "مدفوعة" while something is
-  /// due, else on "دين".
+  /// Reads the invoice. The form starts on "دين" only when that is the one
+  /// change allowed, else on "مدفوعة".
   Future<void> load() async {
     emit(const PaymentStatusState.loading());
     final result = await _reader.invoice(id);
@@ -34,9 +34,9 @@ class PaymentStatusCubit extends Cubit<PaymentStatusState> {
     emit(switch (result) {
       Success(:final data) => PaymentStatusState.ready(
         invoice: data,
-        change: data.canMarkPaid
-            ? PaymentStatusChange.paid
-            : PaymentStatusChange.unpaid,
+        change: !data.canMarkPaid && data.canMarkUnpaid
+            ? PaymentStatusChange.unpaid
+            : PaymentStatusChange.paid,
         currency: startCurrency,
       ),
       Failure(:final error) => PaymentStatusState.failure(error: error),

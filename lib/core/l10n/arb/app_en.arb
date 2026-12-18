@@ -344,5 +344,6 @@
   "paymentStatusConfirmUnpaidMessage": "The payments on invoice {number} are voided and all of it is owed again.",
   "paymentStatusConfirm": "Confirm",
   "paymentStatusForbidden": "Changing the payment status is not available for your account",
-  "paymentStatusNothing": "The payment status of this invoice can't be changed."
+  "paymentStatusNothing": "The payment status of this invoice can't be changed.",
+  "paymentStatusDebtNeedsCustomer": "An invoice without a customer can't be turned into a debt."
 }
