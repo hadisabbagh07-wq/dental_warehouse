@@ -17,6 +17,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -650,6 +651,7 @@ final class FakeSalesRepo
     PayInvoiceRequest request,
   ) async {
     if (await _call() case final failure?) return Failure(failure);
+    if (!_isAdmin) return const Failure(_forbidden);
     final visible = _visible(invoiceId);
     if (visible case Failure(:final error)) return Failure(error);
     final invoice = visible.dataOrNull!;
@@ -697,6 +699,54 @@ final class FakeSalesRepo
         ],
       ),
     );
+  }
+
+  @override
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  ) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (!_isAdmin) return const Failure(_forbidden);
+    final visible = _visible(invoiceId);
+    if (visible case Failure(:final error)) return Failure(error);
+    final invoice = visible.dataOrNull!;
+    if (invoice.status != InvoiceStatus.finalized) {
+      return Failure(
+        _invalid('invoice', 'لا يمكن تغيير حالة الدفع لهذه الفاتورة.'),
+      );
+    }
+    switch (request.paymentStatus) {
+      case PaymentStatusChange.paid:
+        if (invoice.due.usd.units <= 0) {
+          return Failure(
+            _invalid('payment_status', 'الفاتورة مدفوعة بالكامل أصلاً.'),
+          );
+        }
+        // One payment for everything still due.
+        invoice.payments.add(
+          _PaymentEntry(
+            id: _nextPayment++,
+            amount: invoice.due,
+            currency: request.currency!,
+            method: request.method ?? PaymentMethod.cash,
+            paidAt: _now(),
+          ),
+        );
+        invoice.paid = invoice.adjustedTotal;
+      case PaymentStatusChange.unpaid:
+        if (invoice.paid.usd.isZero) {
+          return Failure(
+            _invalid('payment_status', 'الفاتورة غير مدفوعة أصلاً.'),
+          );
+        }
+        // Voids this invoice's payments: a full debt again.
+        for (final p in invoice.payments) {
+          p.isVoided = true;
+        }
+        invoice.paid = _zero;
+    }
+    return Success(_model(invoice));
   }
 
   @override
@@ -891,6 +941,7 @@ final class FakeSalesRepo
                   currency: p.currency,
                   method: p.method,
                   paidAt: p.paidAt,
+                  isVoided: p.isVoided,
                 ),
             ]
           : const [],
@@ -1129,6 +1180,7 @@ final class _PaymentEntry {
   final MoneyCurrency currency;
   final PaymentMethod method;
   final DateTime paidAt;
+  bool isVoided = false;
 }
 
 final class _Invoice {

@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/customer_account_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
@@ -29,6 +30,12 @@ final class _Spy implements DebtsRepo {
     sent.add(request);
     return inner.pay(invoiceId, request);
   }
+
+  @override
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  ) => inner.changePaymentStatus(invoiceId, request);
 
   @override
   Future<ApiResult<CustomerAccountModel>> account(CustomerId customer) =>
@@ -183,14 +190,21 @@ void main() {
     expect(spy.sent, hasLength(1));
   });
 
-  test('a worker pays their own invoice', () async {
-    asAdmin = false;
-    final c = cubit(498);
-    await c.load();
-    c.setAmountText('1000');
-    await c.pay();
-    expect(c.state, isA<DebtPaymentDone>());
-  });
+  test(
+    'a worker paying their own invoice gets 403, nothing recorded',
+    () async {
+      asAdmin = false;
+      final c = cubit(498);
+      await c.load();
+      c.setAmountText('1000');
+      await c.pay();
+      expect(ready(c).error!.type, ApiErrorType.permission);
+      expect(
+        (await server.invoice(498)).dataOrNull!.payment.due.syp,
+        syp(1755000),
+      );
+    },
+  );
 
   test('pay is ignored without an amount', () async {
     final c = cubit(498);

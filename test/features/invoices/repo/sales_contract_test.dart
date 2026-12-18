@@ -8,6 +8,7 @@ import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
@@ -561,6 +562,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
     group('debts', () {
       test('pay part of an invoice: the server value and allocation', () async {
         final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
         final payment = _ok(
           await h.debts.pay(
             invoice.id,
@@ -578,6 +580,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
 
       test('more than due is validation_failed on amount', () async {
         final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
         final error = _err(
           await h.debts.pay(
             invoice.id,
@@ -591,6 +594,98 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(error.fieldErrors.keys, contains('amount'));
       });
 
+      test('a worker paying their own invoice gets 403 forbidden', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        final error = _err(
+          await h.debts.pay(
+            invoice.id,
+            PayInvoiceRequest(amount: _usd('10'), currency: MoneyCurrency.usd),
+          ),
+        );
+        expect(error.code, ApiCodes.forbidden);
+      });
+    });
+
+    group('payment status', () {
+      test('"مدفوعة" records one payment for all that is due, in the '
+          'currency and method sent', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
+        final after = _ok(
+          await h.debts.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.paid(
+              currency: MoneyCurrency.usd,
+              method: PaymentMethod.card,
+              note: 'دفع عند التسليم',
+            ),
+          ),
+        );
+        expect(after.id, invoice.id);
+        expect(after.invoiceNumber, invoice.invoiceNumber);
+        expect(after.payment.status, PaymentStatus.paid);
+        expect(after.payment.due.usd.isZero, isTrue);
+        expect(after.payment.paid, invoice.payment.due);
+        final entry = after.payments.single;
+        expect(entry.currency, MoneyCurrency.usd);
+        expect(entry.method, PaymentMethod.card);
+        expect(entry.isVoided, isFalse);
+      });
+
+      test('"دين" voids the payments: all of it is owed again', () async {
+        final invoice = await finalInvoice();
+        expect(invoice.payment.status, PaymentStatus.paid);
+        h.signIn(admin);
+        final after = _ok(
+          await h.debts.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.unpaid(reason: 'شيك مرتجع'),
+          ),
+        );
+        expect(after.payment.status, PaymentStatus.unpaid);
+        expect(after.payment.paid.usd.isZero, isTrue);
+        expect(after.payment.due, invoice.totals.adjusted);
+        expect(after.payments.single.isVoided, isTrue);
+      });
+
+      test('already paid is validation_failed with the message', () async {
+        final invoice = await finalInvoice();
+        h.signIn(admin);
+        final error = _err(
+          await h.debts.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.paid(currency: MoneyCurrency.syp),
+          ),
+        );
+        expect(error.code, ApiCodes.validationFailed);
+        expect(error.message, 'الفاتورة مدفوعة بالكامل أصلاً.');
+      });
+
+      test('a worker gets 403 forbidden', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        final error = _err(
+          await h.debts.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.paid(currency: MoneyCurrency.syp),
+          ),
+        );
+        expect(error.code, ApiCodes.forbidden);
+      });
+
+      test('a draft is validation_failed', () async {
+        final draft = await draftWith();
+        h.signIn(admin);
+        final error = _err(
+          await h.debts.changePaymentStatus(
+            draft.id,
+            const PaymentStatusRequest.unpaid(),
+          ),
+        );
+        expect(error.code, ApiCodes.validationFailed);
+      });
+    });
+
+    group('account', () {
       test('the account: 403 for a worker, balances for an admin', () async {
         await finalInvoice(mode: PaymentMode.debt);
         expect(_err(await h.debts.account(_doctor)).code, ApiCodes.forbidden);

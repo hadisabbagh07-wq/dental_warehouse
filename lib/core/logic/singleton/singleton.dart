@@ -32,6 +32,7 @@ import 'package:dental_warehouse/features/invoices/providers/customer_account/cu
 import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
@@ -309,6 +310,15 @@ void registerInvoiceCubits(
     // The params are the invoice id and the payment currency to start with.
     ..registerFactoryParam<DebtPaymentCubit, int, MoneyCurrency>(
       (id, currency) => DebtPaymentCubit(
+        sl<InvoiceReader>(),
+        sl<DebtsRepo>(),
+        id,
+        startCurrency: currency,
+      ),
+    )
+    // The params are the invoice id and the currency to start with.
+    ..registerFactoryParam<PaymentStatusCubit, int, MoneyCurrency>(
+      (id, currency) => PaymentStatusCubit(
         sl<InvoiceReader>(),
         sl<DebtsRepo>(),
         id,

@@ -96,6 +96,12 @@ abstract class SalesWebServices {
     @Body() Map<String, dynamic> body,
   );
 
+  @PATCH(EndPoints.invoicePaymentStatus)
+  Future<BaseResponse<InvoiceModel>> paymentStatus(
+    @Path('id') int id,
+    @Body() Map<String, dynamic> body,
+  );
+
   @GET(EndPoints.customerAccount)
   Future<BaseResponse<CustomerAccountModel>> customerAccount(
     @Path('id') int id,

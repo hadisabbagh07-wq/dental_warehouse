@@ -523,9 +523,12 @@ saving it is never shown.
   or a payment is shared with other invoices or left credit (only super admin
   can void it). The app shows the server's message as is.
 - Worker `403`. Final invoices only.
-- On invoice details (admin): "مدفوعة" (currency + method, confirm dialog
+- On invoice details (admin): "حالة الدفع" opens `/invoices/{id}/payment-status`
+  in the app: "مدفوعة" (currency + method + optional note, confirm dialog
   with the exact due amount) or "دين" (reason optional, confirm dialog with
-  the exact paid amount).
+  the exact paid amount). Only the changes the invoice allows are offered:
+  "مدفوعة" while `payment.due` is not zero, "دين" while `payment.paid` is not
+  zero. Never retried automatically.
 
 ### Returns (admin)
 
@@ -549,7 +552,8 @@ saving it is never shown.
 | POST | `/invoices/{id}/payments` | `{amount, currency, method}` | `Payment` (201) |
 
 - "تسديد دين" uses `POST /invoices/{id}/payments`; the invoice keeps its
-  number. A debt can be paid in several payments; after the first one the
+  number. Admin only (a worker gets `403`); methods `cash | card |
+  bank_transfer`. A debt can be paid in several payments; after the first one the
   status is "مدفوعة جزئياً".
 - Paying more than due: `422 validation_failed` (key `amount`); the app
   shows the server's message under the amount field.
