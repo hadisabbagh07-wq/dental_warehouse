@@ -1,0 +1,19 @@
+{
+  "method": "POST",
+  "path": "/purchases/{{purchase2_id}}/cancel",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "فاتورة الشراء ملغاة من قبل.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "purchase": [
+          "فاتورة الشراء ملغاة من قبل."
+        ]
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ part 'sale_draft_state.freezed.dart';
 
 /// What the seller tried when the server said no: picks the message
 /// (a worker's `403` reads differently on a price edit and on a cancel).
+/// [tier]: a line switched to its other price.
 enum SaleAction { add, quantity, remove, customer, tier, price, cancel }
 
 /// The open sale on the new-sale screen: the server draft as it is now.
@@ -28,9 +29,6 @@ sealed class SaleDraftState with _$SaleDraftState {
     /// The last change failed for lack of a connection: the sale is
     /// read-only until it is reloaded.
     @Default(false) bool offline,
-
-    /// The seller picked the tier by hand: a customer change keeps it.
-    @Default(false) bool tierByHand,
 
     /// The last change the server refused, and what it was.
     ApiError? error,

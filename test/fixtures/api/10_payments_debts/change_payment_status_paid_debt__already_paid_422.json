@@ -1,0 +1,23 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/{{status_invoice_id}}/payment-status",
+  "request_body": {
+    "payment_status": "paid",
+    "currency": "syp",
+    "method": "cash"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "الفاتورة مدفوعة بالكامل أصلاً.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "payment_status": [
+          "الفاتورة مدفوعة بالكامل أصلاً."
+        ]
+      }
+    }
+  }
+}

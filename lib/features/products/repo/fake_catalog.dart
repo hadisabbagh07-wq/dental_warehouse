@@ -3,7 +3,6 @@ import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 
 /// Realistic sample catalog in the Laravel shape (ADR-0005), for fake-data
 /// runs and tests: a dental main category (8 subcategories, 60 products)
@@ -11,8 +10,8 @@ import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 /// inactive products the app must hide. Plausible names and prices, not a
 /// real price list. Fake data may compute: SYP = USD × [fakeUsdToSyp].
 ///
-/// Laravel does not send `price_group` yet; the fake main categories do, so
-/// dev builds show the group prices before `KPriceGroups` is filled.
+/// The main categories carry the v12 fixed keys (`dental`, `pharmacists`),
+/// so the price names follow `KPriceLabels`; subcategories have no key.
 const fakeUsdToSyp = 13000;
 
 const fakeDentalCategoryId = 100;
@@ -32,9 +31,9 @@ const Map<int, String> _subcategories = {
   203: 'عناية بالفم',
 };
 
-const Map<int, (String, PriceGroup)> _main = {
-  fakeDentalCategoryId: ('مستلزمات طب الأسنان', PriceGroup.dental),
-  fakePharmacyCategoryId: ('صيدلية', PriceGroup.pharmacy),
+const Map<int, (String, String)> _main = {
+  fakeDentalCategoryId: ('مستلزمات طب الأسنان', 'dental'),
+  fakePharmacyCategoryId: ('صيدلية', 'pharmacists'),
 };
 
 int _mainOf(int subcategory) =>
@@ -42,13 +41,13 @@ int _mainOf(int subcategory) =>
 
 /// `GET /categories?tree=1`.
 final List<CategoryTreeModel> fakeCategoryTree = List.unmodifiable([
-  for (final MapEntry(key: mainId, value: (name, group)) in _main.entries)
+  for (final MapEntry(key: mainId, value: (name, key)) in _main.entries)
     CategoryTreeModel(
       id: mainId,
       name: name,
       type: CategoryType.category,
       sortOrder: mainId ~/ 100,
-      priceGroup: group,
+      key: key,
       subcategories: [
         for (final MapEntry(key: id, value: sub) in _subcategories.entries)
           if (_mainOf(id) == mainId)
@@ -1066,7 +1065,8 @@ ProductModel _p(
   String? description,
 }) {
   final mainId = _mainOf(subcategory);
-  final (mainName, group) = _main[mainId]!;
+  final (mainName, key) = _main[mainId]!;
+  final dental = key == 'dental';
   return ProductModel(
     id: id,
     name: name,
@@ -1077,13 +1077,13 @@ ProductModel _p(
     category: CategoryModel(
       id: subcategory,
       name: _subcategories[subcategory]!,
-      parent: CategoryModel(id: mainId, name: mainName, priceGroup: group),
+      parent: CategoryModel(id: mainId, key: key, name: mainName),
     ),
+    // dental: first = doctor, second = student; pharmacists: first =
+    // pharmacist, second = public (KPriceLabels).
     prices: ProductPricesModel(
-      student: fakePair(student),
-      doctor: fakePair(doctor),
-      pharmacist: fakePair(pharmacist),
-      public: fakePair(public),
+      first: fakePair(dental ? doctor : pharmacist),
+      second: fakePair(dental ? student : public),
     ),
     stockQuantity: stock,
     minStockAlert: minAlert,

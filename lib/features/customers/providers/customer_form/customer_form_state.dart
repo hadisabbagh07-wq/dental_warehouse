@@ -10,7 +10,7 @@ part 'customer_form_state.freezed.dart';
 abstract class CustomerFormValues with _$CustomerFormValues {
   const factory({
     @Default('') String name,
-    CustomerRole? role,
+    CustomerType? type,
     @Default('') String phone,
     @Default('') String shopName,
     @Default('') String address,
@@ -21,7 +21,7 @@ abstract class CustomerFormValues with _$CustomerFormValues {
 
   factory fromCustomer(CustomerModel c) => CustomerFormValues(
     name: c.name,
-    role: c.role,
+    type: c.type,
     phone: c.phone,
     shopName: c.shopName ?? '',
     address: c.address ?? '',

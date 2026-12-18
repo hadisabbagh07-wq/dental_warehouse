@@ -1,0 +1,18 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/{{status_invoice_id}}/payment-status",
+  "request_body": {
+    "payment_status": "paid",
+    "currency": "syp",
+    "method": "cash"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "method": "GET",
+  "path": "/products/search",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "اكتب اسم المنتج أو رمزه أو الباركود للبحث.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "q": [
+          "اكتب اسم المنتج أو رمزه أو الباركود للبحث."
+        ]
+      }
+    }
+  }
+}

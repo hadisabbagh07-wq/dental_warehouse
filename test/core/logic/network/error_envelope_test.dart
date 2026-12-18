@@ -23,6 +23,9 @@ void main() {
 
   final errors = allApiFixtures().where((f) => f.status >= 400).toList();
 
+  // v12's "return_window_closed" example answers validation_failed (a
+  // replaced invoice), so that code has no example of its own (Backend
+  // follow-ups). invoice_edit_forbidden is new in v12.
   test('the collection has error examples for every error_code', () {
     final codes = {
       for (final f in errors)
@@ -33,13 +36,13 @@ void main() {
       'invalid_credentials',
       'unauthenticated',
       'forbidden',
+      'invoice_edit_forbidden',
       'not_found',
       'product_not_found',
       'draft_not_found',
       'insufficient_stock',
       'below_cost',
       'customer_required',
-      'return_window_closed',
       'too_many_requests',
       'service_busy',
       'server_error',
@@ -77,14 +80,14 @@ void main() {
   test('wrong credentials and an expired session differ by code', () {
     final wrong = handle(
       apiFixture(
-        '14_error_codes_reference/'
+        '15_error_codes_reference/'
         'invalid_credentials_401_wrong_email_password_on_login__'
         'invalid_credentials_401',
       ),
     );
     final expired = handle(
       apiFixture(
-        '14_error_codes_reference/'
+        '15_error_codes_reference/'
         'unauthenticated_401_missing_expired_revoked_token__'
         'unauthenticated_401',
       ),
@@ -98,11 +101,11 @@ void main() {
   test('field errors keep Laravel keys such as items.3.quantity', () {
     final error = handle(
       apiFixture(
-        '14_error_codes_reference/'
+        '15_error_codes_reference/'
         'insufficient_stock_422_quantity_above_stock__insufficient_stock_422',
       ),
     );
-    expect(error.errorsFor('items.3.quantity'), ['المتاح: 24']);
+    expect(error.errorsFor('items.3.quantity'), ['المتاح: 23']);
   });
 
   test('the top-level int code is the status, never a reason', () {

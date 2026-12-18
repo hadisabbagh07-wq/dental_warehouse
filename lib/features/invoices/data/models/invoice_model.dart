@@ -1,11 +1,15 @@
+import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_refs_model.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
+
+export 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart'
+    show PriceLabelSet, PriceTier;
 
 export 'invoice_enums.dart';
 export 'invoice_refs_model.dart';
@@ -23,14 +27,12 @@ final class InvoiceModel {
     required this.id,
     required this.invoiceNumber,
     required this.status,
-    required this.priceTier,
     required this.exchangeRate,
     required this.totals,
     required this.payment,
     required this.returns,
     required this.reissue,
     this.statusLabel,
-    this.priceTierLabel,
     this.customer,
     this.seller,
     this.notes,
@@ -50,8 +52,6 @@ final class InvoiceModel {
   @JsonKey(unknownEnumValue: InvoiceStatus.unknown)
   final InvoiceStatus status;
   final String? statusLabel;
-  final PricingTier priceTier;
-  final String? priceTierLabel;
 
   /// SYP per USD the server used for this invoice.
   @SypValueConverter()
@@ -78,14 +78,15 @@ final class InvoiceModel {
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class InvoiceTotalsModel {
-  const new({required this.real, required this.adjusted});
+  const new({required this.adjusted, this.real});
 
   factory fromJson(Map<String, Object?> json) =>
       _$InvoiceTotalsModelFromJson(json);
 
   Map<String, Object?> toJson() => _$InvoiceTotalsModelToJson(this);
 
-  final MoneyPair real;
+  /// Super admins only (list prices). Parsed, never shown (ADR-0006).
+  final MoneyPair? real;
   final MoneyPair adjusted;
 }
 
@@ -160,8 +161,8 @@ final class InvoiceReissueModel {
   final InvoiceRefModel? replacedBy;
 }
 
-/// One line. A line was edited when [adjustedUnitPrice] differs from
-/// [realUnitPrice] (both as sent).
+/// One line. Admins and workers get only the `adjusted_*` amounts;
+/// `real_*` (list prices) go to super admins and are never shown.
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class InvoiceItemModel {
@@ -170,10 +171,12 @@ final class InvoiceItemModel {
     required this.productId,
     required this.productName,
     required this.quantity,
-    required this.realUnitPrice,
     required this.adjustedUnitPrice,
-    required this.realLineTotal,
     required this.adjustedLineTotal,
+    this.priceTier,
+    this.categoryKey,
+    this.realUnitPrice,
+    this.realLineTotal,
     this.returnedQuantity = 0,
     this.returnableQuantity = 0,
   });
@@ -187,14 +190,36 @@ final class InvoiceItemModel {
   final int productId;
   final String productName;
   final int quantity;
+
+  /// Target contract (not in v12 yet): which of the product's two prices
+  /// this line is sold at. The server sets it from the customer's type
+  /// and [categoryKey]; the seller switches it with
+  /// `PATCH /invoices/{id}/items/{item} {price_tier}`. Null from a server
+  /// that does not send it: the line then shows no price name.
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final PriceTier? priceTier;
+
+  /// Target contract: the product's main category key, which names the
+  /// two prices (`KPriceLabels`).
+  final String? categoryKey;
   final int returnedQuantity;
   final int returnableQuantity;
-  final MoneyPair realUnitPrice;
+  final MoneyPair? realUnitPrice;
   final MoneyPair adjustedUnitPrice;
-  final MoneyPair realLineTotal;
+  final MoneyPair? realLineTotal;
   final MoneyPair adjustedLineTotal;
 
-  bool get isPriceEdited => adjustedUnitPrice != realUnitPrice;
+  /// Only when the server sent the list price (super admin): admins and
+  /// workers never see it, so for them a line is never shown as edited.
+  /// The names of this line's two prices, by [categoryKey].
+  PriceLabelSet get priceLabels => priceLabelsFor(
+    key: categoryKey,
+    parentKey: null,
+    table: KPriceLabels.byMainKey,
+  );
+
+  bool get isPriceEdited =>
+      realUnitPrice != null && adjustedUnitPrice != realUnitPrice;
 }
 
 /// One entry of `payments` on an invoice.

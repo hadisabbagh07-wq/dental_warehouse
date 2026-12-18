@@ -5,7 +5,9 @@ import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
+import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
@@ -44,6 +46,36 @@ typedef SaleApp = ({
   ScriptedCatalogRepo lookup,
 });
 
+/// Products of the main categories the fake catalog does not have, for
+/// the price-name review: labs (جملة / مفرق) and a main category with no
+/// key ("سعر 1" / "سعر 2").
+final List<ProductModel> priceNameProducts = List.unmodifiable([
+  ProductModel(
+    id: 901,
+    name: 'جبس أسنان صلب (1 كغ)',
+    productCode: 'LAB-901',
+    category: const CategoryModel(
+      id: 301,
+      name: 'مواد مخبرية',
+      parent: CategoryModel(id: 300, key: 'labs', name: 'مخابر'),
+    ),
+    prices: ProductPricesModel(first: fakePair(900), second: fakePair(1100)),
+    stockQuantity: 30,
+  ),
+  ProductModel(
+    id: 902,
+    name: 'قفازات فحص (100 قطعة)',
+    productCode: 'NEW-902',
+    category: const CategoryModel(
+      id: 401,
+      name: 'مستهلكات',
+      parent: CategoryModel(id: 400, name: 'تصنيف جديد'),
+    ),
+    prices: ProductPricesModel(first: fakePair(500), second: fakePair(600)),
+    stockQuantity: 50,
+  ),
+]);
+
 /// Pumps the app signed in with [token] and opens the new sale over the
 /// Home tab, like the "+" does. [setup] runs before the screen loads (to
 /// keep a draft id on the device, or to take the server offline).
@@ -53,6 +85,7 @@ Future<SaleApp> pumpSaleApp(
   bool dark = false,
   double textScale = 1,
   FutureOr<void> Function(SaleApp app)? setup,
+  List<ProductModel> extraProducts = const [],
 }) async {
   tester.usePhoneScreen();
   if (textScale != 1) {
@@ -65,6 +98,26 @@ Future<SaleApp> pumpSaleApp(
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     child: const App(),
   );
+  if (extraProducts.isNotEmpty) {
+    // The fake server over the catalog plus [extraProducts].
+    final customers = sl<CustomersRepo>() as FakeCustomersRepo;
+    final sales = FakeSalesRepo(
+      user: () => harness.session.state.user,
+      customer: customers.peek,
+      catalog: [...fakeCatalog, ...extraProducts],
+      latency: Duration.zero,
+      now: () => DateTime.utc(2026, 12, 9, 10, 15),
+    );
+    await sl.unregister<SaleDraftRepo>();
+    await sl.unregister<InvoiceReader>();
+    await sl.unregister<ReturnsRepo>();
+    await sl.unregister<DebtsRepo>();
+    sl
+      ..registerSingleton<SaleDraftRepo>(sales)
+      ..registerSingleton<InvoiceReader>(sales)
+      ..registerSingleton<ReturnsRepo>(sales)
+      ..registerSingleton<DebtsRepo>(sales);
+  }
   final lookup = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
   sl.registerSingleton<CatalogReader>(lookup);
   final sale = (

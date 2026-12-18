@@ -17,10 +17,11 @@ enum InvoiceStatus {
 @JsonEnum()
 enum PaymentStatus { unpaid, partial, paid, unknown }
 
-/// `payment_method` / `payments[].method`. The app sends [cash] (the
-/// default) or [bankTransfer]; [unknown] only comes from the server.
+/// `payment_method` / `payments[].method`: [cash] (the default, "نقدي"),
+/// [card] ("بطاقة") or [bankTransfer] ("تحويل بنكي"); [unknown] only comes
+/// from the server.
 @JsonEnum(fieldRename: FieldRename.snake)
-enum PaymentMethod { cash, bankTransfer, unknown }
+enum PaymentMethod { cash, card, bankTransfer, unknown }
 
 /// `reissue.reason`. [unknown]: the app shows `reason_label`.
 @JsonEnum()

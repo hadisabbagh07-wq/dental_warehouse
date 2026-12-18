@@ -1,7 +1,6 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
@@ -30,7 +29,6 @@ class ReceiptWidget extends StatelessWidget {
     const formatter = MoneyFormatter();
     final i = invoice;
     final total = i.totals.adjusted.inCurrency(currency);
-    final listTotal = i.totals.real.inCurrency(currency);
     // Debts are kept in USD: the remaining debt always prints in dollars.
     final due = i.payment.due.inCurrency(Currency.usd);
     final small = typo.label.copyWith(color: colors.muted);
@@ -84,18 +82,9 @@ class ReceiptWidget extends StatelessWidget {
               PaymentStatus.unknown => i.payment.summary ?? '',
             },
           ),
-          ReceiptPair(
-            label: l10n.salePriceTierLabel,
-            value: i.priceTierLabel ?? l10n.tierShort(i.priceTier),
-          ),
           divider,
           for (final item in i.items) ..._line(context, item, currency),
           divider,
-          if (total.isLessThan(listTotal))
-            ReceiptPair(
-              label: l10n.receiptTotalBeforeDiscount,
-              money: listTotal,
-            ),
           ReceiptPair(label: l10n.saleTotal, money: total, strong: true),
           ReceiptPair(
             label: l10n.receiptEquivalent,
@@ -133,7 +122,6 @@ List<Widget> _line(
   const formatter = MoneyFormatter();
   final small = typo.label.copyWith(color: colors.muted);
   final unit = item.adjustedUnitPrice.inCurrency(currency);
-  final lowered = unit.isLessThan(item.realUnitPrice.inCurrency(currency));
   return [
     Text(item.productName, style: typo.body.copyWith(color: colors.ink)),
     Row(
@@ -147,13 +135,6 @@ List<Widget> _line(
         ReceiptMoney(item.adjustedLineTotal.inCurrency(currency)),
       ],
     ),
-    if (lowered)
-      Text(
-        l10n.receiptBeforeDiscount(
-          formatter.formatValue(item.realLineTotal.inCurrency(currency)),
-        ),
-        style: small,
-      ),
     const SizedBox(height: KSpacing.s8),
   ];
 }

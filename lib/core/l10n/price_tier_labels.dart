@@ -1,19 +1,41 @@
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 
-/// Arabic names of the four price tiers, short (cards) and long (details).
+/// Arabic names of a product's two prices (CLAUDE.md section 1). The one
+/// table is `KPriceLabels`; this only maps its sets to ARB strings. The
+/// UI never shows `first` / `second` themselves.
 extension PriceTierLabels on AppLocalizations {
-  String tierShort(PricingTier tier) => switch (tier) {
-    PricingTier.student => priceTierStudent,
-    PricingTier.doctor => priceTierDoctor,
-    PricingTier.pharmacist => priceTierPharmacist,
-    PricingTier.public => priceTierPublic,
+  /// "سعر 1" / "سعر 2": last resort for a product whose main category key
+  /// is null or unknown. Every other place names a price by its category.
+  String _tierFallback(PriceTier tier) => switch (tier) {
+    PriceTier.first => priceTierFallbackFirst,
+    PriceTier.second => priceTierFallbackSecond,
   };
 
-  String tierLong(PricingTier tier) => switch (tier) {
-    PricingTier.student => priceTierStudentLong,
-    PricingTier.doctor => priceTierDoctorLong,
-    PricingTier.pharmacist => priceTierPharmacistLong,
-    PricingTier.public => priceTierPublicLong,
+  /// Short name of [tier] for a product named by [set] (cards, chips).
+  String tierShort(PriceLabelSet set, PriceTier tier) => switch ((set, tier)) {
+    (PriceLabelSet.doctorPublic, PriceTier.first) => priceTierDoctor,
+    (PriceLabelSet.doctorPublic, PriceTier.second) => priceTierPublic,
+    (PriceLabelSet.doctorStudent, PriceTier.first) => priceTierDoctor,
+    (PriceLabelSet.doctorStudent, PriceTier.second) => priceTierStudent,
+    (PriceLabelSet.wholesaleRetail, PriceTier.first) => priceTierWholesale,
+    (PriceLabelSet.wholesaleRetail, PriceTier.second) => priceTierRetail,
+    (PriceLabelSet.pharmacistPublic, PriceTier.first) => priceTierPharmacist,
+    (PriceLabelSet.pharmacistPublic, PriceTier.second) => priceTierPublic,
+    (PriceLabelSet.fallback, _) => _tierFallback(tier),
+  };
+
+  /// Long name ("سعر الطبيب") of [tier] for a product named by [set].
+  String tierLong(PriceLabelSet set, PriceTier tier) => switch ((set, tier)) {
+    (PriceLabelSet.doctorPublic, PriceTier.first) => priceTierDoctorLong,
+    (PriceLabelSet.doctorPublic, PriceTier.second) => priceTierPublicLong,
+    (PriceLabelSet.doctorStudent, PriceTier.first) => priceTierDoctorLong,
+    (PriceLabelSet.doctorStudent, PriceTier.second) => priceTierStudentLong,
+    (PriceLabelSet.wholesaleRetail, PriceTier.first) => priceTierWholesaleLong,
+    (PriceLabelSet.wholesaleRetail, PriceTier.second) => priceTierRetailLong,
+    (PriceLabelSet.pharmacistPublic, PriceTier.first) =>
+      priceTierPharmacistLong,
+    (PriceLabelSet.pharmacistPublic, PriceTier.second) => priceTierPublicLong,
+    (PriceLabelSet.fallback, _) => _tierFallback(tier),
   };
 }

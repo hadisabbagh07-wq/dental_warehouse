@@ -4,13 +4,11 @@
   "request_body": {
     "name": "ضماد لاصق صغير (علبة 20)",
     "manufacturer": "Hartmann",
-    "category_id": 14,
+    "category_id": 1,
     "price_currency": "syp",
     "cost_price": 100,
-    "student_price": 140,
-    "doctor_price": 145,
-    "pharmacist_price": 130,
-    "public_price": 186,
+    "first_price": 186,
+    "second_price": 130,
     "initial_stock": 30
   },
   "status": 201,
@@ -19,44 +17,34 @@
     "code": 201,
     "message": "تمت الإضافة بنجاح.",
     "data": {
-      "id": 28,
+      "id": 32,
       "name": "ضماد لاصق صغير (علبة 20)",
-      "product_code": "P-00028",
+      "product_code": "P-00032",
       "manufacturer": "Hartmann",
       "barcode": null,
       "description": null,
       "image_url": null,
       "category": {
-        "id": 14,
-        "name": "موازين حرارة",
-        "parent": {
-          "id": 11,
-          "name": "أجهزة طبية"
-        }
+        "id": 1,
+        "key": "human",
+        "name": "بشري",
+        "parent": null
       },
       "prices": {
-        "student": {
-          "usd": 1.0526,
-          "syp": 140
+        "first": {
+          "usd": 1.3985,
+          "syp": 190
         },
-        "doctor": {
-          "usd": 1.0902,
-          "syp": 145
-        },
-        "pharmacist": {
+        "second": {
           "usd": 0.9774,
           "syp": 130
-        },
-        "public": {
-          "usd": 1.3985,
-          "syp": 186
         }
       },
       "stock_quantity": 30,
       "min_stock_alert": 0,
       "is_low_stock": false,
       "is_active": true,
-      "created_at": "2026-12-11T19:59:31+00:00"
+      "created_at": "2026-12-17T21:57:10+00:00"
     }
   }
 }

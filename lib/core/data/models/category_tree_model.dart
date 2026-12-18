@@ -1,4 +1,3 @@
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
 
@@ -23,7 +22,7 @@ final class CategoryTreeModel {
     this.isActive = true,
     this.productsCount = 0,
     this.subcategories = const [],
-    this.priceGroup,
+    this.key,
   });
 
   factory fromJson(Map<String, Object?> json) =>
@@ -41,11 +40,9 @@ final class CategoryTreeModel {
   final int productsCount;
   final List<CategoryTreeModel> subcategories;
 
-  @JsonKey(
-    unknownEnumValue: JsonKey.nullForUndefinedEnumValue,
-    includeIfNull: false,
-  )
-  final PriceGroup? priceGroup;
+  /// The fixed key of a main category (`human`, `dental`, …); null on a
+  /// subcategory or a main category created later.
+  final String? key;
 
   Map<String, Object?> toJson() => _$CategoryTreeModelToJson(this);
 
@@ -57,7 +54,7 @@ final class CategoryTreeModel {
       other.type == type &&
       other.parentId == parentId &&
       other.isActive == isActive &&
-      other.priceGroup == priceGroup &&
+      other.key == key &&
       _sameList(other.subcategories, subcategories);
 
   @override

@@ -211,24 +211,24 @@ void main() {
   });
 
   blocTest<CustomersListCubit, CustomersListState>(
-    'a role chip lists only that role and keeps it on refresh',
+    'a type chip lists only that type and keeps it on refresh',
     build: () => CustomersListCubit(_fake()),
     act: (c) async {
       await c.load();
-      await c.roleChanged(CustomerRole.student);
+      await c.typeChanged(CustomerType.student);
       await c.refresh();
     },
     skip: 3,
     expect: () => [
       isA<CustomersListSuccess>()
           .having(_ids, 'ids', [const CustomerId(3), const CustomerId(6)])
-          .having((s) => s.role, 'role', CustomerRole.student)
+          .having((s) => s.type, 'type', CustomerType.student)
           .having((s) => s.isFiltered, 'filtered', isTrue),
     ],
   );
 
   blocTest<CustomersListCubit, CustomersListState>(
-    'no match for a role is empty with that role; clear shows everyone',
+    'no match for a type is empty with that type; clear shows everyone',
     build: () => CustomersListCubit(
       FakeCustomersRepo(
         permissions: () async => const {},
@@ -237,16 +237,16 @@ void main() {
       ),
     ),
     act: (c) async {
-      await c.roleChanged(CustomerRole.pharmacist);
+      await c.typeChanged(CustomerType.pharmacist);
       await c.clearSearch();
     },
     expect: () => [
-      const CustomersListState.loading(role: CustomerRole.pharmacist),
-      const CustomersListState.empty(role: CustomerRole.pharmacist),
+      const CustomersListState.loading(type: CustomerType.pharmacist),
+      const CustomersListState.empty(type: CustomerType.pharmacist),
       const CustomersListState.loading(),
       isA<CustomersListSuccess>()
           .having(_ids, 'ids', [const CustomerId(1)])
-          .having((s) => s.role, 'role', isNull),
+          .having((s) => s.type, 'type', isNull),
     ],
   );
 }

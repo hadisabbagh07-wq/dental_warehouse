@@ -1,0 +1,47 @@
+{
+  "method": "GET",
+  "path": "/products?category_key=dental&per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "id": 20,
+        "name": "جهاز قياس سكر + 10 شرائح",
+        "product_code": "DEV-002",
+        "manufacturer": "Accu-Chek",
+        "barcode": "6291000000264",
+        "image_url": "http://127.0.0.1:8000/images/products/dev-002.jpg",
+        "price": {
+          "tier": "first",
+          "tier_label": "السعر الأول",
+          "usd": 19.5,
+          "syp": 2590
+        },
+        "stock_quantity": 19,
+        "is_low_stock": false,
+        "is_active": true
+      },
+      {
+        "id": 19,
+        "name": "جهاز قياس ضغط ديجيتال",
+        "product_code": "DEV-001",
+        "manufacturer": "Omron",
+        "barcode": "6291000000028",
+        "image_url": "http://127.0.0.1:8000/images/products/dev-001.jpg",
+        "price": {
+          "tier": "first",
+          "tier_label": "السعر الأول",
+          "usd": 28,
+          "syp": 3720
+        },
+        "stock_quantity": 24,
+        "is_low_stock": false,
+        "is_active": true
+      }
+    ]
+  }
+}

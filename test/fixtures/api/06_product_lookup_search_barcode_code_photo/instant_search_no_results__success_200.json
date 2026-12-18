@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/products/search?q=غير موجود",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": []
+  }
+}

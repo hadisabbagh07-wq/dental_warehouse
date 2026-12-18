@@ -6,9 +6,9 @@ import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_role_chips_widget.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_chips_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +28,7 @@ Finder _field(String label) => find.descendant(
   matching: find.byType(TextField),
 );
 
-/// The page's vertical list (the role chips scroll sideways).
+/// The page's vertical list (the type chips scroll sideways).
 Finder get _pageList => find
     .descendant(
       of: find.byType(ListView),
@@ -42,7 +42,8 @@ Future<void> _tapVisible(WidgetTester tester, String text) async {
   await tester.scrollUntilVisible(find.text(text), 200, scrollable: _pageList);
   // scrollUntilVisible stops at the first visible pixel: bring it all in.
   await tester.drag(_pageList, const Offset(0, -200));
-  await tester.pump();
+  // Let any overscroll settle: a moving list ignores taps on its children.
+  await tester.pumpAndSettle();
   await tester.tap(find.text(text));
   await settle(tester);
 }
@@ -60,9 +61,9 @@ Finder _onDetailsOf(String name) => find.descendant(
   matching: find.text(name),
 );
 
-/// A role chip of the form (the list's role chips stay under the page).
+/// A type chip of the form (the list's type chips stay under the page).
 Finder _formRole(String label) => find.descendant(
-  of: find.byType(ChoiceChips<CustomerRole>),
+  of: find.byType(ChoiceChips<CustomerType>),
   matching: find.text(label),
 );
 
@@ -104,11 +105,11 @@ void main() {
       expect(find.text(_laila), findsOneWidget);
     });
 
-    testWidgets('a role chip lists only that role', (tester) async {
+    testWidgets('a type chip lists only that type', (tester) async {
       await pumpCustomersApp(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(CustomerRoleChipsWidget),
+          of: find.byType(CustomerTypeChipsWidget),
           matching: find.text('صيدلي'),
         ),
       );

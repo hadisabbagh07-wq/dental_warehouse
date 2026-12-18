@@ -12,9 +12,9 @@
     "code": 201,
     "message": "تمت الإضافة بنجاح.",
     "data": {
-      "id": 56,
+      "id": 60,
       "product": {
-        "id": 27,
+        "id": 31,
         "name": "حليب نان 1 (400 غ)",
         "stock_quantity": 50
       },
@@ -26,8 +26,9 @@
       "type": "purchase",
       "source": "manual",
       "invoice_id": null,
+      "purchase_invoice_id": null,
       "note": "شحنة جديدة",
-      "created_at": "2026-12-11T19:59:31+00:00"
+      "created_at": "2026-12-17T21:57:10+00:00"
     }
   }
 }

@@ -1,0 +1,92 @@
+{
+  "method": "POST",
+  "path": "/purchases",
+  "request_body": {
+    "supplier_name": "شركة الأمل للتجهيزات الطبية",
+    "supplier_invoice_number": "A-7781",
+    "currency": "usd",
+    "update_cost_price": true,
+    "notes": "بضاعة الشهر",
+    "items": [
+      {
+        "product_id": 1,
+        "quantity": 100,
+        "unit_cost": 0.55
+      },
+      {
+        "barcode": "6291000000356",
+        "quantity": 10,
+        "unit_cost": 10.5,
+        "first_price": 16,
+        "second_price": 14.5
+      }
+    ]
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تم إدخال فاتورة الشراء وزاد المخزون.",
+    "data": {
+      "id": 1,
+      "purchase_number": "PUR-202612-00001",
+      "status": "final",
+      "status_label": "مُدخلة للمستودع",
+      "supplier_name": "شركة الأمل للتجهيزات الطبية",
+      "supplier_invoice_number": "A-7781",
+      "purchased_at": "2026-12-17",
+      "currency": "usd",
+      "exchange_rate": 133,
+      "items_count": 2,
+      "total_quantity": 110,
+      "total": {
+        "usd": 160,
+        "syp": 21000
+      },
+      "notes": "بضاعة الشهر",
+      "user": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "cancelled_by": null,
+      "cancelled_at": null,
+      "items": [
+        {
+          "id": 1,
+          "product_id": 1,
+          "product_name": "بانادول 500 ملغ (24 مضغوطة)",
+          "product_code": "MED-001",
+          "barcode": "6291000000103",
+          "quantity": 100,
+          "stock_quantity_now": 318,
+          "unit_cost": {
+            "usd": 0.55,
+            "syp": 70
+          },
+          "line_total": {
+            "usd": 55,
+            "syp": 7000
+          }
+        },
+        {
+          "id": 2,
+          "product_id": 29,
+          "product_name": "مشد ظهر طبي مقاس L",
+          "product_code": "BRC-001",
+          "barcode": "6291000000356",
+          "quantity": 10,
+          "stock_quantity_now": 25,
+          "unit_cost": {
+            "usd": 10.5,
+            "syp": 1400
+          },
+          "line_total": {
+            "usd": 105,
+            "syp": 14000
+          }
+        }
+      ],
+      "created_at": "2026-12-17T21:57:10+00:00"
+    }
+  }
+}

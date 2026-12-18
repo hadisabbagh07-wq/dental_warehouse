@@ -28,7 +28,7 @@ void main() {
   group('collection errors become typed ApiErrors', () {
     test('worker price edit: 403 forbidden', () async {
       final (repo, _) = _answering(
-        '07_invoice_sale_flow/8_adjust_prices_admin__worker_not_allowed_403',
+        '08_invoice_sale_flow/8_adjust_prices_admin__worker_not_allowed_403',
       );
       final e = _error(
         await repo.editPrices(
@@ -42,7 +42,7 @@ void main() {
 
     test('not enough stock: insufficient_stock on quantity', () async {
       final (repo, _) = _answering(
-        '07_invoice_sale_flow/2_add_product__not_enough_stock_422',
+        '08_invoice_sale_flow/2_add_product__not_enough_stock_422',
       );
       final e = _error(
         await repo.addItem(13, const AddItemRequest.product(4, quantity: 3)),
@@ -54,7 +54,7 @@ void main() {
 
     test("another worker's invoice by number: 403", () async {
       final (repo, _) = _answering(
-        '07_invoice_sale_flow/find_invoice_by_number__worker_not_his_invoice_403',
+        '08_invoice_sale_flow/find_invoice_by_number__worker_not_his_invoice_403',
       );
       expect(
         _error(await repo.byNumber('INV-202612-00016')).code,
@@ -64,7 +64,7 @@ void main() {
 
     test('unknown number: 404 not_found', () async {
       final (repo, _) = _answering(
-        '07_invoice_sale_flow/find_invoice_by_number__not_found_404',
+        '08_invoice_sale_flow/find_invoice_by_number__not_found_404',
       );
       final e = _error(await repo.byNumber('INV-1'));
       expect(e.type, ApiErrorType.notFound);
@@ -73,21 +73,21 @@ void main() {
 
     test('worker item return and draft cancel: 403', () async {
       final (returns, _) = _answering(
-        '08_returns_new_invoice/2_tap_item_to_return__worker_not_allowed_403',
+        '09_returns_new_invoice/2_tap_item_to_return__worker_not_allowed_403',
       );
       expect(
         _error(await returns.returnItem(14, 37, quantity: 1)).code,
         ApiCodes.forbidden,
       );
       final (cancel, _) = _answering(
-        '07_invoice_sale_flow/cancel_invoice__worker_not_allowed_403',
+        '08_invoice_sale_flow/cancel_invoice__worker_not_allowed_403',
       );
       expect(_error(await cancel.cancel(13)).code, ApiCodes.forbidden);
     });
 
     test('reissuing a replaced invoice: validation_failed', () async {
       final (repo, _) = _answering(
-        '08_returns_new_invoice/3_issue_the_new_invoice__old_invoice_again_422',
+        '09_returns_new_invoice/3_issue_the_new_invoice__old_invoice_again_422',
       );
       final e = _error(
         await repo.reissue(
@@ -101,7 +101,7 @@ void main() {
 
     test('paying more than due: validation_failed on amount', () async {
       final (repo, _) = _answering(
-        '09_payments_debts/pay_invoice__more_than_due_422',
+        '10_payments_debts/pay_invoice__more_than_due_422',
       );
       final e = _error(
         await repo.pay(
@@ -117,7 +117,7 @@ void main() {
     });
 
     for (final name in [
-      for (final f in allApiFixtures(folder: '14_error_codes_reference'))
+      for (final f in allApiFixtures(folder: '15_error_codes_reference'))
         if (const [
           'customer_required',
           'below_cost',
@@ -127,9 +127,9 @@ void main() {
           f.name.split('/').last,
     ]) {
       test('error reference: $name', () async {
-        final (repo, _) = _answering('14_error_codes_reference/$name');
+        final (repo, _) = _answering('15_error_codes_reference/$name');
         final expected =
-            (apiFixture('14_error_codes_reference/$name').response['data']!
+            (apiFixture('15_error_codes_reference/$name').response['data']!
                 as Map<String, Object?>)['error_code'];
         expect(_error(await repo.cancel(1)).code, expected);
       });
@@ -139,7 +139,7 @@ void main() {
   group('requests', () {
     test('paths and methods of the draft flow', () async {
       final (repo, adapter) = _answering(
-        '07_invoice_sale_flow/2_add_product__success_201',
+        '08_invoice_sale_flow/2_add_product__success_201',
       );
       await repo.open(const OpenDraftRequest(customerId: 11));
       await repo.addItem(13, const AddItemRequest.product(4, quantity: 3));
@@ -172,7 +172,7 @@ void main() {
 
     test('a number is one encoded path segment', () async {
       final (repo, adapter) = _answering(
-        '07_invoice_sale_flow/find_invoice_by_number__success_200',
+        '08_invoice_sale_flow/find_invoice_by_number__success_200',
       );
       await repo.byNumber(' INV-2026/12 ');
       expect(adapter.lastRequest!.uri.path, '/invoices/number/INV-2026%2F12');
@@ -180,7 +180,7 @@ void main() {
 
     test('returns, reissue, payments and account paths', () async {
       final (repo, adapter) = _answering(
-        '09_payments_debts/customer_account__success_200',
+        '10_payments_debts/customer_account__success_200',
       );
       await repo.returnItem(14, 37);
       await repo.returnsOf(14);

@@ -1,16 +1,17 @@
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/api_fixtures.dart';
 
-const _sale = '07_invoice_sale_flow';
-const _returns = '08_returns_new_invoice';
+const _sale = '08_invoice_sale_flow';
+const _returns = '09_returns_new_invoice';
 
 /// The collection's body with its `{{variables}}` set to [ids].
 Object? _body(String name, [Map<String, Object> ids = const {}]) {
@@ -26,6 +27,8 @@ Object? _body(String name, [Map<String, Object> ids = const {}]) {
 }
 
 void main() {
+  _paymentStatusTests();
+
   test('open a draft', () {
     expect(
       const OpenDraftRequest(customerId: 9).toJson(),
@@ -52,25 +55,23 @@ void main() {
     );
   });
 
-  test('change tier and notes, or the customer', () {
-    expect(
-      const UpdateDraftRequest(priceTier: PricingTier.doctor).toJson(),
-      _body('$_sale/6_change_price_tier_reprices_items__success_200'),
-    );
-    expect(
-      const UpdateDraftRequest(
-        priceTier: PricingTier.pharmacist,
-        notes: 'تسليم بكرا',
-      ).toJson(),
-      _body('$_sale/7_back_to_the_customer_s_role__success_200'),
-    );
-    expect(
-      const UpdateDraftRequest(
-        customerId: 4,
-        priceTier: PricingTier.student,
-      ).toJson(),
-      {'customer_id': 4, 'price_tier': 'student'},
-    );
+  test('change the notes or the customer: no invoice price tier', () {
+    expect(const UpdateDraftRequest(notes: 'تسليم بكرا').toJson(), {
+      'notes': 'تسليم بكرا',
+    });
+    expect(const UpdateDraftRequest(customerId: 4).toJson(), {
+      'customer_id': 4,
+    });
+    expect(const OpenDraftRequest(customerId: 4).toJson(), {'customer_id': 4});
+  });
+
+  test('switch one line to its other price (target contract)', () {
+    expect(const LinePriceTierRequest(PriceTier.second).toJson(), {
+      'price_tier': 'second',
+    });
+    expect(const LinePriceTierRequest(PriceTier.first).toJson(), {
+      'price_tier': 'first',
+    });
   });
 
   test('edit prices: unit price in the chosen currency', () {
@@ -153,7 +154,7 @@ void main() {
         amount: MoneyValue.parse('5', Currency.usd),
         currency: MoneyCurrency.usd,
       ).toJson(),
-      _body('09_payments_debts/pay_invoice__success_201'),
+      _body('10_payments_debts/pay_invoice__success_201'),
     );
   });
 
@@ -177,5 +178,39 @@ void main() {
         'per_page': 15,
       },
     );
+  });
+}
+
+void _paymentStatusTests() {
+  const folder = '10_payments_debts';
+  test('PaymentStatusRequest.paid equals the collection body', () {
+    expect(
+      const PaymentStatusRequest.paid(currency: MoneyCurrency.syp).toJson(),
+      apiFixture('$folder/change_payment_status_paid_debt__mark_as_paid_200')
+          .requestBody,
+    );
+  });
+
+  test('PaymentStatusRequest: card, bank transfer, note and "دين"', () {
+    expect(
+      const PaymentStatusRequest.paid(
+        currency: MoneyCurrency.usd,
+        method: PaymentMethod.bankTransfer,
+        note: 'حوالة',
+      ).toJson(),
+      {
+        'payment_status': 'paid',
+        'currency': 'usd',
+        'method': 'bank_transfer',
+        'note': 'حوالة',
+      },
+    );
+    expect(const PaymentStatusRequest.unpaid().toJson(), {
+      'payment_status': 'unpaid',
+    });
+    expect(const PaymentStatusRequest.unpaid(reason: 'خطأ').toJson(), {
+      'payment_status': 'unpaid',
+      'reason': 'خطأ',
+    });
   });
 }

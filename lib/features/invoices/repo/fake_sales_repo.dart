@@ -8,7 +8,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/line_price_tier.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
@@ -182,18 +182,12 @@ final class FakeSalesRepo
       sellerId: user.id.value,
       sellerName: user.name,
       customer: customer,
-      tier:
-          request.priceTier ??
-          (customer == null ? PricingTier.public : _tierOf(customer.role)),
       notes: request.notes,
       createdAt: _now(),
     );
     _invoices[draft.id] = draft;
     return Success(_model(draft));
   }
-
-  static PricingTier _tierOf(CustomerRole role) =>
-      PricingTier.values.byName(role.name);
 
   @override
   Future<ApiResult<InvoiceModel>> draft(int id) => invoice(id);
@@ -231,19 +225,51 @@ final class FakeSalesRepo
           return Failure(_noStock(product));
         }
         _stock[product.id] = stockOf(product.id) - request.quantity;
-        final price = product.prices.of(draft.tier);
         draft.items.add(
-          _Item(
-            id: _nextItem++,
-            productId: product.id,
-            productName: product.name,
-            quantity: request.quantity,
-            real: price,
-            adjusted: price,
-          ),
+          _newLine(_nextItem++, product, request.quantity, draft.customer),
         );
         return Success(draft);
       });
+
+  /// A new line on the price the server picks for this customer and the
+  /// product's main category (target contract, `defaultPriceTier`).
+  static _Item _newLine(
+    int id,
+    ProductModel product,
+    int quantity,
+    CustomerModel? customer,
+  ) {
+    final tier = tierFor(product.category.priceLabels, customer?.type);
+    final price = product.prices.of(tier);
+    return _Item(
+      id: id,
+      productId: product.id,
+      productName: product.name,
+      quantity: quantity,
+      tier: tier,
+      categoryKey: product.category.mainKey,
+      real: price,
+      adjusted: price,
+    );
+  }
+
+  @override
+  Future<ApiResult<InvoiceModel>> changeLineTier(
+    int id,
+    int itemId,
+    PriceTier tier,
+  ) => _onDraft(id, (draft) {
+    final line = draft.items.where((i) => i.id == itemId).firstOrNull;
+    if (line == null) return const Failure(_notFound);
+    // Switching drops a hand-edited price: the line takes the new list
+    // price.
+    line
+      ..tier = tier
+      ..tierByHand = true
+      ..real = _products[line.productId]!.prices.of(tier)
+      ..adjusted = line.real;
+    return Success(draft);
+  });
 
   ApiError _noStock(ProductModel product) => _invalid(
     'quantity',
@@ -294,14 +320,15 @@ final class FakeSalesRepo
             return Failure(_invalid('customer_id', 'الزبون غير موجود.'));
           }
           draft.customer = customer;
-        }
-        if (request.priceTier case final tier?) {
-          draft.tier = tier;
-          // Lines still on list price follow the tier.
+          // Lines still on their default list price follow the new
+          // customer. Lines switched by hand or with an edited price stay.
           for (final line in draft.items) {
-            final onList = line.adjusted == line.real;
-            line.real = _products[line.productId]!.prices.of(tier);
-            if (onList) line.adjusted = line.real;
+            if (line.tierByHand || line.adjusted != line.real) continue;
+            final product = _products[line.productId]!;
+            line
+              ..tier = tierFor(product.category.priceLabels, customer.type)
+              ..real = product.prices.of(line.tier)
+              ..adjusted = line.real;
           }
         }
         if (request.notes case final notes?) draft.notes = notes;
@@ -585,7 +612,6 @@ final class FakeSalesRepo
       sellerId: old.sellerId,
       sellerName: old.sellerName,
       customer: old.customer,
-      tier: old.tier,
       notes: old.notes,
       createdAt: _now(),
     );
@@ -598,6 +624,8 @@ final class FakeSalesRepo
             productId: line.productId,
             productName: line.productName,
             quantity: left,
+            tier: line.tier,
+            categoryKey: line.categoryKey,
             real: line.real,
             adjusted: line.adjusted,
           ),
@@ -809,7 +837,6 @@ final class FakeSalesRepo
   static String _money(MoneyValue v) => v.toDecimalString();
 
   InvoiceModel _model(_Invoice i, {bool withLines = true}) {
-    final real = i.realTotal;
     final adjusted = i.adjustedTotal;
     final due = i.due;
     return InvoiceModel(
@@ -817,12 +844,11 @@ final class FakeSalesRepo
       invoiceNumber: i.number,
       status: i.status,
       statusLabel: _statusLabels[i.status],
-      priceTier: i.tier,
-      priceTierLabel: fakeRoleLabels[CustomerRole.values.byName(i.tier.name)],
       exchangeRate: _rate,
       customer: i.customer,
       seller: PersonRefModel(id: i.sellerId, name: i.sellerName),
-      totals: InvoiceTotalsModel(real: real, adjusted: adjusted),
+      // Admins and workers get no list prices (`real`): v12.
+      totals: InvoiceTotalsModel(adjusted: adjusted),
       payment: InvoicePaymentInfoModel(
         status: i.paymentStatus,
         paid: i.paid,
@@ -861,13 +887,13 @@ final class FakeSalesRepo
                   productId: line.productId,
                   productName: line.productName,
                   quantity: line.quantity,
+                  priceTier: line.tier,
+                  categoryKey: line.categoryKey,
                   returnedQuantity: line.returned,
                   returnableQuantity: i.status == InvoiceStatus.finalized
                       ? line.returnable
                       : 0,
-                  realUnitPrice: line.real,
                   adjustedUnitPrice: line.adjusted,
-                  realLineTotal: _times(line.real, line.quantity),
                   adjustedLineTotal: _times(line.adjusted, line.quantity),
                 ),
             ]
@@ -947,26 +973,15 @@ final class FakeSalesRepo
       final customer = customers[n % customers.length];
       final product = products[n % products.length];
       final at = _now().subtract(Duration(days: 3 - n));
-      final price = product.prices.of(_tierOf(customer.role));
-      final invoice =
-          _Invoice(
-              id: const [497, 499, 501][n],
-              sellerId: otherSellerId,
-              sellerName: 'لين (وركر)',
-              customer: customer,
-              tier: _tierOf(customer.role),
-              createdAt: at,
-            )
-            ..items.add(
-              _Item(
-                id: _nextItem++,
-                productId: product.id,
-                productName: product.name,
-                quantity: 2,
-                real: price,
-                adjusted: price,
-              ),
-            );
+      final line = _newLine(_nextItem++, product, 2, customer);
+      final price = line.real;
+      final invoice = _Invoice(
+        id: const [497, 499, 501][n],
+        sellerId: otherSellerId,
+        sellerName: 'لين (وركر)',
+        customer: customer,
+        createdAt: at,
+      )..items.add(line);
       invoice
         ..status = InvoiceStatus.finalized
         ..finalizedAt = at
@@ -994,10 +1009,6 @@ final class FakeSalesRepo
       Duration? dueIn,
     }) {
       final p = products[product % products.length];
-      final tier = customer == null
-          ? PricingTier.public
-          : _tierOf(customer.role);
-      final price = p.prices.of(tier);
       final at = _now().subtract(ago);
       final invoice =
           _Invoice(
@@ -1005,19 +1016,9 @@ final class FakeSalesRepo
               sellerId: demoSellerId,
               sellerName: demoSellerName,
               customer: customer,
-              tier: tier,
               createdAt: at,
             )
-            ..items.add(
-              _Item(
-                id: itemId++,
-                productId: p.id,
-                productName: p.name,
-                quantity: quantity,
-                real: price,
-                adjusted: price,
-              ),
-            )
+            ..items.add(_newLine(itemId++, p, quantity, customer))
             ..status = InvoiceStatus.finalized
             ..finalizedAt = at
             ..dueDate = dueIn == null ? null : _now().add(dueIn);
@@ -1108,14 +1109,21 @@ final class _Item {
     required this.productId,
     required this.productName,
     required this.quantity,
+    required this.tier,
     required this.real,
     required this.adjusted,
+    this.categoryKey,
   });
 
   final int id;
   final int productId;
   final String productName;
+  final String? categoryKey;
   int quantity;
+  PriceTier tier;
+
+  /// The seller switched the price: a new customer does not change it.
+  bool tierByHand = false;
   int returned = 0;
   MoneyPair real;
   MoneyPair adjusted;
@@ -1144,7 +1152,6 @@ final class _Invoice {
     required this.id,
     required this.sellerId,
     required this.sellerName,
-    required this.tier,
     required this.createdAt,
     this.customer,
     this.notes,
@@ -1155,7 +1162,6 @@ final class _Invoice {
   final String sellerName;
   final DateTime createdAt;
   CustomerModel? customer;
-  PricingTier tier;
   String? notes;
   InvoiceStatus status = InvoiceStatus.draft;
   DateTime? finalizedAt;

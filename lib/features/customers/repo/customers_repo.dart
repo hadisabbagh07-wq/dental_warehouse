@@ -12,11 +12,11 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 /// [ApiErrorType.permission] error (Laravel answers `403` to a worker's
 /// `PUT` today, ADR-0005).
 abstract interface class CustomersRepo {
-  /// [query] (trimmed) matches name, shop name or phone; [role] filters.
+  /// [query] (trimmed) matches name, shop name or phone; [type] filters.
   /// Pages start at 1.
   Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
-    CustomerRole? role,
+    CustomerType? type,
     int page = 1,
   });
 

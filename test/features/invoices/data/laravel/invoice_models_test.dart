@@ -1,7 +1,6 @@
 import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/features/invoices/data/models/customer_account_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
@@ -10,9 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/api_fixtures.dart';
 
-const _sale = '07_invoice_sale_flow';
-const _returns = '08_returns_new_invoice';
-const _debts = '09_payments_debts';
+const _sale = '08_invoice_sale_flow';
+const _returns = '09_returns_new_invoice';
+const _debts = '10_payments_debts';
 
 Map<String, Object?> _data(String name) =>
     apiData(name)! as Map<String, Object?>;
@@ -24,11 +23,25 @@ bool _isInvoice(Object? data) =>
     data is Map && data.containsKey('invoice_number') && data['totals'] != null;
 
 void main() {
+  test('payment methods: cash, card, bank_transfer, unknown', () {
+    InvoicePaymentEntryModel entry(String? method) =>
+        InvoicePaymentEntryModel.fromJson({
+          'payment_id': 1,
+          'amount': const {'usd': '10', 'syp': '130000'},
+          'currency': 'usd',
+          'method': method,
+        });
+    expect(entry('card').method, PaymentMethod.card);
+    expect(entry('bank_transfer').method, PaymentMethod.bankTransfer);
+    expect(entry('cheque').method, PaymentMethod.unknown);
+    expect(entry(null).method, PaymentMethod.cash);
+  });
+
   group('every invoice in the collection parses', () {
     final fixtures = [
       for (final folder in const [_sale, _returns, _debts])
         ...allApiFixtures(folder: folder),
-      ...allApiFixtures(folder: '10_settle_debt_new_invoice'),
+      ...allApiFixtures(folder: '11_settle_debt_new_invoice'),
     ].where((f) => f.status < 300).toList();
 
     for (final f in fixtures) {
@@ -50,25 +63,87 @@ void main() {
     expect(draft.status, InvoiceStatus.draft);
     expect(draft.isDraft, isTrue);
     expect(draft.statusLabel, 'مسودة');
-    expect(draft.priceTier, PricingTier.pharmacist);
     expect(draft.exchangeRate, _syp('133'));
     expect(draft.customer?.shopName, 'صيدلية الحياة الجديدة');
     expect(draft.seller?.name, 'سامر (وركر)');
-    expect(draft.totals.adjusted.syp, _syp('558'));
+    expect(draft.totals.adjusted.syp, _syp('570'));
+    expect(draft.totals.real, isNull);
     expect(draft.payment.status, PaymentStatus.unpaid);
     expect(draft.returns.deadline, isNull);
     expect(draft.returns.isWindowOpen, isFalse);
     final line = draft.items.single;
     expect(line.quantity, 3);
-    expect(line.realUnitPrice.usd, _usd('1.4'));
+    expect(line.adjustedUnitPrice.usd, _usd('1.4'));
+    expect(line.realUnitPrice, isNull);
     expect(line.isPriceEdited, isFalse);
   });
 
-  test('an edited price shows on its line', () {
-    final invoice = InvoiceModel.fromJson(
+  test('v12 lines have no price_tier or category_key: both null', () {
+    final draft = InvoiceModel.fromJson(
+      _data('$_sale/2_add_product__success_201'),
+    );
+    final line = draft.items.single;
+    expect(line.priceTier, isNull);
+    expect(line.categoryKey, isNull);
+    expect(line.priceLabels, PriceLabelSet.fallback);
+  });
+
+  group('target contract: items[].price_tier and category_key', () {
+    InvoiceItemModel item(Map<String, Object?> extra) =>
+        InvoiceItemModel.fromJson({
+          'id': 7,
+          'product_id': 1,
+          'product_name': 'كومبوزيت',
+          'quantity': 2,
+          'adjusted_unit_price': const {'usd': '45', 'syp': '585000'},
+          'adjusted_line_total': const {'usd': '90', 'syp': '1170000'},
+          ...extra,
+        });
+
+    test('reads the tier and the main key', () {
+      final line = item({'price_tier': 'second', 'category_key': 'dental'});
+      expect(line.priceTier, PriceTier.second);
+      expect(line.categoryKey, 'dental');
+      expect(line.priceLabels, PriceLabelSet.doctorStudent);
+    });
+
+    test('labs lines are named جملة / مفرق', () {
+      final line = item({'price_tier': 'first', 'category_key': 'labs'});
+      expect(line.priceLabels, PriceLabelSet.wholesaleRetail);
+    });
+
+    test('an unknown tier value is null, not a crash', () {
+      expect(item({'price_tier': 'third'}).priceTier, isNull);
+    });
+
+    test('the invoice has no price_tier of its own any more', () {
+      final json = _data('$_sale/2_add_product__success_201');
+      expect(json.containsKey('price_tier'), isTrue, reason: 'v12 sends it');
+      expect(
+        InvoiceModel.fromJson(json).toJson().containsKey('price_tier'),
+        isFalse,
+      );
+    });
+  });
+
+  test('admins get no list prices: real_* are optional (v12)', () {
+    final admin = InvoiceModel.fromJson(
       _data('$_sale/8_adjust_prices_admin__success_200'),
     );
-    expect(invoice.items.where((i) => i.isPriceEdited), isNotEmpty);
+    expect(admin.totals.real, isNull);
+    expect(admin.items.every((i) => i.realUnitPrice == null), isTrue);
+    expect(admin.items.where((i) => i.isPriceEdited), isEmpty);
+  });
+
+  test('the super admin example still parses its real_* amounts', () {
+    final invoice = InvoiceModel.fromJson(
+      _data(
+        '$_sale/10b_invoice_as_admin_vs_super_admin__'
+        'super_admin_before_and_after_increase_200',
+      ),
+    );
+    expect(invoice.totals.real?.usd, _usd('57.8'));
+    expect(invoice.items.first.realUnitPrice?.syp, _syp('190'));
   });
 
   test('a final invoice: payments, window and 4-decimal USD', () {
@@ -133,7 +208,7 @@ void main() {
     expect(tap.returned.items.single.quantity, 1);
     expect(tap.returned.settlement.refund.amount, isNull);
     expect(tap.invoice.payment.status, PaymentStatus.partial);
-    expect(tap.invoice.payment.paid.usd, _usd('15.0376'));
+    expect(tap.invoice.payment.paid.usd, _usd('15.0649'));
   });
 
   test('returns of an invoice carry their settlement', () {
@@ -176,10 +251,10 @@ void main() {
       _data('$_debts/customer_account__success_200'),
     );
     expect(account.customer.name, 'د. منى حداد');
-    expect(account.outstandingDebt.usd, _usd('17.96'));
+    expect(account.outstandingDebt.usd, _usd('29.14'));
     expect(account.openInvoicesCount, 2);
     expect(account.openInvoices.first.paymentStatus, PaymentStatus.partial);
-    expect(account.openInvoices.first.dueDate, DateTime.parse('2026-12-31'));
+    expect(account.openInvoices.first.dueDate, DateTime.parse('2027-01-06'));
   });
 
   test('bad data is an error, never a silent zero', () {

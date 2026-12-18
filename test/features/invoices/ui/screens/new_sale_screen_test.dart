@@ -1,6 +1,9 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,9 +51,9 @@ void main() {
     await settle(tester);
     expect(find.text('الفاتورة فارغة'), findsNothing);
     expect(sale(tester).invoice.items.single.productId, 1);
-    // Walk-in: the public price, 51.75 USD = 672,750 SYP, from the server.
+    // Walk-in: the first price, 45 USD = 585,000 SYP, from the server.
     expect(
-      find.textContaining('672,750', findRichText: true),
+      find.textContaining('585,000', findRichText: true),
       findsAtLeastNWidgets(2),
     );
     expect(saveButton(), findsOneWidget);
@@ -73,24 +76,41 @@ void main() {
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
   });
 
-  testWidgets('a customer sets the tier from the role; tier by hand stays', (
+  testWidgets('each line shows its price name; the seller can switch it', (
     tester,
   ) async {
     await pumpSaleApp(tester);
     await seedSale(tester, items: [(1, 1)], customer: 3);
     expect(find.text('أحمد السيد'), findsOneWidget);
-    // The student price: 40 USD = 520,000 SYP.
+    // Customer 3 is a student: the dental line is on "طالب", 40 USD =
+    // 520,000 SYP.
+    expect(sale(tester).invoice.items.single.priceTier, PriceTier.second);
+    expect(find.text('طالب'), findsOneWidget);
+    expect(find.text('طبيب'), findsOneWidget);
     expect(
       find.textContaining('520,000', findRichText: true),
       findsAtLeastNWidgets(1),
     );
     await tester.tap(find.text('طبيب'));
     await settle(tester);
-    expect(sale(tester).tierByHand, isTrue);
+    expect(sale(tester).invoice.items.single.priceTier, PriceTier.first);
     expect(
       find.textContaining('585,000', findRichText: true),
       findsAtLeastNWidgets(1),
     );
+  });
+
+  testWidgets('no invoice-level price switch and no generic price names', (
+    tester,
+  ) async {
+    await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1), (61, 1)]);
+    expect(find.text('فئة السعر'), findsNothing);
+    expect(find.text('السعر الأول'), findsNothing);
+    expect(find.text('السعر الثاني'), findsNothing);
+    // Walk-in: dental on "طبيب", pharmacy on "عموم".
+    expect(find.text('صيدلي'), findsOneWidget);
+    expect(find.text('عموم'), findsOneWidget);
   });
 
   testWidgets('a worker price edit: 403 shows the price message', (
@@ -104,22 +124,31 @@ void main() {
     await tester.tap(find.text('اعتماد السعر'));
     await settle(tester);
     expect(find.text('تعديل السعر غير متاح لحسابك حالياً'), findsOneWidget);
-    expect(sale(tester).invoice.items.single.isPriceEdited, isFalse);
+    expect(
+      sale(tester).invoice.items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(585000, Currency.syp),
+    );
   });
 
-  testWidgets('an admin price edit shows the new and the struck price', (
-    tester,
-  ) async {
-    await pumpSaleApp(tester, token: adminToken);
-    await seedSale(tester, items: [(1, 1)]);
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await settle(tester);
-    await tester.enterText(find.byType(EditableText).last, '600,000');
-    await tester.tap(find.text('اعتماد السعر'));
-    await settle(tester);
-    expect(find.text('سعر معدّل'), findsOneWidget);
-    expect(sale(tester).invoice.items.single.isPriceEdited, isTrue);
-  });
+  testWidgets(
+    'an admin price edit shows the server price (no list price in v12)',
+    (tester) async {
+      await pumpSaleApp(tester, token: adminToken);
+      await seedSale(tester, items: [(1, 1)]);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText).last, '600,000');
+      await tester.tap(find.text('اعتماد السعر'));
+      await settle(tester);
+      expect(
+        sale(tester).invoice.items.single.adjustedUnitPrice.syp,
+        MoneyValue.parse(600000, Currency.syp),
+      );
+      // v12 sends no list price to admins, so the line is not marked
+      // "سعر معدّل" (PR 47 brings the mark back from the cached catalog).
+      expect(find.text('سعر معدّل'), findsNothing);
+    },
+  );
 
   testWidgets('more than the stock: the server message, nothing added', (
     tester,
@@ -212,6 +241,6 @@ void main() {
     await seedSale(tester, items: [(1, 1)]);
     await tester.tap(find.text('دولار'));
     await settle(tester);
-    expect(find.textContaining(r'$51.75', findRichText: true), findsWidgets);
+    expect(find.textContaining(r'$45.00', findRichText: true), findsWidgets);
   });
 }

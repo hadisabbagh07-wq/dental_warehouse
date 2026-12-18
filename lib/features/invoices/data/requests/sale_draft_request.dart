@@ -1,5 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -15,10 +15,9 @@ part 'sale_draft_request.g.dart';
   fieldRename: FieldRename.snake,
 )
 final class OpenDraftRequest {
-  const new({this.customerId, this.priceTier, this.notes});
+  const new({this.customerId, this.notes});
 
   final int? customerId;
-  final PricingTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$OpenDraftRequestToJson(this);
@@ -55,17 +54,28 @@ final class QuantityRequest {
   Map<String, Object?> toJson() => _$QuantityRequestToJson(this);
 }
 
-/// `PATCH /invoices/{id}`: only the keys that change are sent.
+/// `PATCH /invoices/{id}/items/{item_id} {price_tier}` (target contract,
+/// not in v12 yet): sells one line at its other price.
+@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+final class LinePriceTierRequest {
+  const new(this.priceTier);
+
+  final PriceTier priceTier;
+
+  Map<String, Object?> toJson() => _$LinePriceTierRequestToJson(this);
+}
+
+/// `PATCH /invoices/{id}`: only the keys that change are sent. There is
+/// no invoice-level price tier (target contract): each line has its own.
 @JsonSerializable(
   createFactory: false,
   includeIfNull: false,
   fieldRename: FieldRename.snake,
 )
 final class UpdateDraftRequest {
-  const new({this.customerId, this.priceTier, this.notes});
+  const new({this.customerId, this.notes});
 
   final int? customerId;
-  final PricingTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$UpdateDraftRequestToJson(this);

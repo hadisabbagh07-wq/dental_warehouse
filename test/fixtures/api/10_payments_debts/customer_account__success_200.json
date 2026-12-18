@@ -1,0 +1,87 @@
+{
+  "method": "GET",
+  "path": "/customers/2/account",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "customer": {
+        "id": 2,
+        "name": "د. منى حداد",
+        "shop_name": "مستوصف الأمل",
+        "price_tier": "first",
+        "phone": "0500000001"
+      },
+      "invoiced": {
+        "usd": 69.2,
+        "syp": 9900
+      },
+      "paid": {
+        "usd": 40.06,
+        "syp": 5665.77
+      },
+      "outstanding_debt": {
+        "usd": 29.14,
+        "syp": 4234.23
+      },
+      "overdue_debt": {
+        "usd": 0,
+        "syp": 0
+      },
+      "credit": {
+        "usd": 0,
+        "syp": 0
+      },
+      "net_balance": {
+        "usd": 29.14,
+        "syp": 4234.23
+      },
+      "open_invoices_count": 2,
+      "open_invoices": [
+        {
+          "id": 3,
+          "invoice_number": "INV-202612-00003",
+          "finalized_at": "2026-12-10T17:15:00+00:00",
+          "due_date": "2027-01-06",
+          "is_overdue": false,
+          "payment_status": "partial",
+          "total": {
+            "usd": 41.2,
+            "syp": 6180
+          },
+          "paid": {
+            "usd": 20,
+            "syp": 3000
+          },
+          "due": {
+            "usd": 21.2,
+            "syp": 3180
+          }
+        },
+        {
+          "id": 16,
+          "invoice_number": "INV-202612-00016",
+          "finalized_at": "2026-12-17T21:57:13+00:00",
+          "due_date": "2026-12-31",
+          "is_overdue": false,
+          "payment_status": "partial",
+          "total": {
+            "usd": 28,
+            "syp": 3720
+          },
+          "paid": {
+            "usd": 20.06,
+            "syp": 2665.77
+          },
+          "due": {
+            "usd": 7.94,
+            "syp": 1054.23
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -15,7 +15,7 @@ part 'customer_request.g.dart';
 final class CustomerRequest {
   new({
     required this.name,
-    required this.role,
+    required this.type,
     required this.phone,
     this.shopName,
     this.address,
@@ -24,7 +24,7 @@ final class CustomerRequest {
 
   factory fromDraft(CustomerDraft d) => CustomerRequest(
     name: d.name,
-    role: d.role,
+    type: d.type,
     phone: d.phone,
     shopName: d.shopName,
     address: d.address,
@@ -32,7 +32,7 @@ final class CustomerRequest {
   );
 
   final String name;
-  final CustomerRole role;
+  final CustomerType type;
   final String? shopName;
   final String phone;
   final String? address;

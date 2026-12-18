@@ -1,9 +1,9 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
 
-export 'package:dental_warehouse/core/logic/business/customers/customer_role.dart';
+export 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 
 part 'customer_model.g.dart';
 
@@ -30,9 +30,9 @@ final class CustomerModel {
   const new({
     required this.id,
     required this.name,
-    required this.role,
     required this.phone,
-    this.roleLabel,
+    this.type,
+    this.typeLabel,
     this.shopName,
     this.address,
     this.notes,
@@ -45,11 +45,16 @@ final class CustomerModel {
   final CustomerId id;
   final String name;
 
-  /// Picks the price the customer pays (`tierForCustomer`).
-  final CustomerRole role;
+  /// Target contract (not in v12 yet): `doctor | student | pharmacist |
+  /// lab | public`. With each product's main category it picks the price
+  /// of a sale line (`defaultPriceTier`). Null while the server does not
+  /// send it (v12 sends `price_tier`) or sends a value the app does not
+  /// know: the customer is then shown without a type.
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final CustomerType? type;
 
-  /// The server's Arabic name of [role], shown when sent.
-  final String? roleLabel;
+  /// The server's Arabic name of [type], shown when sent.
+  final String? typeLabel;
   final String? shopName;
   final String phone;
   final String? address;
@@ -75,8 +80,8 @@ final class CustomerModel {
       other is CustomerModel &&
       other.id == id &&
       other.name == name &&
-      other.role == role &&
-      other.roleLabel == roleLabel &&
+      other.type == type &&
+      other.typeLabel == typeLabel &&
       other.shopName == shopName &&
       other.phone == phone &&
       other.address == address &&
@@ -87,8 +92,8 @@ final class CustomerModel {
   int get hashCode => Object.hash(
     id,
     name,
-    role,
-    roleLabel,
+    type,
+    typeLabel,
     shopName,
     phone,
     address,
@@ -97,5 +102,5 @@ final class CustomerModel {
   );
 
   @override
-  String toString() => 'CustomerModel(${id.value}, $name, ${role.name})';
+  String toString() => 'CustomerModel(${id.value}, $name, ${type?.name})';
 }

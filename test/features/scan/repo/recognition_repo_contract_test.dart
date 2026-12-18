@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/dio_for.dart';
 
-const _folder = '05_product_lookup_barcode_code_photo';
+const _folder = '06_product_lookup_search_barcode_code_photo';
 
 /// Stand-in for `POST /products/identify`: checks the multipart body and
 /// answers in the collection's envelope like the fake repo would, so both
@@ -175,14 +175,14 @@ void main() {
     });
 
     test('collection photo answer: the ranked matches', () async {
+      // v12's photo example was answered from the barcode on the box.
       server.body = apiResponse('$_folder/identify_by_photo_ai__success_200');
       final found = (await identify()).dataOrNull!;
       expect(found, [
         const RecognitionCandidate(
           productId: 1,
-          score: .91,
+          score: 1,
           source: RecognitionSource.similarity,
-          reason: 'العلبة والاسم مطابقان للمنتج',
         ),
       ]);
     });

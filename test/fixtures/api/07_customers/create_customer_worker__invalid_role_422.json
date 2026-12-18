@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/customers",
+  "request_body": {
+    "name": "د. ياسر عبد الله",
+    "shop_name": "صيدلية الحياة",
+    "price_tier": "second",
+    "phone": "0944999888",
+    "address": "دمشق - المالكي"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "فئة السعر لازم تكون: first أو second.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "price_tier": [
+          "فئة السعر لازم تكون: first أو second."
+        ]
+      }
+    }
+  }
+}

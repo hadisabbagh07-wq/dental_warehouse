@@ -75,7 +75,8 @@ void main() {
     final page = (await list.products(const ProductsQueryRequest()))
         .dataOrNull!;
     expect(page.items.first.productCode, 'MED-005');
-    expect(page.items.first.category.parent?.name, 'أدوية');
+    expect(page.items.first.category.key, 'human');
+    expect(page.items.first.category.parent, isNull);
     expect(page.pagination.perPage, 5);
 
     for (final name in [
@@ -84,18 +85,14 @@ void main() {
     ]) {
       final p = (await over(FakeAdapter(body: apiResponse(name))).product(4))
           .dataOrNull!;
-      expect(p.prices.toJson().keys, [
-        'student',
-        'doctor',
-        'pharmacist',
-        'public',
-      ], reason: name);
+      // The super admin example sends cost too: never a field of ours.
+      expect(p.prices.toJson().keys, ['first', 'second'], reason: name);
     }
 
     final byCode = (await over(
       FakeAdapter(
         body: apiResponse(
-          '05_product_lookup_barcode_code_photo/'
+          '06_product_lookup_search_barcode_code_photo/'
           'by_barcode_or_product_code__success_200',
         ),
       ),
@@ -117,8 +114,9 @@ void main() {
         body: apiResponse('03_categories/categories_tree__success_200'),
       ),
     ).categories()).dataOrNull!;
-    expect(tree.first.name, 'أدوية');
-    expect(tree.first.subcategories, isNotEmpty);
+    expect(tree.first.name, 'بشري');
+    expect(tree.first.key, 'human');
+    expect(tree, hasLength(6));
   });
 
   test('the cache never holds a cost price', () async {

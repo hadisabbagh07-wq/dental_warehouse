@@ -1,0 +1,135 @@
+{
+  "method": "GET",
+  "path": "/invoices?customer_name=منى&per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 14,
+          "invoice_number": "INV-202612-00014",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "first",
+          "price_tier_label": "السعر الأول",
+          "exchange_rate": 133,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "price_tier": "first",
+            "price_tier_label": "السعر الأول",
+            "phone": "0500000001"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "adjusted": {
+              "usd": 34.8,
+              "syp": 4620
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 15.0649,
+              "syp": 2000
+            },
+            "due": {
+              "usd": 19.7351,
+              "syp": 2620
+            },
+            "summary": "دفع 15.06 من 34.8 $ (2000 من 4620 ل.س)",
+            "due_date": "2026-12-31",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-16T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": null,
+          "finalized_at": "2026-12-17T21:57:13+00:00",
+          "created_at": "2026-12-17T21:57:13+00:00"
+        },
+        {
+          "id": 3,
+          "invoice_number": "INV-202612-00003",
+          "status": "final",
+          "status_label": "نهائية",
+          "price_tier": "first",
+          "price_tier_label": "السعر الأول",
+          "exchange_rate": 150,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "price_tier": "first",
+            "price_tier_label": "السعر الأول",
+            "phone": "0500000001"
+          },
+          "seller": {
+            "id": 4,
+            "name": "لين (وركر)"
+          },
+          "totals": {
+            "adjusted": {
+              "usd": 41.2,
+              "syp": 6180
+            }
+          },
+          "payment": {
+            "status": "partial",
+            "paid": {
+              "usd": 20,
+              "syp": 3000
+            },
+            "due": {
+              "usd": 21.2,
+              "syp": 3180
+            },
+            "summary": "دفع 20 من 41.2 $ (3000 من 6180 ل.س)",
+            "due_date": "2027-01-06",
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": "2027-01-09T23:59:59+00:00",
+            "is_window_open": true,
+            "returned": {
+              "usd": 0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "[تجريبي]",
+          "finalized_at": "2026-12-10T17:15:00+00:00",
+          "created_at": "2026-12-10T17:15:00+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 2
+      }
+    }
+  }
+}

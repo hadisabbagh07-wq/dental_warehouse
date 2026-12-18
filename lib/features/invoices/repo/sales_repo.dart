@@ -32,10 +32,20 @@ abstract interface class SaleDraftRepo {
     int quantity,
   );
 
+  /// Sells one line at its other price (target contract, not in v12 yet):
+  /// `PATCH /invoices/{id}/items/{item} {price_tier}`. An edited price is
+  /// replaced by the new list price.
+  Future<ApiResult<InvoiceModel>> changeLineTier(
+    int id,
+    int itemId,
+    PriceTier tier,
+  );
+
   /// The quantity goes back to stock.
   Future<ApiResult<InvoiceModel>> removeItem(int id, int itemId);
 
-  /// Customer, price tier and notes.
+  /// Customer and notes. A new customer re-prices the lines still on
+  /// their default list price (target contract).
   Future<ApiResult<InvoiceModel>> update(int id, UpdateDraftRequest request);
 
   Future<ApiResult<InvoiceModel>> editPrices(int id, EditPricesRequest request);

@@ -1,0 +1,28 @@
+{
+  "method": "PUT",
+  "path": "/customers/{{customer_id}}",
+  "request_body": {
+    "name": "د. ياسر عبد الله",
+    "shop_name": "صيدلية الحياة الجديدة",
+    "price_tier": "second",
+    "phone": "0944999888",
+    "address": "دمشق - المالكي"
+  },
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم التعديل بنجاح.",
+    "data": {
+      "id": 11,
+      "name": "د. ياسر عبد الله",
+      "shop_name": "صيدلية الحياة الجديدة",
+      "price_tier": "second",
+      "price_tier_label": "السعر الثاني",
+      "phone": "0944999888",
+      "address": "دمشق - المالكي",
+      "notes": null,
+      "created_at": "2026-12-17T21:57:11+00:00"
+    }
+  }
+}

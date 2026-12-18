@@ -1,0 +1,27 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{return_invoice_id}}/returns",
+  "request_body": {
+    "items": [
+      {
+        "invoice_item_id": "{{return_item_id}}",
+        "quantity": 1
+      }
+    ],
+    "settlement": "refund"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة، رجّع من الفاتورة الجديدة.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "invoice": [
+          "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة، رجّع من الفاتورة الجديدة."
+        ]
+      }
+    }
+  }
+}

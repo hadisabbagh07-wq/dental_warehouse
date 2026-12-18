@@ -4,7 +4,6 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role_permissions.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_groups.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -138,28 +137,41 @@ void runSalesContract(String name, SalesHarness Function() create) {
     }
 
     group('sale draft', () {
-      test('opens on the customer role, empty', () async {
+      test('opens for the customer, empty', () async {
         final draft = _ok(
           await h.sale.open(OpenDraftRequest(customerId: _student.value)),
         );
         expect(draft.status, InvoiceStatus.draft);
-        expect(draft.priceTier, PricingTier.student);
         expect(draft.customer?.id, _student);
         expect(draft.items, isEmpty);
         expect(draft.totals.adjusted.syp.isZero, isTrue);
       });
 
-      test('a walk-in sale is public', () async {
-        final draft = _ok(await h.sale.open(const OpenDraftRequest()));
+      test('a walk-in line is priced for "public" (dental: doctor)', () async {
+        final draft = await draftWith(customer: null);
         expect(draft.customer, isNull);
-        expect(draft.priceTier, PricingTier.public);
+        final line = draft.items.single;
+        expect(line.priceTier, PriceTier.first);
+        expect(line.categoryKey, 'dental');
+        expect(line.adjustedUnitPrice.usd, _usd('45'));
+      });
+
+      test('a line is priced from customer type + main category', () async {
+        final student = await draftWith(customer: _student);
+        expect(student.items.single.priceTier, PriceTier.second);
+        expect(student.items.single.adjustedUnitPrice.usd, _usd('40'));
+        final doctor = await draftWith();
+        expect(doctor.items.single.priceTier, PriceTier.first);
+        expect(doctor.items.single.adjustedUnitPrice.usd, _usd('45'));
       });
 
       test('add by id: the server prices the line and totals', () async {
         final draft = await draftWith();
         final line = draft.items.single;
         expect(line.productId, _p1);
-        expect(line.realUnitPrice.usd, _usd('45'));
+        expect(line.adjustedUnitPrice.usd, _usd('45'));
+        expect(line.realUnitPrice, isNull);
+        expect(draft.totals.real, isNull);
         expect(line.adjustedLineTotal.syp, _syp('1170000'));
         expect(draft.totals.adjusted, line.adjustedLineTotal);
         expect(draft.payment.due, draft.totals.adjusted);
@@ -210,28 +222,70 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(removed.items, isEmpty);
       });
 
-      test('a new tier reprices lines on list price', () async {
+      test('switching a line re-prices only that line', () async {
+        final draft = await draftWith();
+        final item = draft.items.single.id;
+        final switched = _ok(
+          await h.sale.changeLineTier(draft.id, item, PriceTier.second),
+        );
+        expect(switched.items.single.priceTier, PriceTier.second);
+        expect(switched.items.single.adjustedUnitPrice.usd, _usd('40'));
+        expect(switched.items.single.quantity, draft.items.single.quantity);
+        final back = _ok(
+          await h.sale.changeLineTier(draft.id, item, PriceTier.first),
+        );
+        expect(back.items.single.adjustedUnitPrice.usd, _usd('45'));
+      });
+
+      test('switching an unknown line is not_found', () async {
+        final draft = await draftWith();
+        final error = _err(
+          await h.sale.changeLineTier(draft.id, 999999, PriceTier.second),
+        );
+        expect(error.type, ApiErrorType.notFound);
+      });
+
+      test('a new customer re-prices lines on their default price', () async {
         final draft = await draftWith();
         final student = _ok(
           await h.sale.update(
             draft.id,
-            const UpdateDraftRequest(priceTier: PricingTier.student),
+            UpdateDraftRequest(customerId: _student.value),
           ),
         );
-        expect(student.priceTier, PricingTier.student);
-        expect(student.items.single.realUnitPrice.usd, _usd('40'));
+        expect(student.items.single.priceTier, PriceTier.second);
+        expect(student.items.single.adjustedUnitPrice.usd, _usd('40'));
       });
+
+      test(
+        'a line switched by hand keeps its price for a new customer',
+        () async {
+          final draft = await draftWith(customer: _student);
+          final item = draft.items.single.id;
+          _ok(await h.sale.changeLineTier(draft.id, item, PriceTier.first));
+          final doctor = _ok(
+            await h.sale.update(
+              draft.id,
+              UpdateDraftRequest(customerId: _doctor.value),
+            ),
+          );
+          expect(doctor.items.single.priceTier, PriceTier.first);
+          final student = _ok(
+            await h.sale.update(
+              draft.id,
+              UpdateDraftRequest(customerId: _student.value),
+            ),
+          );
+          expect(student.items.single.priceTier, PriceTier.first);
+        },
+      );
 
       test('change the customer and notes', () async {
         final draft = await draftWith(customer: null);
         final changed = _ok(
           await h.sale.update(
             draft.id,
-            UpdateDraftRequest(
-              customerId: _student.value,
-              priceTier: PricingTier.student,
-              notes: 'تسليم بكرا',
-            ),
+            UpdateDraftRequest(customerId: _student.value, notes: 'تسليم بكرا'),
           ),
         );
         expect(changed.customer?.id, _student);
@@ -279,7 +333,6 @@ void runSalesContract(String name, SalesHarness Function() create) {
               ),
             ),
           );
-          expect(edited.items.single.isPriceEdited, isTrue);
           expect(edited.items.single.adjustedUnitPrice.syp, _syp('560000'));
           final error = _err(
             await h.sale.editPrices(
@@ -569,7 +622,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
 
     test('product 1 prices are the fake catalog ones', () {
       expect(
-        fakeCatalog.firstWhere((p) => p.id == _p1).prices.doctor.usd,
+        fakeCatalog.firstWhere((p) => p.id == _p1).prices.first.usd,
         _usd('45'),
       );
     });

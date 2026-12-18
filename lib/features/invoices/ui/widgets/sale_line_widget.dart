@@ -2,10 +2,12 @@ import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/quantity_stepper.dart';
+import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
@@ -14,10 +16,12 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One line of the server draft: quantity stepper, the unit price (tap to
-/// change it for this sale), and the line total, all as the server sent
-/// them in [currency]. Swipe or the delete icon removes it. Every control
-/// is disabled when [enabled] is false (offline, or a change on its way).
+/// One line of the server draft: the name of the price it is sold at
+/// ("طبيب" / "طالب"…, switch to the other one), quantity stepper, the unit
+/// price (tap to change it for this sale), and the line total, all as the
+/// server sent them in [currency]. Swipe or the delete icon removes it.
+/// Every control is disabled when [enabled] is false (offline, or a change
+/// on its way).
 class SaleLineWidget extends StatefulWidget {
   const new({
     required this.item,
@@ -25,6 +29,7 @@ class SaleLineWidget extends StatefulWidget {
     required this.onQuantity,
     required this.onPrice,
     required this.onRemove,
+    required this.onTier,
     this.enabled = true,
     super.key,
   });
@@ -36,6 +41,9 @@ class SaleLineWidget extends StatefulWidget {
   /// A new unit price in [currency]; the list price restores it.
   final ValueChanged<MoneyValue> onPrice;
   final VoidCallback onRemove;
+
+  /// Sells the line at its other price.
+  final ValueChanged<PriceTier> onTier;
   final bool enabled;
 
   @override
@@ -51,8 +59,8 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   MoneyValue get _unit =>
       widget.item.adjustedUnitPrice.inCurrency(widget.currency);
 
-  MoneyValue get _listPrice =>
-      widget.item.realUnitPrice.inCurrency(widget.currency);
+  MoneyValue? get _listPrice =>
+      widget.item.realUnitPrice?.inCurrency(widget.currency);
 
   void _startEditing() => setState(() {
     _price = TextEditingController(text: AmountInput.formatValue(_unit));
@@ -136,6 +144,10 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 ),
               ],
             ),
+            if (item.priceTier case final tier?) ...[
+              const SizedBox(height: KSpacing.s4),
+              _tierSwitch(context, tier),
+            ],
             const SizedBox(height: KSpacing.s4),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: KSpacing.s8),
@@ -185,6 +197,35 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
         ),
       ),
       child: card,
+    );
+  }
+
+  /// The two price names of the product's category; the selected one is
+  /// the price this line is sold at.
+  Widget _tierSwitch(BuildContext context, PriceTier tier) {
+    final l10n = context.l10n;
+    final labels = widget.item.priceLabels;
+    return Semantics(
+      container: true,
+      label: l10n.salePriceUsed(l10n.tierShort(labels, tier)),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        // As wide as the two names, not the whole line.
+        child: IntrinsicWidth(
+          child: SegmentedSwitch<PriceTier>(
+            selected: tier,
+            onChanged: widget.enabled
+                ? (t) {
+                    if (t != tier) widget.onTier(t);
+                  }
+                : null,
+            options: [
+              for (final t in PriceTier.values)
+                SegmentOption(value: t, label: l10n.tierShort(labels, t)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -279,7 +320,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 label: l10n.restoreOriginalPrice,
                 variant: AppButtonVariant.ghost,
                 onPressed: () {
-                  widget.onPrice(_listPrice);
+                  if (_listPrice case final list?) widget.onPrice(list);
                   _stopEditing();
                 },
               ),
