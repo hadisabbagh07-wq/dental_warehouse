@@ -3,8 +3,8 @@ library;
 
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
-import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,17 +66,6 @@ void main() {
     return app;
   }
 
-  Future<void> typePaid(WidgetTester tester, String text) async {
-    await tester.enterText(
-      find.descendant(
-        of: find.widgetWithText(AppTextField, 'المبلغ المدفوع'),
-        matching: find.byType(EditableText),
-      ),
-      text,
-    );
-    await settle(tester);
-  }
-
   for (final (role, token) in [
     ('worker', workerToken),
     ('admin', adminToken),
@@ -89,9 +78,8 @@ void main() {
 
       testWidgets('receipt $role $theme', (tester) async {
         await openSheet(tester, token: token, dark: dark, customer: 2);
-        await tap(tester, find.text('جزئي'));
-        await typePaid(tester, '500000');
-        await tap(tester, button('حفظ بدفعة جزئية وطباعة'));
+        await tap(tester, find.text('دين'));
+        await tap(tester, button('حفظ كدين وطباعة'));
         await shoot(tester, 'receipt_${role}_$theme');
       });
     }
@@ -109,24 +97,19 @@ void main() {
     await shoot(tester, 'receipt_totals_admin_light');
   });
 
-  testWidgets('partial with a paid amount', (tester) async {
-    await openSheet(tester, customer: 2);
-    await tap(tester, find.text('جزئي'));
-    await typePaid(tester, '500000');
-    await shoot(tester, 'payment_partial_light');
-  });
-
-  testWidgets('partial refused by the server, dark', (tester) async {
-    await openSheet(tester, dark: true, customer: 2);
-    await tap(tester, find.text('جزئي'));
-    await typePaid(tester, '99999999');
-    await tap(tester, button('حفظ بدفعة جزئية وطباعة'));
-    await shoot(tester, 'payment_partial_error_dark');
-  });
-
-  testWidgets('debt without a customer', (tester) async {
+  testWidgets('debt on a walk-in sale opens the customer picker', (
+    tester,
+  ) async {
     await openSheet(tester);
     await tap(tester, find.text('دين'));
+    await shoot(tester, 'payment_debt_picker_light');
+  });
+
+  testWidgets('debt without a customer (picker closed)', (tester) async {
+    await openSheet(tester);
+    await tap(tester, find.text('دين'));
+    Navigator.of(tester.element(find.byType(CustomerPickerSheetWidget))).pop();
+    await settle(tester);
     await shoot(tester, 'payment_debt_no_customer_light');
   });
 
@@ -148,17 +131,6 @@ void main() {
     await scrollToEnd(tester);
     // "المتبقي" right after "المدفوع": the server's remaining, in USD.
     await shoot(tester, 'receipt_debt_light');
-  });
-
-  testWidgets('partial receipt paid in SYP: remaining debt in USD', (
-    tester,
-  ) async {
-    await openSheet(tester, customer: 2);
-    await tap(tester, find.text('جزئي'));
-    await typePaid(tester, '500000');
-    await tap(tester, button('حفظ بدفعة جزئية وطباعة'));
-    await scrollToEnd(tester);
-    await shoot(tester, 'receipt_partial_totals_light');
   });
 
   testWidgets('paid in USD by bank transfer', (tester) async {

@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
 import 'package:dio/dio.dart';
 
@@ -43,6 +44,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
     final segments = options.uri.pathSegments;
     return switch (segments) {
       ['products'] => _list(options.uri.queryParameters),
+      ['products', 'search'] => _search(options.uri.queryParameters),
       ['products', 'barcode', final code] => _one(
         productWithCode(products, code),
       ),
@@ -80,6 +82,30 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
         'total': page.pagination.total,
       },
     });
+  }
+
+  /// `/products/search`: `q` required (422), a plain list, one price
+  /// (the first, no `price_tier` sent), no category; inactive rows too.
+  ResponseBody _search(Map<String, String> query) {
+    final q = query['q']?.trim() ?? '';
+    if (q.isEmpty) {
+      return _json(422, {
+        'error_code': 'validation_failed',
+        'errors': {
+          'q': ['حقل البحث مطلوب.'],
+        },
+      }, message: 'حقل البحث مطلوب.');
+    }
+    final limit = int.tryParse(query['limit'] ?? '') ?? 20;
+    final everyone = [for (final p in products) ProductModelActive.asActive(p)];
+    final ids = {
+      for (final hit in hitsFromCatalog(everyone, q, limit).hits) hit.id,
+    };
+    return _json(200, [
+      for (final p in products)
+        if (ids.contains(p.id))
+          jsonDecode(jsonEncode(FakeCatalogRepo.searchItemOf(p).toJson())),
+    ]);
   }
 
   ResponseBody _one(ProductModel? p) => p == null

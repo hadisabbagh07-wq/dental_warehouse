@@ -34,17 +34,6 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> typePaid(WidgetTester tester, String text) async {
-    await tester.enterText(
-      find.descendant(
-        of: find.widgetWithText(AppTextField, 'المبلغ المدفوع'),
-        matching: find.byType(EditableText),
-      ),
-      text,
-    );
-    await settle(tester);
-  }
-
   bool enabled(WidgetTester tester, String label) =>
       tester.widget<AppButton>(_button(label)).onPressed != null;
 
@@ -62,15 +51,23 @@ void main() {
     expect(app.drafts.read(workerId.value), isNull);
   });
 
-  testWidgets('partial without a customer: says so; picking one fixes it', (
+  testWidgets('only "مدفوعة" or "دين": no partial payment, no paid amount', (
     tester,
   ) async {
     await openSheet(tester);
-    await tap(tester, find.text('جزئي'));
-    expect(find.text('اختر زبوناً ليُسجَّل الدين عليه.'), findsOneWidget);
-    expect(enabled(tester, 'حفظ بدفعة جزئية وطباعة'), isFalse);
+    expect(find.text('مدفوعة'), findsOneWidget);
+    expect(find.text('دين'), findsOneWidget);
+    expect(find.text('جزئي'), findsNothing);
+    expect(find.text('كامل'), findsNothing);
+    expect(find.widgetWithText(AppTextField, 'المبلغ المدفوع'), findsNothing);
+  });
 
-    await tap(tester, _button('اختيار زبون'));
+  testWidgets('debt on a walk-in sale opens the customer picker at once', (
+    tester,
+  ) async {
+    await openSheet(tester);
+    await tap(tester, find.text('دين'));
+    expect(find.byType(CustomerPickerSheetWidget), findsOneWidget);
     // A server draft can't go back to a walk-in sale.
     expect(
       find.descendant(
@@ -81,14 +78,11 @@ void main() {
     );
     await tap(tester, find.text('د. ليلى حداد'));
     expect(find.text('اختر زبوناً ليُسجَّل الدين عليه.'), findsNothing);
-    // A paid amount is still needed.
-    expect(enabled(tester, 'حفظ بدفعة جزئية وطباعة'), isFalse);
-    await typePaid(tester, '500000');
-    expect(find.text('500,000'), findsOneWidget);
-    await tap(tester, _button('حفظ بدفعة جزئية وطباعة'));
+    expect(enabled(tester, 'حفظ كدين وطباعة'), isTrue);
+    await tap(tester, _button('حفظ كدين وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.text('المتبقي'), findsOneWidget);
-    // Paid in SYP, the remaining debt still prints in USD (server amount).
+    // The debt prints in USD (server amount).
     expect(
       find.descendant(
         of: find
@@ -119,10 +113,22 @@ void main() {
     expect(find.textContaining(r'$135.00'), findsWidgets);
   });
 
-  testWidgets('cash or bank transfer', (tester) async {
+  testWidgets('debt closed without a customer: says so, cannot save', (
+    tester,
+  ) async {
+    await openSheet(tester);
+    await tap(tester, find.text('دين'));
+    Navigator.of(tester.element(find.byType(CustomerPickerSheetWidget))).pop();
+    await settle(tester);
+    expect(find.text('اختر زبوناً ليُسجَّل الدين عليه.'), findsOneWidget);
+    expect(enabled(tester, 'حفظ كدين وطباعة'), isFalse);
+  });
+
+  testWidgets('cash, card or bank transfer', (tester) async {
     await openSheet(tester);
     expect(find.text('نقداً'), findsOneWidget);
-    await tap(tester, find.text('تحويل بنكي'));
+    expect(find.text('تحويل بنكي'), findsOneWidget);
+    await tap(tester, find.text('بطاقة'));
     await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
   });
@@ -141,17 +147,6 @@ void main() {
     app.sales.offline = false;
     final kept = app.drafts.read(workerId.value)!;
     expect((await app.sales.draft(kept)).dataOrNull?.isDraft, isTrue);
-  });
-
-  testWidgets('the server refuses a paid amount over the total', (
-    tester,
-  ) async {
-    await openSheet(tester, customer: 2);
-    await tap(tester, find.text('جزئي'));
-    await typePaid(tester, '99,999,999');
-    await tap(tester, _button('حفظ بدفعة جزئية وطباعة'));
-    expect(find.byType(ReceiptScreen), findsNothing);
-    expect(find.textContaining('المبلغ'), findsWidgets);
   });
 
   testWidgets(

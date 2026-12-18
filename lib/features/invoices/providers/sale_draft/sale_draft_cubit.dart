@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/discount_warning.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -7,6 +8,7 @@ import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_requ
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
+import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
@@ -19,11 +21,14 @@ export 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_dra
 /// until [reload] reaches the server again. Writes are never retried
 /// automatically.
 class SaleDraftCubit extends Cubit<SaleDraftState> {
-  new(this._repo, this._ids, {required this.userId})
+  new(this._repo, this._ids, {required this.userId, this._catalog})
     : super(const SaleDraftState.starting());
 
   final SaleDraftRepo _repo;
   final SaleDraftIdStore _ids;
+
+  /// Reads a line's list price for the 25% warning ([largeDiscountFor]).
+  final CatalogReader? _catalog;
 
   /// The seller: one open draft per user on this device.
   final int userId;
@@ -97,6 +102,25 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// Sells one line at its other price ("طبيب" ↔ "طالب"…).
   Future<void> setLineTier(int itemId, PriceTier tier) =>
       _change(SaleAction.tier, (id) => _repo.changeLineTier(id, itemId, tier));
+
+  /// How far [price] lies below [item]'s list price for its current price
+  /// name, in whole percent, when that is more than 25% ("خصم كبير");
+  /// otherwise null. The list price comes from the product
+  /// (`GET /products/{id}`, the cached catalog offline): invoice lines
+  /// carry none. When it cannot be read the answer is null: the warning
+  /// never blocks a sale.
+  Future<int?> largeDiscountFor(InvoiceItemModel item, MoneyValue price) async {
+    final tier = item.priceTier;
+    final catalog = _catalog;
+    if (tier == null || catalog == null) return null;
+    return switch (await catalog.product(item.productId)) {
+      Success(:final data) => largeDiscountPercent(
+        list: data.prices.of(tier).inCurrency(price.currency),
+        price: price,
+      ),
+      Failure() => null,
+    };
+  }
 
   /// The unit price of one line for this sale, in the price's currency.
   Future<void> setPrice(int itemId, MoneyValue price) => _change(

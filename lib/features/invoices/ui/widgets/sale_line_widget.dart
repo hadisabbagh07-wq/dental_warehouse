@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
@@ -38,10 +40,11 @@ class SaleLineWidget extends StatefulWidget {
   final Currency currency;
   final ValueChanged<int> onQuantity;
 
-  /// A new unit price in [currency]; the list price restores it. Null
-  /// when the user may not change prices (`editPrices`): the price is
-  /// shown, not tappable.
-  final ValueChanged<MoneyValue>? onPrice;
+  /// A new unit price in [currency]; the list price restores it. Answers
+  /// whether it was sent: false keeps the price field open (the seller
+  /// chose "تعديل" on the large-discount warning). Null when the user may
+  /// not change prices (`editPrices`): the price is shown, not tappable.
+  final Future<bool> Function(MoneyValue price)? onPrice;
   final VoidCallback onRemove;
 
   /// Sells the line at its other price.
@@ -75,11 +78,11 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     _priceError = null;
   });
 
-  void _apply() {
+  Future<void> _apply() async {
     switch (AmountInput.parseValue(_price!.text, widget.currency)) {
       case Valid(value: final MoneyValue price):
-        widget.onPrice?.call(price);
-        _stopEditing();
+        final sent = await widget.onPrice?.call(price) ?? false;
+        if (sent && mounted && _editing) _stopEditing();
       case Valid():
         setState(() => _priceError = context.l10n.amountInvalid);
       case Invalid(:final fieldErrors):
@@ -317,7 +320,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
             AppButton(
               label: l10n.applyPrice,
               icon: Icons.check_rounded,
-              onPressed: _apply,
+              onPressed: () => unawaited(_apply()),
             ),
             AppButton(
               label: l10n.cancel,
@@ -329,7 +332,9 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 label: l10n.restoreOriginalPrice,
                 variant: AppButtonVariant.ghost,
                 onPressed: () {
-                  if (_listPrice case final list?) widget.onPrice?.call(list);
+                  if (_listPrice case final list?) {
+                    unawaited(widget.onPrice?.call(list));
+                  }
                   _stopEditing();
                 },
               ),

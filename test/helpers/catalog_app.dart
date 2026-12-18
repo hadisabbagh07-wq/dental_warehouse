@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -51,6 +52,23 @@ final class ScriptedCatalogRepo implements CatalogReader {
             pagination: data.pagination,
             cachedAt: cachedAt,
           ),
+        ),
+        Failure() => result,
+      };
+    });
+  }
+
+  /// Every type-ahead text, in order.
+  final List<String> searches = [];
+
+  @override
+  Future<ApiResult<ProductHitsModel>> search(String text, {int limit = 20}) {
+    searches.add(text);
+    return _run(() async {
+      final result = await inner.search(text, limit: limit);
+      return switch (result) {
+        Success(:final data) => Success(
+          ProductHitsModel(data.hits, cachedAt: cachedAt),
         ),
         Failure() => result,
       };

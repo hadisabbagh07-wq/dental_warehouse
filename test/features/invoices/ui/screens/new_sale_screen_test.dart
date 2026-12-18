@@ -158,10 +158,98 @@ void main() {
         MoneyValue.parse(600000, Currency.syp),
       );
       // v12 sends no list price to admins, so the line is not marked
-      // "سعر معدّل" (PR 47 brings the mark back from the cached catalog).
+      // "سعر معدّل".
       expect(find.text('سعر معدّل'), findsNothing);
     },
   );
+
+  Future<void> typePrice(WidgetTester tester, String price) async {
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).last, price);
+    await tester.tap(find.text('اعتماد السعر'));
+    await settle(tester);
+  }
+
+  testWidgets('more than 25% below the list price asks first: "تعديل" keeps '
+      'the field and sends nothing', (tester) async {
+    await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    // "طبيب" list price 585,000; 400,000 is 31.6% below.
+    await typePrice(tester, '400,000');
+    expect(find.text('خصم كبير'), findsOneWidget);
+    expect(find.text('السعر الجديد أقل من سعر الطبيب بـ 31%.'), findsOneWidget);
+    await tester.tap(find.text('تعديل'));
+    await settle(tester);
+    expect(find.text('خصم كبير'), findsNothing);
+    expect(find.text('اعتماد السعر'), findsOneWidget);
+    expect(
+      sale(tester).invoice.items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(585000, Currency.syp),
+    );
+  });
+
+  testWidgets('"تأكيد السعر" sends the price; the warning never blocks', (
+    tester,
+  ) async {
+    await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    await typePrice(tester, '400,000');
+    await tester.tap(find.text('تأكيد السعر'));
+    await settle(tester);
+    expect(find.text('اعتماد السعر'), findsNothing);
+    expect(
+      sale(tester).invoice.items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(400000, Currency.syp),
+    );
+  });
+
+  testWidgets('25% or less below: no warning', (tester) async {
+    await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    await typePrice(tester, '438,750');
+    expect(find.text('خصم كبير'), findsNothing);
+    expect(
+      sale(tester).invoice.items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(438750, Currency.syp),
+    );
+  });
+
+  testWidgets('no list price readable (offline catalog): no warning', (
+    tester,
+  ) async {
+    final app = await pumpSaleApp(tester, token: adminToken);
+    await seedSale(tester, items: [(1, 1)]);
+    app.lookup.failure = const ApiError(ApiErrorType.network);
+    await typePrice(tester, '400,000');
+    expect(find.text('خصم كبير'), findsNothing);
+    expect(
+      sale(tester).invoice.items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(400000, Currency.syp),
+    );
+  });
+
+  testWidgets('search: a product the device has not cached shows its one '
+      'price under the generic name', (tester) async {
+    final app = await pumpSaleApp(tester, cachedIds: {});
+    await tester.enterText(find.byType(EditableText).first, 'CMP-101');
+    await settle(tester);
+    expect(app.lookup.searches, ['CMP-101']);
+    expect(app.lookup.queries, isEmpty);
+    expect(find.text('سعر 1'), findsOneWidget);
+    expect(find.text('طبيب'), findsNothing);
+  });
+
+  testWidgets('search offline: the cached catalog answers, with the banner', (
+    tester,
+  ) async {
+    final app = await pumpSaleApp(tester);
+    app.lookup.cachedAt = DateTime.utc(2026, 12, 8);
+    await tester.enterText(find.byType(EditableText).first, 'CMP-101');
+    await settle(tester);
+    expect(find.text('طبيب'), findsOneWidget);
+    expect(find.textContaining('اتصال'), findsWidgets);
+  });
 
   testWidgets('more than the stock: the server message, nothing added', (
     tester,

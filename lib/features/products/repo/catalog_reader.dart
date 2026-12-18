@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 
@@ -13,6 +14,15 @@ import 'package:dental_warehouse/features/products/data/requests/products_query_
 /// (`cachedAt` set on pages).
 abstract interface class CatalogReader {
   Future<ApiResult<ProductsPageModel>> products(ProductsQueryRequest query);
+
+  /// The type-ahead (`GET /products/search?q=&limit=`): name, product code
+  /// and barcode, in the server's order, at most [limit], inactive
+  /// products left out. Each hit is the cached product when the device has
+  /// it ([KnownProductHit]), otherwise the search result
+  /// ([SearchOnlyHit]). Offline, the cached catalog answers with
+  /// `cachedAt` set. A blank [text] answers no hits without a request
+  /// (the server would answer `422`).
+  Future<ApiResult<ProductHitsModel>> search(String text, {int limit = 20});
 
   /// `ApiErrorType.notFound` when the product does not exist or is inactive.
   Future<ApiResult<ProductModel>> product(int id);

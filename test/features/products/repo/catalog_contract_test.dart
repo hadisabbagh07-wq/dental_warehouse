@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
@@ -22,7 +23,8 @@ typedef CatalogHarness = ({
 
 void main() {
   runCatalogContract('FakeCatalogRepo', () {
-    final repo = FakeCatalogRepo(latency: Duration.zero);
+    // A device that has cached nothing yet, like CatalogRepoImpl here.
+    final repo = FakeCatalogRepo(latency: Duration.zero, cachedIds: {});
     return (
       reader: repo,
       setOffline: ({required offline}) => repo.offline = offline,
@@ -152,6 +154,31 @@ void runCatalogContract(String name, CatalogHarness Function() create) {
         ),
         isTrue,
       );
+    });
+
+    test('type-ahead: a blank text answers no hits', () async {
+      expect((await h.reader.search('  ')).dataOrNull!.hits, isEmpty);
+    });
+
+    test('type-ahead: one price, no category, until the product is '
+        'cached; then the full product', () async {
+      final cold = (await h.reader.search('CMP-101')).dataOrNull!;
+      final hit = cold.hits.single as SearchOnlyHit;
+      expect(hit.item.productCode, 'CMP-101');
+      expect(hit.item.price.tier, PriceTier.first);
+      expect(cold.cachedAt, isNull);
+
+      final product = (await h.reader.product(hit.id)).dataOrNull!;
+      final warm = (await h.reader.search('CMP-101')).dataOrNull!;
+      expect(warm.hits.single, KnownProductHit(product));
+      expect(hit.item.price.pair, product.prices.first);
+    });
+
+    test('type-ahead: inactive products never come out', () async {
+      final all = (await h.reader.search('a', limit: 200)).dataOrNull!;
+      final ids = {for (final hit in all.hits) hit.id};
+      expect(ids, isNot(contains(68)));
+      expect(ids, isNot(contains(69)));
     });
 
     test('offline without a cache fails with a network error', () async {

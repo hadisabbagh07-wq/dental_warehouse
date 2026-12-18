@@ -1,5 +1,3 @@
-import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
-import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
@@ -9,8 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_state.dart';
 
-/// The finalize sheet of one sale: payment mode, payment currency and
-/// method, the paid amount (partial), the due date, and the finalize. The
+/// The finalize sheet of one sale: "مدفوعة" or "دين", payment currency
+/// and method, the due date (debt), and the finalize. The
 /// server decides the totals, what is paid and the debt; a failed
 /// finalize is never retried automatically (no Idempotency-Key yet).
 class SaleCheckoutCubit extends Cubit<SaleCheckoutState> {
@@ -22,32 +20,13 @@ class SaleCheckoutCubit extends Cubit<SaleCheckoutState> {
   void setMode(PaymentMode mode) =>
       emit(state.copyWith(mode: mode, error: null));
 
-  /// A new currency re-reads the typed amount in it.
-  void setCurrency(MoneyCurrency currency) {
-    emit(state.copyWith(currency: currency, error: null));
-    setPaidText(state.paidText);
-  }
+  void setCurrency(MoneyCurrency currency) =>
+      emit(state.copyWith(currency: currency, error: null));
 
   void setMethod(PaymentMethod method) =>
       emit(state.copyWith(method: method, error: null));
 
   void setDueDate(DateTime? date) => emit(state.copyWith(dueDate: date));
-
-  void setPaidText(String text) {
-    final (paid, error) = switch (AmountInput.parseValue(
-      text,
-      state.currency.currency,
-    )) {
-      Valid(:final value) => (value, null),
-      Invalid(:final fieldErrors) => (
-        null,
-        fieldErrors[AmountInput.field]!.first,
-      ),
-    };
-    emit(
-      state.copyWith(paidText: text, paid: paid, paidError: error, error: null),
-    );
-  }
 
   /// Finalizes [draft] once. Ignored while a finalize runs, after success,
   /// or when the choice is incomplete.
@@ -61,8 +40,7 @@ class SaleCheckoutCubit extends Cubit<SaleCheckoutState> {
         paymentMode: s.mode,
         paymentCurrency: s.currency,
         paymentMethod: s.method,
-        paidAmount: s.mode == PaymentMode.partial ? s.paid : null,
-        dueDate: s.mode == PaymentMode.full ? null : s.dueDate,
+        dueDate: s.mode == PaymentMode.debt ? s.dueDate : null,
       ),
     );
     if (isClosed) return;

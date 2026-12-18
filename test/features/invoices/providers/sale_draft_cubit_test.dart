@@ -9,6 +9,7 @@ import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_caching_services.dart';
@@ -200,6 +201,74 @@ void main() {
       );
       expect(ready(cubit).error, isNull);
     });
+  });
+
+  group('25% warning (largeDiscountFor)', () {
+    late FakeCatalogRepo catalog;
+    SaleDraftCubit withCatalog() =>
+        SaleDraftCubit(server, ids, userId: user.id.value, catalog: catalog);
+    MoneyValue syp(int v) => MoneyValue.parse(v, Currency.syp);
+
+    setUp(() {
+      user = admin;
+      catalog = FakeCatalogRepo(latency: Duration.zero);
+    });
+
+    test('more than 25% below the list price: the percent, '
+        'rounded down; up to 25%: none', () async {
+      final cubit = withCatalog();
+      await cubit.start();
+      await cubit.addProduct(1);
+      final item = ready(cubit).invoice.items.single;
+      // Product 1 on "طبيب" (first): 585,000 ل.س.
+      expect(await cubit.largeDiscountFor(item, syp(400000)), 31);
+      expect(await cubit.largeDiscountFor(item, syp(450000)), isNull);
+      expect(await cubit.largeDiscountFor(item, syp(438750)), isNull);
+      expect(await cubit.largeDiscountFor(item, syp(438740)), 25);
+      expect(
+        await cubit.largeDiscountFor(
+          item,
+          MoneyValue.parse('30', Currency.usd),
+        ),
+        isNotNull,
+        reason: 'compared in the currency the price was typed in',
+      );
+    });
+
+    test(
+      'compares with the list price of the price name the line is on',
+      () async {
+        final cubit = withCatalog();
+        await cubit.start();
+        await cubit.addProduct(1);
+        await cubit.setLineTier(
+          ready(cubit).invoice.items.single.id,
+          PriceTier.second,
+        );
+        final item = ready(cubit).invoice.items.single;
+        final second = (await catalog.product(1)).dataOrNull!.prices.second.syp;
+        expect(await cubit.largeDiscountFor(item, second), isNull);
+        expect(
+          await cubit.largeDiscountFor(item, syp(1)),
+          (second.units - syp(1).units) * 100 ~/ second.units,
+        );
+      },
+    );
+
+    test(
+      'no list price (offline, no catalog): no warning, never blocks',
+      () async {
+        final cubit = withCatalog();
+        await cubit.start();
+        await cubit.addProduct(1);
+        final item = ready(cubit).invoice.items.single;
+        catalog.offline = true;
+        expect(await cubit.largeDiscountFor(item, syp(1)), isNull);
+        final bare = build();
+        expect(await bare.largeDiscountFor(item, syp(1)), isNull);
+        await bare.close();
+      },
+    );
   });
 
   group('offline', () {

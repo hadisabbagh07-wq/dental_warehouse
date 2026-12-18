@@ -325,6 +325,7 @@ void registerInvoiceCubits(
         sl<SaleDraftRepo>(),
         sl<SaleDraftIdStore>(),
         userId: userId,
+        catalog: sl<CatalogReader>(),
       ),
     )
     ..registerFactory<SaleProductSearchCubit>(

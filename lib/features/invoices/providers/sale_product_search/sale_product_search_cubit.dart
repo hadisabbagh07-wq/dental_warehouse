@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_state.dart';
-import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_state.dart';
 
-/// Searches the catalog (name, product code, barcode) for products to add
-/// to the sale. Typing is debounced; only the latest search may answer.
+/// The type-ahead for products to add to the sale (`/products/search`:
+/// name, product code, barcode). Typing is debounced (300 ms); a newer
+/// search makes an older answer be ignored. Offline, the cached catalog
+/// answers.
 class SaleProductSearchCubit extends Cubit<SaleProductSearchState> {
   new(this._products, {this.debounce = const Duration(milliseconds: 300)})
     : super(const SaleProductSearchState.idle());
@@ -43,16 +44,14 @@ class SaleProductSearchCubit extends Cubit<SaleProductSearchState> {
   void clear() => textChanged('');
 
   Future<void> _search(String query, int id) async {
-    final result = await _products.products(
-      ProductsQueryRequest(search: query),
-    );
+    final result = await _products.search(query);
     if (isClosed || id != _latest) return;
     emit(switch (result) {
-      Success(:final data) when data.items.isEmpty =>
+      Success(:final data) when data.hits.isEmpty =>
         SaleProductSearchState.empty(query),
       Success(:final data) => SaleProductSearchState.results(
         query: query,
-        products: data.items,
+        hits: data.hits,
         fromCache: data.cachedAt != null,
       ),
       Failure(:final error) => SaleProductSearchState.failure(query, error),

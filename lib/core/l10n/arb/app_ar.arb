@@ -665,6 +665,31 @@
   "@saveAndPrint": {
     "description": "Sale screen: Save and print"
   },
+  "largeDiscountTitle": "خصم كبير",
+  "@largeDiscountTitle": {
+    "description": "Admin price edit: dialog title when the new unit price is more than 25% below the list price."
+  },
+  "largeDiscountMessage": "السعر الجديد أقل من {price} بـ {percent}%.",
+  "@largeDiscountMessage": {
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "سعر الطبيب"
+      },
+      "percent": {
+        "type": "int"
+      }
+    },
+    "description": "Large discount dialog: {price} is the line's price name (long form), {percent} the cut rounded down."
+  },
+  "largeDiscountConfirm": "تأكيد السعر",
+  "@largeDiscountConfirm": {
+    "description": "Large discount dialog: send the new price."
+  },
+  "largeDiscountEdit": "تعديل",
+  "@largeDiscountEdit": {
+    "description": "Large discount dialog: go back to the price field."
+  },
   "saleSearchNoResults": "لا منتجات مطابقة لـ «{query}»",
   "@saleSearchNoResults": {
     "placeholders": {
