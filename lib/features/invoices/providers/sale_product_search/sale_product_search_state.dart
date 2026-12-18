@@ -1,5 +1,5 @@
-import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'sale_product_search_state.freezed.dart';
@@ -14,7 +14,7 @@ sealed class SaleProductSearchState with _$SaleProductSearchState {
 
   const factory results({
     required String query,
-    required List<ProductModel> products,
+    required List<ProductHit> hits,
 
     /// Served from the device because the network failed.
     @Default(false) bool fromCache,

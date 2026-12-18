@@ -14,6 +14,8 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
@@ -21,7 +23,7 @@ import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
@@ -272,6 +274,32 @@ class _SaleBodyState extends State<_SaleBody> {
     context.read<SaleProductSearchCubit>().clear();
   }
 
+  /// An admin's new unit price: more than 25% below the line's list
+  /// price asks first ("خصم كبير"); "تعديل" keeps the price field open.
+  Future<bool> _setPrice(InvoiceItemModel item, MoneyValue price) async {
+    final cubit = context.read<SaleDraftCubit>();
+    final percent = await cubit.largeDiscountFor(item, price);
+    if (!mounted) return false;
+    if (percent != null) {
+      final l10n = context.l10n;
+      final confirmed = await showConfirmDialog(
+        context: context,
+        title: l10n.largeDiscountTitle,
+        message: l10n.largeDiscountMessage(
+          l10n.tierLong(item.priceLabels, item.priceTier!),
+          percent,
+        ),
+        confirmLabel: l10n.largeDiscountConfirm,
+        cancelLabel: l10n.largeDiscountEdit,
+        confirmIcon: null,
+        confirmVariant: AppButtonVariant.primary,
+      );
+      if (!confirmed || !mounted) return false;
+    }
+    unawaited(cubit.setPrice(item.id, price));
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -324,7 +352,7 @@ class _SaleBodyState extends State<_SaleBody> {
             state: search,
             currency: currency,
             customerType: invoice.customer?.type,
-            onAdd: (p) => _add(p.id),
+            onAdd: _add,
             onRetry: () =>
                 unawaited(context.read<SaleProductSearchCubit>().retry()),
           )
@@ -344,9 +372,7 @@ class _SaleBodyState extends State<_SaleBody> {
               currency: currency,
               enabled: editable,
               onQuantity: (q) => unawaited(cubit.setQuantity(item.id, q)),
-              onPrice: canEditPrices
-                  ? (p) => unawaited(cubit.setPrice(item.id, p))
-                  : null,
+              onPrice: canEditPrices ? (p) => _setPrice(item, p) : null,
               onRemove: () => unawaited(cubit.removeItem(item.id)),
               onTier: (t) => unawaited(cubit.setLineTier(item.id, t)),
             ),

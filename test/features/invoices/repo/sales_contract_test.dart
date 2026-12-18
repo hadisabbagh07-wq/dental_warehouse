@@ -121,7 +121,6 @@ void runSalesContract(String name, SalesHarness Function() create) {
 
     Future<InvoiceModel> finalInvoice({
       PaymentMode mode = PaymentMode.full,
-      MoneyValue? paid,
     }) async {
       final draft = await draftWith();
       return _ok<InvoiceModel>(
@@ -130,7 +129,6 @@ void runSalesContract(String name, SalesHarness Function() create) {
           FinalizeRequest(
             paymentMode: mode,
             paymentCurrency: MoneyCurrency.syp,
-            paidAmount: paid,
           ),
         ),
       );
@@ -364,19 +362,16 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(error.code, ApiCodes.customerRequired);
       });
 
-      test('finalize full: paid; partial: partly paid', () async {
+      test('finalize full: paid; debt: unpaid, all due', () async {
         final full = await finalInvoice();
         expect(full.status, InvoiceStatus.finalized);
         expect(full.payment.status, PaymentStatus.paid);
         expect(full.payment.due.syp.isZero, isTrue);
         expect(full.returns.isWindowOpen, isTrue);
-        final partial = await finalInvoice(
-          mode: PaymentMode.partial,
-          paid: _syp('170000'),
-        );
-        expect(partial.payment.status, PaymentStatus.partial);
-        expect(partial.payment.paid.syp, _syp('170000'));
-        expect(partial.payment.due.syp, _syp('1000000'));
+        final debt = await finalInvoice(mode: PaymentMode.debt);
+        expect(debt.payment.status, PaymentStatus.unpaid);
+        expect(debt.payment.paid.syp.isZero, isTrue);
+        expect(debt.payment.due.syp, _syp('1170000'));
       });
 
       test('a final invoice is not a draft any more', () async {

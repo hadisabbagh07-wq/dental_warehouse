@@ -3,12 +3,10 @@ import 'dart:async';
 import 'package:dental_warehouse/core/components/app_bottom_sheet.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
-import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
-import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
@@ -23,9 +21,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opened by "حفظ وطباعة": finalizes the server draft. The total is the
-/// server's, in the payment currency; the seller picks full, partial (with
-/// the paid amount) or debt, the currency and method, and an optional due
-/// date. Closes itself once the server finalized the sale.
+/// server's, in the payment currency; the seller picks "مدفوعة" or "دين"
+/// (no partial payment: a later payment is "تسديد دين"), the currency and
+/// method, and for a debt an optional due date. Choosing "دين" on a
+/// walk-in sale opens the customer picker at once. Closes itself once the
+/// server finalized the sale.
 class PaymentSheetWidget extends StatefulWidget {
   const new({
     required this.onChooseCustomer,
@@ -41,22 +41,7 @@ class PaymentSheetWidget extends StatefulWidget {
 }
 
 class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
-  late final TextEditingController _paid;
   static final _date = DateFormat('yyyy/MM/dd', 'en');
-
-  @override
-  void initState() {
-    super.initState();
-    _paid = TextEditingController(
-      text: context.read<SaleCheckoutCubit>().state.paidText,
-    );
-  }
-
-  @override
-  void dispose() {
-    _paid.dispose();
-    super.dispose();
-  }
 
   Future<void> _pickDueDate(DateTime? current) async {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -94,7 +79,6 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
             label: switch (s.mode) {
               PaymentMode.full => l10n.confirmFullSale,
               PaymentMode.debt => l10n.confirmCreditSale,
-              PaymentMode.partial => l10n.confirmPartialSale,
             },
             icon: Icons.print_outlined,
             expand: true,
@@ -128,15 +112,20 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
               label: l10n.paymentTypeLabel,
               child: SegmentedSwitch<PaymentMode>(
                 selected: s.mode,
-                onChanged: idle ? checkout.setMode : null,
+                onChanged: idle
+                    ? (mode) {
+                        checkout.setMode(mode);
+                        if (mode == PaymentMode.debt &&
+                            invoice.customer == null &&
+                            draftState.canEdit) {
+                          widget.onChooseCustomer();
+                        }
+                      }
+                    : null,
                 options: [
                   SegmentOption(
                     value: PaymentMode.full,
-                    label: l10n.paymentFull,
-                  ),
-                  SegmentOption(
-                    value: PaymentMode.partial,
-                    label: l10n.paymentPartial,
+                    label: l10n.paymentStatusPaid,
                   ),
                   SegmentOption(
                     value: PaymentMode.debt,
@@ -167,6 +156,10 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
                     label: l10n.paymentMethodCash,
                   ),
                   SegmentOption(
+                    value: PaymentMethod.card,
+                    label: l10n.paymentMethodCard,
+                  ),
+                  SegmentOption(
                     value: PaymentMethod.bankTransfer,
                     label: l10n.paymentMethodBank,
                   ),
@@ -182,19 +175,7 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
                   : null,
               onAdd: idle && draftState.canEdit ? widget.onAddCustomer : null,
             ),
-            if (s.mode == PaymentMode.partial) ...[
-              gap,
-              MoneyField(
-                label: l10n.paidAmountLabel,
-                currency: currency,
-                controller: _paid,
-                errorText: s.paidError == null
-                    ? null
-                    : l10n.fieldError(s.paidError!),
-                onChanged: checkout.setPaidText,
-              ),
-            ],
-            if (s.mode != PaymentMode.full) ...[
+            if (s.mode == PaymentMode.debt) ...[
               gap,
               _DueDateRow(
                 text: s.dueDate == null ? null : _date.format(s.dueDate!),

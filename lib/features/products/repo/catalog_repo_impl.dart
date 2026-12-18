@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -54,6 +55,45 @@ final class CatalogRepoImpl implements CatalogReader {
         if (cached == null) return Failure(error);
         return Success(
           searchProducts(cached.products, query, cachedAt: cached.savedAt),
+        );
+      case Failure(:final error):
+        return Failure(error);
+    }
+  }
+
+  @override
+  Future<ApiResult<ProductHitsModel>> search(
+    String text, {
+    int limit = 20,
+  }) async {
+    final q = text.trim();
+    if (q.isEmpty) return const Success(ProductHitsModel([]));
+    final result = await apiCall(() => _api.search(q, limit: limit));
+    switch (result) {
+      case Success(:final data):
+        final checked = await ErrorHandler.guard(
+          () async => [for (final item in data) item..validate()],
+        );
+        if (checked case Failure(:final error)) return Failure(error);
+        final known = {
+          for (final p in _cache.cachedProducts()?.products ?? <ProductModel>[])
+            if (p.isActive) p.id: p,
+        };
+        return Success(
+          ProductHitsModel([
+            for (final item in checked.dataOrNull!)
+              if (item.isActive)
+                if (known[item.id] case final p?)
+                  KnownProductHit(p)
+                else
+                  SearchOnlyHit(item),
+          ]),
+        );
+      case Failure(:final error) when _offline(error):
+        final cached = _cache.cachedProducts();
+        if (cached == null) return Failure(error);
+        return Success(
+          hitsFromCatalog(cached.products, q, limit, cachedAt: cached.savedAt),
         );
       case Failure(:final error):
         return Failure(error);

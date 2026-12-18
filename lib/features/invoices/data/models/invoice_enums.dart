@@ -32,9 +32,10 @@ enum ReissueReason {
   unknown,
 }
 
-/// `payment_mode` of finalize.
+/// `payment_mode` of finalize: "مدفوعة" or "دين". The app never sends
+/// `partial` (CLAUDE.md §1); a later payment is a debt payment.
 @JsonEnum()
-enum PaymentMode { full, partial, debt }
+enum PaymentMode { full, debt }
 
 /// `payment_currency`, `refund_currency`, `currency` of a payment.
 @JsonEnum()

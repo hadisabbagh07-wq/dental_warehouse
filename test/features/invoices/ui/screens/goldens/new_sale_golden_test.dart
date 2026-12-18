@@ -144,6 +144,29 @@ void main() {
     await shoot(tester, 'sale_search_light');
   });
 
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('sale large discount warning (admin) $theme', (tester) async {
+      await withLines(tester, token: adminToken, dark: dark);
+      await editFirstPrice(tester, '400000');
+      await shoot(tester, 'sale_large_discount_$theme');
+    });
+  }
+
+  testWidgets('sale search results, not cached on the device', (tester) async {
+    await pumpSaleApp(tester, cachedIds: {});
+    await tester.enterText(find.byType(EditableText).first, 'CMP-10');
+    await settle(tester);
+    await shoot(tester, 'sale_search_uncached_light');
+  });
+
+  testWidgets('sale search results offline (cached catalog)', (tester) async {
+    final app = await pumpSaleApp(tester);
+    app.lookup.cachedAt = DateTime.utc(2026, 12, 8);
+    await tester.enterText(find.byType(EditableText).first, 'CMP-10');
+    await settle(tester);
+    await shoot(tester, 'sale_search_offline_light');
+  });
+
   testWidgets('sale search no results', (tester) async {
     await pumpSaleApp(tester);
     await tester.enterText(find.byType(EditableText).first, 'لا يوجد');

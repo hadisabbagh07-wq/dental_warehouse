@@ -108,23 +108,25 @@ void main() {
     );
   });
 
-  test('finalize: partial with a due date, by bank transfer', () {
-    expect(
-      FinalizeRequest(
-        paymentMode: PaymentMode.partial,
-        paidAmount: MoneyValue.parse('2000', Currency.syp),
-        paymentCurrency: MoneyCurrency.syp,
-        paymentMethod: PaymentMethod.bankTransfer,
-        dueDate: DateTime(2026, 12, 31),
-      ).toJson(),
-      {
-        'payment_mode': 'partial',
-        'paid_amount': 2000,
-        'payment_currency': 'syp',
-        'payment_method': 'bank_transfer',
-        'due_date': '2026-12-31',
-      },
-    );
+  test('finalize: debt with a due date, by card; never partial or '
+      'paid_amount', () {
+    final body = FinalizeRequest(
+      paymentMode: PaymentMode.debt,
+      paymentCurrency: MoneyCurrency.usd,
+      paymentMethod: PaymentMethod.card,
+      dueDate: DateTime(2026, 12, 31),
+    ).toJson();
+    expect(body, {
+      'payment_mode': 'debt',
+      'payment_currency': 'usd',
+      'payment_method': 'card',
+      'due_date': '2026-12-31',
+    });
+    expect(body.containsKey('paid_amount'), isFalse);
+  });
+
+  test('finalize offers only full and debt', () {
+    expect(PaymentMode.values.map((m) => m.name), ['full', 'debt']);
   });
 
   test('reissue with store credit, or a refund in SYP', () {

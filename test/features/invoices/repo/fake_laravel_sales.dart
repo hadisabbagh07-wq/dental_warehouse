@@ -202,13 +202,14 @@ final class FakeLaravelSales implements HttpClientAdapter {
   }
 
   static FinalizeRequest _finalize(Map<String, Object?> body) {
+    // CLAUDE.md §1: the app never sends a partial payment.
+    if (body.containsKey('paid_amount') || body['payment_mode'] == 'partial') {
+      throw StateError('finalize sent a partial payment: $body');
+    }
     final currency = _currency(body['payment_currency'])!;
     return FinalizeRequest(
       paymentMode: PaymentMode.values.byName(body['payment_mode']! as String),
       paymentCurrency: currency,
-      paidAmount: body['paid_amount'] == null
-          ? null
-          : _amount(body['paid_amount'], currency),
       paymentMethod: _method(body['payment_method']) ?? PaymentMethod.cash,
       dueDate: _date(body['due_date'] as String?),
     );

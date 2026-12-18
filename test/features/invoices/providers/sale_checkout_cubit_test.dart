@@ -1,7 +1,5 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
-import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
@@ -40,37 +38,27 @@ void main() {
     expect(cubit.state.saving, isFalse);
   });
 
-  test('partial needs a positive paid amount and a customer', () async {
+  test('a debt needs a customer; a paid sale does not', () async {
     final walkIn = await draft();
-    final cubit = SaleCheckoutCubit(server)..setMode(PaymentMode.partial);
+    final cubit = SaleCheckoutCubit(server);
+    expect(cubit.state.needsCustomer(walkIn), isFalse);
+    cubit.setMode(PaymentMode.debt);
     expect(cubit.state.needsCustomer(walkIn), isTrue);
     expect(cubit.state.canSave(walkIn), isFalse);
-
     final sale = await draft(customer: 2);
-    expect(cubit.state.paidMissing, isTrue);
-    cubit.setPaidText('abc');
-    expect(cubit.state.paidError, AmountError.invalid);
-    expect(cubit.state.canSave(sale), isFalse);
-    cubit.setPaidText('0');
-    expect(cubit.state.canSave(sale), isFalse);
-
-    cubit.setPaidText('100,000');
-    expect(cubit.state.paid, MoneyValue.parse(100000, Currency.syp));
     expect(cubit.state.canSave(sale), isTrue);
-    await cubit.save(sale);
-    final saved = cubit.state.saved!;
-    expect(saved.payment.paid.syp, MoneyValue.parse(100000, Currency.syp));
-    expect(saved.payment.due.syp.isZero, isFalse);
   });
 
-  test('changing the currency reads the typed amount again', () {
+  test('a paid sale sends no due date, even after a debt chose one', () async {
+    final sale = await draft(customer: 2);
     final cubit = SaleCheckoutCubit(server)
-      ..setMode(PaymentMode.partial)
-      ..setPaidText('12.5');
-    expect(cubit.state.paidError, AmountError.tooManyDecimals);
-    cubit.setCurrency(MoneyCurrency.usd);
-    expect(cubit.state.paidError, isNull);
-    expect(cubit.state.paid, MoneyValue.parse('12.5', Currency.usd));
+      ..setMode(PaymentMode.debt)
+      ..setDueDate(DateTime(2027, 1, 15))
+      ..setMode(PaymentMode.full);
+    await cubit.save(sale);
+    final saved = cubit.state.saved!;
+    expect(saved.payment.due.syp.isZero, isTrue);
+    expect(saved.payment.dueDate, isNull);
   });
 
   test('debt in USD with a due date; the method is sent', () async {
@@ -93,18 +81,18 @@ void main() {
     expect(cubit.state.receiptCurrency, Currency.usd);
     cubit
       ..setCurrency(MoneyCurrency.syp)
-      ..setMode(PaymentMode.partial);
-    expect(cubit.state.receiptCurrency, Currency.syp);
-    cubit.setMode(PaymentMode.debt);
+      ..setMode(PaymentMode.debt);
     expect(cubit.state.receiptCurrency, Currency.usd);
   });
 
   test('a refused finalize keeps the sheet open with the error', () async {
     final sale = await draft(customer: 2);
-    final cubit = SaleCheckoutCubit(server)
-      ..setMode(PaymentMode.partial)
-      // More than the total: the server refuses it.
-      ..setPaidText('999,999,999');
+    server.failure = const ApiError(
+      ApiErrorType.validation,
+      statusCode: 422,
+      code: 'validation_failed',
+    );
+    final cubit = SaleCheckoutCubit(server)..setMode(PaymentMode.debt);
     await cubit.save(sale);
     expect(cubit.state.saved, isNull);
     expect(cubit.state.error?.type, ApiErrorType.validation);

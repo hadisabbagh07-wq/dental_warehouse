@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/constants/design/k_keys.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
@@ -125,6 +126,34 @@ void main() {
     final raw = store.values[KKeys.productsCache]! as String;
     expect(raw, isNot(contains('cost')));
     expect(raw, contains('"product_code":"CMP-101"'));
+  });
+
+  test(
+    'type-ahead: q and limit as the contract says; blank sends nothing',
+    () async {
+      await repo.search(' CMP-101 ', limit: 8);
+      expect(server.requests.single.uri.path, '/products/search');
+      expect(server.requests.single.uri.queryParameters, {
+        'q': 'CMP-101',
+        'limit': '8',
+      });
+      await repo.search('   ');
+      expect(server.requests, hasLength(1));
+    },
+  );
+
+  test('type-ahead offline: the cached catalog answers, in full', () async {
+    await repo.products(const ProductsQueryRequest(perPage: 100));
+    server.offline = true;
+    final hits = (await repo.search('باراسيتامول')).dataOrNull!;
+    expect(hits.cachedAt, savedAt);
+    expect(hits.hits.single, isA<KnownProductHit>());
+    expect(hits.hits.single.id, 61);
+  });
+
+  test('type-ahead offline with nothing cached: a network error', () async {
+    server.offline = true;
+    expect((await repo.search('CMP')).errorOrNull?.type, ApiErrorType.network);
   });
 
   test('offline: the products and categories seen online answer', () async {

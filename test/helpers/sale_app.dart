@@ -79,6 +79,8 @@ final List<ProductModel> priceNameProducts = List.unmodifiable([
 /// Pumps the app signed in with [token] and opens the new sale over the
 /// Home tab, like the "+" does. [setup] runs before the screen loads (to
 /// keep a draft id on the device, or to take the server offline).
+/// [cachedIds]: the products the device has cached for the type-ahead
+/// (null: all of them, a device that has opened the catalog).
 Future<SaleApp> pumpSaleApp(
   WidgetTester tester, {
   String token = workerToken,
@@ -86,6 +88,7 @@ Future<SaleApp> pumpSaleApp(
   double textScale = 1,
   FutureOr<void> Function(SaleApp app)? setup,
   List<ProductModel> extraProducts = const [],
+  Set<int>? cachedIds,
 }) async {
   tester.usePhoneScreen();
   if (textScale != 1) {
@@ -118,7 +121,9 @@ Future<SaleApp> pumpSaleApp(
       ..registerSingleton<ReturnsRepo>(sales)
       ..registerSingleton<DebtsRepo>(sales);
   }
-  final lookup = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
+  final lookup = ScriptedCatalogRepo(
+    FakeCatalogRepo(latency: Duration.zero, cachedIds: cachedIds),
+  );
   sl.registerSingleton<CatalogReader>(lookup);
   final sale = (
     harness: harness,

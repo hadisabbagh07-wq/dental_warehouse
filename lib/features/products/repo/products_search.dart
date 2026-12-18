@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/arabic_search.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 
@@ -80,4 +81,21 @@ List<String> manufacturersOf(Iterable<ProductModel> products) {
       if (p.manufacturer?.trim() case final m? when m.isNotEmpty) m,
   }.toList()..sort();
   return names;
+}
+
+/// The type-ahead on the device: the first [limit] active products
+/// matching [text] (same rules as `GET /products?search=`), as known hits.
+ProductHitsModel hitsFromCatalog(
+  Iterable<ProductModel> products,
+  String text,
+  int limit, {
+  DateTime? cachedAt,
+}) {
+  final page = searchProducts(
+    products,
+    ProductsQueryRequest(search: text, perPage: limit),
+  );
+  return ProductHitsModel([
+    for (final p in page.items) KnownProductHit(p),
+  ], cachedAt: cachedAt);
 }

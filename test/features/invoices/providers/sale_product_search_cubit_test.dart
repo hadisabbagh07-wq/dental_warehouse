@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
@@ -26,10 +28,40 @@ void main() {
     expect: () => [
       const SaleProductSearchState.searching('CMP-101'),
       isA<SaleSearchResults>()
-          .having((s) => s.products.single.productCode, 'code', 'CMP-101')
+          .having((s) => s.hits.single.productCode, 'code', 'CMP-101')
           .having((s) => s.fromCache, 'cache', isFalse),
     ],
   );
+
+  test('asks the type-ahead once per pause, never the product list', () async {
+    final cubit = build()
+      ..textChanged('C')
+      ..textChanged('CM')
+      ..textChanged('CMP-101');
+    await Future<void>.delayed(_wait);
+    expect(repo.searches, ['CMP-101']);
+    expect(repo.queries, isEmpty);
+    await cubit.close();
+  });
+
+  test('a slow older answer never replaces a newer one', () async {
+    final cubit = build()..textChanged('CMP-101');
+    await Future<void>.delayed(_wait);
+    final gate = repo.gate = Completer<void>();
+    cubit.textChanged('CMP-102');
+    await Future<void>.delayed(_wait);
+    // The answer for CMP-102 is held; a new text supersedes it.
+    repo.gate = null;
+    cubit.textChanged('CMP-103');
+    await Future<void>.delayed(_wait);
+    gate.complete();
+    await Future<void>.delayed(_wait);
+    expect(
+      cubit.state,
+      isA<SaleSearchResults>().having((s) => s.query, 'query', 'CMP-103'),
+    );
+    await cubit.close();
+  });
 
   blocTest<SaleProductSearchCubit, SaleProductSearchState>(
     'only the last text is searched',

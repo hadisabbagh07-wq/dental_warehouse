@@ -368,31 +368,15 @@ final class FakeSalesRepo
           return Failure(
             _invalid(
               'customer_id',
-              'البيع بالدين أو الدفع الجزئي يحتاج زبوناً.',
+              'البيع بالدين يحتاج زبوناً.',
               code: ApiCodes.customerRequired,
             ),
           );
         }
-        final total = draft.adjustedTotal;
-        final currency = _currency(request.paymentCurrency);
-        final MoneyPair paid;
-        switch (request.paymentMode) {
-          case PaymentMode.full:
-            paid = total;
-          case PaymentMode.debt:
-            paid = _zero;
-          case PaymentMode.partial:
-            final amount = request.paidAmount;
-            if (amount == null || amount.units <= 0) {
-              return Failure(_invalid('paid_amount', 'أدخل المبلغ المدفوع.'));
-            }
-            if (amount.units >= _side(total, currency)) {
-              return Failure(
-                _invalid('paid_amount', 'المبلغ أكبر من قيمة الفاتورة.'),
-              );
-            }
-            paid = _pairFrom(amount.units, currency);
-        }
+        final paid = switch (request.paymentMode) {
+          PaymentMode.full => draft.adjustedTotal,
+          PaymentMode.debt => _zero,
+        };
         draft
           ..status = InvoiceStatus.finalized
           ..finalizedAt = _now()

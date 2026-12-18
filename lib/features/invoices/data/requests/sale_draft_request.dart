@@ -115,16 +115,12 @@ final class FinalizeRequest {
   const new({
     required this.paymentMode,
     required this.paymentCurrency,
-    this.paidAmount,
     this.paymentMethod = PaymentMethod.cash,
     this.dueDate,
   });
 
+  /// `full` or `debt`: never `partial`, and never a `paid_amount`.
   final PaymentMode paymentMode;
-
-  /// Only with [PaymentMode.partial], in [paymentCurrency].
-  @JsonKey(toJson: amountJsonOrNull)
-  final MoneyValue? paidAmount;
   final MoneyCurrency paymentCurrency;
   final PaymentMethod paymentMethod;
 

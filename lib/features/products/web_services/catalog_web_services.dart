@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/data/models/base_response.dart';
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -19,6 +20,13 @@ abstract class CatalogWebServices {
   Future<BaseResponse<PageData<ProductModel>>> products(
     @Queries() Map<String, dynamic> query,
   );
+
+  /// The type-ahead: a plain list, one price each, no category.
+  @GET(EndPoints.productsSearch)
+  Future<BaseResponse<List<ProductSearchItemModel>>> search(
+    @Query('q') String q, {
+    @Query('limit') int? limit,
+  });
 
   @GET(EndPoints.product)
   Future<BaseResponse<ProductModel>> product(@Path('id') int id);
