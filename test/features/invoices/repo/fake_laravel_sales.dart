@@ -8,6 +8,7 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
@@ -164,6 +165,10 @@ final class FakeLaravelSales implements HttpClientAdapter {
         201,
         await server.pay(id(i), _pay(body)),
       ),
+      ('PATCH', ['invoices', final i, 'payment-status']) => _send(
+        200,
+        await server.changePaymentStatus(id(i), _status(body)),
+      ),
       ('GET', ['customers', final c, 'account']) => _send(
         200,
         await server.account(CustomerId(id(c))),
@@ -179,6 +184,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
 
   static PaymentMethod? _method(Object? v) => switch (v) {
     'cash' => PaymentMethod.cash,
+    'card' => PaymentMethod.card,
     'bank_transfer' => PaymentMethod.bankTransfer,
     _ => null,
   };
@@ -223,6 +229,19 @@ final class FakeLaravelSales implements HttpClientAdapter {
       method: _method(body['method']) ?? PaymentMethod.cash,
     );
   }
+
+  static PaymentStatusRequest _status(Map<String, Object?> body) =>
+      switch (body['payment_status']) {
+        'paid' => PaymentStatusRequest.paid(
+          currency: _currency(body['currency'])!,
+          method: _method(body['method'])!,
+          note: body['note'] as String?,
+        ),
+        'unpaid' => PaymentStatusRequest.unpaid(
+          reason: body['reason'] as String?,
+        ),
+        final other => throw StateError('payment_status $other'),
+      };
 
   static ResponseBody _send(int status, ApiResult<Object?> result) =>
       switch (result) {

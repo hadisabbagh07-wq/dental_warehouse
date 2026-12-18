@@ -7,6 +7,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -108,6 +109,12 @@ final class SalesRepoImpl
     int invoiceId,
     PayInvoiceRequest request,
   ) => apiCall(() => _api.pay(invoiceId, request.toJson()));
+
+  @override
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  ) => apiCall(() => _api.paymentStatus(invoiceId, request.toJson()));
 
   @override
   Future<ApiResult<CustomerAccountModel>> account(CustomerId customer) =>

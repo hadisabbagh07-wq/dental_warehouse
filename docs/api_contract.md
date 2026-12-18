@@ -523,9 +523,17 @@ saving it is never shown.
   or a payment is shared with other invoices or left credit (only super admin
   can void it). The app shows the server's message as is.
 - Worker `403`. Final invoices only.
-- On invoice details (admin): "مدفوعة" (currency + method, confirm dialog
+- On invoice details (admin): "حالة الدفع" opens `/invoices/{id}/payment-status`
+  in the app: "مدفوعة" (currency + method + optional note, confirm dialog
   with the exact due amount) or "دين" (reason optional, confirm dialog with
-  the exact paid amount).
+  the exact paid amount). Only the changes the invoice allows are offered:
+  "مدفوعة" while `payment.due` is not zero, "دين" while `payment.paid` is not
+  zero **and the invoice has a customer**. Never retried automatically.
+- A walk-in invoice (`customer: null`) can never become a debt: nobody can be
+  asked to pay it, and a final invoice cannot get a customer. The app shows
+  "دين" disabled with "لا يمكن تحويل فاتورة بلا زبون إلى دين." and sends
+  nothing. Target: `422 customer_required` (Backend follow-up 11); v12 does
+  not check it.
 
 ### Returns (admin)
 
@@ -549,7 +557,8 @@ saving it is never shown.
 | POST | `/invoices/{id}/payments` | `{amount, currency, method}` | `Payment` (201) |
 
 - "تسديد دين" uses `POST /invoices/{id}/payments`; the invoice keeps its
-  number. A debt can be paid in several payments; after the first one the
+  number. Admin only (a worker gets `403`); methods `cash | card |
+  bank_transfer`. A debt can be paid in several payments; after the first one the
   status is "مدفوعة جزئياً".
 - Paying more than due: `422 validation_failed` (key `amount`); the app
   shows the server's message under the amount field.
@@ -702,6 +711,11 @@ says what the app does until then.
       keep their tier on a customer change (the app assumes yes).
     Until then the app, run against v12, sends `type` (Laravel answers
     `422` on `price_tier`) and shows no price name on lines.
+11. `PATCH /invoices/{id}/payment-status` with `{payment_status: "unpaid"}`
+    should answer `422 customer_required` when the invoice has no customer
+    (walk-in): nobody can be asked to pay that debt, and a final invoice
+    cannot get a customer. The app already never offers it (the fake answers
+    `customer_required`).
 
 Also noted, not asked yet:
 

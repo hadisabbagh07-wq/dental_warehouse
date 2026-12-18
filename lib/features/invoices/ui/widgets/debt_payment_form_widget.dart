@@ -2,7 +2,6 @@ import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
-import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
@@ -11,6 +10,7 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/payment_method_switch_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -134,19 +134,9 @@ class _DebtPaymentFormWidgetState extends State<DebtPaymentFormWidget> {
         gap,
         _Labelled(
           label: l10n.paymentMethodLabel,
-          child: SegmentedSwitch<PaymentMethod>(
+          child: PaymentMethodSwitchWidget(
             selected: s.method,
             onChanged: idle ? cubit.setMethod : null,
-            options: [
-              SegmentOption(
-                value: PaymentMethod.cash,
-                label: l10n.paymentMethodCash,
-              ),
-              SegmentOption(
-                value: PaymentMethod.bankTransfer,
-                label: l10n.paymentMethodBank,
-              ),
-            ],
           ),
         ),
         gap,

@@ -30,6 +30,27 @@ void main() {
     await tester.expectAccessible();
   });
 
+  testWidgets('a disabled option ignores taps; the others still work', (
+    tester,
+  ) async {
+    final picks = <int>[];
+    await tester.pumpComponent(
+      SegmentedSwitch<int>(
+        options: const [
+          SegmentOption(value: 0, label: 'نقدي'),
+          SegmentOption(value: 1, label: 'آجل', enabled: false),
+        ],
+        selected: 0,
+        onChanged: picks.add,
+      ),
+    );
+    await tester.tap(find.text('آجل'));
+    await tester.tap(find.text('نقدي'));
+    expect(picks, [0]);
+    final off = tester.getSemantics(find.bySemanticsLabel('آجل'));
+    expect(off.flagsCollection.isEnabled, Tristate.isFalse);
+  });
+
   testWidgets('disabled ignores taps', (tester) async {
     await tester.pumpComponent(
       const SegmentedSwitch<int>(

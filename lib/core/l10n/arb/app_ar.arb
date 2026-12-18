@@ -1220,7 +1220,11 @@
   "salePriceUsed": "السعر المعتمد: {name}",
   "@salePriceUsed": {
     "description": "Sale line: screen-reader label of the price switch. name: the price name, e.g. طبيب.",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "priceTierWholesale": "جملة",
   "priceTierRetail": "مفرق",
@@ -1728,5 +1732,104 @@
         "type": "String"
       }
     }
+  },
+  "paymentStatusAction": "حالة الدفع",
+  "@paymentStatusAction": {
+    "description": "Invoice details (admin): open the payment status change"
+  },
+  "paymentStatusTitle": "حالة الدفع",
+  "@paymentStatusTitle": {
+    "description": "Payment status screen title"
+  },
+  "paymentStatusChangeLabel": "الحالة الجديدة",
+  "@paymentStatusChangeLabel": {
+    "description": "Payment status: which change"
+  },
+  "paymentStatusDueLabel": "يُسجَّل دفع كامل المتبقي",
+  "@paymentStatusDueLabel": {
+    "description": "Payment status (paid): the amount that will be recorded (server value)"
+  },
+  "paymentStatusPaidLabel": "تُلغى الدفعات المسجّلة",
+  "@paymentStatusPaidLabel": {
+    "description": "Payment status (debt): the amount that will be voided (server value)"
+  },
+  "paymentStatusNoteLabel": "ملاحظة (اختياري)",
+  "@paymentStatusNoteLabel": {
+    "description": "Payment status (paid): optional note"
+  },
+  "paymentStatusReasonLabel": "السبب (اختياري)",
+  "@paymentStatusReasonLabel": {
+    "description": "Payment status (debt): optional reason"
+  },
+  "paymentStatusPaidHint": "تُسجَّل دفعة واحدة بكل ما بقي على الفاتورة، ويحسب الخادم المبلغ.",
+  "@paymentStatusPaidHint": {
+    "description": "Payment status (paid): hint"
+  },
+  "paymentStatusUnpaidHint": "تُلغى الدفعات المسجّلة على هذه الفاتورة فقط، فتعود ديناً بكاملها.",
+  "@paymentStatusUnpaidHint": {
+    "description": "Payment status (debt): hint"
+  },
+  "paymentStatusSubmitPaid": "تسجيل الفاتورة مدفوعة",
+  "@paymentStatusSubmitPaid": {
+    "description": "Payment status: main button (paid)"
+  },
+  "paymentStatusSubmitUnpaid": "تحويل الفاتورة إلى دين",
+  "@paymentStatusSubmitUnpaid": {
+    "description": "Payment status: main button (debt)"
+  },
+  "paymentStatusConfirmPaidTitle": "تسجيل دفعة {amount}؟",
+  "@paymentStatusConfirmPaidTitle": {
+    "description": "Payment status: confirm (paid)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStatusConfirmPaidMessage": "تُسجَّل دفعة بكامل المتبقي على الفاتورة {number} ({method}) فتصبح مدفوعة.",
+  "@paymentStatusConfirmPaidMessage": {
+    "description": "Payment status: confirm (paid)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStatusConfirmUnpaidTitle": "إلغاء دفعات بقيمة {amount}؟",
+  "@paymentStatusConfirmUnpaidTitle": {
+    "description": "Payment status: confirm (debt)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStatusConfirmUnpaidMessage": "تُلغى الدفعات المسجّلة على الفاتورة {number} ويصبح كامل مبلغها ديناً.",
+  "@paymentStatusConfirmUnpaidMessage": {
+    "description": "Payment status: confirm (debt)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStatusConfirm": "تأكيد",
+  "@paymentStatusConfirm": {
+    "description": "Payment status: confirm button"
+  },
+  "paymentStatusForbidden": "تغيير حالة الدفع غير متاح لحسابك",
+  "@paymentStatusForbidden": {
+    "description": "Payment status: 403"
+  },
+  "paymentStatusNothing": "لا يمكن تغيير حالة الدفع لهذه الفاتورة.",
+  "@paymentStatusNothing": {
+    "description": "Payment status: nothing to change (not final, or nothing due or paid)"
+  },
+  "paymentStatusDebtNeedsCustomer": "لا يمكن تحويل فاتورة بلا زبون إلى دين.",
+  "@paymentStatusDebtNeedsCustomer": {
+    "description": "Payment status: why \"دين\" is disabled on a walk-in invoice"
   }
 }

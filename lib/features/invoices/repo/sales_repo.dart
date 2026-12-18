@@ -6,6 +6,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 
@@ -93,9 +94,19 @@ abstract interface class ReturnsRepo {
 /// Debts: "تسديد دين" pays one invoice (it keeps its number); the
 /// customer account is Admin-only.
 ///
-/// Errors: `validation_failed` (field `amount`) when paying more than due.
+/// Errors: `validation_failed` (field `amount`) when paying more than due;
+/// `forbidden` for workers.
 abstract interface class DebtsRepo {
   Future<ApiResult<PaymentModel>> pay(int invoiceId, PayInvoiceRequest request);
+
+  /// "مدفوعة" or "دين" on a final invoice (`PATCH
+  /// /invoices/{id}/payment-status`), answered with the whole invoice.
+  /// `validation_failed` when it is already paid (or unpaid), or when a
+  /// payment is shared with other invoices: the app shows the message.
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  );
 
   Future<ApiResult<CustomerAccountModel>> account(CustomerId customer);
 }

@@ -21,6 +21,7 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_state.dart';
+import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_state.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/payment_receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_amounts_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
@@ -173,6 +174,16 @@ class _Details extends StatelessWidget {
     );
   }
 
+  /// Opens "حالة الدفع"; after a change, reloads this invoice.
+  Future<void> _openStatus(BuildContext context, int id) async {
+    final cubit = context.read<InvoiceDetailsCubit>();
+    final changed = await context.pushNamed<bool>(
+      Routes.paymentStatusName,
+      pathParameters: {'id': '$id'},
+    );
+    if (changed ?? false) unawaited(cubit.refresh());
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -188,6 +199,7 @@ class _Details extends StatelessWidget {
     final user = context.watch<SessionCubit>().state.user;
     final canReturn = user?.can(Permission.createReturn) ?? false;
     final canPay = user?.can(Permission.recordPayment) ?? false;
+    final canChangeStatus = user?.can(Permission.changePaymentStatus) ?? false;
 
     return RefreshIndicator(
       onRefresh: cubit.refresh,
@@ -273,6 +285,19 @@ class _Details extends StatelessWidget {
               icon: Icons.payments_outlined,
               expand: true,
               onPressed: () => unawaited(_openPayment(context, i.id)),
+            ),
+          ],
+          // Same rule: a pending return changes what is owed.
+          if (canChangeStatus &&
+              state.pending == null &&
+              (i.paymentStatusChanges.isNotEmpty || i.debtNeedsCustomer)) ...[
+            const SizedBox(height: KSpacing.s12),
+            AppButton(
+              label: l10n.paymentStatusAction,
+              icon: Icons.published_with_changes_rounded,
+              variant: AppButtonVariant.secondary,
+              expand: true,
+              onPressed: () => unawaited(_openStatus(context, i.id)),
             ),
           ],
           const SizedBox(height: KSpacing.s16),
