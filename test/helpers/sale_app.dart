@@ -115,11 +115,13 @@ Future<SaleApp> pumpSaleApp(
     await sl.unregister<InvoiceReader>();
     await sl.unregister<ReturnsRepo>();
     await sl.unregister<DebtsRepo>();
+    await sl.unregister<PaymentStatusRepo>();
     sl
       ..registerSingleton<SaleDraftRepo>(sales)
       ..registerSingleton<InvoiceReader>(sales)
       ..registerSingleton<ReturnsRepo>(sales)
-      ..registerSingleton<DebtsRepo>(sales);
+      ..registerSingleton<DebtsRepo>(sales)
+      ..registerSingleton<PaymentStatusRepo>(sales);
   }
   final lookup = ScriptedCatalogRepo(
     FakeCatalogRepo(latency: Duration.zero, cachedIds: cachedIds),

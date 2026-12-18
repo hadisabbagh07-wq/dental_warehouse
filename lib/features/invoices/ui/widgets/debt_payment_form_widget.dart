@@ -143,6 +143,10 @@ class _DebtPaymentFormWidgetState extends State<DebtPaymentFormWidget> {
                 label: l10n.paymentMethodCash,
               ),
               SegmentOption(
+                value: PaymentMethod.card,
+                label: l10n.paymentMethodCard,
+              ),
+              SegmentOption(
                 value: PaymentMethod.bankTransfer,
                 label: l10n.paymentMethodBank,
               ),

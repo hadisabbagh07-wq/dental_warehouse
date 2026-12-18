@@ -8,6 +8,7 @@ import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
@@ -36,12 +37,13 @@ final admin = AppUserModel(
   permissions: defaultPermissionsFor(Role.admin),
 );
 
-/// The four interfaces, all served by one repo.
+/// The five interfaces, all served by one repo.
 typedef SalesHarness = ({
   SaleDraftRepo sale,
   InvoiceReader reader,
   ReturnsRepo returns,
   DebtsRepo debts,
+  PaymentStatusRepo status,
   void Function(AppUserModel user) signIn,
   void Function({required bool offline}) setOffline,
 
@@ -76,6 +78,7 @@ SalesHarness _harness({required bool overHttp}) {
     reader: impl ?? fake,
     returns: impl ?? fake,
     debts: impl ?? fake,
+    status: impl ?? fake,
     signIn: (u) => user = u,
     setOffline: ({required offline}) =>
         overHttp ? server.offline = offline : fake.offline = offline,
@@ -561,6 +564,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
     group('debts', () {
       test('pay part of an invoice: the server value and allocation', () async {
         final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
         final payment = _ok(
           await h.debts.pay(
             invoice.id,
@@ -578,6 +582,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
 
       test('more than due is validation_failed on amount', () async {
         final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
         final error = _err(
           await h.debts.pay(
             invoice.id,
@@ -591,6 +596,17 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(error.fieldErrors.keys, contains('amount'));
       });
 
+      test('a worker paying a debt is forbidden', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        final error = _err(
+          await h.debts.pay(
+            invoice.id,
+            PayInvoiceRequest(amount: _usd('10'), currency: MoneyCurrency.usd),
+          ),
+        );
+        expect(error.code, ApiCodes.forbidden);
+      });
+
       test('the account: 403 for a worker, balances for an admin', () async {
         await finalInvoice(mode: PaymentMode.debt);
         expect(_err(await h.debts.account(_doctor)).code, ApiCodes.forbidden);
@@ -600,6 +616,78 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(account.outstandingDebt.syp.isZero, isFalse);
         expect(account.openInvoices, isNotEmpty);
         expect(account.openInvoicesCount, account.openInvoices.length);
+      });
+    });
+
+    group('payment status', () {
+      test('a worker gets 403', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        final error = _err(
+          await h.status.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.paid(currency: MoneyCurrency.syp),
+          ),
+        );
+        expect(error.code, ApiCodes.forbidden);
+      });
+
+      test('"مدفوعة" pays everything due in one payment', () async {
+        final invoice = await finalInvoice(mode: PaymentMode.debt);
+        h.signIn(admin);
+        final paid = _ok(
+          await h.status.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.paid(
+              currency: MoneyCurrency.usd,
+              method: PaymentMethod.card,
+            ),
+          ),
+        );
+        expect(paid.invoiceNumber, invoice.invoiceNumber);
+        expect(paid.payment.status, PaymentStatus.paid);
+        expect(paid.payment.due.usd.isZero, isTrue);
+        expect(paid.payment.paid, invoice.payment.due);
+        expect(paid.payments.single.method, PaymentMethod.card);
+      });
+
+      test('"مدفوعة" on a paid invoice is validation_failed', () async {
+        final invoice = await finalInvoice();
+        h.signIn(admin);
+        final error = _err(
+          await h.status.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.paid(currency: MoneyCurrency.syp),
+          ),
+        );
+        expect(error.code, ApiCodes.validationFailed);
+        expect(error.message, 'الفاتورة مدفوعة بالكامل أصلاً.');
+      });
+
+      test('"دين" voids the payments: a full debt again', () async {
+        final invoice = await finalInvoice();
+        h.signIn(admin);
+        final debt = _ok(
+          await h.status.changePaymentStatus(
+            invoice.id,
+            const PaymentStatusRequest.unpaid(reason: 'خطأ في الإدخال'),
+          ),
+        );
+        expect(debt.payment.status, PaymentStatus.unpaid);
+        expect(debt.payment.paid.usd.isZero, isTrue);
+        expect(debt.payment.due, invoice.payment.paid);
+        expect(debt.payments, isEmpty);
+      });
+
+      test('a draft is validation_failed', () async {
+        h.signIn(admin);
+        final draft = _ok(await h.sale.open(const OpenDraftRequest()));
+        final error = _err(
+          await h.status.changePaymentStatus(
+            draft.id,
+            const PaymentStatusRequest.unpaid(),
+          ),
+        );
+        expect(error.code, ApiCodes.validationFailed);
       });
     });
 

@@ -35,7 +35,8 @@ import 'package:material_ui/material_ui.dart';
 /// One invoice as the server has it: status and payment badges, amounts
 /// in the app's display currency, lines, and a link to the invoice it
 /// replaced or that replaced it. Another seller's invoice (`403`) says so.
-/// Returns need `createReturn` and "تسديد دين" `recordPayment` (admin).
+/// Returns need `createReturn`, "تسديد دين" `recordPayment` and the
+/// payment status `changePaymentStatus` (admin).
 class InvoiceDetailsScreen extends StatelessWidget {
   const new({required this.id, super.key});
 
@@ -173,6 +174,16 @@ class _Details extends StatelessWidget {
     );
   }
 
+  /// Opens the payment status; after a change, reloads this invoice.
+  Future<void> _openStatus(BuildContext context, int id) async {
+    final cubit = context.read<InvoiceDetailsCubit>();
+    final changed = await context.pushNamed<InvoiceModel>(
+      Routes.paymentStatusName,
+      pathParameters: {'id': '$id'},
+    );
+    if (changed != null) unawaited(cubit.refresh());
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -188,6 +199,7 @@ class _Details extends StatelessWidget {
     final user = context.watch<SessionCubit>().state.user;
     final canReturn = user?.can(Permission.createReturn) ?? false;
     final canPay = user?.can(Permission.recordPayment) ?? false;
+    final canChangeStatus = user?.can(Permission.changePaymentStatus) ?? false;
 
     return RefreshIndicator(
       onRefresh: cubit.refresh,
@@ -273,6 +285,18 @@ class _Details extends StatelessWidget {
               icon: Icons.payments_outlined,
               expand: true,
               onPressed: () => unawaited(_openPayment(context, i.id)),
+            ),
+          ],
+          if (canChangeStatus &&
+              state.pending == null &&
+              i.status == InvoiceStatus.finalized) ...[
+            const SizedBox(height: KSpacing.s12),
+            AppButton(
+              label: l10n.paymentStatusAction,
+              icon: Icons.published_with_changes_rounded,
+              variant: AppButtonVariant.ghost,
+              expand: true,
+              onPressed: () => unawaited(_openStatus(context, i.id)),
             ),
           ],
           const SizedBox(height: KSpacing.s16),

@@ -17,6 +17,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -32,7 +33,12 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 /// Stand-in for the cost check: a price below half the list price is
 /// `422 below_cost`.
 final class FakeSalesRepo
-    implements SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo {
+    implements
+        SaleDraftRepo,
+        InvoiceReader,
+        ReturnsRepo,
+        DebtsRepo,
+        PaymentStatusRepo {
   new({
     required this._user,
     List<ProductModel>? catalog,
@@ -650,6 +656,7 @@ final class FakeSalesRepo
     PayInvoiceRequest request,
   ) async {
     if (await _call() case final failure?) return Failure(failure);
+    if (!_isAdmin) return const Failure(_forbidden);
     final visible = _visible(invoiceId);
     if (visible case Failure(:final error)) return Failure(error);
     final invoice = visible.dataOrNull!;
@@ -697,6 +704,52 @@ final class FakeSalesRepo
         ],
       ),
     );
+  }
+
+  @override
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  ) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (!_isAdmin) return const Failure(_forbidden);
+    final visible = _visible(invoiceId);
+    if (visible case Failure(:final error)) return Failure(error);
+    final invoice = visible.dataOrNull!;
+    if (invoice.status != InvoiceStatus.finalized) {
+      return Failure(
+        _invalid('invoice', 'لا يمكن تغيير حالة دفع هذه الفاتورة.'),
+      );
+    }
+    switch (request.paymentStatus) {
+      case PaymentStatusChange.paid:
+        final due = invoice.due;
+        if (due.usd.units <= 0) {
+          return Failure(
+            _invalid('payment_status', 'الفاتورة مدفوعة بالكامل أصلاً.'),
+          );
+        }
+        invoice.paid = _plus(invoice.paid, due);
+        invoice.payments.add(
+          _PaymentEntry(
+            id: _nextPayment++,
+            amount: due,
+            currency: request.currency!,
+            method: request.method ?? PaymentMethod.cash,
+            paidAt: _now(),
+          ),
+        );
+      case PaymentStatusChange.unpaid:
+        if (invoice.paid.usd.isZero) {
+          return Failure(
+            _invalid('payment_status', 'الفاتورة غير مدفوعة أصلاً.'),
+          );
+        }
+        // Only this invoice's payments: the fake never shares one.
+        invoice.paid = _zero;
+        invoice.payments.clear();
+    }
+    return Success(_model(invoice));
   }
 
   @override

@@ -7,6 +7,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -15,7 +16,12 @@ import 'package:dental_warehouse/features/invoices/web_services/sales_web_servic
 /// Every Laravel invoices interface over [SalesWebServices]. One instance
 /// serves them all.
 final class SalesRepoImpl
-    implements SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo {
+    implements
+        SaleDraftRepo,
+        InvoiceReader,
+        ReturnsRepo,
+        DebtsRepo,
+        PaymentStatusRepo {
   new(this._api);
 
   final SalesWebServices _api;
@@ -112,4 +118,10 @@ final class SalesRepoImpl
   @override
   Future<ApiResult<CustomerAccountModel>> account(CustomerId customer) =>
       apiCall(() => _api.customerAccount(customer.value));
+
+  @override
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  ) => apiCall(() => _api.changePaymentStatus(invoiceId, request.toJson()));
 }

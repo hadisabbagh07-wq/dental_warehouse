@@ -1220,7 +1220,11 @@
   "salePriceUsed": "السعر المعتمد: {name}",
   "@salePriceUsed": {
     "description": "Sale line: screen-reader label of the price switch. name: the price name, e.g. طبيب.",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "priceTierWholesale": "جملة",
   "priceTierRetail": "مفرق",
@@ -1728,5 +1732,41 @@
         "type": "String"
       }
     }
-  }
+  },
+  "paymentStatusAction": "تغيير حالة الدفع",
+  "paymentStatusTitle": "حالة الدفع",
+  "paymentStatusDueLabel": "يُسجَّل دفع المستحق كاملاً",
+  "paymentStatusPaidLabel": "يُلغى المدفوع على هذه الفاتورة",
+  "paymentStatusAlreadyPaid": "الفاتورة مدفوعة بالكامل أصلاً.",
+  "paymentStatusNothingPaid": "لا يوجد دفع مسجّل على هذه الفاتورة.",
+  "paymentStatusNoteLabel": "ملاحظة (اختياري)",
+  "paymentStatusReasonLabel": "السبب (اختياري)",
+  "paymentStatusUnpaidHint": "تُلغى دفعات هذه الفاتورة فقط فتصبح ديناً كاملاً. الدفعة المشتركة مع فواتير أخرى لا تُلغى من التطبيق.",
+  "paymentStatusSubmit": "حفظ حالة الدفع",
+  "paymentStatusPaidConfirmTitle": "تسجيل الفاتورة مدفوعة؟",
+  "paymentStatusPaidConfirmMessage": "يُسجَّل دفع {amount} على الفاتورة {number}.",
+  "@paymentStatusPaidConfirmMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStatusUnpaidConfirmTitle": "تحويل الفاتورة إلى دين؟",
+  "paymentStatusUnpaidConfirmMessage": "يُلغى المدفوع {amount} على الفاتورة {number} فتصبح ديناً كاملاً.",
+  "@paymentStatusUnpaidConfirmMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentStatusConfirmPaid": "تأكيد الدفع",
+  "paymentStatusConfirmUnpaid": "تأكيد الدين"
 }

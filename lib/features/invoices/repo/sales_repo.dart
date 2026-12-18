@@ -6,6 +6,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 
@@ -98,4 +99,17 @@ abstract interface class DebtsRepo {
   Future<ApiResult<PaymentModel>> pay(int invoiceId, PayInvoiceRequest request);
 
   Future<ApiResult<CustomerAccountModel>> account(CustomerId customer);
+}
+
+/// Payment status (admin, final invoices): "مدفوعة" records one payment
+/// for everything still due; "دين" voids this invoice's payments.
+///
+/// Errors: `forbidden` (workers), `validation_failed` (already paid, a
+/// payment shared with other invoices or one that left credit: the app
+/// shows the server's message as is).
+abstract interface class PaymentStatusRepo {
+  Future<ApiResult<InvoiceModel>> changePaymentStatus(
+    int invoiceId,
+    PaymentStatusRequest request,
+  );
 }

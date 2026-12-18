@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/customer_account_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -183,14 +184,21 @@ void main() {
     expect(spy.sent, hasLength(1));
   });
 
-  test('a worker pays their own invoice', () async {
-    asAdmin = false;
-    final c = cubit(498);
-    await c.load();
-    c.setAmountText('1000');
-    await c.pay();
-    expect(c.state, isA<DebtPaymentDone>());
-  });
+  test(
+    'debt payments are admin only: a worker gets 403, nothing paid',
+    () async {
+      asAdmin = false;
+      final c = cubit(498);
+      await c.load();
+      c.setAmountText('1000');
+      await c.pay();
+      final s = ready(c);
+      expect(s.error?.code, ApiCodes.forbidden);
+      expect(s.saving, isFalse);
+      final due = (await server.invoice(498)).dataOrNull!.payment.due;
+      expect(due.syp, syp(1755000));
+    },
+  );
 
   test('pay is ignored without an amount', () async {
     final c = cubit(498);

@@ -34,6 +34,9 @@ abstract final class Routes {
   /// "تسديد دين" on an invoice; closes with a `DebtReceipt`.
   static const debtPayment = '/invoices/:id/pay';
 
+  /// Payment status of a final invoice (admin); closes with the invoice.
+  static const paymentStatus = '/invoices/:id/payment-status';
+
   /// Right after a debt payment; the `DebtReceipt` travels as `extra`.
   static const paymentReceipt = '/invoices/:id/payment-receipt';
 
@@ -70,6 +73,7 @@ abstract final class Routes {
   static const saleReturnName = 'saleReturn';
   static const debtPaymentName = 'debtPayment';
   static const paymentReceiptName = 'paymentReceipt';
+  static const paymentStatusName = 'paymentStatus';
   static const newPurchaseName = 'newPurchase';
   static const scanName = 'scan';
   static const scanPhotoName = 'scanPhoto';
@@ -87,6 +91,7 @@ abstract final class Routes {
     saleReturn: Permission.createReturn,
     debtPayment: Permission.recordPayment,
     paymentReceipt: Permission.recordPayment,
+    paymentStatus: Permission.changePaymentStatus,
     newPurchase: Permission.managePurchases,
   };
 

@@ -224,7 +224,7 @@ void main() {
     timeout: const Timeout(Duration(seconds: 10)),
   );
 
-  test('invoices: one repo behind its four interfaces, fake or impl', () async {
+  test('invoices: one repo behind its five interfaces, fake or impl', () async {
     await setupDI(
       registerFakeRepos: registerFakeRepos,
       config: config(fake: true),
@@ -235,6 +235,7 @@ void main() {
     expect(sl<InvoiceReader>(), same(sl<SaleDraftRepo>()));
     expect(sl<ReturnsRepo>(), same(sl<SaleDraftRepo>()));
     expect(sl<DebtsRepo>(), same(sl<SaleDraftRepo>()));
+    expect(sl<PaymentStatusRepo>(), same(sl<SaleDraftRepo>()));
     await sl.reset();
     await Hive.close();
 
@@ -247,6 +248,7 @@ void main() {
     expect(sl<InvoiceReader>(), same(sl<SaleDraftRepo>()));
     expect(sl<ReturnsRepo>(), same(sl<SaleDraftRepo>()));
     expect(sl<DebtsRepo>(), same(sl<SaleDraftRepo>()));
+    expect(sl<PaymentStatusRepo>(), same(sl<SaleDraftRepo>()));
   });
 
   test('scan: recognition repo is the fake or the Retrofit one', () async {

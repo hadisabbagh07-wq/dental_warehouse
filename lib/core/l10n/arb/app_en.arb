@@ -326,5 +326,21 @@
   "customerTypeStudent": "Student",
   "customerTypePharmacist": "Pharmacist",
   "customerTypeLab": "Lab",
-  "customerTypePublic": "Public"
+  "customerTypePublic": "Public",
+  "paymentStatusAction": "Change payment status",
+  "paymentStatusTitle": "Payment status",
+  "paymentStatusDueLabel": "Records the whole amount due",
+  "paymentStatusPaidLabel": "Voids what was paid on this invoice",
+  "paymentStatusAlreadyPaid": "The invoice is already fully paid.",
+  "paymentStatusNothingPaid": "No payment is recorded on this invoice.",
+  "paymentStatusNoteLabel": "Note (optional)",
+  "paymentStatusReasonLabel": "Reason (optional)",
+  "paymentStatusUnpaidHint": "Only this invoice's payments are voided, so it becomes a full debt. A payment shared with other invoices can't be voided from the app.",
+  "paymentStatusSubmit": "Save payment status",
+  "paymentStatusPaidConfirmTitle": "Mark the invoice paid?",
+  "paymentStatusPaidConfirmMessage": "A payment of {amount} is recorded on invoice {number}.",
+  "paymentStatusUnpaidConfirmTitle": "Turn the invoice into a debt?",
+  "paymentStatusUnpaidConfirmMessage": "The {amount} paid on invoice {number} is voided, so it becomes a full debt.",
+  "paymentStatusConfirmPaid": "Confirm paid",
+  "paymentStatusConfirmUnpaid": "Confirm debt"
 }

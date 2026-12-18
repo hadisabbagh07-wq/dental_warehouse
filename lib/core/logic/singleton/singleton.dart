@@ -32,6 +32,7 @@ import 'package:dental_warehouse/features/invoices/providers/customer_account/cu
 import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
@@ -203,7 +204,7 @@ void _registerInvoices({required bool real}) {
       () => SalesRepoImpl(sl<SalesWebServices>()),
     );
   }
-  // One Laravel invoices instance serves its four interfaces.
+  // One Laravel invoices instance serves its five interfaces.
   sl
     ..registerLazySingleton<InvoiceReader>(
       () => sl<SaleDraftRepo>() as InvoiceReader,
@@ -211,7 +212,10 @@ void _registerInvoices({required bool real}) {
     ..registerLazySingleton<ReturnsRepo>(
       () => sl<SaleDraftRepo>() as ReturnsRepo,
     )
-    ..registerLazySingleton<DebtsRepo>(() => sl<SaleDraftRepo>() as DebtsRepo);
+    ..registerLazySingleton<DebtsRepo>(() => sl<SaleDraftRepo>() as DebtsRepo)
+    ..registerLazySingleton<PaymentStatusRepo>(
+      () => sl<SaleDraftRepo>() as PaymentStatusRepo,
+    );
   sl.registerLazySingleton<SaleDraftIdStore>(
     () => SaleDraftIdStore(sl<CachingServices>()),
   );
@@ -311,6 +315,14 @@ void registerInvoiceCubits(
       (id, currency) => DebtPaymentCubit(
         sl<InvoiceReader>(),
         sl<DebtsRepo>(),
+        id,
+        startCurrency: currency,
+      ),
+    )
+    ..registerFactoryParam<PaymentStatusCubit, int, MoneyCurrency>(
+      (id, currency) => PaymentStatusCubit(
+        sl<InvoiceReader>(),
+        sl<PaymentStatusRepo>(),
         id,
         startCurrency: currency,
       ),

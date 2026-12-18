@@ -8,6 +8,7 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
@@ -164,6 +165,10 @@ final class FakeLaravelSales implements HttpClientAdapter {
         201,
         await server.pay(id(i), _pay(body)),
       ),
+      ('PATCH', ['invoices', final i, 'payment-status']) => _send(
+        200,
+        await server.changePaymentStatus(id(i), _paymentStatus(body)),
+      ),
       ('GET', ['customers', final c, 'account']) => _send(
         200,
         await server.account(CustomerId(id(c))),
@@ -179,9 +184,34 @@ final class FakeLaravelSales implements HttpClientAdapter {
 
   static PaymentMethod? _method(Object? v) => switch (v) {
     'cash' => PaymentMethod.cash,
+    'card' => PaymentMethod.card,
     'bank_transfer' => PaymentMethod.bankTransfer,
     _ => null,
   };
+
+  /// Only the keys of the collection body: a stray key is a test failure.
+  static PaymentStatusRequest _paymentStatus(Map<String, Object?> body) =>
+      switch (body['payment_status']) {
+        'paid'
+            when body.keys.toSet().difference({
+              'payment_status',
+              'currency',
+              'method',
+              'note',
+            }).isEmpty =>
+          PaymentStatusRequest.paid(
+            currency: _currency(body['currency'])!,
+            method: _method(body['method'])!,
+            note: body['note'] as String?,
+          ),
+        'unpaid'
+            when body.keys.toSet().difference({
+              'payment_status',
+              'reason',
+            }).isEmpty =>
+          PaymentStatusRequest.unpaid(reason: body['reason'] as String?),
+        _ => throw StateError('bad payment-status body: $body'),
+      };
 
   static MoneyValue _amount(Object? v, MoneyCurrency c) =>
       MoneyValue.parse(v, c == MoneyCurrency.usd ? Currency.usd : Currency.syp);

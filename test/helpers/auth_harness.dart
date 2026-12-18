@@ -127,6 +127,7 @@ final class AuthHarness {
       ..registerSingleton<InvoiceReader>(sales)
       ..registerSingleton<ReturnsRepo>(sales)
       ..registerSingleton<DebtsRepo>(sales)
+      ..registerSingleton<PaymentStatusRepo>(sales)
       // Scan: image similarity over the same fake catalog, no latency.
       ..registerSingleton<RecognitionRepo>(
         FakeRecognitionRepo(latency: Duration.zero),
