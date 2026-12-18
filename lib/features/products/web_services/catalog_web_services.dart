@@ -9,8 +9,8 @@ import 'package:retrofit/retrofit.dart';
 
 part 'catalog_web_services.g.dart';
 
-/// Laravel catalog endpoints (docs/api_contract.md, ADR-0005). Read only:
-/// products and categories are edited on the dashboard.
+/// Laravel catalog endpoints (docs/api_contract.md, ADR-0005). Admins add
+/// products (`POST /products`); everything else is read only.
 @RestApi()
 abstract class CatalogWebServices {
   factory(Dio dio) = _CatalogWebServices;
@@ -34,6 +34,12 @@ abstract class CatalogWebServices {
   /// [code] must already be URL-encoded (one path segment).
   @GET(EndPoints.productByBarcode)
   Future<BaseResponse<ProductModel>> byBarcode(@Path('code') String code);
+
+  /// `POST /products` (admin), `multipart/form-data`: the fields of
+  /// `CreateProductRequest.toFields()`.
+  @POST(EndPoints.products)
+  @MultiPart()
+  Future<BaseResponse<ProductModel>> create(@Body() FormData body);
 
   @GET(EndPoints.categories)
   Future<BaseResponse<List<CategoryTreeModel>>> categoryTree({

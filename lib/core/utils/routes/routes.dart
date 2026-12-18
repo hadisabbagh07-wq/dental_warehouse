@@ -9,6 +9,10 @@ abstract final class Routes {
 
   /// Inside the Products tab: back returns to the catalog as it was.
   static const productDetails = '/products/:id';
+
+  /// "إضافة منتج" (admin), over the shell. Declared before the shell so
+  /// `new` is never read as a product id.
+  static const productNew = '/products/new';
   static const invoices = '/invoices';
   static const customers = '/customers';
   static const customerNew = '/customers/new';
@@ -61,6 +65,7 @@ abstract final class Routes {
   static const homeName = 'home';
   static const productsName = 'products';
   static const productDetailsName = 'productDetails';
+  static const productNewName = 'productNew';
   static const invoicesName = 'invoices';
   static const customersName = 'customers';
   static const customerNewName = 'customerNew';
@@ -94,6 +99,7 @@ abstract final class Routes {
     paymentReceipt: Permission.recordPayment,
     paymentStatus: Permission.changePaymentStatus,
     newPurchase: Permission.managePurchases,
+    productNew: Permission.addProduct,
   };
 
   /// The permission [path] needs: that of the longest guarded route that

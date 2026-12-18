@@ -1,26 +1,37 @@
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
+import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
+import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
+import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 
 /// In-memory Laravel catalog with the same contract as `CatalogRepoImpl`
-/// (shared contract tests): same search rules, same error codes, inactive
-/// products hidden.
-final class FakeCatalogRepo implements CatalogReader {
+/// and `ProductsWriterImpl` (shared contract tests): same search rules,
+/// same error codes, inactive products hidden.
+final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
   new({
     List<ProductModel>? seed,
     List<CategoryTreeModel>? categories,
     this.latency = const Duration(milliseconds: 400),
     this._cachedIds,
+    this._canAddProducts,
   }) : _products = [...(seed ?? fakeCatalog)],
        _categories = categories ?? fakeCategoryTree;
+
+  /// Whether the signed-in user may add products, as Laravel knows from
+  /// the token. Null: yes (tests that only read).
+  final bool Function()? _canAddProducts;
 
   final List<ProductModel> _products;
   final List<CategoryTreeModel> _categories;
@@ -120,6 +131,110 @@ final class FakeCatalogRepo implements CatalogReader {
   Future<ApiResult<List<CategoryTreeModel>>> categories() async {
     if (await _call() case final failure?) return Failure(failure);
     return Success(_categories);
+  }
+
+  /// Like Laravel: `403` for a worker, `422` on a used product code or
+  /// barcode or an unknown category. Prices sent in one currency are
+  /// converted at [fakeUsdToSyp] (SYP to the nearest 10); the cost is
+  /// dropped. The new product goes to the end of the catalog.
+  @override
+  Future<ApiResult<ProductModel>> create(CreateProductRequest request) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (!(_canAddProducts?.call() ?? true)) {
+      return const Failure(
+        ApiError(
+          ApiErrorType.permission,
+          statusCode: 403,
+          code: ApiCodes.forbidden,
+          message: 'هذا الإجراء غير مسموح لصلاحيتك.',
+        ),
+      );
+    }
+    final category = _category(request.categoryId);
+    final code = request.productCode?.trim();
+    final barcode = request.barcode?.trim();
+    final errors = <String, List<String>>{
+      if (category == null) 'category_id': ['التصنيف المختار غير موجود.'],
+      if (code != null &&
+          code.isNotEmpty &&
+          _products.any((p) => p.productCode == code))
+        'product_code': ['رمز المنتج مستخدم من قبل.'],
+      if (barcode != null &&
+          barcode.isNotEmpty &&
+          _products.any((p) => p.barcode == barcode))
+        'barcode': ['الباركود مستخدم من قبل.'],
+    };
+    if (errors.isNotEmpty || category == null) {
+      return Failure(
+        ApiError(
+          ApiErrorType.validation,
+          statusCode: 422,
+          code: ApiCodes.validationFailed,
+          message: errors.values.first.first,
+          fieldErrors: errors,
+        ),
+      );
+    }
+    final id = _products.fold(0, (m, p) => p.id > m ? p.id : m) + 1;
+    final stock = request.initialStock ?? 0;
+    final alert = request.minStockAlert ?? 0;
+    final product = ProductModel(
+      id: id,
+      name: request.name.trim(),
+      productCode: code == null || code.isEmpty
+          ? 'P-${'$id'.padLeft(5, '0')}'
+          : code,
+      manufacturer: request.manufacturer,
+      barcode: barcode == null || barcode.isEmpty ? null : barcode,
+      description: request.description,
+      category: category,
+      prices: ProductPricesModel(
+        first: _pair(request.firstPrice),
+        second: _pair(request.secondPrice),
+      ),
+      stockQuantity: stock,
+      minStockAlert: alert,
+      isLowStock: stock > 0 && stock <= alert,
+      createdAt: DateTime.now().toUtc(),
+    );
+    _products.add(product);
+    _cachedIds?.add(id);
+    return Success(product);
+  }
+
+  /// The category [id] with its main category as `parent`, as products
+  /// carry it.
+  CategoryModel? _category(int id) {
+    for (final main in _categories) {
+      final parent = CategoryModel(id: main.id, name: main.name, key: main.key);
+      if (main.id == id) return parent;
+      for (final sub in main.subcategories) {
+        if (sub.id == id) {
+          return CategoryModel(id: sub.id, name: sub.name, parent: parent);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Fake maths (dev/test only): one amount in both currencies.
+  static MoneyPair _pair(MoneyValue value) {
+    switch (value.currency) {
+      case Currency.usd:
+        // SYP units = USD units × rate, to the nearest 10 SYP.
+        final syp = value.units * fakeUsdToSyp;
+        const ten = 10 * MoneyValue.scale;
+        final rounded = (syp + ten ~/ 2) ~/ ten * ten;
+        return MoneyPair(usd: value, syp: MoneyValue(rounded, Currency.syp));
+      case Currency.syp:
+        // USD to the cent: units / rate / 100.
+        const perCent = fakeUsdToSyp * 100;
+        final cents = (value.units + perCent ~/ 2) ~/ perCent;
+        return MoneyPair(
+          usd: MoneyValue(cents * (MoneyValue.scale ~/ 100), Currency.usd),
+          syp: value,
+        );
+    }
   }
 
   @override

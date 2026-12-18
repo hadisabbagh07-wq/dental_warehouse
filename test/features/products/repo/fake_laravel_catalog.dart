@@ -3,6 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
@@ -15,11 +19,25 @@ import 'package:dio/dio.dart';
 /// products carry `prices.cost` as Laravel sends it to admins.
 final class FakeLaravelCatalog implements HttpClientAdapter {
   new({List<ProductModel>? products, this.cost = false})
-    : products = products ?? fakeCatalog;
+    : products = [...(products ?? fakeCatalog)];
 
   final List<ProductModel> products;
   final bool cost;
   bool offline = false;
+
+  /// Who sends `POST /products`: an admin, or a worker (`403`).
+  bool admin = true;
+
+  /// The multipart fields of the last `POST /products`.
+  Map<String, String>? createdFields;
+
+  /// Plays `POST /products` with the fake's rules (same codes, same
+  /// conversion); the new product joins [products].
+  late final FakeCatalogRepo _writer = FakeCatalogRepo(
+    seed: products,
+    latency: Duration.zero,
+    canAddProducts: () => admin,
+  );
 
   /// Overrides the next answers with this status (for example 500).
   int? failWith;
@@ -42,6 +60,9 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
       return _json(status, {'error_code': 'server_error'}, message: 'خطأ');
     }
     final segments = options.uri.pathSegments;
+    if (options.method == 'POST' && segments.join('/') == 'products') {
+      return await _create(options.data! as FormData);
+    }
     return switch (segments) {
       ['products'] => _list(options.uri.queryParameters),
       ['products', 'search'] => _search(options.uri.queryParameters),
@@ -106,6 +127,42 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
         if (ids.contains(p.id))
           jsonDecode(jsonEncode(FakeCatalogRepo.searchItemOf(p).toJson())),
     ]);
+  }
+
+  Future<ResponseBody> _create(FormData form) async {
+    final f = createdFields = {for (final e in form.fields) e.key: e.value};
+    final currency = MoneyCurrency.values.byName(f['price_currency']!);
+    MoneyValue amount(String key) =>
+        MoneyValue.parse(f[key], currency.currency);
+    int? count(String key) => int.tryParse(f[key] ?? '');
+    final result = await _writer.create(
+      CreateProductRequest(
+        name: f['name']!,
+        categoryId: int.parse(f['category_id']!),
+        priceCurrency: currency,
+        costPrice: amount('cost_price'),
+        firstPrice: amount('first_price'),
+        secondPrice: amount('second_price'),
+        productCode: f['product_code'],
+        manufacturer: f['manufacturer'],
+        barcode: f['barcode'],
+        description: f['description'],
+        initialStock: count('initial_stock'),
+        minStockAlert: count('min_stock_alert'),
+      ),
+    );
+    return switch (result) {
+      Success(:final data) => _added(data),
+      Failure(:final error) => _json(error.statusCode ?? 500, {
+        'error_code': error.code,
+        if (error.fieldErrors.isNotEmpty) 'errors': error.fieldErrors,
+      }, message: error.message ?? ''),
+    };
+  }
+
+  ResponseBody _added(ProductModel data) {
+    products.add(data);
+    return _json(201, _product(data), message: 'تمت الإضافة بنجاح.');
   }
 
   ResponseBody _one(ProductModel? p) => p == null

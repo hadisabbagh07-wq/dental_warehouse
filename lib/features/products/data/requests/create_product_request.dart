@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:meta/meta.dart';
 
@@ -25,6 +26,22 @@ final class CreateProductRequest {
     this.initialStock,
     this.minStockAlert,
   });
+
+  /// The validated form (`ProductDraft.validate`).
+  factory fromDraft(ProductDraft d) => CreateProductRequest(
+    name: d.name,
+    categoryId: d.categoryId,
+    priceCurrency: MoneyCurrency.of(d.currency),
+    costPrice: d.costPrice,
+    firstPrice: d.firstPrice,
+    secondPrice: d.secondPrice,
+    productCode: d.productCode,
+    manufacturer: d.manufacturer,
+    barcode: d.barcode,
+    description: d.description,
+    initialStock: d.initialStock,
+    minStockAlert: d.minStockAlert,
+  );
 
   final String name;
   final int categoryId;

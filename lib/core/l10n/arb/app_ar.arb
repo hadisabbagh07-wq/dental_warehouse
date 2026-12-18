@@ -1831,5 +1831,97 @@
   "paymentStatusDebtNeedsCustomer": "لا يمكن تحويل فاتورة بلا زبون إلى دين.",
   "@paymentStatusDebtNeedsCustomer": {
     "description": "Payment status: why \"دين\" is disabled on a walk-in invoice"
+  },
+  "addProductTitle": "إضافة منتج",
+  "@addProductTitle": {
+    "description": "Add-product screen title and catalog action (admin)"
+  },
+  "productNameLabel": "اسم المنتج",
+  "@productNameLabel": {
+    "description": "Add product: name field"
+  },
+  "productCategoryLabel": "التصنيف",
+  "@productCategoryLabel": {
+    "description": "Add product: main category chips"
+  },
+  "productSubcategoryLabel": "التصنيف الفرعي (اختياري)",
+  "@productSubcategoryLabel": {
+    "description": "Add product: subcategory chips"
+  },
+  "productPricesSection": "الأسعار",
+  "@productPricesSection": {
+    "description": "Add product: prices section header"
+  },
+  "priceCurrencyLabel": "عملة الأسعار",
+  "@priceCurrencyLabel": {
+    "description": "Add product: currency of the typed prices"
+  },
+  "costPriceLabel": "سعر التكلفة",
+  "@costPriceLabel": {
+    "description": "Add product: cost price field"
+  },
+  "costPriceHint": "يُرسل مرة واحدة إلى الخادم ولا يظهر في التطبيق بعد الحفظ.",
+  "@costPriceHint": {
+    "description": "Add product: cost is write-only"
+  },
+  "productPricesNeedCategory": "اختر التصنيف أولاً لإدخال سعري البيع.",
+  "@productPricesNeedCategory": {
+    "description": "Add product: sale price fields wait for a category"
+  },
+  "productDetailsSection": "تفاصيل إضافية",
+  "@productDetailsSection": {
+    "description": "Add product: optional details section header"
+  },
+  "productCodeLabel": "رمز المنتج (اختياري)",
+  "@productCodeLabel": {
+    "description": "Add product: product code field"
+  },
+  "productCodeHint": "يُنشأ تلقائياً إذا تُرك فارغاً",
+  "@productCodeHint": {
+    "description": "Add product: product code hint"
+  },
+  "productBarcodeLabel": "الباركود (اختياري)",
+  "@productBarcodeLabel": {
+    "description": "Add product: barcode field"
+  },
+  "productManufacturerLabel": "الشركة المصنّعة (اختياري)",
+  "@productManufacturerLabel": {
+    "description": "Add product: manufacturer field"
+  },
+  "initialStockLabel": "الكمية الأولية (اختياري)",
+  "@initialStockLabel": {
+    "description": "Add product: initial stock"
+  },
+  "minStockAlertLabel": "حد تنبيه المخزون (اختياري)",
+  "@minStockAlertLabel": {
+    "description": "Add product: low-stock alert"
+  },
+  "productDescriptionLabel": "الوصف (اختياري)",
+  "@productDescriptionLabel": {
+    "description": "Add product: description"
+  },
+  "saveProduct": "حفظ المنتج",
+  "@saveProduct": {
+    "description": "Add product: save button"
+  },
+  "categoriesLoadError": "تعذّر تحميل التصنيفات",
+  "@categoriesLoadError": {
+    "description": "Add product: category tree failed"
+  },
+  "categoryRequired": "اختر التصنيف",
+  "@categoryRequired": {
+    "description": "Validation: no category"
+  },
+  "priceRequired": "أدخل السعر",
+  "@priceRequired": {
+    "description": "Validation: price missing or zero"
+  },
+  "countInvalid": "أدخل عدداً صحيحاً، صفراً أو أكثر",
+  "@countInvalid": {
+    "description": "Validation: stock count"
+  },
+  "productNameRequired": "اكتب اسم المنتج.",
+  "@productNameRequired": {
+    "description": "Validation: product name missing"
   }
 }

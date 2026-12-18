@@ -24,6 +24,7 @@ import 'package:dental_warehouse/features/invoices/ui/screens/payment_status_scr
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
+import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
@@ -69,6 +70,11 @@ final class AppRouter {
           path: Routes.login,
           name: Routes.loginName,
           builder: (context, state) => const LoginScreen(),
+        ),
+        GoRoute(
+          path: Routes.productNew,
+          name: Routes.productNewName,
+          builder: (context, state) => const ProductFormScreen(),
         ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) => AppShell(navigationShell: shell),
