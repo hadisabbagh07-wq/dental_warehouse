@@ -21,7 +21,7 @@ FakeCustomersRepo _repo(Role role) => FakeCustomersRepo(
 
 const _valid = CustomerFormValues(
   name: 'د. ياسر عبد الله',
-  priceTier: PriceTier.first,
+  type: CustomerType.pharmacist,
   phone: '0944 999 888',
   shopName: 'صيدلية الحياة',
 );
@@ -35,7 +35,7 @@ void main() {
     registerFallbackValue(
       CustomerDraft.validate(
         name: 'x',
-        priceTier: PriceTier.second,
+        type: CustomerType.public,
         phone: '0944000111',
       ).valueOrNull,
     );
@@ -58,7 +58,7 @@ void main() {
       final s = c.state as CustomerFormEditing;
       expect(s.fieldErrors.keys, {
         CustomerDraft.nameField,
-        CustomerDraft.priceTierField,
+        CustomerDraft.typeField,
         CustomerDraft.phoneField,
       });
       expect(s.submitting, isFalse);
@@ -73,7 +73,7 @@ void main() {
       c.edit(CustomerDraft.nameField, (v) => v.copyWith(name: 'أ'));
     },
     verify: (c) => expect((c.state as CustomerFormEditing).fieldErrors.keys, {
-      CustomerDraft.priceTierField,
+      CustomerDraft.typeField,
       CustomerDraft.phoneField,
     }),
   );
@@ -90,7 +90,7 @@ void main() {
       isA<CustomerFormEditing>().having((s) => s.submitting, 'sub', isTrue),
       isA<CustomerFormSaved>()
           .having((s) => s.customer.name, 'name', 'د. ياسر عبد الله')
-          .having((s) => s.customer.priceTier, 'tier', PriceTier.first)
+          .having((s) => s.customer.type, 'type', CustomerType.pharmacist)
           .having((s) => s.customer.shopName, 'shop', 'صيدلية الحياة')
           .having((s) => s.customer.phone, 'phone', '0944999888'),
     ],
@@ -104,7 +104,7 @@ void main() {
     expect(c.state, const CustomerFormState.loading());
     await c.load();
     final loaded = c.state as CustomerFormEditing;
-    expect(loaded.values.priceTier, PriceTier.first);
+    expect(loaded.values.type, CustomerType.doctor);
     expect(loaded.values.shopName, 'مركز حداد لطب الأسنان');
     expect(c.state.isDirty, isFalse);
 
@@ -157,7 +157,7 @@ void main() {
             ApiErrorType.validation,
             statusCode: 422,
             fieldErrors: {
-              'price_tier': ['فئة السعر لازم تكون: first أو second.'],
+              'type': ['دور الزبون لازم يكون: student أو doctor.'],
             },
           ),
         ),
@@ -171,7 +171,7 @@ void main() {
     verify: (c) {
       final s = c.state as CustomerFormEditing;
       expect(s.fieldErrors, {
-        'price_tier': ['فئة السعر لازم تكون: first أو second.'],
+        'type': ['دور الزبون لازم يكون: student أو doctor.'],
       });
       expect(s.error, isNull);
       expect(s.submitting, isFalse);

@@ -2,16 +2,16 @@ import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "الكل" plus one chip per price tier, scrolling sideways.
-/// [selected] is the chosen tier, or null for all.
-class CustomerPriceTierChipsWidget extends StatelessWidget {
+/// "الكل" plus one chip per customer type, scrolling sideways.
+/// [selected] is the chosen type, or null for all.
+class CustomerTypeChipsWidget extends StatelessWidget {
   const new({required this.selected, required this.onSelected, super.key});
 
-  final PriceTier? selected;
-  final ValueChanged<PriceTier?> onSelected;
+  final CustomerType? selected;
+  final ValueChanged<CustomerType?> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -29,12 +29,12 @@ class CustomerPriceTierChipsWidget extends StatelessWidget {
             selected: selected == null,
             onTap: () => onSelected(null),
           ),
-          for (final tier in PriceTier.values) ...[
+          for (final type in CustomerType.values) ...[
             const SizedBox(width: KSpacing.s8),
             SelectChip(
-              label: l10n.tierGeneric(tier),
-              selected: tier == selected,
-              onTap: () => onSelected(tier),
+              label: l10n.customerType(type),
+              selected: type == selected,
+              onTap: () => onSelected(type),
             ),
           ],
         ],

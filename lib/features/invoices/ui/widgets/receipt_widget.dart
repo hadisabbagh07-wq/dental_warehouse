@@ -1,7 +1,6 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
@@ -82,10 +81,6 @@ class ReceiptWidget extends StatelessWidget {
               PaymentStatus.unpaid => l10n.paymentCredit,
               PaymentStatus.unknown => i.payment.summary ?? '',
             },
-          ),
-          ReceiptPair(
-            label: l10n.salePriceTierLabel,
-            value: i.priceTierLabel ?? l10n.tierGeneric(i.priceTier),
           ),
           divider,
           for (final item in i.items) ..._line(context, item, currency),

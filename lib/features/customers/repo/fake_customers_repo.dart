@@ -67,7 +67,7 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
   @override
   Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
-    PriceTier? priceTier,
+    CustomerType? type,
     int page = 1,
   }) async {
     if (await _call() case final failure?) return Failure(failure);
@@ -75,7 +75,7 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
     final matches = _customers
         .where(
           (c) =>
-              (priceTier == null || c.priceTier == priceTier) &&
+              (type == null || c.type == type) &&
               (q.isEmpty ||
                   c.name.toLowerCase().contains(q) ||
                   c.phone.contains(q) ||
@@ -150,8 +150,8 @@ final class FakeCustomersRepo implements CustomersRepo, CustomerAdminRepo {
   }) => CustomerModel(
     id: id,
     name: d.name,
-    priceTier: d.priceTier,
-    priceTierLabel: fakePriceTierLabels[d.priceTier],
+    type: d.type,
+    typeLabel: fakeTypeLabels[d.type],
     phone: d.phone,
     shopName: d.shopName,
     address: d.address,

@@ -1,10 +1,15 @@
+import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_refs_model.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
+
+export 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart'
+    show PriceLabelSet, PriceTier;
 
 export 'invoice_enums.dart';
 export 'invoice_refs_model.dart';
@@ -22,14 +27,12 @@ final class InvoiceModel {
     required this.id,
     required this.invoiceNumber,
     required this.status,
-    required this.priceTier,
     required this.exchangeRate,
     required this.totals,
     required this.payment,
     required this.returns,
     required this.reissue,
     this.statusLabel,
-    this.priceTierLabel,
     this.customer,
     this.seller,
     this.notes,
@@ -49,10 +52,6 @@ final class InvoiceModel {
   @JsonKey(unknownEnumValue: InvoiceStatus.unknown)
   final InvoiceStatus status;
   final String? statusLabel;
-
-  /// Per invoice: `PATCH /invoices/{id} {price_tier}` on a draft.
-  final PriceTier priceTier;
-  final String? priceTierLabel;
 
   /// SYP per USD the server used for this invoice.
   @SypValueConverter()
@@ -174,6 +173,8 @@ final class InvoiceItemModel {
     required this.quantity,
     required this.adjustedUnitPrice,
     required this.adjustedLineTotal,
+    this.priceTier,
+    this.categoryKey,
     this.realUnitPrice,
     this.realLineTotal,
     this.returnedQuantity = 0,
@@ -189,6 +190,18 @@ final class InvoiceItemModel {
   final int productId;
   final String productName;
   final int quantity;
+
+  /// Target contract (not in v12 yet): which of the product's two prices
+  /// this line is sold at. The server sets it from the customer's type
+  /// and [categoryKey]; the seller switches it with
+  /// `PATCH /invoices/{id}/items/{item} {price_tier}`. Null from a server
+  /// that does not send it: the line then shows no price name.
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final PriceTier? priceTier;
+
+  /// Target contract: the product's main category key, which names the
+  /// two prices (`KPriceLabels`).
+  final String? categoryKey;
   final int returnedQuantity;
   final int returnableQuantity;
   final MoneyPair? realUnitPrice;
@@ -198,6 +211,13 @@ final class InvoiceItemModel {
 
   /// Only when the server sent the list price (super admin): admins and
   /// workers never see it, so for them a line is never shown as edited.
+  /// The names of this line's two prices, by [categoryKey].
+  PriceLabelSet get priceLabels => priceLabelsFor(
+    key: categoryKey,
+    parentKey: null,
+    table: KPriceLabels.byMainKey,
+  );
+
   bool get isPriceEdited =>
       realUnitPrice != null && adjustedUnitPrice != realUnitPrice;
 }

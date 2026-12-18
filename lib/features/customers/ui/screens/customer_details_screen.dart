@@ -21,12 +21,12 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_state.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_price_tier_badge_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One customer: price tier, shop name, contact data, notes; for users with
+/// One customer: type, shop name, contact data, notes; for users with
 /// `viewDebts` the debts section; "تعديل" and, with
 /// `deleteCustomer`, "حذف الزبون".
 class CustomerDetailsScreen extends StatelessWidget {
@@ -158,7 +158,7 @@ class _Details extends StatelessWidget {
         const SizedBox(height: KSpacing.s8),
         Row(
           children: [
-            CustomerPriceTierBadgeWidget(customer: c),
+            CustomerTypeBadgeWidget(customer: c),
             if (c.shopName case final org?) ...[
               const SizedBox(width: KSpacing.s8),
               Expanded(

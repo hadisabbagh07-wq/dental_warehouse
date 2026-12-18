@@ -6,7 +6,7 @@ import 'package:dental_warehouse/features/customers/providers/customers_list/cus
 import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The customers list: search (debounced), price tier filter, paging, refresh
+/// The customers list: search (debounced), type filter, paging, refresh
 /// and retry.
 class CustomersListCubit extends Cubit<CustomersListState> {
   new(this._repo, {this.debounce = const Duration(milliseconds: 300)})
@@ -25,14 +25,14 @@ class CustomersListCubit extends Cubit<CustomersListState> {
 
   /// Loads the first page for the current query (also "retry").
   Future<void> load() =>
-      _firstPage(state.query, state.priceTier, showSkeleton: true);
+      _firstPage(state.query, state.type, showSkeleton: true);
 
-  /// The price tier chip changed; null shows every tier.
-  Future<void> priceTierChanged(PriceTier? priceTier) {
-    if (priceTier == state.priceTier && state is! CustomersListInitial) {
+  /// The type chip changed; null shows every type.
+  Future<void> typeChanged(CustomerType? type) {
+    if (type == state.type && state is! CustomersListInitial) {
       return Future.value();
     }
-    return _firstPage(state.query, priceTier, showSkeleton: true);
+    return _firstPage(state.query, type, showSkeleton: true);
   }
 
   /// The search text changed. Searches after [debounce].
@@ -43,7 +43,7 @@ class CustomersListCubit extends Cubit<CustomersListState> {
     _debounceTimer = Timer(debounce, () => unawaited(_search(query)));
   }
 
-  /// Clears the search and the price tier filter at once (the "مسح البحث"
+  /// Clears the search and the type filter at once (the "مسح البحث"
   /// button).
   Future<void> clearSearch() {
     _debounceTimer?.cancel();
@@ -51,36 +51,36 @@ class CustomersListCubit extends Cubit<CustomersListState> {
   }
 
   Future<void> _search(String query) =>
-      _firstPage(query, state.priceTier, showSkeleton: true);
+      _firstPage(query, state.type, showSkeleton: true);
 
   /// Pull to refresh: keeps the list on screen until the answer comes.
   Future<void> refresh() => _firstPage(
     state.query,
-    state.priceTier,
+    state.type,
     showSkeleton: state is! CustomersListSuccess,
   );
 
   Future<void> _firstPage(
     String query,
-    PriceTier? priceTier, {
+    CustomerType? type, {
     required bool showSkeleton,
   }) async {
     final request = ++_request;
     if (showSkeleton) {
-      emit(CustomersListState.loading(query: query, priceTier: priceTier));
+      emit(CustomersListState.loading(query: query, type: type));
     }
-    final result = await _repo.list(query: query, priceTier: priceTier);
+    final result = await _repo.list(query: query, type: type);
     if (isClosed || request != _request) return;
     final current = state;
     switch (result) {
       case Success(:final data) when data.items.isEmpty:
-        emit(CustomersListState.empty(query: query, priceTier: priceTier));
+        emit(CustomersListState.empty(query: query, type: type));
       case Success(:final data):
         emit(
           CustomersListState.success(
             customers: data.items,
             query: query,
-            priceTier: priceTier,
+            type: type,
             page: data.pagination.currentPage,
             hasMore: data.pagination.hasMore,
           ),
@@ -88,15 +88,11 @@ class CustomersListCubit extends Cubit<CustomersListState> {
       case Failure(:final error)
           when current is CustomersListSuccess &&
               current.query == query &&
-              current.priceTier == priceTier:
+              current.type == type:
         emit(current.copyWith(staleError: error));
       case Failure(:final error):
         emit(
-          CustomersListState.failure(
-            error: error,
-            query: query,
-            priceTier: priceTier,
-          ),
+          CustomersListState.failure(error: error, query: query, type: type),
         );
     }
   }
@@ -113,7 +109,7 @@ class CustomersListCubit extends Cubit<CustomersListState> {
     emit(current.copyWith(loadingMore: true, staleError: null));
     final result = await _repo.list(
       query: current.query,
-      priceTier: current.priceTier,
+      type: current.type,
       page: current.page + 1,
     );
     if (isClosed || request != _request) return;

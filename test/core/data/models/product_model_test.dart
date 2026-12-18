@@ -134,7 +134,7 @@ void main() {
       );
       expect(created.category.key, isNull);
       expect(created.category.parent?.key, isNull);
-      expect(created.priceLabels, PriceLabelSet.generic);
+      expect(created.priceLabels, PriceLabelSet.fallback);
 
       final labs = inCategory({
         'id': 30,
@@ -149,7 +149,7 @@ void main() {
 
     test('an unknown key gives the generic names', () {
       final p = inCategory({'id': 3, 'key': 'vet', 'name': 'x'});
-      expect(p.priceLabels, PriceLabelSet.generic);
+      expect(p.priceLabels, PriceLabelSet.fallback);
     });
   });
 

@@ -5,14 +5,14 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'customers_list_state.freezed.dart';
 
 /// State of the customers list. [query] is the search text the state
-/// belongs to (trimmed) and [priceTier] the price tier filter, so the UI
-/// can tell "no customers yet" from "no results".
+/// belongs to (trimmed) and [type] the type filter, so the UI can tell
+/// "no customers yet" from "no results".
 @freezed
 sealed class CustomersListState with _$CustomersListState {
   const factory initial() = CustomersListInitial;
 
   /// First page of [query] on its way (skeleton rows).
-  const factory loading({@Default('') String query, PriceTier? priceTier}) =
+  const factory loading({@Default('') String query, CustomerType? type}) =
       CustomersListLoading;
 
   /// [loadingMore]: the next page is on its way. [staleError]: a refresh or
@@ -22,19 +22,19 @@ sealed class CustomersListState with _$CustomersListState {
     required String query,
     required int page,
     required bool hasMore,
-    PriceTier? priceTier,
+    CustomerType? type,
     @Default(false) bool loadingMore,
     ApiError? staleError,
   }) = CustomersListSuccess;
 
   /// Nothing matches [query]; blank [query] means no customers at all.
-  const factory empty({@Default('') String query, PriceTier? priceTier}) =
+  const factory empty({@Default('') String query, CustomerType? type}) =
       CustomersListEmpty;
 
   const factory failure({
     required ApiError error,
     @Default('') String query,
-    PriceTier? priceTier,
+    CustomerType? type,
   }) = CustomersListFailure;
 
   const new _();
@@ -47,14 +47,14 @@ sealed class CustomersListState with _$CustomersListState {
     CustomersListFailure(:final query) => query,
   };
 
-  PriceTier? get priceTier => switch (this) {
+  CustomerType? get type => switch (this) {
     CustomersListInitial() => null,
-    CustomersListLoading(:final priceTier) ||
-    CustomersListSuccess(:final priceTier) ||
-    CustomersListEmpty(:final priceTier) ||
-    CustomersListFailure(:final priceTier) => priceTier,
+    CustomersListLoading(:final type) ||
+    CustomersListSuccess(:final type) ||
+    CustomersListEmpty(:final type) ||
+    CustomersListFailure(:final type) => type,
   };
 
-  /// True when a search or a price tier filter narrows the list.
-  bool get isFiltered => query.isNotEmpty || priceTier != null;
+  /// True when a search or a type filter narrows the list.
+  bool get isFiltered => query.isNotEmpty || type != null;
 }

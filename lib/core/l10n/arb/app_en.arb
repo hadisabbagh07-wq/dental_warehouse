@@ -208,8 +208,9 @@
   "priceTierDoctorLong": "Doctor price",
   "priceTierPharmacistLong": "Pharmacist price",
   "priceTierPublicLong": "Public price",
-  "priceTierFirst": "First price",
-  "priceTierSecond": "Second price",
+  "priceTierFallbackFirst": "Price 1",
+  "priceTierFallbackSecond": "Price 2",
+  "salePriceUsed": "Price used: {name}",
   "priceTierWholesale": "Wholesale",
   "priceTierRetail": "Retail",
   "priceTierWholesaleLong": "Wholesale price",
@@ -316,5 +317,10 @@
   "accountForbiddenTitle": "Account not available",
   "accountForbiddenMessage": "Only an admin can see the customer's account.",
   "accountLoadError": "Couldn't load the customer's account",
-  "accountInvoiceDue": "Remaining {amount}"
+  "accountInvoiceDue": "Remaining {amount}",
+  "customerTypeDoctor": "Doctor",
+  "customerTypeStudent": "Student",
+  "customerTypePharmacist": "Pharmacist",
+  "customerTypeLab": "Lab",
+  "customerTypePublic": "Public"
 }

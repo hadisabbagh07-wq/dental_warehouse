@@ -25,7 +25,7 @@ void main() {
       final data = f.response['data'];
       final rows = switch (data) {
         {'items': final List<Object?> items} => items,
-        {'price_tier': _} => [data],
+        {'phone': _} => [data],
         _ => const <Object?>[],
       };
       for (final row in rows.cast<Map<String, Object?>>()) {
@@ -36,17 +36,44 @@ void main() {
     expect(count, greaterThan(4));
   });
 
-  test('reads price_tier, its label and shop_name; blanks may be null', () {
-    final c = CustomerModel.fromJson(
-      apiData('07_customers/create_customer_without_shop_student__success_201')!
-          as Map<String, Object?>,
-    )..validate();
+  test('v12 sends price_tier and no type: type is null, blanks may be '
+      'null', () {
+    final json =
+        apiData(
+              '07_customers/create_customer_without_shop_student__success_201',
+            )!
+            as Map<String, Object?>;
+    expect(json, containsPair('price_tier', 'first'));
+    final c = CustomerModel.fromJson(json)..validate();
     expect(c.id, const CustomerId(12));
-    expect(c.priceTier, PriceTier.first);
-    expect(c.priceTierLabel, 'السعر الأول');
+    expect(c.type, isNull);
+    expect(c.typeLabel, isNull);
     expect(c.shopName, isNull);
     expect(c.address, isNull);
     expect(c.createdAt, DateTime.utc(2026, 12, 17, 21, 57, 12));
+    expect(c.toJson().containsKey('price_tier'), isFalse);
+  });
+
+  group('target contract: type and type_label (not in v12 yet)', () {
+    for (final type in CustomerType.values) {
+      test(type.name, () {
+        final c = CustomerModel.fromJson(
+          _customer({'type': type.name, 'type_label': fakeTypeLabels[type]}),
+        )..validate();
+        expect(c.type, type);
+        expect(c.typeLabel, fakeTypeLabels[type]);
+      });
+    }
+
+    test('lab is "مخبر"', () {
+      expect(fakeTypeLabels[CustomerType.lab], 'مخبر');
+    });
+
+    test('an unknown type is null, not an error', () async {
+      final json = _customer({'type': 'hospital'});
+      expect(await _errorOf(json), isNull);
+      expect(CustomerModel.fromJson(json).type, isNull);
+    });
   });
 
   test('every sample customer round-trips through the wire format', () {
@@ -57,8 +84,6 @@ void main() {
 
   test('bad data becomes an unknown ApiError', () async {
     for (final bad in [
-      _customer({'price_tier': 'third'}),
-      _customer({'price_tier': null}),
       _customer({'id': -1}),
       _customer({'name': ' '}),
       _customer({'phone': ''}),

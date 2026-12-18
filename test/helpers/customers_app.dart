@@ -39,9 +39,9 @@ final class ScriptedCustomersRepo implements CustomersRepo, CustomerAdminRepo {
   @override
   Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
-    PriceTier? priceTier,
+    CustomerType? type,
     int page = 1,
-  }) => _run(() => inner.list(query: query, priceTier: priceTier, page: page));
+  }) => _run(() => inner.list(query: query, type: type, page: page));
 
   @override
   Future<ApiResult<CustomerModel>> get(CustomerId id) =>

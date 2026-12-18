@@ -4,10 +4,10 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_price_tier_badge_widget.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One customer in the list: name, role, phone (left to right) and the
+/// One customer in the list: name, type, phone (left to right) and the
 /// shop name. The whole row opens the details.
 class CustomerRowWidget extends StatelessWidget {
   const new({required this.customer, required this.onTap, super.key});
@@ -24,7 +24,7 @@ class CustomerRowWidget extends StatelessWidget {
       button: true,
       label: [
         customer.name,
-        customer.priceTierText(context.l10n),
+        ?customer.typeText(context.l10n),
         customer.phone,
         ?shopName,
       ].join('، '),
@@ -59,7 +59,7 @@ class CustomerRowWidget extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: KSpacing.s8),
-                          CustomerPriceTierBadgeWidget(customer: customer),
+                          CustomerTypeBadgeWidget(customer: customer),
                         ],
                       ),
                       const SizedBox(height: KSpacing.s4),

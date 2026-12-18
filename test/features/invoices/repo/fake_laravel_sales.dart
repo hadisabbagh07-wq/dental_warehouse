@@ -6,7 +6,7 @@ import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
@@ -52,7 +52,6 @@ final class FakeLaravelSales implements HttpClientAdapter {
         await server.open(
           OpenDraftRequest(
             customerId: body['customer_id'] as int?,
-            priceTier: _tier(body['price_tier']),
             notes: body['notes'] as String?,
           ),
         ),
@@ -86,7 +85,6 @@ final class FakeLaravelSales implements HttpClientAdapter {
           id(i),
           UpdateDraftRequest(
             customerId: body['customer_id'] as int?,
-            priceTier: _tier(body['price_tier']),
             notes: body['notes'] as String?,
           ),
         ),
@@ -106,7 +104,19 @@ final class FakeLaravelSales implements HttpClientAdapter {
       ),
       ('PATCH', ['invoices', final i, 'items', final item]) => _send(
         200,
-        await server.changeQuantity(id(i), id(item), body['quantity']! as int),
+        switch (body['price_tier']) {
+          // Target contract: one line switched to its other price.
+          final String tier => await server.changeLineTier(
+            id(i),
+            id(item),
+            PriceTier.values.byName(tier),
+          ),
+          _ => await server.changeQuantity(
+            id(i),
+            id(item),
+            body['quantity']! as int,
+          ),
+        },
       ),
       ('DELETE', ['invoices', final i, 'items', final item]) => _send(
         200,
@@ -161,9 +171,6 @@ final class FakeLaravelSales implements HttpClientAdapter {
       _ => _json(404, {'error_code': 'not_found'}, 'Not found'),
     };
   }
-
-  static PriceTier? _tier(Object? v) =>
-      v == null ? null : PriceTier.values.byName(v as String);
 
   static DateTime? _date(String? v) => v == null ? null : DateTime.parse(v);
 

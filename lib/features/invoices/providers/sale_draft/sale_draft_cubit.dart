@@ -87,29 +87,16 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> removeItem(int itemId) =>
       _change(SaleAction.remove, (id) => _repo.removeItem(id, itemId));
 
-  /// The tier follows the customer's role unless it was set by hand.
-  Future<void> setCustomer(CustomerModel customer) {
-    final byHand = switch (state) {
-      SaleDraftReady(:final tierByHand) => tierByHand,
-      _ => false,
-    };
-    return _change(
-      SaleAction.customer,
-      (id) => _repo.update(
-        id,
-        UpdateDraftRequest(
-          customerId: customer.id.value,
-          priceTier: byHand ? null : customer.priceTier,
-        ),
-      ),
-    );
-  }
-
-  Future<void> setTier(PriceTier tier) => _change(
-    SaleAction.tier,
-    (id) => _repo.update(id, UpdateDraftRequest(priceTier: tier)),
-    tierByHand: true,
+  /// The server re-prices the lines still on their default list price
+  /// for the new customer's type (target contract).
+  Future<void> setCustomer(CustomerModel customer) => _change(
+    SaleAction.customer,
+    (id) => _repo.update(id, UpdateDraftRequest(customerId: customer.id.value)),
   );
+
+  /// Sells one line at its other price ("طبيب" ↔ "طالب"…).
+  Future<void> setLineTier(int itemId, PriceTier tier) =>
+      _change(SaleAction.tier, (id) => _repo.changeLineTier(id, itemId, tier));
 
   /// The unit price of one line for this sale, in the price's currency.
   Future<void> setPrice(int itemId, MoneyValue price) => _change(
@@ -162,9 +149,8 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
 
   Future<void> _change(
     SaleAction action,
-    Future<ApiResult<InvoiceModel>> Function(int draftId) send, {
-    bool? tierByHand,
-  }) async {
+    Future<ApiResult<InvoiceModel>> Function(int draftId) send,
+  ) async {
     final s = state;
     if (s is! SaleDraftReady || !s.canEdit) return;
     emit(s.copyWith(busy: true, error: null, failedAction: null));
@@ -176,14 +162,13 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
       await _ids.clear(userId);
       return await start();
     }
-    _answer(result, action, s, tierByHand: tierByHand);
+    _answer(result, action, s);
   }
 
   void _answer(
     ApiResult<Object?> result,
     SaleAction action,
     SaleDraftReady before, {
-    bool? tierByHand,
     ApiError? error,
   }) {
     emit(switch (result) {
@@ -191,7 +176,6 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         invoice: data,
         busy: false,
         offline: false,
-        tierByHand: tierByHand ?? before.tierByHand,
         error: null,
         failedAction: null,
       ),

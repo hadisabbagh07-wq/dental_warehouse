@@ -295,11 +295,9 @@ class _SaleBodyState extends State<_SaleBody> {
         ],
         SaleHeaderWidget(
           currency: currency,
-          tier: invoice.priceTier,
           customer: invoice.customer,
           onCustomer: editable ? widget.onCustomer : null,
           onCurrency: (c) => unawaited(context.read<CurrencyCubit>().select(c)),
-          onTier: editable ? (t) => unawaited(cubit.setTier(t)) : null,
         ),
         gap,
         AppSearchField(
@@ -316,7 +314,7 @@ class _SaleBodyState extends State<_SaleBody> {
           SaleSearchResultsWidget(
             state: search,
             currency: currency,
-            tier: invoice.priceTier,
+            customerType: invoice.customer?.type,
             onAdd: (p) => _add(p.id),
             onRetry: () =>
                 unawaited(context.read<SaleProductSearchCubit>().retry()),
@@ -339,6 +337,7 @@ class _SaleBodyState extends State<_SaleBody> {
               onQuantity: (q) => unawaited(cubit.setQuantity(item.id, q)),
               onPrice: (p) => unawaited(cubit.setPrice(item.id, p)),
               onRemove: () => unawaited(cubit.removeItem(item.id)),
+              onTier: (t) => unawaited(cubit.setLineTier(item.id, t)),
             ),
             const SizedBox(height: KSpacing.s12),
           ],

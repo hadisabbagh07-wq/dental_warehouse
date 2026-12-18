@@ -1,7 +1,6 @@
 import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/customer_account_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
@@ -64,8 +63,6 @@ void main() {
     expect(draft.status, InvoiceStatus.draft);
     expect(draft.isDraft, isTrue);
     expect(draft.statusLabel, 'مسودة');
-    expect(draft.priceTier, PriceTier.second);
-    expect(draft.priceTierLabel, 'السعر الثاني');
     expect(draft.exchangeRate, _syp('133'));
     expect(draft.customer?.shopName, 'صيدلية الحياة الجديدة');
     expect(draft.seller?.name, 'سامر (وركر)');
@@ -79,6 +76,54 @@ void main() {
     expect(line.adjustedUnitPrice.usd, _usd('1.4'));
     expect(line.realUnitPrice, isNull);
     expect(line.isPriceEdited, isFalse);
+  });
+
+  test('v12 lines have no price_tier or category_key: both null', () {
+    final draft = InvoiceModel.fromJson(
+      _data('$_sale/2_add_product__success_201'),
+    );
+    final line = draft.items.single;
+    expect(line.priceTier, isNull);
+    expect(line.categoryKey, isNull);
+    expect(line.priceLabels, PriceLabelSet.fallback);
+  });
+
+  group('target contract: items[].price_tier and category_key', () {
+    InvoiceItemModel item(Map<String, Object?> extra) =>
+        InvoiceItemModel.fromJson({
+          'id': 7,
+          'product_id': 1,
+          'product_name': 'كومبوزيت',
+          'quantity': 2,
+          'adjusted_unit_price': const {'usd': '45', 'syp': '585000'},
+          'adjusted_line_total': const {'usd': '90', 'syp': '1170000'},
+          ...extra,
+        });
+
+    test('reads the tier and the main key', () {
+      final line = item({'price_tier': 'second', 'category_key': 'dental'});
+      expect(line.priceTier, PriceTier.second);
+      expect(line.categoryKey, 'dental');
+      expect(line.priceLabels, PriceLabelSet.doctorStudent);
+    });
+
+    test('labs lines are named جملة / مفرق', () {
+      final line = item({'price_tier': 'first', 'category_key': 'labs'});
+      expect(line.priceLabels, PriceLabelSet.wholesaleRetail);
+    });
+
+    test('an unknown tier value is null, not a crash', () {
+      expect(item({'price_tier': 'third'}).priceTier, isNull);
+    });
+
+    test('the invoice has no price_tier of its own any more', () {
+      final json = _data('$_sale/2_add_product__success_201');
+      expect(json.containsKey('price_tier'), isTrue, reason: 'v12 sends it');
+      expect(
+        InvoiceModel.fromJson(json).toJson().containsKey('price_tier'),
+        isFalse,
+      );
+    });
   });
 
   test('admins get no list prices: real_* are optional (v12)', () {

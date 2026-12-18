@@ -72,6 +72,25 @@ void main() {
     }
   }
 
+  // Saleh, 2026-12-18: each line names its price by the product's main
+  // category, from the customer type. Lab customer 7: labs on جملة,
+  // dental on طبيب, pharmacy on عموم, a category with no key on "سعر 2".
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('sale line price names $theme', (tester) async {
+      await pumpSaleApp(tester, dark: dark, extraProducts: priceNameProducts);
+      await seedSale(
+        tester,
+        items: [(901, 1), (1, 1), (61, 1), (902, 1)],
+        customer: 7,
+      );
+      await shoot(tester, 'sale_line_price_names_$theme');
+      if (!dark) {
+        await scrollTo(tester, find.text('قفازات فحص (100 قطعة)'));
+        await shoot(tester, 'sale_line_price_names_end_light');
+      }
+    });
+  }
+
   testWidgets('sale total and equivalent', (tester) async {
     await withLines(tester);
     await scrollTo(tester, find.text('الإجمالي'));

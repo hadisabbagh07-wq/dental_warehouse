@@ -37,27 +37,27 @@ void main() {
     });
   });
 
-  group('priceLabelsFor, generic names', () {
+  group('priceLabelsFor, fallback names', () {
     test('null key and no parent', () {
-      expect(labels(null), PriceLabelSet.generic);
+      expect(labels(null), PriceLabelSet.fallback);
     });
 
     test('null key and a parent with a null key (main category created '
         'later)', () {
       expect(
         priceLabelsFor(key: null, parentKey: null, table: table),
-        PriceLabelSet.generic,
+        PriceLabelSet.fallback,
       );
     });
 
     test('an unknown key', () {
-      expect(labels('veterinary'), PriceLabelSet.generic);
-      expect(labels(null, parentKey: 'veterinary'), PriceLabelSet.generic);
+      expect(labels('veterinary'), PriceLabelSet.fallback);
+      expect(labels(null, parentKey: 'veterinary'), PriceLabelSet.fallback);
     });
 
     test('keys are exact: no case folding or trimming', () {
-      expect(labels('Dental'), PriceLabelSet.generic);
-      expect(labels(' dental'), PriceLabelSet.generic);
+      expect(labels('Dental'), PriceLabelSet.fallback);
+      expect(labels(' dental'), PriceLabelSet.fallback);
     });
   });
 

@@ -55,25 +55,23 @@ void main() {
     );
   });
 
-  test('change tier and notes, or the customer', () {
-    expect(
-      const UpdateDraftRequest(priceTier: PriceTier.first).toJson(),
-      _body('$_sale/6_change_price_tier_reprices_items__success_200'),
-    );
-    expect(
-      const UpdateDraftRequest(
-        priceTier: PriceTier.second,
-        notes: 'تسليم بكرا',
-      ).toJson(),
-      _body('$_sale/7_back_to_the_customer_s_price_tier__success_200'),
-    );
-    expect(
-      const UpdateDraftRequest(
-        customerId: 4,
-        priceTier: PriceTier.second,
-      ).toJson(),
-      {'customer_id': 4, 'price_tier': 'second'},
-    );
+  test('change the notes or the customer: no invoice price tier', () {
+    expect(const UpdateDraftRequest(notes: 'تسليم بكرا').toJson(), {
+      'notes': 'تسليم بكرا',
+    });
+    expect(const UpdateDraftRequest(customerId: 4).toJson(), {
+      'customer_id': 4,
+    });
+    expect(const OpenDraftRequest(customerId: 4).toJson(), {'customer_id': 4});
+  });
+
+  test('switch one line to its other price (target contract)', () {
+    expect(const LinePriceTierRequest(PriceTier.second).toJson(), {
+      'price_tier': 'second',
+    });
+    expect(const LinePriceTierRequest(PriceTier.first).toJson(), {
+      'price_tier': 'first',
+    });
   });
 
   test('edit prices: unit price in the chosen currency', () {

@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,23 +6,23 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   Invalid<CustomerDraft> failureOf({
     String name = 'صيدلية الحياة',
-    PriceTier? priceTier = PriceTier.first,
+    CustomerType? type = CustomerType.pharmacist,
     String phone = '0944123456',
   }) =>
-      CustomerDraft.validate(name: name, priceTier: priceTier, phone: phone)
+      CustomerDraft.validate(name: name, type: type, phone: phone)
           as Invalid<CustomerDraft>;
 
   test('accepts the required fields and trims every value', () {
     final draft = CustomerDraft.validate(
       name: '  د. ياسر عبد الله ',
-      priceTier: PriceTier.first,
+      type: CustomerType.pharmacist,
       phone: ' 0944 999-888 ',
       shopName: ' صيدلية الحياة ',
       address: '  دمشق - المالكي ',
       notes: ' ',
     ).valueOrNull!;
     expect(draft.name, 'د. ياسر عبد الله');
-    expect(draft.priceTier, PriceTier.first);
+    expect(draft.type, CustomerType.pharmacist);
     expect(draft.phone, '0944999888');
     expect(draft.shopName, 'صيدلية الحياة');
     expect(draft.address, 'دمشق - المالكي');
@@ -32,12 +32,12 @@ void main() {
   test('Arabic-Indic digits and a leading + are accepted', () {
     final local = CustomerDraft.validate(
       name: 'ريم سليمان',
-      priceTier: PriceTier.second,
+      type: CustomerType.student,
       phone: '٠٩٦٦١٢٣٤٥٦',
     ).valueOrNull!;
     final international = CustomerDraft.validate(
       name: 'ريم سليمان',
-      priceTier: PriceTier.second,
+      type: CustomerType.student,
       phone: '+963 11 222 3333',
     ).valueOrNull!;
     expect(local.phone, '0966123456');
@@ -45,13 +45,13 @@ void main() {
     expect(international.phone, '+963112223333');
   });
 
-  test('name, price tier and phone are required', () {
-    final failure = failureOf(name: ' ', priceTier: null, phone: '');
+  test('name, type and phone are required', () {
+    final failure = failureOf(name: ' ', type: null, phone: '');
     expect(failure.errorsFor(CustomerDraft.nameField), [
       CustomerDraftError.nameRequired,
     ]);
-    expect(failure.errorsFor(CustomerDraft.priceTierField), [
-      CustomerDraftError.priceTierRequired,
+    expect(failure.errorsFor(CustomerDraft.typeField), [
+      CustomerDraftError.typeRequired,
     ]);
     expect(failure.errorsFor(CustomerDraft.phoneField), [
       CustomerDraftError.phoneRequired,
@@ -73,7 +73,13 @@ void main() {
 
   test('field names are the Laravel keys, so server errors land on them', () {
     expect(CustomerDraft.shopNameField, 'shop_name');
-    expect(CustomerDraft.priceTierField, 'price_tier');
-    expect(PriceTier.values.map((t) => t.name), ['first', 'second']);
+    expect(CustomerDraft.typeField, 'type');
+    expect(CustomerType.values.map((r) => r.name), [
+      'doctor',
+      'student',
+      'pharmacist',
+      'lab',
+      'public',
+    ]);
   });
 }

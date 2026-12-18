@@ -10,7 +10,6 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
@@ -295,10 +294,6 @@ class _Details extends StatelessWidget {
                 ),
               if (i.seller?.name case final seller?)
                 InfoLine(label: l10n.receiptSeller, value: seller),
-              InfoLine(
-                label: l10n.salePriceTierLabel,
-                value: i.priceTierLabel ?? l10n.tierGeneric(i.priceTier),
-              ),
               InfoLine(
                 label: l10n.receiptRate,
                 value: const MoneyFormatter().rateValue(i.exchangeRate),

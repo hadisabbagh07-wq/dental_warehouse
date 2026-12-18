@@ -12,13 +12,13 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_state.dart';
+import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -133,7 +133,7 @@ class _FieldsState extends State<_Fields> {
     final l10n = context.l10n;
     final cubit = context.read<CustomerFormCubit>();
     final s = widget.state;
-    final priceTier = s.values.priceTier;
+    final type = s.values.type;
     String? errorOf(String field) => switch (s.fieldErrors[field]) {
       [final first, ...] => l10n.fieldError(first),
       _ => null,
@@ -158,18 +158,16 @@ class _FieldsState extends State<_Fields> {
           onChanged: on(CustomerDraft.nameField, (v, t) => v.copyWith(name: t)),
         ),
         gap,
-        ChoiceChips<PriceTier>(
+        ChoiceChips<CustomerType>(
           label: l10n.customerTypeLabel,
           options: [
-            for (final r in PriceTier.values)
-              (value: r, label: l10n.tierGeneric(r)),
+            for (final r in CustomerType.values)
+              (value: r, label: l10n.customerType(r)),
           ],
-          selected: priceTier,
-          errorText: errorOf(CustomerDraft.priceTierField),
-          onSelected: (r) => cubit.edit(
-            CustomerDraft.priceTierField,
-            (v) => v.copyWith(priceTier: r),
-          ),
+          selected: type,
+          errorText: errorOf(CustomerDraft.typeField),
+          onSelected: (r) =>
+              cubit.edit(CustomerDraft.typeField, (v) => v.copyWith(type: r)),
         ),
         gap,
         AppTextField(

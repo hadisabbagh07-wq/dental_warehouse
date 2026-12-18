@@ -178,14 +178,15 @@ The two prices are named by the product's main key (one function,
 | `pharmacists` | صيدلي | عموم |
 | `braces` | صيدلي | عموم |
 | `medical_devices` | صيدلي | عموم |
-| `null` or unknown | السعر الأول | السعر الثاني |
+| `null` or unknown | سعر 1 | سعر 2 |
 
-- Product cards, product details and catalog filters use these names.
-- The invoice tier switch and the customer form say "السعر الأول" /
-  "السعر الثاني".
-- Invoice lines and search results carry no category: the app finds the
-  main key in the cached catalog by product id; if the product is not
-  cached it shows the generic names (follow-up 8).
+- The app never shows "السعر الأول" / "السعر الثاني" (Saleh, 2026-12-18).
+  `first` / `second` are API values only. "سعر 1" / "سعر 2" is the last
+  resort for a product whose main key is `null` or unknown.
+- Product cards, product details, catalog filters and every sale line use
+  these names. The server's `*_tier_label` texts are parsed, never shown.
+- Invoice lines are named from `items[].category_key` (target contract
+  below). Search results carry no category yet (follow-up 8).
 
 ### Product
 
@@ -230,7 +231,9 @@ category (follow-up 8).
   "address": "دمشق - المالكي", "notes": null, "created_at": "2026-12-17T21:57:11+00:00" }
 ```
 
-- `price_tier`: `first | second`. No role.
+- `price_tier`: `first | second`. No role. **Replaced in the target
+  contract by `type`** (see "Target: customer type and line prices"); the
+  app no longer reads or sends `price_tier` on a customer.
 - `shop_name`, `address`, `notes` may be `null`.
 - Inside an invoice the customer has only `id, name, shop_name, price_tier,
   price_tier_label, phone`.
@@ -262,8 +265,9 @@ category (follow-up 8).
 ```
 
 - `status`: `draft | final | cancelled | replaced`.
-- `price_tier`: `first | second`, per invoice. It defaults to the
-  customer's tier (`first` with no customer).
+- `price_tier`: `first | second`, per invoice (v12). **Dropped in the target
+  contract**: each item has its own `price_tier` (see "Target: customer type
+  and line prices"). The app ignores the invoice-level value.
 - `customer` is `null` for a walk-in sale.
 - Admins and workers get only `totals.adjusted` and the `adjusted_*` line
   amounts. `totals.real`, `real_unit_price` and `real_line_total` are sent
@@ -386,7 +390,8 @@ subcategory.
   Arabic-aware (prefix, article, taa marbuta), exact barcode and product
   code. The app calls it online with a 300 ms debounce, drops answers to
   older queries, and searches the cached catalog offline. Sale and purchase
-  pickers send `price_tier` = the invoice tier; the catalog draws each card
+  pickers send the tier a new line would get (customer type + main key)
+  once search results carry the main key (follow-up 8); the catalog draws each card
   from the cached product with the same id when it has one.
 - `/products/barcode/{code}` accepts a barcode or a product_code. The app
   URL-encodes `code` as one path segment.
@@ -439,6 +444,8 @@ saving it is never shown.
 | DELETE | `/customers/{id}` (admin) | | `null` |
 | GET | `/customers/{id}/account` (admin) | | account |
 
+- v12 rows above. **The app sends the target contract**: `?type=` and
+  `{name, type, …}` instead of `price_tier` (follow-up 10).
 - `search` matches name, shop_name and phone; `price_tier` filters.
 - `price_tier` outside `first | second`: `422` "فئة السعر لازم تكون: first
   أو second."
@@ -457,20 +464,24 @@ saving it is never shown.
 | Change quantity | PATCH | `/invoices/{id}/items/{item_id}` | `{quantity}` |
 | Remove item | DELETE | `/invoices/{id}/items/{item_id}` (not in the collection; to confirm) | |
 | Change tier / customer / notes | PATCH | `/invoices/{id}` | `{price_tier?, customer_id?, notes?}` |
+| Switch a line's price (target) | PATCH | `/invoices/{id}/items/{item_id}` | `{price_tier}` |
 | Edit prices (admin) | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` (per unit, in `currency`) |
 | Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode: "full"\|"debt", payment_currency, payment_method, due_date?}` |
 | Cancel (admin, draft only) | POST | `/invoices/{id}/cancel` | |
 
+- The app sends no `price_tier` on open or `PATCH /invoices/{id}` (target
+  contract, follow-up 10).
 - Every step returns the whole `Invoice`; the sale screen renders it as is.
-- **Invoice tier.** The sale screen has a switch "السعر الأول" / "السعر
-  الثاني" that sends `PATCH {price_tier}`; the server reprices the lines.
-  When the customer changes and the tier was not set by hand in this draft,
-  the app also sends the new customer's `price_tier`.
+- **Line price (target contract).** There is no invoice-level tier switch.
+  Each line shows the name of its price ("طبيب", "طالب", "جملة"…) and the
+  seller switches it with `PATCH /invoices/{id}/items/{item_id}
+  {price_tier}`. Changing the customer (`PATCH /invoices/{id}
+  {customer_id}`) re-prices the lines still on their default list price.
 - **Finalize.** The app offers only "مدفوعة" (`full`) and "دين" (`debt`,
   needs a customer: `customer_required`). It never sends `partial` or
   `paid_amount` (follow-up 3). A debt is paid later with "تسديد دين".
 - **25% warning** (admin, app only, nothing logged): when a new unit price
-  is more than 25% below the line's list price for the invoice tier, a
+  is more than 25% below the line's list price for the line's tier, a
   dialog "خصم كبير" / "السعر الجديد أقل من سعر {label} بـ {n}%." with
   "تأكيد السعر" / "تعديل". It never blocks. The list price comes from the
   cached catalog, else `GET /products/{id}`; if neither answers, no warning.
@@ -577,6 +588,69 @@ saving it is never shown.
   أولاً."), worker `403`.
 - The app never shows `unit_cost`, `line_total` or `total` after entry.
 
+## Target: customer type and line prices (not in v12 yet)
+
+Saleh, 2026-12-18. The app is built on this contract with the fake repos;
+Laravel v12 still has a customer `price_tier` and one tier per invoice
+(follow-up 10). Until the backend ships it, the app parses v12 without
+crashing: a customer with no `type` shows no type badge, and a line with no
+`price_tier` shows no price name.
+
+**Customer** — `type` replaces `price_tier`:
+
+```json
+{ "id": 11, "name": "د. ياسر عبد الله", "shop_name": "صيدلية الحياة",
+  "type": "pharmacist", "type_label": "صيدلي", "phone": "0944999888",
+  "address": "دمشق - المالكي", "notes": null, "created_at": "..." }
+```
+
+- `type`: `doctor | student | pharmacist | lab | public` (طبيب، طالب، صيدلي،
+  مخبر، عموم). No `price_tier`.
+- `POST /customers` and `PUT /customers/{id}`: `{name, type, shop_name?,
+  phone, address?, notes?}`. A bad value: `422 validation_failed` on key
+  `type`.
+- `GET /customers?type=` filters by type.
+
+**Invoice items** — each line has its own price:
+
+```json
+{ "id": 34, "product_id": 2, "product_name": "بروفين 400 ملغ (30 حبة)",
+  "quantity": 2, "price_tier": "first", "category_key": "pharmacists",
+  "adjusted_unit_price": {"usd":1.1278,"syp":150},
+  "adjusted_line_total": {"usd":2.2556,"syp":300} }
+```
+
+- `items[].price_tier`: `first | second`, the price the line is sold at.
+- `items[].category_key`: the product's main key (`category.key ??
+  category.parent.key`), which names the two prices (table above).
+- The invoice has no `price_tier` of its own; `POST /invoices/draft` and
+  `PATCH /invoices/{id}` no longer take one.
+
+**Default price of a new line** — set by the server from the customer's
+`type` and the line's `category_key` (the app has the same pure function,
+`defaultPriceTier`, only to show the price in search results):
+
+| Main key | `first` for | everyone else |
+| --- | --- | --- |
+| `human` | doctor | `second` |
+| `dental` | everyone except student | student → `second` |
+| `labs` | lab | `second` |
+| `pharmacists`, `braces`, `medical_devices` | pharmacist | `second` |
+| `null` or unknown | nobody (app proposal) | `second` |
+
+- Walk-in sale (no customer) = `public`.
+
+**Switch one line** — `PATCH /invoices/{id}/items/{item_id}
+{price_tier: "first" | "second"}` (draft only, any seller). Answers the whole
+`Invoice`. The line takes the list price of the new tier; a hand-edited
+price is dropped. `404 not_found` for an unknown item. The same route still
+takes `{quantity}`.
+
+**Customer change** — `PATCH /invoices/{id} {customer_id}` re-prices every
+line that is still on its default list price. Lines the seller switched by
+hand or whose price was edited keep their tier and price (app proposal,
+mirrors "the tier follows the customer unless set by hand").
+
 ## Not used by the app
 
 Dashboard-only in the collection: set exchange rate and its history,
@@ -613,6 +687,21 @@ says what the app does until then.
 8. Add the main category key to invoice items and `/products/search`
    results, so lines can be labelled without the cache.
 9. USD amounts still have 4 decimals (low priority). The app shows 2.
+10. **HIGH (target contract, not in v12 yet).** Customer type and per-line
+    prices, as in "Target: customer type and line prices":
+    - `customer.type`: `doctor | student | pharmacist | lab | public` (+
+      `type_label`); drop `customer.price_tier`; `?type=` filter.
+    - `items[].price_tier` (`first | second`) + `items[].category_key`;
+      default set by the server from customer type + main key (table).
+    - `PATCH /invoices/{id}/items/{item} {price_tier}` switches one line.
+    - Changing the draft's customer re-prices lines still on list price.
+    - Drop the invoice-level `price_tier` (draft open, `PATCH
+      /invoices/{id}`, invoice JSON).
+    - To confirm with the backend: the default for a `null` or unknown main
+      key (the app assumes `second`), and whether lines switched by hand
+      keep their tier on a customer change (the app assumes yes).
+    Until then the app, run against v12, sends `type` (Laravel answers
+    `422` on `price_tier`) and shows no price name on lines.
 
 Also noted, not asked yet:
 

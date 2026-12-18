@@ -41,6 +41,15 @@ final class SalesRepoImpl
   );
 
   @override
+  Future<ApiResult<InvoiceModel>> changeLineTier(
+    int id,
+    int itemId,
+    PriceTier tier,
+  ) => apiCall(
+    () => _api.changeItem(id, itemId, LinePriceTierRequest(tier).toJson()),
+  );
+
+  @override
   Future<ApiResult<InvoiceModel>> removeItem(int id, int itemId) =>
       apiCall(() => _api.removeItem(id, itemId));
 

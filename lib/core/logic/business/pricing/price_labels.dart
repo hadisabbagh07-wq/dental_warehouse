@@ -1,7 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 /// The two prices every product has, with the exact Laravel keys of
-/// `prices` and the values of `price_tier` (customers and invoices).
+/// `prices` and the values of `items[].price_tier`. Internal only: the UI
+/// always names a price by its category (`PriceLabelSet`).
 @JsonEnum()
 enum PriceTier { first, second }
 
@@ -20,8 +21,8 @@ enum PriceLabelSet {
   /// pharmacists, braces, medical_devices: صيدلي / عموم.
   pharmacistPublic,
 
-  /// A null or unknown main key: "السعر الأول" / "السعر الثاني".
-  generic,
+  /// Last resort for a null or unknown main key: "سعر 1" / "سعر 2".
+  fallback,
 }
 
 /// The main category key of a product: its own `key`, else its parent's.
@@ -31,11 +32,11 @@ String? mainCategoryKey({required String? key, required String? parentKey}) =>
 
 /// The one function that names a product's prices (CLAUDE.md section 1).
 /// [table] is `KPriceLabels.byMainKey`; it is passed in so this file stays
-/// pure Dart. A null or unknown main key gives [PriceLabelSet.generic].
+/// pure Dart. A null or unknown main key gives [PriceLabelSet.fallback].
 PriceLabelSet priceLabelsFor({
   required String? key,
   required String? parentKey,
   required Map<String, PriceLabelSet> table,
 }) =>
     table[mainCategoryKey(key: key, parentKey: parentKey)] ??
-    PriceLabelSet.generic;
+    PriceLabelSet.fallback;

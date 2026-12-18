@@ -32,7 +32,7 @@ CustomersRepoImpl _over(HttpClientAdapter adapter) => CustomersRepoImpl(
 
 CustomerDraft _draftOf(Map<String, Object?> body) => CustomerDraft.validate(
   name: body['name']! as String,
-  priceTier: PriceTier.values.byName(body['price_tier']! as String),
+  type: CustomerType.values.byName(body['type']! as String),
   phone: body['phone']! as String,
   shopName: body['shop_name'] as String? ?? '',
   address: body['address'] as String? ?? '',
@@ -51,14 +51,14 @@ void main() {
   });
 
   test(
-    'list sends search, price_tier and page; a blank search is left out',
+    'list sends search, type and page; a blank search is left out',
     () async {
       await repo.list(query: '   ', page: 2);
-      await repo.list(query: ' حداد ', priceTier: PriceTier.first);
+      await repo.list(query: ' حداد ', type: CustomerType.doctor);
       expect(server.requests[0].uri.queryParameters, {'page': '2'});
       expect(server.requests[1].uri.queryParameters, {
         'search': 'حداد',
-        'price_tier': 'first',
+        'type': 'doctor',
         'page': '1',
       });
     },
@@ -68,12 +68,19 @@ void main() {
     'an edit is a PUT of the collection body, cleared fields as null',
     () async {
       final fixture = apiFixture('07_customers/update_customer__success_200');
-      final body = fixture.requestBody! as Map<String, Object?>;
+      // v12 sends `price_tier`; the target contract sends `type` instead.
+      final body = {
+        for (final MapEntry(:key, :value)
+            in (fixture.requestBody! as Map<String, Object?>).entries)
+          if (key != 'price_tier') key: value,
+        'type': 'pharmacist',
+      };
       await repo.update(const CustomerId(9), _draftOf(body));
       final sent = server.requests.single;
       expect(sent.method, 'PUT');
       expect(sent.path, '/customers/9');
       expect(sent.data, {...body, 'notes': null});
+      expect((sent.data as Map).containsKey('price_tier'), isFalse);
     },
   );
 
@@ -97,12 +104,13 @@ void main() {
             ).create(
               _draftOf({
                 'name': 'ريم سليمان',
-                'price_tier': 'first',
+                'type': 'student',
                 'phone': '0966123456',
               }),
             ))
             .dataOrNull!;
-    expect(created.priceTier, PriceTier.first);
+    // v12 answers with price_tier and no type yet.
+    expect(created.type, isNull);
     expect(created.shopName, isNull);
 
     final deleted = await _over(
@@ -124,11 +132,7 @@ void main() {
               ),
             ).update(
               const CustomerId(9),
-              _draftOf({
-                'name': 'x',
-                'price_tier': 'second',
-                'phone': '0944000111',
-              }),
+              _draftOf({'name': 'x', 'type': 'public', 'phone': '0944000111'}),
             ))
             .errorOrNull!;
     expect(forbidden.type, ApiErrorType.permission);
@@ -143,28 +147,26 @@ void main() {
                 ),
               ),
             ).create(
-              _draftOf({
-                'name': 'x',
-                'price_tier': 'second',
-                'phone': '0944000111',
-              }),
+              _draftOf({'name': 'x', 'type': 'public', 'phone': '0944000111'}),
             ))
             .errorOrNull!;
     expect(invalid.type, ApiErrorType.validation);
-    expect(invalid.fieldErrors.keys, [CustomerDraft.priceTierField]);
+    // v12 names the old field; the target contract names `type`.
+    expect(invalid.fieldErrors.keys, ['price_tier']);
+    expect(CustomerDraft.typeField, 'type');
   });
 
-  test('a bad price_tier is an unknown error, not a crash', () async {
+  test('a customer with an unknown type is shown without one', () async {
     final row = {
       ...apiData('07_customers/show_customer__success_200')!
           as Map<String, Object?>,
-      'price_tier': 'third',
+      'type': 'hospital',
     };
     final result = await _over(
       FakeAdapter(
         body: {'success': true, 'code': 200, 'message': '', 'data': row},
       ),
     ).get(const CustomerId(11));
-    expect(result.errorOrNull?.type, ApiErrorType.unknown);
+    expect(result.dataOrNull?.type, isNull);
   });
 }

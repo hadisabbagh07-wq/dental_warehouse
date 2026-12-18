@@ -320,6 +320,14 @@
   "@customersLoadError": {
     "description": "Customers list failed to load."
   },
+  "customerTypeDoctor": "طبيب",
+  "customerTypeStudent": "طالب",
+  "customerTypePharmacist": "صيدلي",
+  "customerTypeLab": "مخبر",
+  "customerTypePublic": "عموم",
+  "@customerTypeDoctor": {
+    "description": "Customer type (target Laravel `type`); the server `type_label` wins when sent."
+  },
   "customerDetailsTitle": "تفاصيل الزبون",
   "@customerDetailsTitle": {
     "description": "Customer details page title."
@@ -360,7 +368,7 @@
   "@customerNameLabel": {
     "description": "Field label."
   },
-  "customerTypeLabel": "فئة السعر",
+  "customerTypeLabel": "نوع الزبون",
   "@customerTypeLabel": {
     "description": "Field label."
   },
@@ -435,7 +443,7 @@
   "@nameRequired": {
     "description": "Validation."
   },
-  "roleRequired": "اختر فئة السعر.",
+  "roleRequired": "اختر نوع الزبون.",
   "@roleRequired": {
     "description": "Validation."
   },
@@ -1175,8 +1183,16 @@
   "priceTierDoctorLong": "سعر الطبيب",
   "priceTierPharmacistLong": "سعر الصيدلي",
   "priceTierPublicLong": "سعر العموم",
-  "priceTierFirst": "السعر الأول",
-  "priceTierSecond": "السعر الثاني",
+  "priceTierFallbackFirst": "سعر 1",
+  "priceTierFallbackSecond": "سعر 2",
+  "@priceTierFallbackFirst": {
+    "description": "Last-resort name of a product's first price when its main category key is null or unknown. Never shown for a known category."
+  },
+  "salePriceUsed": "السعر المعتمد: {name}",
+  "@salePriceUsed": {
+    "description": "Sale line: screen-reader label of the price switch. name: the price name, e.g. طبيب.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "priceTierWholesale": "جملة",
   "priceTierRetail": "مفرق",
   "priceTierWholesaleLong": "سعر الجملة",
