@@ -605,6 +605,11 @@ product opens on its page and joins the device cache.
   `errors["items.N.barcode"]` ("لا يوجد منتج بهذا الباركود. ضيف المنتج
   أولاً."), worker `403`.
 - The app never shows `unit_cost`, `line_total` or `total` after entry.
+- The app does not parse `unit_cost`, `line_total` or `total` at all
+  (`PurchaseModel` has no such fields), so no cost reaches a widget or the
+  cache. The list shows supplier, number, date, status, line count and
+  total quantity; the details show each line's product, quantity and
+  `stock_after` ("المخزون الآن").
 
 ## Target: customer type and line prices (not in v12 yet)
 

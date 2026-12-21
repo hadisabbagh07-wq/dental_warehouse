@@ -1923,5 +1923,132 @@
   "productNameRequired": "اكتب اسم المنتج.",
   "@productNameRequired": {
     "description": "Validation: product name missing"
+  },
+  "purchasesTitle": "فواتير الشراء",
+  "@purchasesTitle": {
+    "description": "Purchases list title and home action (admin)"
+  },
+  "purchasesSearchHint": "ابحث برقم الفاتورة أو المورّد",
+  "@purchasesSearchHint": {
+    "description": "Purchases search placeholder"
+  },
+  "purchasesEmptyTitle": "لا توجد فواتير شراء بعد",
+  "@purchasesEmptyTitle": {
+    "description": "Purchases: none yet"
+  },
+  "purchasesEmptyMessage": "اضغط «فاتورة شراء جديدة» لإدخال بضاعة إلى المستودع.",
+  "@purchasesEmptyMessage": {
+    "description": "Purchases: none yet, what to do"
+  },
+  "purchasesNoResultsTitle": "لا توجد نتائج",
+  "@purchasesNoResultsTitle": {
+    "description": "Purchases: search found nothing"
+  },
+  "purchasesNoResultsMessage": "جرّب رقم الفاتورة أو جزءاً من اسم المورّد أو رقم فاتورته.",
+  "@purchasesNoResultsMessage": {
+    "description": "Purchases: search found nothing, what to try"
+  },
+  "purchasesLoadError": "تعذّر تحميل فواتير الشراء",
+  "@purchasesLoadError": {
+    "description": "Purchases list failed"
+  },
+  "purchaseCounts": "الأصناف {items} · الكمية {quantity}",
+  "@purchaseCounts": {
+    "description": "Purchase row: number of lines and pieces",
+    "placeholders": {
+      "items": {
+        "type": "int"
+      },
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "purchaseSupplierInvoice": "فاتورة المورّد {number}",
+  "@purchaseSupplierInvoice": {
+    "description": "Purchase row: the supplier's invoice number",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseDetailsTitle": "فاتورة شراء",
+  "@purchaseDetailsTitle": {
+    "description": "Purchase details app bar"
+  },
+  "purchaseNotFoundTitle": "فاتورة الشراء غير موجودة",
+  "@purchaseNotFoundTitle": {
+    "description": "Purchase details: 404"
+  },
+  "purchaseNotFoundMessage": "ربما أُدخل رقم خاطئ. ارجع إلى فواتير الشراء واختر الفاتورة من القائمة.",
+  "@purchaseNotFoundMessage": {
+    "description": "Purchase details: 404, what to do"
+  },
+  "purchaseLoadError": "تعذّر تحميل فاتورة الشراء",
+  "@purchaseLoadError": {
+    "description": "Purchase details failed"
+  },
+  "purchaseInfoTitle": "بيانات الفاتورة",
+  "@purchaseInfoTitle": {
+    "description": "Purchase details: info card title"
+  },
+  "purchaseSupplierLabel": "المورّد",
+  "@purchaseSupplierLabel": {
+    "description": "Purchase details: supplier"
+  },
+  "purchaseSupplierInvoiceLabel": "رقم فاتورة المورّد",
+  "@purchaseSupplierInvoiceLabel": {
+    "description": "Purchase details: supplier invoice number"
+  },
+  "purchaseDateLabel": "تاريخ الشراء",
+  "@purchaseDateLabel": {
+    "description": "Purchase details: date"
+  },
+  "purchaseCurrencyLabel": "عملة الفاتورة",
+  "@purchaseCurrencyLabel": {
+    "description": "Purchase details: currency"
+  },
+  "purchaseEnteredByLabel": "أدخلها",
+  "@purchaseEnteredByLabel": {
+    "description": "Purchase details: who entered it"
+  },
+  "purchaseCancelledByLabel": "ألغاها",
+  "@purchaseCancelledByLabel": {
+    "description": "Purchase details: who cancelled it"
+  },
+  "purchaseNotesLabel": "ملاحظات",
+  "@purchaseNotesLabel": {
+    "description": "Purchase details: notes"
+  },
+  "purchaseLinesTitle": "المنتجات",
+  "@purchaseLinesTitle": {
+    "description": "Purchase details: lines card title"
+  },
+  "purchaseLineQuantity": "الكمية {quantity}",
+  "@purchaseLineQuantity": {
+    "description": "Purchase line: quantity bought",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "purchaseLineStockNow": "المخزون الآن {stock}",
+  "@purchaseLineStockNow": {
+    "description": "Purchase line: stock after the purchase",
+    "placeholders": {
+      "stock": {
+        "type": "int"
+      }
+    }
+  },
+  "purchaseCostsHidden": "التكاليف لا تظهر في التطبيق.",
+  "@purchaseCostsHidden": {
+    "description": "Purchase details: why no amounts"
+  },
+  "backToPurchases": "العودة إلى فواتير الشراء",
+  "@backToPurchases": {
+    "description": "Purchase details: back action"
   }
 }

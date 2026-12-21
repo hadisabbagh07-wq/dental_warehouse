@@ -14,6 +14,8 @@ import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
+import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dart';
+import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
@@ -49,6 +51,13 @@ void registerFakeRepos(GetIt sl) {
     // Laravel invoices: plays the server for the signed-in user.
     ..registerLazySingleton<SaleDraftRepo>(
       () => FakeSalesRepo(user: () => sl<SessionCubit>().state.user),
+    )
+    ..registerLazySingleton<PurchasesRepo>(
+      () => FakePurchasesRepo(
+        isAdmin: () =>
+            sl<SessionCubit>().state.user?.can(Permission.managePurchases) ??
+            false,
+      ),
     )
     ..registerLazySingleton<RecognitionRepo>(FakeRecognitionRepo.new)
     ..registerLazySingleton<OcrCatalogSource>(() => const FakeOcrCatalog());

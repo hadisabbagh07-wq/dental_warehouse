@@ -112,13 +112,16 @@ void main() {
     }
     // Workers sell but do not buy from suppliers.
     expect(find.text('فاتورة مبيع جديدة'), findsWidgets);
-    expect(find.text('فاتورة شراء جديدة'), findsNothing);
+    expect(find.text('فواتير الشراء'), findsNothing);
   });
 
   testWidgets('an admin sees the purchase action', (tester) async {
     await _pumpApp(tester, token: _adminToken);
     await _settle(tester);
     expect(find.text('مدير'), findsOneWidget);
+    expect(find.text('فواتير الشراء'), findsOneWidget);
+    await tester.tap(find.text('فواتير الشراء'));
+    await _settle(tester);
     expect(find.text('فاتورة شراء جديدة'), findsOneWidget);
     await tester.tap(find.text('فاتورة شراء جديدة'));
     await _settle(tester);
