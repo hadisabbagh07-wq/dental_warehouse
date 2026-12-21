@@ -31,6 +31,9 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
   /// The multipart fields of the last `POST /products`.
   Map<String, String>? createdFields;
 
+  /// The files of the last `POST /products` (the photo is `image`).
+  List<MapEntry<String, MultipartFile>> createdFiles = const [];
+
   /// Plays `POST /products` with the fake's rules (same codes, same
   /// conversion); the new product joins [products].
   late final FakeCatalogRepo _writer = FakeCatalogRepo(
@@ -131,6 +134,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
 
   Future<ResponseBody> _create(FormData form) async {
     final f = createdFields = {for (final e in form.fields) e.key: e.value};
+    createdFiles = [...form.files];
     final currency = MoneyCurrency.values.byName(f['price_currency']!);
     MoneyValue amount(String key) =>
         MoneyValue.parse(f[key], currency.currency);

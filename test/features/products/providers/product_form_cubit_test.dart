@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
@@ -13,6 +14,8 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/photo_fakes.dart';
 
 /// Records what is sent, then answers like the fake server.
 final class _Spy implements ProductsWriter {
@@ -31,14 +34,16 @@ final class _Spy implements ProductsWriter {
 void main() {
   late FakeCatalogRepo server;
   late _Spy spy;
+  late FakePhotoPicker photos;
 
   setUp(() {
     server = FakeCatalogRepo(latency: Duration.zero);
     spy = _Spy(server);
+    photos = FakePhotoPicker();
   });
 
   ProductFormCubit cubit() =>
-      ProductFormCubit(server, spy, startCurrency: Currency.usd);
+      ProductFormCubit(server, spy, photos, startCurrency: Currency.usd);
 
   ProductFormEditing editing(ProductFormCubit c) =>
       c.state as ProductFormEditing;
@@ -171,6 +176,7 @@ void main() {
     final c = ProductFormCubit(
       worker,
       _Spy(worker),
+      photos,
       startCurrency: Currency.usd,
     );
     addTearDown(c.close);
@@ -179,5 +185,74 @@ void main() {
     await c.submit();
     expect(editing(c).error?.code, ApiCodes.forbidden);
     expect(editing(c).fieldErrors, isEmpty);
+  });
+
+  group('photo', () {
+    test('a photo from the camera is uploaded with the product', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      fill(c);
+      await c.pickPhoto(PhotoSource.camera);
+      expect(photos.asked, [PhotoSource.camera]);
+      expect(editing(c).values.photo, same(samplePhoto));
+      await c.submit();
+      expect(spy.sent.single.image, same(samplePhoto));
+    });
+
+    test('empty starting quantity and stock alert start empty and are not '
+        'sent (server defaults)', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      expect(editing(c).values.initialStock, isEmpty);
+      expect(editing(c).values.minStockAlert, isEmpty);
+      fill(c);
+      await c.submit();
+      final fields = spy.sent.single.toFields();
+      expect(fields, isNot(contains('initial_stock')));
+      expect(fields, isNot(contains('min_stock_alert')));
+    });
+
+    test('no photo: nothing is uploaded', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      fill(c);
+      await c.submit();
+      expect(spy.sent.single.image, isNull);
+    });
+
+    test('cancelling keeps the current photo; remove clears it', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      await c.pickPhoto(PhotoSource.gallery);
+      photos.next = const PhotoPickCancelled();
+      await c.pickPhoto(PhotoSource.gallery);
+      expect(editing(c).values.photo, same(samplePhoto));
+      c.removePhoto();
+      expect(editing(c).values.photo, isNull);
+    });
+
+    test('a refused camera or a failure is an error under the photo; a new '
+        'photo clears it', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      photos.next = const PhotoPickDenied();
+      await c.pickPhoto(PhotoSource.camera);
+      expect(editing(c).fieldErrors[ProductFormCubit.photoField], [
+        PhotoError.accessDenied,
+      ]);
+      photos.next = const PhotoPickFailed();
+      await c.pickPhoto(PhotoSource.camera);
+      expect(editing(c).fieldErrors[ProductFormCubit.photoField], [
+        PhotoError.failed,
+      ]);
+      photos.next = PhotoPicked(samplePhoto);
+      await c.pickPhoto(PhotoSource.camera);
+      expect(editing(c).fieldErrors, isNot(contains('image')));
+    });
   });
 }

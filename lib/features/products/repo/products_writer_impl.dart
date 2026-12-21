@@ -19,14 +19,26 @@ final class ProductsWriterImpl implements ProductsWriter {
 
   @override
   Future<ApiResult<ProductModel>> create(CreateProductRequest request) async {
-    final result = await apiCall(
-      () => _api.create(FormData.fromMap(request.toFields())),
-    );
+    final result = await apiCall(() => _api.create(_form(request)));
     if (result case Failure(:final error)) return Failure(error);
     final checked = await ErrorHandler.guard(
       () async => result.dataOrNull!..validate(),
     );
     if (checked case Success(:final data)) await _cache.saveProducts([data]);
     return checked;
+  }
+
+  /// The text fields, plus the photo as the file `image` when there is one.
+  static FormData _form(CreateProductRequest request) {
+    final form = FormData.fromMap(request.toFields());
+    if (request.image case final photo?) {
+      form.files.add(
+        MapEntry(
+          'image',
+          MultipartFile.fromBytes(photo.bytes, filename: photo.fileName),
+        ),
+      );
+    }
+    return form;
   }
 }

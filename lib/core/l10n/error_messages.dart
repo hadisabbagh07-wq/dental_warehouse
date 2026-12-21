@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/logic/business/validation/product_draft.da
 import 'package:dental_warehouse/core/logic/business/validation/purchase_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 
 /// Arabic copy for errors. Server messages arrive in Arabic and are shown
 /// as sent; local codes (for example [CredentialsError]) are translated.
@@ -28,6 +29,8 @@ extension ErrorMessages on AppLocalizations {
     PurchaseDraftError.quantityInvalid => purchaseQuantityInvalid,
     PurchaseDraftError.costRequired => purchaseUnitCostRequired,
     PurchaseDraftError.priceNotPositive => purchasePriceNotPositive,
+    PhotoError.accessDenied => photoAccessDenied,
+    PhotoError.failed => photoFailed,
     AmountError.invalid => amountInvalid,
     AmountError.tooManyDecimals => amountTooManyDecimals,
     _ => codeOrMessage,
