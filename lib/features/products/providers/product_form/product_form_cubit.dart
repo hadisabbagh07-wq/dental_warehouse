@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_state.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -15,11 +16,52 @@ export 'package:dental_warehouse/features/products/providers/product_form/produc
 /// retried automatically (a retry could add the product twice). The cost
 /// is typed once and never shown again.
 class ProductFormCubit extends Cubit<ProductFormState> {
-  new(this._catalog, this._writer, {this.startCurrency = Currency.syp})
-    : super(const ProductFormState.loading());
+  new(
+    this._catalog,
+    this._writer,
+    this._photos, {
+    this.startCurrency = Currency.syp,
+  }) : super(const ProductFormState.loading());
 
   final CatalogReader _catalog;
   final ProductsWriter _writer;
+  final PhotoPicker _photos;
+
+  /// The field (Laravel key) of the photo.
+  static const photoField = 'image';
+
+  /// Takes or chooses the product photo. Cancelling keeps the current
+  /// one; a refused camera or library is an error under the photo.
+  Future<void> pickPhoto(PhotoSource source) async {
+    final s = state;
+    if (s is! ProductFormEditing || s.submitting) return;
+    final result = await _photos.pick(source);
+    if (isClosed) return;
+    switch (result) {
+      case PhotoPicked(:final photo):
+        edit(photoField, (v) => v.copyWith(photo: photo));
+      case PhotoPickCancelled():
+        return;
+      case PhotoPickDenied() || PhotoPickFailed():
+        final now = state;
+        if (now is! ProductFormEditing) return;
+        emit(
+          now.copyWith(
+            fieldErrors: {
+              ...now.fieldErrors,
+              photoField: [
+                if (result is PhotoPickDenied)
+                  PhotoError.accessDenied
+                else
+                  PhotoError.failed,
+              ],
+            },
+          ),
+        );
+    }
+  }
+
+  void removePhoto() => edit(photoField, (v) => v.copyWith(photo: null));
 
   /// The price currency the form starts with (the app's display currency).
   final Currency startCurrency;
@@ -89,7 +131,9 @@ class ProductFormCubit extends Cubit<ProductFormState> {
     }
     final valid = draft.valueOrNull!;
     emit(s.copyWith(submitting: true, fieldErrors: const {}, error: null));
-    final result = await _writer.create(CreateProductRequest.fromDraft(valid));
+    final result = await _writer.create(
+      CreateProductRequest.fromDraft(valid, image: v.photo),
+    );
     if (isClosed) return;
     switch (result) {
       case Success(:final data):

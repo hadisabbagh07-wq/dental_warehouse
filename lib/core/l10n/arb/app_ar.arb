@@ -2154,5 +2154,45 @@
   "purchasePriceNotPositive": "أدخل سعراً أكبر من صفر",
   "@purchasePriceNotPositive": {
     "description": "New purchase: an optional new price typed as zero"
+  },
+  "productPhotoLabel": "صورة المنتج (اختياري)",
+  "@productPhotoLabel": {
+    "description": "Add product: photo field"
+  },
+  "productPhotoAdd": "إضافة صورة",
+  "@productPhotoAdd": {
+    "description": "Add product: photo button and sheet title"
+  },
+  "productPhotoHint": "صورة واضحة للعبوة تساعد البائع على التعرّف على المنتج.",
+  "@productPhotoHint": {
+    "description": "Add product: photo sheet text"
+  },
+  "productPhotoCamera": "التقاط صورة",
+  "@productPhotoCamera": {
+    "description": "Add product: camera"
+  },
+  "productPhotoGallery": "اختيار من الصور",
+  "@productPhotoGallery": {
+    "description": "Add product: library"
+  },
+  "productPhotoChange": "تغيير الصورة",
+  "@productPhotoChange": {
+    "description": "Add product: change photo"
+  },
+  "productPhotoRemove": "حذف الصورة",
+  "@productPhotoRemove": {
+    "description": "Add product: remove photo"
+  },
+  "productPhotoPreview": "صورة المنتج المختارة",
+  "@productPhotoPreview": {
+    "description": "Add product: preview semantics"
+  },
+  "photoAccessDenied": "لا يمكن فتح الكاميرا أو الصور. اسمح بها من إعدادات الهاتف.",
+  "@photoAccessDenied": {
+    "description": "Photo: access refused"
+  },
+  "photoFailed": "تعذّر أخذ الصورة. حاول مرة أخرى.",
+  "@photoFailed": {
+    "description": "Photo: other failure"
   }
 }

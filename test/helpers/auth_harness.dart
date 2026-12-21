@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -34,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_caching_services.dart';
+import 'photo_fakes.dart';
 import 'scan_fakes.dart';
 import 'test_app.dart';
 
@@ -75,6 +77,9 @@ final class AuthHarness {
   final FakePhotoTextReader photoText = FakePhotoTextReader();
   final FakePhotoBarcodeReader photoCodes = FakePhotoBarcodeReader();
   final FakePhotoFiles photoFiles = FakePhotoFiles();
+
+  /// The product photo (add product): answers a sample photo.
+  final FakePhotoPicker photos = FakePhotoPicker();
 
   /// The session of the last [install].
   late SessionCubit session;
@@ -140,6 +145,7 @@ final class AuthHarness {
       ..registerSingleton<PhotoTextReader>(photoText)
       ..registerSingleton<PhotoBarcodeReader>(photoCodes)
       ..registerSingleton<PhotoFiles>(photoFiles)
+      ..registerSingleton<PhotoPicker>(photos)
       ..registerSingleton<OcrCatalogSource>(const FakeOcrCatalog())
       // Purchases (admin): the server's 403 for a worker comes from the
       // session's permissions.

@@ -1,5 +1,7 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
@@ -8,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/catalog_app.dart';
 import '../../../../helpers/customers_app.dart' show appRouter, settle;
+import '../../../../helpers/photo_fakes.dart';
 import '../../../../helpers/product_form_app.dart';
 
 // Arabic copy the user sees (app_ar.arb).
@@ -85,6 +88,41 @@ void main() {
     await tapInForm(tester, find.widgetWithText(AppButton, _save));
     expect(find.byType(StatusBanner), findsOneWidget);
     expect(find.byType(ProductFormScreen), findsOneWidget);
+  });
+
+  testWidgets('a photo: camera or photos, a preview, change and remove', (
+    tester,
+  ) async {
+    await openProductForm(tester);
+    final photos = sl<PhotoPicker>() as FakePhotoPicker;
+    final add = find.widgetWithText(AppButton, 'إضافة صورة');
+    await tapInForm(tester, add);
+    expect(find.text('التقاط صورة'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'اختيار من الصور'));
+    await settle(tester);
+    expect(photos.asked, [PhotoSource.gallery]);
+    expect(find.widgetWithText(AppButton, 'تغيير الصورة'), findsOneWidget);
+    expect(find.byType(Image), findsWidgets);
+    expect(add, findsNothing);
+    await tapInForm(tester, find.widgetWithText(AppButton, 'حذف الصورة'));
+    expect(find.widgetWithText(AppButton, 'تغيير الصورة'), findsNothing);
+    expect(add, findsOneWidget);
+  });
+
+  testWidgets('a refused camera says how to allow it', (tester) async {
+    await openProductForm(tester);
+    (sl<PhotoPicker>() as FakePhotoPicker).next = const PhotoPickDenied();
+    await tapInForm(tester, find.widgetWithText(AppButton, 'إضافة صورة'));
+    await tester.tap(find.widgetWithText(AppButton, 'التقاط صورة'));
+    await settle(tester);
+    await showInForm(
+      tester,
+      find.text('لا يمكن فتح الكاميرا أو الصور. اسمح بها من إعدادات الهاتف.'),
+    );
+    expect(
+      find.text('لا يمكن فتح الكاميرا أو الصور. اسمح بها من إعدادات الهاتف.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('leaving with typed changes asks first', (tester) async {

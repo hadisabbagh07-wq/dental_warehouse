@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:meta/meta.dart';
 
@@ -25,23 +26,26 @@ final class CreateProductRequest {
     this.description,
     this.initialStock,
     this.minStockAlert,
+    this.image,
   });
 
   /// The validated form (`ProductDraft.validate`).
-  factory fromDraft(ProductDraft d) => CreateProductRequest(
-    name: d.name,
-    categoryId: d.categoryId,
-    priceCurrency: MoneyCurrency.of(d.currency),
-    costPrice: d.costPrice,
-    firstPrice: d.firstPrice,
-    secondPrice: d.secondPrice,
-    productCode: d.productCode,
-    manufacturer: d.manufacturer,
-    barcode: d.barcode,
-    description: d.description,
-    initialStock: d.initialStock,
-    minStockAlert: d.minStockAlert,
-  );
+  factory fromDraft(ProductDraft d, {PickedPhoto? image}) =>
+      CreateProductRequest(
+        name: d.name,
+        categoryId: d.categoryId,
+        priceCurrency: MoneyCurrency.of(d.currency),
+        costPrice: d.costPrice,
+        firstPrice: d.firstPrice,
+        secondPrice: d.secondPrice,
+        productCode: d.productCode,
+        manufacturer: d.manufacturer,
+        barcode: d.barcode,
+        description: d.description,
+        initialStock: d.initialStock,
+        minStockAlert: d.minStockAlert,
+        image: image,
+      );
 
   final String name;
   final int categoryId;
@@ -57,6 +61,9 @@ final class CreateProductRequest {
   final String? description;
   final int? initialStock;
   final int? minStockAlert;
+
+  /// Optional product photo, sent as the multipart file `image`.
+  final PickedPhoto? image;
 
   /// The multipart text fields, with the exact Laravel keys. Amounts go as
   /// their exact decimal text; empty optional fields are left out.
