@@ -200,6 +200,20 @@ void main() {
       expect(spy.sent.single.image, same(samplePhoto));
     });
 
+    test('empty starting quantity and stock alert start empty and are not '
+        'sent (server defaults)', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      expect(editing(c).values.initialStock, isEmpty);
+      expect(editing(c).values.minStockAlert, isEmpty);
+      fill(c);
+      await c.submit();
+      final fields = spy.sent.single.toFields();
+      expect(fields, isNot(contains('initial_stock')));
+      expect(fields, isNot(contains('min_stock_alert')));
+    });
+
     test('no photo: nothing is uploaded', () async {
       final c = cubit();
       addTearDown(c.close);

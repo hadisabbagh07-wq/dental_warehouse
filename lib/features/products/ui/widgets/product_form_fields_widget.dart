@@ -167,7 +167,6 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           _stock,
           (v, t) => v.copyWith(initialStock: t),
           count: true,
-          hint: '0',
         ),
         gap,
         text(
@@ -176,7 +175,6 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           _alert,
           (v, t) => v.copyWith(minStockAlert: t),
           count: true,
-          hint: '0',
         ),
         gap,
         ProductPhotoFieldWidget(state: s),

@@ -418,7 +418,8 @@ In the app (admin, `/products/new`, "إضافة منتج" on the catalog): name,
 category (main, then an optional subcategory), price currency, cost, the two
 sale prices named by the main category ("سعر الطبيب" / "سعر الطالب"…, shown
 only once a category is chosen), then optional code, barcode, manufacturer,
-initial stock, low-stock alert and description. Checked locally first
+initial stock, low-stock alert and description (both counts start empty;
+empty is not sent, so the server default applies). Checked locally first
 (`ProductDraft`), sent once (never retried), and `422` field errors show
 under their fields. An optional photo (camera or photos, `image_picker`,
 ADR-0007) is sent as the multipart file `image`, scaled to at most 1600 px,
