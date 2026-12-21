@@ -11,6 +11,7 @@ import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/product_photo_field_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_prices_fields_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,6 +178,8 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           count: true,
           hint: '0',
         ),
+        gap,
+        ProductPhotoFieldWidget(state: s),
         gap,
         text(
           ProductDraft.descriptionField,

@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>نحتاج الكاميرا لقراءة الباركود وتصوير المنتج. لا تُحفظ الصور ولا تُرسل إلا للتعرّف على المنتج.</string>
+	<string>نحتاج الكاميرا لقراءة الباركود وتصوير المنتج. لا تُرسل الصور إلا للتعرّف على المنتج أو كصورة لمنتج جديد يضيفه المدير.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>نحتاج الصور لاختيار صورة لمنتج جديد. تُرسل الصورة المختارة فقط.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

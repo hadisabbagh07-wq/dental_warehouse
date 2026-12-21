@@ -53,7 +53,28 @@ void main() {
     await openProductForm(tester);
     await fillDentalProduct(tester, code: fakeCatalog.first.productCode);
     await tapInForm(tester, save);
+    final code = formField('رمز المنتج (اختياري)');
+    await showInForm(tester, code, up: true);
+    await tester.ensureVisible(code);
     await shoot(tester, 'product_form_code_used_light');
+  });
+
+  testWidgets('a photo chosen', (tester) async {
+    await openProductForm(tester);
+    await fillDentalProduct(tester);
+    await tapInForm(tester, find.widgetWithText(AppButton, 'إضافة صورة'));
+    await tester.tap(find.widgetWithText(AppButton, 'التقاط صورة'));
+    await settle(tester);
+    // Decode the preview for real before the shot.
+    final preview = find.byType(Image).evaluate().map((e) => e.widget);
+    await tester.runAsync(() async {
+      for (final image in preview.cast<Image>()) {
+        await precacheImage(image.image, tester.element(find.byType(App)));
+      }
+    });
+    await showInForm(tester, find.widgetWithText(AppButton, 'حذف الصورة'));
+    await tester.ensureVisible(find.text('صورة المنتج (اختياري)'));
+    await shoot(tester, 'product_form_photo_light');
   });
 
   testWidgets('the form at 1.3x text', (tester) async {

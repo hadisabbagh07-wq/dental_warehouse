@@ -415,5 +415,15 @@
   "purchaseLineBarcode": "Barcode {code}",
   "purchaseNewPriceLabel": "New {name} (optional)",
   "purchaseRemoveLine": "Remove {name} from the purchase",
-  "purchasePriceNotPositive": "Enter a price above zero"
+  "purchasePriceNotPositive": "Enter a price above zero",
+  "productPhotoLabel": "Product photo (optional)",
+  "productPhotoAdd": "Add a photo",
+  "productPhotoHint": "A clear photo of the pack helps sellers recognise the product.",
+  "productPhotoCamera": "Take a photo",
+  "productPhotoGallery": "Choose from photos",
+  "productPhotoChange": "Change the photo",
+  "productPhotoRemove": "Remove the photo",
+  "productPhotoPreview": "The chosen product photo",
+  "photoAccessDenied": "The camera or photos are not allowed. Allow them in the phone's settings.",
+  "photoFailed": "Could not get the photo. Try again."
 }

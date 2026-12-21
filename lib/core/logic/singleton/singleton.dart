@@ -11,6 +11,8 @@ import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
+import 'package:dental_warehouse/core/services/photo/image_picker_photo_picker.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -283,6 +285,8 @@ void _registerScan({required bool real}) {
     ..registerLazySingleton<CameraPermissionService>(
       () => const DeviceCameraPermission(),
     )
+    // Product photo (add product): camera or library via image_picker.
+    ..registerLazySingleton<PhotoPicker>(ImagePickerPhotoPicker.new)
     ..registerLazySingleton<ScannerViewFactory>(
       () => const MobileScannerViewFactory(),
     )
@@ -461,6 +465,7 @@ void registerCatalogCubits(GetIt sl) {
       (currency, _) => ProductFormCubit(
         sl<CatalogReader>(),
         sl<ProductsWriter>(),
+        sl<PhotoPicker>(),
         startCurrency: currency,
       ),
     );

@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'product_form_state.freezed.dart';
@@ -25,6 +26,9 @@ abstract class ProductFormValues with _$ProductFormValues {
     @Default('') String description,
     @Default('') String initialStock,
     @Default('') String minStockAlert,
+
+    /// Optional photo, uploaded with the product.
+    PickedPhoto? photo,
   }) = _ProductFormValues;
 }
 

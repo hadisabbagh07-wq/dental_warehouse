@@ -57,7 +57,7 @@ Verify every package on pub.dev (latest stable, maintained, null-safe) before ad
 - Navigation: `go_router` (no `Navigator.push`)
 - Utils: `connectivity_plus`, `path_provider`. Layout proportions come from our own `core/utils/responsive.dart` (see §6); `responsive_sizer` is not used (unmaintained since March 2024, ADR-0004).
 - UI: `material_ui` (Flutter's decoupled Material package), `meta`
-- Camera/scan/print (later phases): `mobile_scanner`, `camera`, `google_mlkit_text_recognition`, `print_bluetooth_thermal`, `esc_pos_utils_plus` — for each, check whether it still imports `package:flutter/material.dart` and apply the official compatibility bridge if needed (check.sh enforces this).
+- Camera/scan/print (later phases): `mobile_scanner`, `camera`, `image_picker` (product photo, ADR-0007), `google_mlkit_text_recognition`, `print_bluetooth_thermal`, `esc_pos_utils_plus` — for each, check whether it still imports `package:flutter/material.dart` and apply the official compatibility bridge if needed (check.sh enforces this).
 - i18n: `flutter_localizations` + `intl`, ARB files, Arabic default
 - Dev: `build_runner`, `retrofit_generator`, `json_serializable`, `freezed`, `bloc_test`, `mocktail`; keep the current strict lint config (stricter than `flutter_lints`).
 

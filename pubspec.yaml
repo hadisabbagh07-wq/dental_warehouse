@@ -23,6 +23,7 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   hive_ce: ^2.24.0
   image: ^4.13.1
+  image_picker: ^1.2.4
   intl: any
   json_annotation: ^4.12.0
   material_ui: ^1.13.0

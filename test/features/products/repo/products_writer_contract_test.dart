@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/dio_for.dart';
 import '../../../helpers/fake_caching_services.dart';
+import '../../../helpers/photo_fakes.dart';
 import 'fake_laravel_catalog.dart';
 
 typedef WriterHarness = ({
@@ -33,6 +35,7 @@ CreateProductRequest _request({
   String? barcode,
   int categoryId = 1,
   MoneyCurrency currency = MoneyCurrency.usd,
+  PickedPhoto? image,
 }) => CreateProductRequest(
   name: 'كومبوزيت تجريبي A2',
   categoryId: categoryId,
@@ -45,6 +48,7 @@ CreateProductRequest _request({
   manufacturer: '3M',
   initialStock: 40,
   minStockAlert: 5,
+  image: image,
 );
 
 void main() {
@@ -98,6 +102,23 @@ void main() {
       server.requests.single.headers['content-type'],
       contains('multipart/form-data'),
     );
+  });
+
+  test('ProductsWriterImpl sends the photo as the file "image"; no photo, '
+      'no file', () async {
+    final server = FakeLaravelCatalog();
+    final writer = ProductsWriterImpl(
+      CatalogWebServices(dioFor(server)),
+      ProductsCache(FakeCachingServices()),
+    );
+    await writer.create(_request(image: samplePhoto));
+    final file = server.createdFiles.single;
+    expect(file.key, 'image');
+    expect(file.value.filename, 'IMG_0001.jpg');
+    expect(file.value.length, samplePhoto.bytes.length);
+    expect(server.createdFields, contains('name'));
+    await writer.create(_request(productCode: 'NEW-002'));
+    expect(server.createdFiles, isEmpty);
   });
 
   test('ProductsWriterImpl never retries a failed save', () async {
