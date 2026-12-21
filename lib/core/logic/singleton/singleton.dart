@@ -54,6 +54,11 @@ import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
+import 'package:dental_warehouse/features/purchases/providers/purchase_details/purchase_details_cubit.dart';
+import 'package:dental_warehouse/features/purchases/providers/purchases_list/purchases_list_cubit.dart';
+import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
+import 'package:dental_warehouse/features/purchases/repo/purchases_repo_impl.dart';
+import 'package:dental_warehouse/features/purchases/web_services/purchases_web_services.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
 import 'package:dental_warehouse/features/scan/providers/camera_permission/camera_permission_cubit.dart';
@@ -137,6 +142,7 @@ Future<void> setupDI({
   _registerCatalog(real: real);
   _registerInvoices(real: real);
   _registerScan(real: real);
+  _registerPurchases(real: real);
   if (!real) registerFakeRepos!(sl);
 }
 
@@ -227,6 +233,30 @@ void _registerInvoices({required bool real}) {
     () => SaleDraftIdStore(sl<CachingServices>()),
   );
   registerInvoiceCubits(sl);
+}
+
+void _registerPurchases({required bool real}) {
+  sl.registerLazySingleton<PurchasesWebServices>(
+    () => PurchasesWebServices(sl<Dio>()),
+  );
+  if (real) {
+    sl.registerLazySingleton<PurchasesRepo>(
+      () => PurchasesRepoImpl(sl<PurchasesWebServices>()),
+    );
+  }
+  registerPurchasesCubits(sl);
+}
+
+/// Screen cubits of the purchases (factories). Public so widget tests
+/// register exactly what the app does, over test repos.
+void registerPurchasesCubits(GetIt sl) {
+  sl
+    ..registerFactory<PurchasesListCubit>(
+      () => PurchasesListCubit(sl<PurchasesRepo>()),
+    )
+    ..registerFactoryParam<PurchaseDetailsCubit, int, void>(
+      (id, _) => PurchaseDetailsCubit(sl<PurchasesRepo>(), id),
+    );
 }
 
 void _registerScan({required bool real}) {

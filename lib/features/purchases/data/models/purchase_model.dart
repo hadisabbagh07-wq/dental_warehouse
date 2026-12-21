@@ -19,9 +19,10 @@ enum PurchaseStatus {
 /// A purchase invoice (stock in), `POST/GET /purchases` (docs/api_contract.md
 /// "Purchase"). Admin only.
 ///
-/// [total] and the lines' `unit_cost` / `line_total` are cost amounts: the
-/// API sends them to admins (backend follow-up 2), so they are parsed as
-/// optional, but the app **never shows them** (CLAUDE.md section 1).
+/// `total` and the lines' `unit_cost` / `line_total` are cost amounts: the
+/// API sends them to admins (backend follow-up 2), but the app **never reads
+/// them** (unknown keys are ignored), so they can't be shown or cached
+/// (CLAUDE.md section 1).
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class PurchaseModel {
@@ -37,7 +38,6 @@ final class PurchaseModel {
     this.purchasedAt,
     this.itemsCount = 0,
     this.totalQuantity = 0,
-    this.total,
     this.notes,
     this.user,
     this.cancelledBy,
@@ -68,8 +68,6 @@ final class PurchaseModel {
   final int itemsCount;
   final int totalQuantity;
 
-  /// Cost: never shown.
-  final MoneyPair? total;
   final String? notes;
   final PersonRefModel? user;
   final PersonRefModel? cancelledBy;
@@ -92,8 +90,6 @@ final class PurchaseItemModel {
     this.productCode,
     this.barcode,
     this.stockQuantityNow,
-    this.unitCost,
-    this.lineTotal,
   });
 
   factory fromJson(Map<String, Object?> json) =>
@@ -110,10 +106,4 @@ final class PurchaseItemModel {
 
   /// The product's stock after this purchase.
   final int? stockQuantityNow;
-
-  /// Cost: never shown.
-  final MoneyPair? unitCost;
-
-  /// Cost: never shown.
-  final MoneyPair? lineTotal;
 }

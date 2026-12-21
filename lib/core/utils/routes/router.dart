@@ -27,6 +27,8 @@ import 'package:dental_warehouse/features/products/ui/screens/product_details_sc
 import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
+import 'package:dental_warehouse/features/purchases/ui/screens/purchase_details_screen.dart';
+import 'package:dental_warehouse/features/purchases/ui/screens/purchases_screen.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/ui/screens/photo_recognition_screen.dart';
 import 'package:dental_warehouse/features/scan/ui/screens/scan_screen.dart';
@@ -202,9 +204,20 @@ final class AppRouter {
           ),
         ),
         GoRoute(
+          path: Routes.purchases,
+          name: Routes.purchasesName,
+          builder: (context, state) => const PurchasesScreen(),
+        ),
+        GoRoute(
           path: Routes.newPurchase,
           name: Routes.newPurchaseName,
           builder: (context, state) => const NewPurchaseScreen(),
+        ),
+        GoRoute(
+          path: Routes.purchaseDetails,
+          name: Routes.purchaseDetailsName,
+          builder: (context, state) =>
+              PurchaseDetailsScreen(id: _purchaseId(state)),
         ),
         // Dev-only routes (the component gallery) never ship in prod builds.
         if (config.isDev) ...devRoutes,
@@ -226,6 +239,8 @@ final class AppRouter {
   /// A malformed id becomes 0, which the repo answers with "not found".
   static int _productId(GoRouterState state) =>
       int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+
+  static int _purchaseId(GoRouterState state) => _productId(state);
 
   static Widget _tab(BuildContext context, NavDestination d) => switch (d) {
     NavDestination.home => const HomeScreen(),

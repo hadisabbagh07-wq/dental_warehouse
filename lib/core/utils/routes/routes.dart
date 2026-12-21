@@ -25,6 +25,10 @@ abstract final class Routes {
   static const settings = '/settings';
   static const newSale = '/invoices/new';
 
+  /// Purchase invoices (admin), over the shell. `new` comes before `:id`.
+  static const purchases = '/purchases';
+  static const purchaseDetails = '/purchases/:id';
+
   /// Right after a save; the invoice travels as `extra`.
   static const saleReceipt = '/invoices/:id/receipt';
 
@@ -81,6 +85,8 @@ abstract final class Routes {
   static const paymentReceiptName = 'paymentReceipt';
   static const paymentStatusName = 'paymentStatus';
   static const newPurchaseName = 'newPurchase';
+  static const purchasesName = 'purchases';
+  static const purchaseDetailsName = 'purchaseDetails';
   static const scanName = 'scan';
   static const scanPhotoName = 'scanPhoto';
   static const splashName = 'splash';
@@ -98,6 +104,7 @@ abstract final class Routes {
     debtPayment: Permission.recordPayment,
     paymentReceipt: Permission.recordPayment,
     paymentStatus: Permission.changePaymentStatus,
+    purchases: Permission.managePurchases,
     newPurchase: Permission.managePurchases,
     productNew: Permission.addProduct,
   };

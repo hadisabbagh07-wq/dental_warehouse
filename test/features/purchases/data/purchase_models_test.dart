@@ -54,21 +54,13 @@ void main() {
     expect(p.items.first.stockQuantityNow, 318);
   });
 
-  test('cost amounts are parsed only as optional (never shown)', () {
+  test('cost amounts are never read: toJson carries no cost key', () {
     final p = _purchase('show_purchase_invoice__admin_200');
-    expect(p.total?.usd, _usd('160'));
-    expect(p.items.first.unitCost?.usd, _usd('0.55'));
-    final bare = PurchaseModel.fromJson({
-      ...apiData('$_folder/show_purchase_invoice__admin_200')!
-          as Map<String, Object?>,
-      'total': null,
-      'items': const [
-        {'id': 1, 'product_id': 1, 'product_name': 'x', 'quantity': 1},
-      ],
-    });
-    expect(bare.total, isNull);
-    expect(bare.items.single.unitCost, isNull);
-    expect(bare.items.single.lineTotal, isNull);
+    final json = p.toJson();
+    expect(json.containsKey('total'), isFalse);
+    final line = p.items.first.toJson();
+    expect(line.containsKey('unit_cost'), isFalse);
+    expect(line.containsKey('line_total'), isFalse);
   });
 
   test('a list page has no lines', () {

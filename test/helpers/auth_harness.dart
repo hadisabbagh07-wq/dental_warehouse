@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
@@ -18,6 +19,8 @@ import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
+import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dart';
+import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
@@ -137,11 +140,21 @@ final class AuthHarness {
       ..registerSingleton<PhotoTextReader>(photoText)
       ..registerSingleton<PhotoBarcodeReader>(photoCodes)
       ..registerSingleton<PhotoFiles>(photoFiles)
-      ..registerSingleton<OcrCatalogSource>(const FakeOcrCatalog());
+      ..registerSingleton<OcrCatalogSource>(const FakeOcrCatalog())
+      // Purchases (admin): the server's 403 for a worker comes from the
+      // session's permissions.
+      ..registerSingleton<PurchasesRepo>(
+        FakePurchasesRepo(
+          latency: Duration.zero,
+          isAdmin: () =>
+              session.state.user?.can(Permission.managePurchases) ?? false,
+        ),
+      );
     registerCustomerCubits(sl);
     registerCatalogCubits(sl);
     registerInvoiceCubits(sl, clock: () => DateTime.utc(2026, 12, 9, 10, 15));
     registerScanCubits(sl);
+    registerPurchasesCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),

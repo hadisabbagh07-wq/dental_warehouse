@@ -36,10 +36,10 @@ class HomeScreen extends StatelessWidget {
         ),
       if (user.can(Permission.managePurchases))
         AppButton(
-          label: l10n.newPurchaseInvoice,
+          label: l10n.purchasesTitle,
           icon: Icons.local_shipping_outlined,
           variant: AppButtonVariant.secondary,
-          onPressed: () => context.pushNamed(Routes.newPurchaseName),
+          onPressed: () => context.pushNamed(Routes.purchasesName),
         ),
     ];
 
