@@ -1,6 +1,11 @@
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/purchases/data/models/purchase_model.dart';
+import 'package:dental_warehouse/features/purchases/data/requests/purchase_request.dart';
 import 'package:dental_warehouse/features/purchases/data/requests/purchases_query_request.dart';
 import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dart';
 import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
@@ -45,6 +50,51 @@ void main() {
     );
   });
 
+  test(
+    'PurchasesRepoImpl sends one POST /purchases with the Laravel body',
+    () async {
+      final server = FakeLaravelPurchases();
+      await PurchasesRepoImpl(PurchasesWebServices(dioFor(server))).create(
+        PurchaseRequest(
+          supplierName: 'شركة الأمل',
+          purchasedAt: DateTime(2026, 12, 17),
+          currency: MoneyCurrency.usd,
+          items: [
+            PurchaseLineRequest(
+              productId: 1,
+              quantity: 100,
+              unitCost: MoneyValue.parse('0.55', Currency.usd),
+            ),
+            PurchaseLineRequest(
+              barcode: _barcode,
+              quantity: 10,
+              unitCost: MoneyValue.parse('10.5', Currency.usd),
+              firstPrice: MoneyValue.parse('16', Currency.usd),
+            ),
+          ],
+        ),
+      );
+      final request = server.requests.single;
+      expect(request.method, 'POST');
+      expect(request.path, endsWith('/purchases'));
+      expect(request.data, {
+        'supplier_name': 'شركة الأمل',
+        'purchased_at': '2026-12-17',
+        'currency': 'usd',
+        'update_cost_price': true,
+        'items': [
+          {'product_id': 1, 'quantity': 100, 'unit_cost': 0.55},
+          {
+            'barcode': _barcode,
+            'quantity': 10,
+            'unit_cost': 10.5,
+            'first_price': 16,
+          },
+        ],
+      });
+    },
+  );
+
   test('PurchasesRepoImpl sends the search and the page', () async {
     final server = FakeLaravelPurchases();
     await PurchasesRepoImpl(PurchasesWebServices(dioFor(server)))
@@ -56,6 +106,27 @@ void main() {
     });
   });
 }
+
+/// A product in the fake catalog that has a barcode.
+final String _barcode = fakeCatalog.firstWhere((p) => p.id == 61).barcode!;
+
+PurchaseLineRequest _line({
+  int? productId = 1,
+  String? barcode,
+  String cost = '2',
+}) => PurchaseLineRequest(
+  productId: barcode == null ? productId : null,
+  barcode: barcode,
+  quantity: 5,
+  unitCost: MoneyValue.parse(cost, Currency.usd),
+);
+
+PurchaseRequest _purchase(List<PurchaseLineRequest> items) => PurchaseRequest(
+  supplierName: 'مستودع حلب',
+  supplierInvoiceNumber: 'H-1',
+  currency: MoneyCurrency.usd,
+  items: items,
+);
 
 void runPurchasesContract(String name, PurchasesHarness Function() create) {
   group('$name contract', () {
@@ -125,6 +196,56 @@ void runPurchasesContract(String name, PurchasesHarness Function() create) {
         ApiCodes.forbidden,
       );
       expect(_err(await h.repo.purchase(1)).code, ApiCodes.forbidden);
+    });
+
+    test('create: the new purchase comes back with its lines and stock now, '
+        'and heads the list', () async {
+      final p = (await h.repo.create(
+        _purchase([_line(), _line(barcode: _barcode)]),
+      )).dataOrNull!;
+      expect(p.id, 4);
+      expect(p.supplierName, 'مستودع حلب');
+      expect(p.supplierInvoiceNumber, 'H-1');
+      expect(p.status, PurchaseStatus.finalized);
+      expect(p.items.map((i) => i.productId), [1, 61]);
+      final stock = fakeCatalog.firstWhere((p) => p.id == 1).stockQuantity;
+      expect(p.items.first.stockQuantityNow, stock + 5);
+      final list = (await h.repo.purchases(const PurchasesQueryRequest()))
+          .dataOrNull!;
+      expect(list.items.first.id, 4);
+    });
+
+    test('create: no lines and a zero cost are 422 on their fields', () async {
+      final empty = _err(await h.repo.create(_purchase([])));
+      expect(empty.type, ApiErrorType.validation);
+      expect(empty.code, ApiCodes.validationFailed);
+      expect(empty.errorsFor('items'), isNotEmpty);
+      final cost = _err(await h.repo.create(_purchase([_line(cost: '0')])));
+      expect(cost.errorsFor('items.0.unit_cost'), isNotEmpty);
+    });
+
+    test(
+      'create: an unknown barcode is 404 product_not_found on its line',
+      () async {
+        final error = _err(
+          await h.repo.create(
+            _purchase([_line(), _line(barcode: '0000000000000')]),
+          ),
+        );
+        expect(error.type, ApiErrorType.notFound);
+        expect(error.code, ApiCodes.productNotFound);
+        expect(error.errorsFor('items.1.barcode'), [
+          'لا يوجد منتج بهذا الباركود. ضيف المنتج أولاً.',
+        ]);
+      },
+    );
+
+    test('create: a worker gets 403', () async {
+      h.setAdmin(admin: false);
+      expect(
+        _err(await h.repo.create(_purchase([_line()]))).code,
+        ApiCodes.forbidden,
+      );
     });
 
     test('offline is a network error', () async {

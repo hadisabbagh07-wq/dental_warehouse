@@ -20,4 +20,8 @@ abstract class PurchasesWebServices {
 
   @GET(EndPoints.purchase)
   Future<BaseResponse<PurchaseModel>> purchase(@Path('id') int id);
+
+  /// [body] is `PurchaseRequest.toJson()`.
+  @POST(EndPoints.purchases)
+  Future<BaseResponse<PurchaseModel>> create(@Body() Map<String, dynamic> body);
 }

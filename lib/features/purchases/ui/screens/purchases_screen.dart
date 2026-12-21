@@ -60,9 +60,20 @@ class _PurchasesViewState extends State<_PurchasesView> {
     _cubit.searchChanged('');
   }
 
+  /// A saved purchase comes back as its id: the list reloads and the
+  /// purchase opens.
   Future<void> _new() async {
-    await context.pushNamed<Object?>(Routes.newPurchaseName);
-    if (mounted) unawaited(_cubit.load());
+    final id = await context.pushNamed<Object?>(Routes.newPurchaseName);
+    if (!mounted) return;
+    unawaited(_cubit.load());
+    if (id is int) {
+      unawaited(
+        context.pushNamed<Object?>(
+          Routes.purchaseDetailsName,
+          pathParameters: {'id': '$id'},
+        ),
+      );
+    }
   }
 
   void _open(PurchaseModel p) => unawaited(

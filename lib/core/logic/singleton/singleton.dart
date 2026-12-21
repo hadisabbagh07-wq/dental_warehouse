@@ -55,6 +55,8 @@ import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
 import 'package:dental_warehouse/features/purchases/providers/purchase_details/purchase_details_cubit.dart';
+import 'package:dental_warehouse/features/purchases/providers/purchase_form/purchase_form_cubit.dart';
+import 'package:dental_warehouse/features/purchases/providers/purchase_product_search/purchase_product_search_cubit.dart';
 import 'package:dental_warehouse/features/purchases/providers/purchases_list/purchases_list_cubit.dart';
 import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 import 'package:dental_warehouse/features/purchases/repo/purchases_repo_impl.dart';
@@ -256,6 +258,13 @@ void registerPurchasesCubits(GetIt sl) {
     )
     ..registerFactoryParam<PurchaseDetailsCubit, int, void>(
       (id, _) => PurchaseDetailsCubit(sl<PurchasesRepo>(), id),
+    )
+    ..registerFactoryParam<PurchaseFormCubit, Currency, void>(
+      (currency, _) =>
+          PurchaseFormCubit(sl<PurchasesRepo>(), startCurrency: currency),
+    )
+    ..registerFactory<PurchaseProductSearchCubit>(
+      () => PurchaseProductSearchCubit(sl<CatalogReader>()),
     );
 }
 

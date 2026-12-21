@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/validation/purchase_draft.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -21,6 +22,27 @@ final class PurchaseRequest {
     this.updateCostPrice = true,
     this.notes,
   });
+
+  /// The body for a validated [draft].
+  factory fromDraft(PurchaseDraft draft) => PurchaseRequest(
+    supplierName: draft.supplierName,
+    supplierInvoiceNumber: draft.supplierInvoiceNumber,
+    purchasedAt: draft.purchasedAt,
+    currency: MoneyCurrency.of(draft.currency),
+    updateCostPrice: draft.updateCostPrice,
+    notes: draft.notes,
+    items: [
+      for (final l in draft.lines)
+        PurchaseLineRequest(
+          productId: l.productId,
+          barcode: l.barcode,
+          quantity: l.quantity,
+          unitCost: l.unitCost,
+          firstPrice: l.firstPrice,
+          secondPrice: l.secondPrice,
+        ),
+    ],
+  );
 
   final String supplierName;
   final String? supplierInvoiceNumber;
