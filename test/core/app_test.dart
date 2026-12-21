@@ -125,7 +125,7 @@ void main() {
     expect(find.text('فاتورة شراء جديدة'), findsOneWidget);
     await tester.tap(find.text('فاتورة شراء جديدة'));
     await _settle(tester);
-    expect(find.text('إنشاء فاتورة الشراء قيد التجهيز'), findsOneWidget);
+    expect(find.text('اسم المورّد'), findsOneWidget);
   });
 
   testWidgets('a worker deep-linking to an admin route lands home', (
@@ -136,11 +136,11 @@ void main() {
     _router(tester).go('/purchases/new');
     await _settle(tester);
     expect(_location(tester), '/');
-    expect(find.text('إنشاء فاتورة الشراء قيد التجهيز'), findsNothing);
+    expect(find.text('اسم المورّد'), findsNothing);
 
     unawaited(_router(tester).push<void>('/purchases/new'));
     await _settle(tester);
-    expect(find.text('إنشاء فاتورة الشراء قيد التجهيز'), findsNothing);
+    expect(find.text('اسم المورّد'), findsNothing);
   });
 
   testWidgets('the shell is accessible and fits at text scale 1.3', (

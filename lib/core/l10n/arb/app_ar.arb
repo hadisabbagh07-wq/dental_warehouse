@@ -243,10 +243,6 @@
   "@invoicesEmptyMessage": {
     "description": "Invoices tab placeholder."
   },
-  "newPurchaseComingTitle": "إنشاء فاتورة الشراء قيد التجهيز",
-  "@newPurchaseComingTitle": {
-    "description": "New purchase placeholder."
-  },
   "comingNextPhase": "تصل هذه الشاشة في مرحلة قادمة.",
   "@comingNextPhase": {
     "description": "Placeholder message."
@@ -2050,5 +2046,113 @@
   "backToPurchases": "العودة إلى فواتير الشراء",
   "@backToPurchases": {
     "description": "Purchase details: back action"
+  },
+  "purchaseSupplierNameLabel": "اسم المورّد",
+  "@purchaseSupplierNameLabel": {
+    "description": "New purchase: field"
+  },
+  "purchaseOptionalHint": "اختياري",
+  "@purchaseOptionalHint": {
+    "description": "New purchase: hint on optional fields"
+  },
+  "purchaseSupplierRequired": "اكتب اسم المورّد.",
+  "@purchaseSupplierRequired": {
+    "description": "New purchase: error"
+  },
+  "purchaseItemsRequired": "ضيف منتج واحد على الأقل لفاتورة الشراء.",
+  "@purchaseItemsRequired": {
+    "description": "New purchase: error"
+  },
+  "purchaseQuantityInvalid": "اكتب كمية صحيحة من 1 فأكثر.",
+  "@purchaseQuantityInvalid": {
+    "description": "New purchase: error"
+  },
+  "purchaseUnitCostRequired": "اكتب تكلفة الوحدة.",
+  "@purchaseUnitCostRequired": {
+    "description": "New purchase: error"
+  },
+  "purchaseDateToday": "اليوم",
+  "@purchaseDateToday": {
+    "description": "New purchase: date not chosen"
+  },
+  "purchaseDateChange": "تغيير تاريخ الشراء",
+  "@purchaseDateChange": {
+    "description": "New purchase: date button semantics"
+  },
+  "purchaseUpdateCostLabel": "تحديث سعر التكلفة للمنتجات",
+  "@purchaseUpdateCostLabel": {
+    "description": "New purchase: switch"
+  },
+  "purchaseUpdateCostHint": "تأخذ المنتجات تكلفة الوحدة من هذه الفاتورة.",
+  "@purchaseUpdateCostHint": {
+    "description": "New purchase: switch hint"
+  },
+  "purchaseProductSearchHint": "ابحث بالاسم أو رمز المنتج أو الباركود",
+  "@purchaseProductSearchHint": {
+    "description": "New purchase: search hint"
+  },
+  "purchaseSearchNoResults": "لا يوجد منتج بهذا البحث.",
+  "@purchaseSearchNoResults": {
+    "description": "New purchase: search empty"
+  },
+  "purchaseSearchError": "تعذّر البحث عن المنتجات.",
+  "@purchaseSearchError": {
+    "description": "New purchase: search failed"
+  },
+  "purchaseNoLinesHint": "ابحث عن منتج واضغط عليه لإضافته إلى الفاتورة.",
+  "@purchaseNoLinesHint": {
+    "description": "New purchase: no lines yet"
+  },
+  "purchaseUnitCostLabel": "تكلفة الوحدة",
+  "@purchaseUnitCostLabel": {
+    "description": "New purchase: line field"
+  },
+  "purchaseLineQuantityLabel": "الكمية",
+  "@purchaseLineQuantityLabel": {
+    "description": "New purchase: line field"
+  },
+  "savePurchase": "حفظ فاتورة الشراء",
+  "@savePurchase": {
+    "description": "New purchase: save button"
+  },
+  "purchaseAddByBarcode": "إضافة بالباركود {code}",
+  "@purchaseAddByBarcode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    },
+    "description": "New purchase: add a line by barcode"
+  },
+  "purchaseLineBarcode": "باركود {code}",
+  "@purchaseLineBarcode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    },
+    "description": "New purchase: a line added by barcode"
+  },
+  "purchaseNewPriceLabel": "{name} الجديد (اختياري)",
+  "@purchaseNewPriceLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "New purchase: optional new selling price"
+  },
+  "purchaseRemoveLine": "حذف {name} من فاتورة الشراء",
+  "@purchaseRemoveLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "New purchase: remove line button"
+  },
+  "purchasePriceNotPositive": "أدخل سعراً أكبر من صفر",
+  "@purchasePriceNotPositive": {
+    "description": "New purchase: an optional new price typed as zero"
   }
 }

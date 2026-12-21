@@ -8,6 +8,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dar
 import 'package:dental_warehouse/features/invoices/data/models/invoice_refs_model.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/purchases/data/models/purchase_model.dart';
+import 'package:dental_warehouse/features/purchases/data/requests/purchase_request.dart';
 import 'package:dental_warehouse/features/purchases/data/requests/purchases_query_request.dart';
 import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 
@@ -97,6 +98,80 @@ final class FakePurchasesRepo implements PurchasesRepo {
       );
     }
     return Success(found);
+  }
+
+  /// Stock added by purchases made on this fake, per product id.
+  final Map<int, int> _added = {};
+
+  @override
+  Future<ApiResult<PurchaseModel>> create(PurchaseRequest request) async {
+    if (await _call() case final failure?) return Failure(failure);
+    final fields = <String, List<String>>{};
+    if (request.supplierName.trim().isEmpty) {
+      fields['supplier_name'] = ['اسم المورّد مطلوب.'];
+    }
+    if (request.items.isEmpty) {
+      fields['items'] = ['ضيف منتج واحد على الأقل لفاتورة الشراء.'];
+    }
+    final products = <ProductModel>[];
+    for (final (i, line) in request.items.indexed) {
+      if (line.unitCost.isZero) {
+        fields['items.$i.unit_cost'] = ['تكلفة الوحدة مطلوبة.'];
+      }
+      final found = line.barcode == null
+          ? _catalog.where((p) => p.id == line.productId).firstOrNull
+          : _catalog.where((p) => p.barcode == line.barcode).firstOrNull;
+      if (found == null && line.barcode != null) {
+        return Failure(
+          ApiError(
+            ApiErrorType.notFound,
+            statusCode: 404,
+            code: ApiCodes.productNotFound,
+            message: 'لا يوجد منتج بهذا الباركود. ضيف المنتج أولاً.',
+            fieldErrors: {
+              'items.$i.barcode': const [
+                'لا يوجد منتج بهذا الباركود. ضيف المنتج أولاً.',
+              ],
+            },
+          ),
+        );
+      }
+      if (found == null) {
+        fields['items.$i.product_id'] = ['المنتج غير موجود.'];
+      } else {
+        products.add(found);
+      }
+    }
+    if (fields.isNotEmpty) {
+      return Failure(
+        ApiError(
+          ApiErrorType.validation,
+          statusCode: 422,
+          code: ApiCodes.validationFailed,
+          message: fields.values.first.first,
+          fieldErrors: fields,
+        ),
+      );
+    }
+    final id = _purchases.map((p) => p.id).fold(0, (a, b) => a > b ? a : b) + 1;
+    final at = request.purchasedAt ?? DateTime.now();
+    final lines = <PurchaseItemModel>[];
+    for (final (i, line) in request.items.indexed) {
+      final p = products[i];
+      final added = _added[p.id] = (_added[p.id] ?? 0) + line.quantity;
+      lines.add(_line(p.id, line.quantity, p.stockQuantity + added));
+    }
+    final purchase = _purchase(
+      id,
+      supplier: request.supplierName.trim(),
+      supplierInvoice: request.supplierInvoiceNumber,
+      notes: request.notes,
+      at: DateTime.utc(at.year, at.month, at.day),
+      currency: request.currency,
+      items: lines,
+    );
+    _purchases.insert(0, purchase);
+    return Success(purchase);
   }
 
   /// A list row: no lines, like Laravel.

@@ -610,6 +610,13 @@ product opens on its page and joins the device cache.
   cache. The list shows supplier, number, date, status, line count and
   total quantity; the details show each line's product, quantity and
   `stock_after` ("المخزون الآن").
+- New purchase (admin, `/purchases/new`): lines come from `/products/search`
+  (sent as `product_id`) or, for a code the search does not know, by
+  `barcode`. The app checks locally first (supplier, at least one line,
+  whole quantity from 1, unit cost above zero, optional prices above zero)
+  and sends `POST /purchases` once; it is never retried. Server field
+  errors (`items.N.unit_cost`, `items.N.barcode`…) show on their line. After
+  saving, the app opens the purchase, which shows no cost.
 
 ## Target: customer type and line prices (not in v12 yet)
 
