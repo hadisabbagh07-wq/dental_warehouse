@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
@@ -7,14 +8,38 @@ import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/purchases/data/models/purchase_model.dart';
+import 'package:dental_warehouse/features/purchases/data/requests/purchase_request.dart';
+import 'package:dental_warehouse/features/purchases/data/requests/purchases_query_request.dart';
 import 'package:dental_warehouse/features/purchases/providers/purchase_form/purchase_form_cubit.dart';
 import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dart';
+import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PurchaseFormEditing _editing(PurchaseFormCubit c) =>
     c.state as PurchaseFormEditing;
 
 final _composite = KnownProductHit(fakeCatalog.firstWhere((p) => p.id == 1));
+
+/// Keeps the bodies the form sends.
+final class _Recording implements PurchasesRepo {
+  final _inner = FakePurchasesRepo(latency: Duration.zero);
+  final List<PurchaseRequest> sent = [];
+
+  @override
+  Future<ApiResult<PurchaseModel>> create(PurchaseRequest request) {
+    sent.add(request);
+    return _inner.create(request);
+  }
+
+  @override
+  Future<ApiResult<PageData<PurchaseModel>>> purchases(
+    PurchasesQueryRequest query,
+  ) => _inner.purchases(query);
+
+  @override
+  Future<ApiResult<PurchaseModel>> purchase(int id) => _inner.purchase(id);
+}
 
 void main() {
   late FakePurchasesRepo repo;
@@ -148,6 +173,52 @@ void main() {
       isA<PurchaseFormSaved>(),
     ],
   );
+
+  test(
+    'empty new prices are not sent (the prices stay); a typed one is',
+    () async {
+      final recording = _Recording();
+      final c = PurchaseFormCubit(recording);
+      fill(c);
+      c.addProduct(_composite);
+      final key = _editing(c).values.lines.last.key;
+      c
+        ..editLine(
+          key,
+          PurchaseDraft.unitCostField,
+          (l) => l.copyWith(unitCost: '2'),
+        )
+        ..editLine(
+          key,
+          PurchaseDraft.secondPriceField,
+          (l) => l.copyWith(secondPrice: '14.5'),
+        );
+      await c.submit();
+      expect(c.state, isA<PurchaseFormSaved>());
+      final [empty, typed] = recording.sent.single.toJson()['items']! as List;
+      expect(empty, isNot(contains('first_price')));
+      expect(empty, isNot(contains('second_price')));
+      expect(typed, isNot(contains('first_price')));
+      expect((typed as Map)['second_price'], 14.5);
+    },
+  );
+
+  test('a new price typed as zero is refused before sending', () async {
+    final recording = _Recording();
+    final c = PurchaseFormCubit(recording);
+    fill(c);
+    final key = _editing(c).values.lines.single.key;
+    c.editLine(
+      key,
+      PurchaseDraft.firstPriceField,
+      (l) => l.copyWith(firstPrice: '0'),
+    );
+    await c.submit();
+    expect(recording.sent, isEmpty);
+    expect(_editing(c).fieldErrors, {
+      'items.0.first_price': [PurchaseDraftError.priceNotPositive],
+    });
+  });
 
   test('an unknown barcode: the server message on that line', () async {
     final c = build();

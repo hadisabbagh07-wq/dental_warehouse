@@ -102,7 +102,7 @@ void main() {
       'items.2.quantity': [PurchaseDraftError.quantityInvalid],
       'items.2.unit_cost': [PurchaseDraftError.costRequired],
       'items.2.first_price': [PurchaseDraftError.amountInvalid],
-      'items.2.second_price': [PurchaseDraftError.amountInvalid],
+      'items.2.second_price': [PurchaseDraftError.priceNotPositive],
     });
     expect(
       PurchaseDraft.lineField(2, PurchaseDraft.unitCostField),

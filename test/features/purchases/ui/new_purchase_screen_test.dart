@@ -125,7 +125,25 @@ void main() {
     await _show(tester, find.text('سعر الطبيب الجديد (اختياري)'));
     expect(find.text('سعر الطالب الجديد (اختياري)'), findsOneWidget);
     expect(find.textContaining('السعر الأول'), findsNothing);
+    // The optional prices start empty, with no "0".
+    for (final label in [
+      'سعر الطبيب الجديد (اختياري)',
+      'سعر الطالب الجديد (اختياري)',
+    ]) {
+      final field = find.descendant(
+        of: _field(label),
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(field).controller.text, isEmpty);
+      expect(
+        find.descendant(of: _field(label), matching: find.text('0')),
+        findsNothing,
+      );
+    }
+    await _type(tester, 'سعر الطبيب الجديد (اختياري)', '0');
     await _tap(tester, _save);
+    await _show(tester, find.text('أدخل سعراً أكبر من صفر'), up: true);
+    expect(find.text('أدخل سعراً أكبر من صفر'), findsOneWidget);
     await _show(tester, find.text('اكتب تكلفة الوحدة.'), up: true);
     expect(find.text('اكتب تكلفة الوحدة.'), findsOneWidget);
   });

@@ -106,6 +106,18 @@ void main() {
     await shoot(tester, 'new_purchase_search_light');
   });
 
+  testWidgets('a new price typed as zero is refused', (tester) async {
+    await open(tester);
+    await type(tester, field('اسم المورّد'), 'مستودع حلب');
+    await addComposite(tester);
+    await type(tester, field('تكلفة الوحدة'), '7150');
+    await type(tester, field('سعر الطبيب الجديد (اختياري)'), '0');
+    await tap(tester, save);
+    await show(tester, field('تكلفة الوحدة'), up: true);
+    await tester.ensureVisible(field('تكلفة الوحدة'));
+    await shoot(tester, 'new_purchase_price_zero_light');
+  });
+
   testWidgets('what is missing on save', (tester) async {
     await open(tester);
     await tap(tester, save);

@@ -76,8 +76,10 @@ class _LineState extends State<PurchaseLineWidget> {
       String field,
       String label,
       TextEditingController controller,
-      PurchaseFormLine Function(PurchaseFormLine, String) set,
-    ) => MoneyField(
+      PurchaseFormLine Function(PurchaseFormLine, String) set, {
+      bool optional = false,
+    }) => MoneyField(
+      optional: optional,
       key: ValueKey('${line.key}-$field'),
       label: label,
       currency: currency,
@@ -172,6 +174,7 @@ class _LineState extends State<PurchaseLineWidget> {
                     ),
                     _first,
                     (l, t) => l.copyWith(firstPrice: t),
+                    optional: true,
                   ),
                   gap,
                   money(
@@ -181,6 +184,7 @@ class _LineState extends State<PurchaseLineWidget> {
                     ),
                     _second,
                     (l, t) => l.copyWith(secondPrice: t),
+                    optional: true,
                   ),
                 ],
               ),

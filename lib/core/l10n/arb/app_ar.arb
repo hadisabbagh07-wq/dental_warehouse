@@ -2150,5 +2150,9 @@
       }
     },
     "description": "New purchase: remove line button"
+  },
+  "purchasePriceNotPositive": "أدخل سعراً أكبر من صفر",
+  "@purchasePriceNotPositive": {
+    "description": "New purchase: an optional new price typed as zero"
   }
 }

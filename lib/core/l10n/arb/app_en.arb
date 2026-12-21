@@ -414,5 +414,6 @@
   "purchaseAddByBarcode": "Add by barcode {code}",
   "purchaseLineBarcode": "Barcode {code}",
   "purchaseNewPriceLabel": "New {name} (optional)",
-  "purchaseRemoveLine": "Remove {name} from the purchase"
+  "purchaseRemoveLine": "Remove {name} from the purchase",
+  "purchasePriceNotPositive": "Enter a price above zero"
 }

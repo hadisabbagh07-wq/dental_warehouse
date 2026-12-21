@@ -16,6 +16,7 @@ class MoneyField extends StatelessWidget {
     this.errorText,
     this.onChanged,
     this.textInputAction,
+    this.optional = false,
     super.key,
   });
 
@@ -25,6 +26,10 @@ class MoneyField extends StatelessWidget {
   final String? errorText;
   final ValueChanged<String>? onChanged;
   final TextInputAction? textInputAction;
+
+  /// An optional amount starts empty, with no "0" hint: empty means "not
+  /// sent", which a "0" would hide.
+  final bool optional;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +42,11 @@ class MoneyField extends StatelessWidget {
       textInputAction: textInputAction,
       ltr: true,
       tabularFigures: true,
-      hintText: usd ? '0.00' : '0',
+      hintText: optional
+          ? null
+          : usd
+          ? '0.00'
+          : '0',
       suffixText: usd ? r'$' : MoneyFormatter.sypSuffix,
       keyboardType: TextInputType.numberWithOptions(decimal: usd),
       inputFormatters: [AmountTextFormatter(currency)],

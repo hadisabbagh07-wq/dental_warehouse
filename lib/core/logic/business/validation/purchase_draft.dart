@@ -12,6 +12,9 @@ abstract final class PurchaseDraftError {
   static const quantityInvalid = 'quantity_invalid';
   static const costRequired = 'unit_cost_required';
 
+  /// An optional new price typed as zero.
+  static const priceNotPositive = 'price_not_positive';
+
   /// The same code as `AmountError`, so one mapping names it.
   static const String amountInvalid = AmountError.invalid;
 }
@@ -129,17 +132,18 @@ final class PurchaseDraft {
     }
     if (lines.isEmpty) errors[itemsField] = [PurchaseDraftError.itemsRequired];
 
+    // Empty optional prices are null (not sent: the price stays).
     MoneyValue? amount(String field, String text, {required bool required}) {
       switch (AmountInput.parseValue(text, currency)) {
         case Valid(value: null) when !required:
           return null;
         case Valid(:final value?) when !value.isZero:
           return value;
-        case Valid(value: null):
-          errors[field] = [PurchaseDraftError.costRequired];
         case Valid() when required:
           errors[field] = [PurchaseDraftError.costRequired];
-        case Valid() || Invalid():
+        case Valid():
+          errors[field] = [PurchaseDraftError.priceNotPositive];
+        case Invalid():
           errors[field] = [PurchaseDraftError.amountInvalid];
       }
       return null;

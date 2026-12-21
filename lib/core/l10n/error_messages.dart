@@ -27,6 +27,7 @@ extension ErrorMessages on AppLocalizations {
     PurchaseDraftError.itemsRequired => purchaseItemsRequired,
     PurchaseDraftError.quantityInvalid => purchaseQuantityInvalid,
     PurchaseDraftError.costRequired => purchaseUnitCostRequired,
+    PurchaseDraftError.priceNotPositive => purchasePriceNotPositive,
     AmountError.invalid => amountInvalid,
     AmountError.tooManyDecimals => amountTooManyDecimals,
     _ => codeOrMessage,
