@@ -1,0 +1,98 @@
+import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
+import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../helpers/catalog_app.dart';
+import '../../../../helpers/customers_app.dart' show appRouter, settle;
+import '../../../../helpers/product_form_app.dart';
+
+// Arabic copy the user sees (app_ar.arb).
+const _add = 'إضافة منتج';
+const _save = 'حفظ المنتج';
+const _dental = 'مستلزمات طب الأسنان';
+const _discardTitle = 'تجاهل التعديلات؟';
+const _needCategory = 'اختر التصنيف أولاً لإدخال سعري البيع.';
+
+void main() {
+  testWidgets('a worker sees no "إضافة منتج"; a link to it goes home', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester);
+    expect(find.byTooltip(_add), findsNothing);
+    appRouter(tester).go('/products/new');
+    await settle(tester);
+    expect(find.byType(ProductFormScreen), findsNothing);
+  });
+
+  testWidgets('saving empty shows what is missing; sale prices wait for a '
+      'category', (tester) async {
+    await openProductForm(tester);
+    expect(find.text(_needCategory), findsOneWidget);
+    await tapInForm(tester, find.widgetWithText(AppButton, _save));
+    for (final error in ['أدخل السعر', 'اختر التصنيف', 'اكتب اسم المنتج.']) {
+      await showInForm(tester, find.text(error), up: true);
+      expect(find.text(error), findsOneWidget);
+    }
+    expect(find.byType(ProductFormScreen), findsOneWidget);
+  });
+
+  testWidgets('the sale prices are named by the category', (tester) async {
+    await openProductForm(tester);
+    await tapInForm(tester, find.text(_dental));
+    expect(find.text(_needCategory), findsNothing);
+    expect(formField('سعر الطبيب'), findsOneWidget);
+    expect(formField('سعر الطالب'), findsOneWidget);
+    await tapInForm(tester, find.text('صيدلية'));
+    expect(formField('سعر الصيدلي'), findsOneWidget);
+    expect(formField('سعر العموم'), findsOneWidget);
+    expect(find.textContaining('السعر الأول'), findsNothing);
+  });
+
+  testWidgets('a saved product opens its page; the cost is never shown', (
+    tester,
+  ) async {
+    final repo = await openProductForm(tester);
+    await fillDentalProduct(tester);
+    await tapInForm(tester, find.widgetWithText(AppButton, _save));
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    expect(find.text('كومبوزيت تجريبي A2'), findsWidgets);
+    expect(find.text('130,000 ل.س'), findsWidgets);
+    expect(find.textContaining('97,500'), findsNothing);
+    final saved = (await repo.inner.byCode('NEW-001')).dataOrNull!;
+    expect(saved.stockQuantity, 40);
+    expect(saved.category.id, 1);
+  });
+
+  testWidgets("a used product code shows the server's message on its "
+      'field', (tester) async {
+    await openProductForm(tester);
+    await fillDentalProduct(tester, code: fakeCatalog.first.productCode);
+    await tapInForm(tester, find.widgetWithText(AppButton, _save));
+    expect(find.byType(ProductFormScreen), findsOneWidget);
+    expect(find.text('رمز المنتج مستخدم من قبل.'), findsOneWidget);
+  });
+
+  testWidgets('offline at save: the banner shows, the form stays', (
+    tester,
+  ) async {
+    final repo = await openProductForm(tester);
+    await fillDentalProduct(tester);
+    repo.inner.offline = true;
+    await tapInForm(tester, find.widgetWithText(AppButton, _save));
+    expect(find.byType(StatusBanner), findsOneWidget);
+    expect(find.byType(ProductFormScreen), findsOneWidget);
+  });
+
+  testWidgets('leaving with typed changes asks first', (tester) async {
+    await openProductForm(tester);
+    await enterInForm(tester, 'اسم المنتج', 'x');
+    await Navigator.of(tester.element(find.byType(ProductFormScreen)))
+        .maybePop();
+    await settle(tester);
+    expect(find.text(_discardTitle), findsOneWidget);
+  });
+}

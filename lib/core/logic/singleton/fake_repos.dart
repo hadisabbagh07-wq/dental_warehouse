@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -12,6 +13,7 @@ import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
+import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_ocr_catalog.dart';
 import 'package:dental_warehouse/features/scan/repo/fake_recognition_repo.dart';
 import 'package:dental_warehouse/features/scan/repo/ocr_catalog_source.dart';
@@ -33,7 +35,16 @@ void registerFakeRepos(GetIt sl) {
     ..registerLazySingleton<CustomersRepo>(
       () => FakeCustomersRepo(permissions: storedPermissions),
     )
-    ..registerLazySingleton<CatalogReader>(FakeCatalogRepo.new)
+    ..registerLazySingleton<CatalogReader>(
+      () => FakeCatalogRepo(
+        canAddProducts: () =>
+            sl<SessionCubit>().state.user?.can(Permission.addProduct) ?? false,
+      ),
+    )
+    // The same in-memory catalog: added products show up at once.
+    ..registerLazySingleton<ProductsWriter>(
+      () => sl<CatalogReader>() as FakeCatalogRepo,
+    )
     ..registerLazySingleton<ExchangeRateRepo>(FakeExchangeRateRepo.new)
     // Laravel invoices: plays the server for the signed-in user.
     ..registerLazySingleton<SaleDraftRepo>(

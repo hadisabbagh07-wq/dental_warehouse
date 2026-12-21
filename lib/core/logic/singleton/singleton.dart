@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
@@ -46,9 +47,12 @@ import 'package:dental_warehouse/features/products/providers/catalog/catalog_cub
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
+import 'package:dental_warehouse/features/products/repo/products_writer.dart';
+import 'package:dental_warehouse/features/products/repo/products_writer_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
@@ -176,6 +180,12 @@ void _registerCatalog({required bool real}) {
       // The Laravel catalog (ADR-0005); screens move to it in PR 35.
       ..registerLazySingleton<CatalogReader>(
         () => CatalogRepoImpl(
+          sl<CatalogWebServices>(),
+          ProductsCache(sl<CachingServices>()),
+        ),
+      )
+      ..registerLazySingleton<ProductsWriter>(
+        () => ProductsWriterImpl(
           sl<CatalogWebServices>(),
           ProductsCache(sl<CachingServices>()),
         ),
@@ -407,5 +417,12 @@ void registerCatalogCubits(GetIt sl) {
     )
     ..registerFactoryParam<ProductDetailsCubit, int, void>(
       (id, _) => ProductDetailsCubit(sl<CatalogReader>(), id),
+    )
+    ..registerFactoryParam<ProductFormCubit, Currency, void>(
+      (currency, _) => ProductFormCubit(
+        sl<CatalogReader>(),
+        sl<ProductsWriter>(),
+        startCurrency: currency,
+      ),
     );
 }

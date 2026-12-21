@@ -414,6 +414,15 @@ subcategory.
 missing prices). The app shows `cost_price` only while it is typed; after
 saving it is never shown.
 
+In the app (admin, `/products/new`, "إضافة منتج" on the catalog): name,
+category (main, then an optional subcategory), price currency, cost, the two
+sale prices named by the main category ("سعر الطبيب" / "سعر الطالب"…, shown
+only once a category is chosen), then optional code, barcode, manufacturer,
+initial stock, low-stock alert and description. Checked locally first
+(`ProductDraft`), sent once (never retried), and `422` field errors show
+under their fields. No photo yet (needs an image picker package). The saved
+product opens on its page and joins the device cache.
+
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).
 
 ```json

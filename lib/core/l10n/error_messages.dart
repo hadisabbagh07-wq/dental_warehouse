@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
+import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 
@@ -17,6 +18,10 @@ extension ErrorMessages on AppLocalizations {
     CustomerDraftError.typeRequired => roleRequired,
     CustomerDraftError.phoneRequired => phoneRequired,
     CustomerDraftError.phoneInvalid => phoneInvalid,
+    ProductDraftError.nameRequired => productNameRequired,
+    ProductDraftError.categoryRequired => categoryRequired,
+    ProductDraftError.priceRequired => priceRequired,
+    ProductDraftError.countInvalid => countInvalid,
     AmountError.invalid => amountInvalid,
     AmountError.tooManyDecimals => amountTooManyDecimals,
     _ => codeOrMessage,
