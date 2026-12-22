@@ -12,7 +12,7 @@ Project rules live in [CLAUDE.md](CLAUDE.md); the API the app calls is in
 ## Requirements
 
 - Flutter 3.50.2 stable (Dart 3.14.2)
-- Android SDK for device builds (iOS is kept buildable)
+- Android SDK with the API 37 platform (`platforms;android-37.0`) for device builds (iOS is kept buildable)
 - Camera (Phase 5): Android declares `CAMERA` in `AndroidManifest.xml`;
   iOS has `NSCameraUsageDescription` (Arabic) in `Info.plist`. For iOS
   builds, `permission_handler` also needs `PERMISSION_CAMERA=1` in the
@@ -70,7 +70,7 @@ tool/check.sh --skip-goldens  # on macOS/Windows: goldens are generated and chec
 flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
 ```
 
-CI runs `tool/check.sh` on every pull request (`.github/workflows/check.yml`).
+CI runs `tool/check.sh` and builds the dev debug APK on every pull request (`.github/workflows/check.yml`).
 
 ## Design system
 

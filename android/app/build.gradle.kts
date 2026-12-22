@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.dentalwarehouse.dental_warehouse"
-    compileSdk = flutter.compileSdkVersion
+    // Pinned above flutter.compileSdkVersion (36 in Flutter 3.50.2): permission_handler_android
+    // 14.2.1 is compiled against API 37 and requires the app to compile against 37 or later.
+    // This only chooses the SDK we build with; minSdk and targetSdk stay on Flutter's defaults.
+    // Go back to flutter.compileSdkVersion once Flutter's default is 37 or higher.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

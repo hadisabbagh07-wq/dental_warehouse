@@ -29,3 +29,34 @@ jobs:
           name: golden-failures
           path: test/**/failures/
           if-no-files-found: ignore
+
+  # tool/check.sh never runs Gradle, so an Android-only break (a plugin that
+  # needs a newer compileSdk, for example) is only caught by building the APK.
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - name: Install the Android SDK 37 platform
+        # Keep in step with compileSdk in android/app/build.gradle.kts.
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install "platforms;android-37.0"
+      - name: Generate code
+        # *.g.dart, *.freezed.dart and the l10n classes are not committed.
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+      - name: Build the dev debug APK
+        run: flutter build apk --debug -t lib/main_dev.dart --dart-define=USE_FAKE_DATA=true
