@@ -315,7 +315,7 @@ class _Details extends StatelessWidget {
           ],
           if (i.items.isNotEmpty) ...[
             const SizedBox(height: KSpacing.s12),
-            InvoiceLinesCardWidget(items: i.items, currency: currency),
+            InvoiceLinesCardWidget(invoice: i, currency: currency),
           ],
           const SizedBox(height: KSpacing.s12),
           InfoCard(

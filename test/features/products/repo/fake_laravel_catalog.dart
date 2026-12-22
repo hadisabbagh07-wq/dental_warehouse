@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
@@ -109,7 +110,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
   }
 
   /// `/products/search`: `q` required (422), a plain list, one price
-  /// (the first, no `price_tier` sent), no category; inactive rows too.
+  /// (of `price_tier`, default first), no category; inactive rows too.
   ResponseBody _search(Map<String, String> query) {
     final q = query['q']?.trim() ?? '';
     if (q.isEmpty) {
@@ -121,6 +122,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
       }, message: 'حقل البحث مطلوب.');
     }
     final limit = int.tryParse(query['limit'] ?? '') ?? 20;
+    final tier = PriceTier.values.byName(query['price_tier'] ?? 'first');
     final everyone = [for (final p in products) ProductModelActive.asActive(p)];
     final ids = {
       for (final hit in hitsFromCatalog(everyone, q, limit).hits) hit.id,
@@ -128,7 +130,9 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
     return _json(200, [
       for (final p in products)
         if (ids.contains(p.id))
-          jsonDecode(jsonEncode(FakeCatalogRepo.searchItemOf(p).toJson())),
+          jsonDecode(
+            jsonEncode(FakeCatalogRepo.searchItemOf(p, tier).toJson()),
+          ),
     ]);
   }
 

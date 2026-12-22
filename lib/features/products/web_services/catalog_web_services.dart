@@ -26,6 +26,7 @@ abstract class CatalogWebServices {
   Future<BaseResponse<List<ProductSearchItemModel>>> search(
     @Query('q') String q, {
     @Query('limit') int? limit,
+    @Query('price_tier') String? priceTier,
   });
 
   @GET(EndPoints.product)

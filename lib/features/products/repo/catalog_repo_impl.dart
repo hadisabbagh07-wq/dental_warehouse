@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/data/models/base_response.dart';
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
@@ -65,10 +66,13 @@ final class CatalogRepoImpl implements CatalogReader {
   Future<ApiResult<ProductHitsModel>> search(
     String text, {
     int limit = 20,
+    PriceTier tier = PriceTier.first,
   }) async {
     final q = text.trim();
     if (q.isEmpty) return const Success(ProductHitsModel([]));
-    final result = await apiCall(() => _api.search(q, limit: limit));
+    final result = await apiCall(
+      () => _api.search(q, limit: limit, priceTier: tier.name),
+    );
     switch (result) {
       case Success(:final data):
         final checked = await ErrorHandler.guard(

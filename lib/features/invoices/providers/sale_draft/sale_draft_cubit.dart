@@ -92,14 +92,31 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> removeItem(int itemId) =>
       _change(SaleAction.remove, (id) => _repo.removeItem(id, itemId));
 
-  /// The server re-prices the lines still on their default list price
-  /// for the new customer's type (target contract).
+  /// Never changes the prices: v12 would otherwise move the invoice to the
+  /// tier stored on the customer, so the current one is sent along.
   Future<void> setCustomer(CustomerModel customer) => _change(
     SaleAction.customer,
-    (id) => _repo.update(id, UpdateDraftRequest(customerId: customer.id.value)),
+    (id) => _repo.update(
+      id,
+      UpdateDraftRequest(
+        customerId: customer.id.value,
+        priceTier: switch (state) {
+          SaleDraftReady(:final invoice) => invoice.priceTier,
+          _ => null,
+        },
+      ),
+    ),
   );
 
-  /// Sells one line at its other price ("طبيب" ↔ "طالب"…).
+  /// v12: sells the whole invoice at its other price. The server re-prices
+  /// the lines still on their list price.
+  Future<void> setInvoiceTier(PriceTier tier) => _change(
+    SaleAction.tier,
+    (id) => _repo.update(id, UpdateDraftRequest(priceTier: tier)),
+  );
+
+  /// Sells one line at its other price ("طبيب" ↔ "طالب"…), when the
+  /// server prices each line (`InvoiceModel.hasLinePrices`).
   Future<void> setLineTier(int itemId, PriceTier tier) =>
       _change(SaleAction.tier, (id) => _repo.changeLineTier(id, itemId, tier));
 
@@ -110,7 +127,10 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// carry none. When it cannot be read the answer is null: the warning
   /// never blocks a sale.
   Future<int?> largeDiscountFor(InvoiceItemModel item, MoneyValue price) async {
-    final tier = item.priceTier;
+    final tier = switch (state) {
+      SaleDraftReady(:final invoice) => invoice.tierOf(item),
+      _ => item.priceTier,
+    };
     final catalog = _catalog;
     if (tier == null || catalog == null) return null;
     return switch (await catalog.product(item.productId)) {
@@ -160,7 +180,9 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   }
 
   Future<void> _openNew() async {
-    final result = await _repo.open(const OpenDraftRequest());
+    final result = await _repo.open(
+      const OpenDraftRequest(priceTier: PriceTier.first),
+    );
     if (isClosed) return;
     switch (result) {
       case Success(:final data):

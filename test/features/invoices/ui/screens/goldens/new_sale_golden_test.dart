@@ -21,7 +21,7 @@ void main() {
     await expectLater(find.byType(App), matchesGoldenFile('$name.png'));
   }
 
-  /// Three lines for د. ليلى حداد (doctor prices).
+  /// Three lines for د. ليلى حداد (first price).
   Future<SaleApp> withLines(
     WidgetTester tester, {
     String token = workerToken,
@@ -72,17 +72,51 @@ void main() {
     }
   }
 
-  // Saleh, 2026-12-18: each line names its price by the product's main
-  // category, from the customer type. Lab customer 7: labs on جملة,
-  // dental on طبيب, pharmacy on عموم, a category with no key on "سعر 2".
+  // Saleh, 2026-12-22: both servers. Lines of labs, dental, pharmacy and a
+  // category with no key.
+  const mixed = [(901, 1), (1, 1), (61, 1), (902, 1)];
+
+  // v12: one switch for the invoice, named by the lines; each line shows
+  // its own price name.
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('sale invoice price, mixed categories $theme', (tester) async {
+      await pumpSaleApp(tester, dark: dark, extraProducts: priceNameProducts);
+      await seedSale(tester, items: mixed, customer: 7);
+      await shoot(tester, 'sale_invoice_price_mixed_$theme');
+    });
+  }
+
+  testWidgets('sale invoice price switched to the second', (tester) async {
+    await withLines(tester);
+    await tester.tap(find.text('طالب'));
+    await settle(tester);
+    await shoot(tester, 'sale_invoice_price_second_light');
+  });
+
+  testWidgets('sale invoice price, mixed, at 1.3x text', (tester) async {
+    await pumpSaleApp(tester, textScale: 1.3, extraProducts: priceNameProducts);
+    await seedSale(tester, items: mixed, customer: 7);
+    await shoot(tester, 'sale_invoice_price_mixed_light_text130');
+  });
+
+  // Target: the server prices each line, so each line has its own switch
+  // and the invoice has none. The dental line comes
+  // first and is switched to "طالب".
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
     testWidgets('sale line price names $theme', (tester) async {
-      await pumpSaleApp(tester, dark: dark, extraProducts: priceNameProducts);
+      await pumpSaleApp(
+        tester,
+        dark: dark,
+        extraProducts: priceNameProducts,
+        linePrices: true,
+      );
       await seedSale(
         tester,
-        items: [(901, 1), (1, 1), (61, 1), (902, 1)],
+        items: [(1, 1), (901, 1), (61, 1), (902, 1)],
         customer: 7,
       );
+      await tester.tap(find.text('طالب'));
+      await settle(tester);
       await shoot(tester, 'sale_line_price_names_$theme');
       if (!dark) {
         await scrollTo(tester, find.text('قفازات فحص (100 قطعة)'));

@@ -21,7 +21,6 @@ FakeCustomersRepo _repo(Role role) => FakeCustomersRepo(
 
 const _valid = CustomerFormValues(
   name: 'د. ياسر عبد الله',
-  type: CustomerType.pharmacist,
   phone: '0944 999 888',
   shopName: 'صيدلية الحياة',
 );
@@ -33,11 +32,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const CustomerId(0));
     registerFallbackValue(
-      CustomerDraft.validate(
-        name: 'x',
-        type: CustomerType.public,
-        phone: '0944000111',
-      ).valueOrNull,
+      CustomerDraft.validate(name: 'x', phone: '0944000111').valueOrNull,
     );
   });
 
@@ -58,7 +53,6 @@ void main() {
       final s = c.state as CustomerFormEditing;
       expect(s.fieldErrors.keys, {
         CustomerDraft.nameField,
-        CustomerDraft.typeField,
         CustomerDraft.phoneField,
       });
       expect(s.submitting, isFalse);
@@ -73,7 +67,6 @@ void main() {
       c.edit(CustomerDraft.nameField, (v) => v.copyWith(name: 'أ'));
     },
     verify: (c) => expect((c.state as CustomerFormEditing).fieldErrors.keys, {
-      CustomerDraft.typeField,
       CustomerDraft.phoneField,
     }),
   );
@@ -90,7 +83,6 @@ void main() {
       isA<CustomerFormEditing>().having((s) => s.submitting, 'sub', isTrue),
       isA<CustomerFormSaved>()
           .having((s) => s.customer.name, 'name', 'د. ياسر عبد الله')
-          .having((s) => s.customer.type, 'type', CustomerType.pharmacist)
           .having((s) => s.customer.shopName, 'shop', 'صيدلية الحياة')
           .having((s) => s.customer.phone, 'phone', '0944999888'),
     ],
@@ -104,7 +96,6 @@ void main() {
     expect(c.state, const CustomerFormState.loading());
     await c.load();
     final loaded = c.state as CustomerFormEditing;
-    expect(loaded.values.type, CustomerType.doctor);
     expect(loaded.values.shopName, 'مركز حداد لطب الأسنان');
     expect(c.state.isDirty, isFalse);
 
@@ -157,7 +148,7 @@ void main() {
             ApiErrorType.validation,
             statusCode: 422,
             fieldErrors: {
-              'type': ['دور الزبون لازم يكون: student أو doctor.'],
+              'phone': ['رقم الهاتف مستخدم.'],
             },
           ),
         ),
@@ -171,7 +162,7 @@ void main() {
     verify: (c) {
       final s = c.state as CustomerFormEditing;
       expect(s.fieldErrors, {
-        'type': ['دور الزبون لازم يكون: student أو doctor.'],
+        'phone': ['رقم الهاتف مستخدم.'],
       });
       expect(s.error, isNull);
       expect(s.submitting, isFalse);

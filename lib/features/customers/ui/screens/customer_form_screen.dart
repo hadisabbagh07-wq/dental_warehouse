@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
-import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/confirm_sheet.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
@@ -18,7 +17,6 @@ import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_form/customer_form_state.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -133,7 +131,6 @@ class _FieldsState extends State<_Fields> {
     final l10n = context.l10n;
     final cubit = context.read<CustomerFormCubit>();
     final s = widget.state;
-    final type = s.values.type;
     String? errorOf(String field) => switch (s.fieldErrors[field]) {
       [final first, ...] => l10n.fieldError(first),
       _ => null,
@@ -156,18 +153,6 @@ class _FieldsState extends State<_Fields> {
           errorText: errorOf(CustomerDraft.nameField),
           textInputAction: TextInputAction.next,
           onChanged: on(CustomerDraft.nameField, (v, t) => v.copyWith(name: t)),
-        ),
-        gap,
-        ChoiceChips<CustomerType>(
-          label: l10n.customerTypeLabel,
-          options: [
-            for (final r in CustomerType.values)
-              (value: r, label: l10n.customerType(r)),
-          ],
-          selected: type,
-          errorText: errorOf(CustomerDraft.typeField),
-          onSelected: (r) =>
-              cubit.edit(CustomerDraft.typeField, (v) => v.copyWith(type: r)),
         ),
         gap,
         AppTextField(

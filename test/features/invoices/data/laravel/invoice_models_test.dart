@@ -107,22 +107,72 @@ void main() {
       expect(line.priceLabels, PriceLabelSet.doctorStudent);
     });
 
-    test('labs lines are named جملة / مفرق', () {
+    test('labs lines are named طبيب / عموم', () {
       final line = item({'price_tier': 'first', 'category_key': 'labs'});
-      expect(line.priceLabels, PriceLabelSet.wholesaleRetail);
+      expect(line.priceLabels, PriceLabelSet.doctorPublic);
     });
 
     test('an unknown tier value is null, not a crash', () {
       expect(item({'price_tier': 'third'}).priceTier, isNull);
     });
 
-    test('the invoice has no price_tier of its own any more', () {
-      final json = _data('$_sale/2_add_product__success_201');
-      expect(json.containsKey('price_tier'), isTrue, reason: 'v12 sends it');
-      expect(
-        InvoiceModel.fromJson(json).toJson().containsKey('price_tier'),
-        isFalse,
+    test('every line with its own tier: per-line prices', () {
+      final v12 = InvoiceModel.fromJson(
+        _data('$_sale/2_add_product__success_201'),
       );
+      final target = v12.withItems([
+        item({'price_tier': 'second', 'category_key': 'dental'}),
+        item({'price_tier': 'first', 'category_key': 'human'}),
+      ]);
+      expect(target.hasLinePrices, isTrue);
+      expect(target.items.map(target.tierOf), [
+        PriceTier.second,
+        PriceTier.first,
+      ]);
+      expect(target.newLineTier, PriceTier.first);
+    });
+
+    test('one line without a tier: still the invoice price', () {
+      final v12 = InvoiceModel.fromJson(
+        _data('$_sale/2_add_product__success_201'),
+      );
+      final mixed = v12.withItems([
+        item({'price_tier': 'first'}),
+        item(const {}),
+      ]);
+      expect(mixed.hasLinePrices, isFalse);
+    });
+  });
+
+  group('v12: one price_tier for the whole invoice', () {
+    test('every line is sold at it', () {
+      final first = InvoiceModel.fromJson(
+        _data('$_sale/6_change_price_tier_reprices_items__success_200'),
+      );
+      expect(first.priceTier, PriceTier.first);
+      expect(first.hasLinePrices, isFalse);
+      expect(first.items.map(first.tierOf).toSet(), {PriceTier.first});
+      final second = InvoiceModel.fromJson(
+        _data('$_sale/7_back_to_the_customer_s_price_tier__success_200'),
+      );
+      expect(second.items.map(second.tierOf).toSet(), {PriceTier.second});
+      expect(second.newLineTier, PriceTier.second);
+    });
+
+    test('an empty draft has no line prices', () {
+      final empty = InvoiceModel.fromJson(
+        _data('$_sale/1_open_invoice_worker__success_201'),
+      );
+      expect(empty.hasLinePrices, isFalse);
+    });
+
+    test('an unknown value is null, not a crash', () {
+      final odd = InvoiceModel.fromJson({
+        ..._data('$_sale/2_add_product__success_201'),
+        'price_tier': 'third',
+      });
+      expect(odd.priceTier, isNull);
+      expect(odd.newLineTier, PriceTier.first);
     });
   });
 

@@ -120,7 +120,7 @@ lib/
     constants/design/             K* tokens, k_price_labels.dart (main category key -> price names)
     constants/server/             EndPoints, AppConfig, RequestConfiguration (one Dio; retries GET only), CachingServices (Hive)
     data/models/                  shared models: BaseResponse, PageData, MoneyPair, ProductModel, CategoryModel, CustomerModel, AppUserModel, ExchangeRateModel
-    logic/business/               pure Dart: money/ (parse + format only), pricing/ (price names, line price tier), permissions/, customers/, validation/, invoice/ (invoice number, return settlement), recognition/
+    logic/business/               pure Dart: money/ (parse + format only), pricing/ (price names, 25% warning), permissions/, validation/, invoice/ (invoice number, return settlement), recognition/
     logic/interceptors/           AppInterceptor (token, locale, offline, 401), safe logging
     logic/network/                ApiResult / ApiError, ErrorHandler (Laravel envelope), apiCall()
     logic/singleton/              setupDI() (get_it), fake_repos.dart (dev only) and Statics
@@ -128,7 +128,7 @@ lib/
     theme/, l10n/, utils/         ThemeData + ThemeCubit, ARB strings, routes/ (router, routes, route_access, nav_destinations), MoneyFormatter
   features/
     auth/                         login, roles, super_admin refused (token revoked)
-    customers/                    list (customer type chips), details, add/edit; repo CustomersRepo (impl + fake)
+    customers/                    list, details, add/edit; repo CustomersRepo (impl + fake)
     exchange_rate/                GET /exchange-rates/current, cached in Hive
     products/                     CatalogReader (impl + fake, cached in Hive), catalog, filter sheet, details (/products/:id)
     invoices/                     SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo (SalesRepoImpl / FakeSalesRepo); the sale on the server draft (/invoices/new) + receipt, invoices list and search, details (/invoices/:id), returns (/invoices/:id/return), "تسديد دين" (/invoices/:id/pay) + payment receipt, customer account (/customers/:id/account, admin)

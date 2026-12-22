@@ -144,7 +144,7 @@ void main() {
       });
       expect(labs.category.mainKey, 'labs');
       expect(labs.category.mainCategoryId, 2);
-      expect(labs.priceLabels, PriceLabelSet.wholesaleRetail);
+      expect(labs.priceLabels, PriceLabelSet.doctorPublic);
     });
 
     test('an unknown key gives the generic names', () {

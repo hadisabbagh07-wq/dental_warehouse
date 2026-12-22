@@ -53,6 +53,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
         await server.open(
           OpenDraftRequest(
             customerId: body['customer_id'] as int?,
+            priceTier: _tier(body['price_tier']),
             notes: body['notes'] as String?,
           ),
         ),
@@ -86,6 +87,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
           id(i),
           UpdateDraftRequest(
             customerId: body['customer_id'] as int?,
+            priceTier: _tier(body['price_tier']),
             notes: body['notes'] as String?,
           ),
         ),
@@ -178,6 +180,9 @@ final class FakeLaravelSales implements HttpClientAdapter {
   }
 
   static DateTime? _date(String? v) => v == null ? null : DateTime.parse(v);
+
+  static PriceTier? _tier(Object? v) =>
+      v == null ? null : PriceTier.values.byName(v as String);
 
   static MoneyCurrency? _currency(Object? v) =>
       v == null ? null : MoneyCurrency.values.byName(v as String);

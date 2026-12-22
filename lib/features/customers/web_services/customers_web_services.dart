@@ -14,11 +14,10 @@ part 'customers_web_services.g.dart';
 abstract class CustomersWebServices {
   factory(Dio dio) = _CustomersWebServices;
 
-  /// [search] and [type] are left out when `null`.
+  /// [search] is left out when `null`.
   @GET(EndPoints.customers)
   Future<BaseResponse<PageData<CustomerModel>>> list({
     @Query('search') String? search,
-    @Query('type') String? type,
     @Query('page') int page = 1,
   });
 

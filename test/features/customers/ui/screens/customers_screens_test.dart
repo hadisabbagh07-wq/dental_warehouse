@@ -2,14 +2,11 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
-import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
-import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_chips_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,11 +59,20 @@ Finder _onDetailsOf(String name) => find.descendant(
   matching: find.text(name),
 );
 
-/// A type chip of the form (the list's type chips stay under the page).
-Finder _formRole(String label) => find.descendant(
-  of: find.byType(ChoiceChips<CustomerType>),
-  matching: find.text(label),
-);
+/// Saleh, 2026-12-22: customers have no type, anywhere.
+void expectNoCustomerType() {
+  for (final text in [
+    'نوع الزبون',
+    'طبيب',
+    'طالب',
+    'صيدلي',
+    'مخبر',
+    'عموم',
+    'السعر الأول',
+  ]) {
+    expect(find.text(text), findsNothing, reason: text);
+  }
+}
 
 Future<void> _openDetails(WidgetTester tester, String name) async {
   await tester.tap(find.text(name).first);
@@ -79,8 +85,8 @@ void main() {
       await pumpCustomersApp(tester);
       expect(find.byType(CustomerRowWidget), findsWidgets);
       expect(find.text(_laila), findsOneWidget);
-      expect(find.text('طالب'), findsWidgets);
       expect(find.text(_add), findsOneWidget);
+      expectNoCustomerType();
       await tester.expectAccessible();
     });
 
@@ -104,21 +110,6 @@ void main() {
       await settle(tester);
       expect(find.byType(CustomerRowWidget), findsOneWidget);
       expect(find.text(_laila), findsOneWidget);
-    });
-
-    testWidgets('a type chip lists only that type', (tester) async {
-      await pumpCustomersApp(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(CustomerTypeChipsWidget),
-          matching: find.text('صيدلي'),
-        ),
-      );
-      await settle(tester);
-      expect(find.byType(CustomerRowWidget), findsOneWidget);
-      expect(find.text('د. ياسر عبد الله'), findsOneWidget);
-      expect(find.text('صيدلية الحياة'), findsOneWidget);
-      expect(find.text(_laila), findsNothing);
     });
 
     testWidgets('no results names the query; clearing shows everyone', (
@@ -213,7 +204,7 @@ void main() {
     ) async {
       await pumpCustomersApp(tester, token: adminToken);
       await _openDetails(tester, _laila);
-      expect(find.text('طبيب'), findsWidgets);
+      expectNoCustomerType();
       expect(find.text('مركز حداد لطب الأسنان'), findsWidgets);
       expect(find.text('سقف الدين'), findsNothing);
       expect(find.text('الديون والدفعات'), findsOneWidget);
@@ -290,14 +281,12 @@ void main() {
 
       await _tapVisible(tester, 'حفظ الزبون');
       expect(find.text('اكتب اسم الزبون.'), findsOneWidget);
-      expect(find.text('اختر نوع الزبون.'), findsOneWidget);
+      expectNoCustomerType();
       expect(find.text('اكتب رقم الهاتف.'), findsOneWidget);
 
       await tester.enterText(_field('اسم الزبون'), 'سارة يوسف');
       await settle(tester);
       expect(find.text('اكتب اسم الزبون.'), findsNothing);
-      await tester.tap(_formRole('طالب'));
-      await settle(tester);
       expect(_field('اسم المحل أو العيادة'), findsOneWidget);
       await tester.enterText(_field('الهاتف'), '0944 555 666');
       await _tapVisible(tester, 'حفظ الزبون');
@@ -370,7 +359,6 @@ void main() {
       await tester.tap(find.text(_add));
       await settle(tester);
       await tester.enterText(_field('اسم الزبون'), 'سارة يوسف');
-      await tester.tap(_formRole('عموم'));
       await tester.enterText(_field('الهاتف'), '0944 555 666');
       repo.failure = networkError;
       await _tapVisible(tester, 'حفظ الزبون');

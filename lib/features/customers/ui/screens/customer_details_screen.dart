@@ -21,7 +21,6 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customer_details/customer_details_state.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,21 +154,10 @@ class _Details extends StatelessWidget {
           const SizedBox(height: KSpacing.s12),
         ],
         Text(c.name, style: typo.headline.copyWith(color: colors.ink)),
-        const SizedBox(height: KSpacing.s8),
-        Row(
-          children: [
-            CustomerTypeBadgeWidget(customer: c),
-            if (c.shopName case final org?) ...[
-              const SizedBox(width: KSpacing.s8),
-              Expanded(
-                child: Text(
-                  org,
-                  style: typo.label.copyWith(color: colors.muted),
-                ),
-              ),
-            ],
-          ],
-        ),
+        if (c.shopName case final org?) ...[
+          const SizedBox(height: KSpacing.s8),
+          Text(org, style: typo.label.copyWith(color: colors.muted)),
+        ],
         const SizedBox(height: KSpacing.s16),
         InfoCard(
           title: l10n.contactSection,

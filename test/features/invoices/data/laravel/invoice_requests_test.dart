@@ -55,14 +55,24 @@ void main() {
     );
   });
 
-  test('change the notes or the customer: no invoice price tier', () {
+  test('open and update send only what is set, with the v12 price tier', () {
     expect(const UpdateDraftRequest(notes: 'تسليم بكرا').toJson(), {
       'notes': 'تسليم بكرا',
     });
-    expect(const UpdateDraftRequest(customerId: 4).toJson(), {
-      'customer_id': 4,
+    expect(
+      const UpdateDraftRequest(
+        customerId: 4,
+        priceTier: PriceTier.second,
+      ).toJson(),
+      {'customer_id': 4, 'price_tier': 'second'},
+    );
+    expect(
+      const UpdateDraftRequest(priceTier: PriceTier.first).toJson(),
+      _body('$_sale/6_change_price_tier_reprices_items__success_200'),
+    );
+    expect(const OpenDraftRequest(priceTier: PriceTier.first).toJson(), {
+      'price_tier': 'first',
     });
-    expect(const OpenDraftRequest(customerId: 4).toJson(), {'customer_id': 4});
   });
 
   test('switch one line to its other price (target contract)', () {

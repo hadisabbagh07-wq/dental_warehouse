@@ -4,10 +4,9 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One customer in the list: name, type, phone (left to right) and the
+/// One customer in the list: name, phone (left to right) and the
 /// shop name. The whole row opens the details.
 class CustomerRowWidget extends StatelessWidget {
   const new({required this.customer, required this.onTap, super.key});
@@ -22,12 +21,7 @@ class CustomerRowWidget extends StatelessWidget {
     final shopName = customer.shopName;
     return Semantics(
       button: true,
-      label: [
-        customer.name,
-        ?customer.typeText(context.l10n),
-        customer.phone,
-        ?shopName,
-      ].join('، '),
+      label: [customer.name, customer.phone, ?shopName].join('، '),
       excludeSemantics: true,
       child: Material(
         color: colors.surface,
@@ -46,21 +40,11 @@ class CustomerRowWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              customer.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: typo.bodyStrong.copyWith(
-                                color: colors.ink,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: KSpacing.s8),
-                          CustomerTypeBadgeWidget(customer: customer),
-                        ],
+                      Text(
+                        customer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typo.bodyStrong.copyWith(color: colors.ink),
                       ),
                       const SizedBox(height: KSpacing.s4),
                       Text(

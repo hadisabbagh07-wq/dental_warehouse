@@ -1,11 +1,13 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
+import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/sale_price_switch_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,41 +79,100 @@ void main() {
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
   });
 
-  testWidgets('each line shows its price name; the seller can switch it', (
-    tester,
-  ) async {
-    await pumpSaleApp(tester);
-    await seedSale(tester, items: [(1, 1)], customer: 3);
-    expect(find.text('أحمد السيد'), findsOneWidget);
-    // Customer 3 is a student: the dental line is on "طالب", 40 USD =
-    // 520,000 SYP.
-    expect(sale(tester).invoice.items.single.priceTier, PriceTier.second);
-    expect(find.text('طالب'), findsOneWidget);
-    expect(find.text('طبيب'), findsOneWidget);
-    expect(
-      find.textContaining('520,000', findRichText: true),
-      findsAtLeastNWidgets(1),
-    );
-    await tester.tap(find.text('طبيب'));
-    await settle(tester);
-    expect(sale(tester).invoice.items.single.priceTier, PriceTier.first);
-    expect(
-      find.textContaining('585,000', findRichText: true),
-      findsAtLeastNWidgets(1),
-    );
+  Finder switches() => find.byType(SegmentedSwitch<PriceTier>);
+
+  group('a server with one price per invoice (v12)', () {
+    testWidgets('one switch above the lines, starting on the first price', (
+      tester,
+    ) async {
+      await pumpSaleApp(tester);
+      await seedSale(tester, items: [(1, 1)], customer: 3);
+      expect(find.byType(SalePriceSwitchWidget), findsOneWidget);
+      expect(switches(), findsOneWidget);
+      expect(find.text('فئة السعر'), findsOneWidget);
+      // The switch and the line's own name.
+      expect(find.text('طبيب'), findsNWidgets(2));
+      expect(find.text('طالب'), findsOneWidget);
+      expect(
+        find.textContaining('585,000', findRichText: true),
+        findsAtLeastNWidgets(1),
+      );
+      await tester.tap(find.text('طالب'));
+      await settle(tester);
+      expect(sale(tester).invoice.priceTier, PriceTier.second);
+      expect(find.text('طالب'), findsNWidgets(2));
+      expect(
+        find.textContaining('520,000', findRichText: true),
+        findsAtLeastNWidgets(1),
+      );
+    });
+
+    testWidgets('mixed categories: the switch joins their names, each line '
+        'shows its own', (tester) async {
+      await pumpSaleApp(tester);
+      await seedSale(tester, items: [(1, 1), (61, 1)]);
+      expect(switches(), findsOneWidget);
+      expect(find.text('طبيب / صيدلي'), findsOneWidget);
+      expect(find.text('طالب / عموم'), findsOneWidget);
+      expect(find.text('طبيب'), findsOneWidget);
+      expect(find.text('صيدلي'), findsOneWidget);
+      expect(find.text('السعر الأول'), findsNothing);
+      expect(find.text('السعر الثاني'), findsNothing);
+    });
+
+    testWidgets('an empty sale has no switch', (tester) async {
+      await pumpSaleApp(tester);
+      expect(switches(), findsNothing);
+    });
+
+    testWidgets('offline the switch is disabled', (tester) async {
+      final app = await pumpSaleApp(tester);
+      await seedSale(tester, items: [(1, 1)]);
+      app.sales.offline = true;
+      await tester.tap(find.byTooltip('زيادة الكمية').first);
+      await settle(tester);
+      expect(
+        tester.widget<SegmentedSwitch<PriceTier>>(switches()).onChanged,
+        isNull,
+      );
+    });
+
+    testWidgets('search shows and asks for the price the sale is on', (
+      tester,
+    ) async {
+      final app = await pumpSaleApp(tester, cachedIds: {});
+      await seedSale(tester, items: [(2, 1)]);
+      await saleCubit(tester).setInvoiceTier(PriceTier.second);
+      await settle(tester);
+      await search(tester, 'CMP-101');
+      expect(app.lookup.searchTiers.last, PriceTier.second);
+      expect(find.text('سعر 2'), findsOneWidget);
+      expect(
+        find.textContaining('520,000', findRichText: true),
+        findsOneWidget,
+      );
+    });
   });
 
-  testWidgets('no invoice-level price switch and no generic price names', (
-    tester,
-  ) async {
-    await pumpSaleApp(tester);
-    await seedSale(tester, items: [(1, 1), (61, 1)]);
-    expect(find.text('فئة السعر'), findsNothing);
-    expect(find.text('السعر الأول'), findsNothing);
-    expect(find.text('السعر الثاني'), findsNothing);
-    // Walk-in: dental on "طبيب", pharmacy on "عموم".
-    expect(find.text('صيدلي'), findsOneWidget);
-    expect(find.text('عموم'), findsOneWidget);
+  group('a server with a price per line', () {
+    testWidgets('each line has its own switch; the invoice switch is hidden', (
+      tester,
+    ) async {
+      await pumpSaleApp(tester, linePrices: true);
+      await seedSale(tester, items: [(1, 1), (61, 1)]);
+      expect(find.byType(SalePriceSwitchWidget), findsNothing);
+      expect(find.text('فئة السعر'), findsNothing);
+      expect(switches(), findsNWidgets(2));
+      expect(sale(tester).invoice.items.map((i) => i.priceTier).toSet(), {
+        PriceTier.first,
+      });
+      await tester.tap(find.text('طالب'));
+      await settle(tester);
+      expect(sale(tester).invoice.items.map((i) => i.priceTier), [
+        PriceTier.second,
+        PriceTier.first,
+      ]);
+    });
   });
 
   testWidgets('a worker sees the unit price but cannot change it', (

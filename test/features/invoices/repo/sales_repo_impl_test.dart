@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
@@ -8,6 +9,7 @@ import 'package:dental_warehouse/features/invoices/data/requests/returns_request
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +27,37 @@ import '../../../helpers/fake_adapter.dart';
 ApiError _error(ApiResult<Object?> r) => r.errorOrNull!;
 
 void main() {
+  group('v12 sends no category_key on lines', () {
+    const fixture = '08_invoice_sale_flow/2_add_product__success_201';
+    Future<InvoiceItemModel> lineWith(List<ProductModel> cached) async {
+      final f = apiFixture(fixture);
+      final repo = SalesRepoImpl(
+        SalesWebServices(
+          dioFor(FakeAdapter(status: f.status, body: f.response)),
+        ),
+        cachedProducts: () => cached,
+      );
+      final invoice = await repo.invoice(13);
+      return invoice.dataOrNull!.items.single;
+    }
+
+    test('it comes from the cached product with the same id', () async {
+      final productId = (await lineWith(const [])).productId;
+      final json = fakeCatalog.firstWhere((p) => p.id == 61).toJson();
+      final cached = ProductModel.fromJson({...json, 'id': productId});
+      final line = await lineWith([cached]);
+      expect(line.categoryKey, 'pharmacists');
+      expect(line.priceLabels, PriceLabelSet.pharmacistPublic);
+    });
+
+    test('a product the device has not seen keeps the last-resort '
+        'names', () async {
+      final line = await lineWith(const []);
+      expect(line.categoryKey, isNull);
+      expect(line.priceLabels, PriceLabelSet.fallback);
+    });
+  });
+
   group('collection errors become typed ApiErrors', () {
     test('worker price edit: 403 forbidden', () async {
       final (repo, _) = _answering(

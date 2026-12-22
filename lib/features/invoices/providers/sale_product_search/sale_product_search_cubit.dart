@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_state.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -19,8 +20,11 @@ class SaleProductSearchCubit extends Cubit<SaleProductSearchState> {
   final Duration debounce;
   Timer? _timer;
   int _latest = 0;
+  PriceTier _tier = PriceTier.first;
 
-  void textChanged(String text) {
+  /// [tier]: the price a new line will start on (`InvoiceModel.newLineTier`).
+  void textChanged(String text, {PriceTier tier = PriceTier.first}) {
+    _tier = tier;
     _timer?.cancel();
     final query = text.trim();
     _latest++;
@@ -44,7 +48,7 @@ class SaleProductSearchCubit extends Cubit<SaleProductSearchState> {
   void clear() => textChanged('');
 
   Future<void> _search(String query, int id) async {
-    final result = await _products.search(query);
+    final result = await _products.search(query, tier: _tier);
     if (isClosed || id != _latest) return;
     emit(switch (result) {
       Success(:final data) when data.hits.isEmpty =>

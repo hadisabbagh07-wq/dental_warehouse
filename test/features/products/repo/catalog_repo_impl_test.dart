@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/constants/design/k_keys.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
@@ -128,19 +129,17 @@ void main() {
     expect(raw, contains('"product_code":"CMP-101"'));
   });
 
-  test(
-    'type-ahead: q and limit as the contract says; blank sends nothing',
-    () async {
-      await repo.search(' CMP-101 ', limit: 8);
-      expect(server.requests.single.uri.path, '/products/search');
-      expect(server.requests.single.uri.queryParameters, {
-        'q': 'CMP-101',
-        'limit': '8',
-      });
-      await repo.search('   ');
-      expect(server.requests, hasLength(1));
-    },
-  );
+  test('type-ahead: q, limit and price tier; blank sends nothing', () async {
+    await repo.search(' CMP-101 ', limit: 8, tier: PriceTier.second);
+    expect(server.requests.single.uri.path, '/products/search');
+    expect(server.requests.single.uri.queryParameters, {
+      'q': 'CMP-101',
+      'limit': '8',
+      'price_tier': 'second',
+    });
+    await repo.search('   ');
+    expect(server.requests, hasLength(1));
+  });
 
   test('type-ahead offline: the cached catalog answers, in full', () async {
     await repo.products(const ProductsQueryRequest(perPage: 100));

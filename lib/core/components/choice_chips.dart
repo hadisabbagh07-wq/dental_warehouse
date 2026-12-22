@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 typedef ChoiceOption<T> = ({T value, String label});
 
 /// Single-select pills with a visible label and an error line, like
-/// `AppTextField`. Used for the customer type, later for categories.
+/// `AppTextField`. Used for the main categories.
 class ChoiceChips<T> extends StatelessWidget {
   const new({
     required this.label,

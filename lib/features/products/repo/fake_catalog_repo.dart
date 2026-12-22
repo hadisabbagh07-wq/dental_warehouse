@@ -72,6 +72,7 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
   Future<ApiResult<ProductHitsModel>> search(
     String text, {
     int limit = 20,
+    PriceTier tier = PriceTier.first,
   }) async {
     if (text.trim().isEmpty) return const Success(ProductHitsModel([]));
     if (await _call() case final failure?) return Failure(failure);
@@ -81,33 +82,38 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
         for (final hit in matches.hits)
           if (hit case KnownProductHit(:final product)
               when !_isCached(product.id))
-            SearchOnlyHit(searchItemOf(product))
+            SearchOnlyHit(searchItemOf(product, tier))
           else
             hit,
       ]),
     );
   }
 
-  /// What `GET /products/search` sends for [p] without a `price_tier`:
-  /// the first price, no category.
-  static ProductSearchItemModel searchItemOf(ProductModel p) =>
-      ProductSearchItemModel(
-        id: p.id,
-        name: p.name,
-        productCode: p.productCode,
-        manufacturer: p.manufacturer,
-        barcode: p.barcode,
-        imageUrl: p.imageUrl,
-        price: SearchPriceModel(
-          tier: PriceTier.first,
-          tierLabel: 'السعر الأول',
-          usd: p.prices.first.usd,
-          syp: p.prices.first.syp,
-        ),
-        stockQuantity: p.stockQuantity,
-        isLowStock: p.isLowStock,
-        isActive: p.isActive,
-      );
+  /// What `GET /products/search` sends for [p]: the price of [tier]
+  /// (default first), no category.
+  static ProductSearchItemModel searchItemOf(
+    ProductModel p, [
+    PriceTier tier = PriceTier.first,
+  ]) => ProductSearchItemModel(
+    id: p.id,
+    name: p.name,
+    productCode: p.productCode,
+    manufacturer: p.manufacturer,
+    barcode: p.barcode,
+    imageUrl: p.imageUrl,
+    price: SearchPriceModel(
+      tier: tier,
+      tierLabel: switch (tier) {
+        PriceTier.first => 'السعر الأول',
+        PriceTier.second => 'السعر الثاني',
+      },
+      usd: p.prices.of(tier).usd,
+      syp: p.prices.of(tier).syp,
+    ),
+    stockQuantity: p.stockQuantity,
+    isLowStock: p.isLowStock,
+    isActive: p.isActive,
+  );
 
   @override
   Future<ApiResult<ProductModel>> product(int id) async {

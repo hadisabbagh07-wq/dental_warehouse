@@ -19,7 +19,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:material_ui/material_ui.dart';
 
 /// One line of the server draft: the name of the price it is sold at
-/// ("طبيب" / "طالب"…, switch to the other one), quantity stepper, the unit
+/// ("طبيب" / "طالب"…, with a switch when the server prices each line), quantity stepper, the unit
 /// price (tap to change it for this sale), and the line total, all as the
 /// server sent them in [currency]. Swipe or the delete icon removes it.
 /// Every control is disabled when [enabled] is false (offline, or a change
@@ -31,7 +31,8 @@ class SaleLineWidget extends StatefulWidget {
     required this.onQuantity,
     required this.onPrice,
     required this.onRemove,
-    required this.onTier,
+    this.tier,
+    this.onTier,
     this.enabled = true,
     super.key,
   });
@@ -47,8 +48,13 @@ class SaleLineWidget extends StatefulWidget {
   final Future<bool> Function(MoneyValue price)? onPrice;
   final VoidCallback onRemove;
 
-  /// Sells the line at its other price.
-  final ValueChanged<PriceTier> onTier;
+  /// The price the line is sold at (`InvoiceModel.tierOf`); its name shows
+  /// when known.
+  final PriceTier? tier;
+
+  /// Sells the line at its other price. Null when the invoice has one
+  /// price for all lines (v12): the name is then plain text.
+  final ValueChanged<PriceTier>? onTier;
   final bool enabled;
 
   @override
@@ -149,9 +155,15 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 ),
               ],
             ),
-            if (item.priceTier case final tier?) ...[
+            if (widget.tier case final tier?) ...[
               const SizedBox(height: KSpacing.s4),
-              _tierSwitch(context, tier),
+              if (widget.onTier == null)
+                Text(
+                  l10n.tierShort(item.priceLabels, tier),
+                  style: typo.label.copyWith(color: colors.primaryStrong),
+                )
+              else
+                _tierSwitch(context, tier),
             ],
             const SizedBox(height: KSpacing.s4),
             Padding(
@@ -221,7 +233,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
             selected: tier,
             onChanged: widget.enabled
                 ? (t) {
-                    if (t != tier) widget.onTier(t);
+                    if (t != tier) widget.onTier?.call(t);
                   }
                 : null,
             options: [

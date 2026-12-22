@@ -9,14 +9,11 @@ enum PriceTier { first, second }
 /// The names of a product's two prices, by its main category
 /// (docs/api_contract.md "Price labels"). The Arabic text lives in ARB.
 enum PriceLabelSet {
-  /// human: طبيب / عموم.
+  /// human, labs: طبيب / عموم.
   doctorPublic,
 
   /// dental: طبيب / طالب.
   doctorStudent,
-
-  /// labs: جملة / مفرق.
-  wholesaleRetail,
 
   /// pharmacists, braces, medical_devices: صيدلي / عموم.
   pharmacistPublic,
