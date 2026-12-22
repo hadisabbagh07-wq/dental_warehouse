@@ -52,5 +52,11 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null
           "$sdkmanager" --install "platforms;android-37.0"
+      - name: Generate code
+        # *.g.dart, *.freezed.dart and the l10n classes are not committed.
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
       - name: Build the dev debug APK
         run: flutter build apk --debug -t lib/main_dev.dart --dart-define=USE_FAKE_DATA=true
