@@ -138,6 +138,15 @@ class _PurchasesViewState extends State<_PurchasesView> {
                   PurchasesListFailure(:final error)
                       when error.type == ApiErrorType.network =>
                     centered(ErrorState.offline(onRetry: cubit.load)),
+                  // The backend deploy is older than v12: no such endpoint.
+                  PurchasesListFailure(:final error)
+                      when error.type == ApiErrorType.notFound =>
+                    centered(
+                      ErrorState(
+                        title: l10n.purchasesUnavailable,
+                        onRetry: cubit.load,
+                      ),
+                    ),
                   PurchasesListFailure(:final error) => centered(
                     ErrorState(
                       title: l10n.purchasesLoadError,

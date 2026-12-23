@@ -2,14 +2,18 @@
 library;
 
 import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dart';
+import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart'
-    show adminToken, pumpCustomersApp, settle;
+    show adminToken, appRouter, pumpCustomersApp, settle;
 
 /// "فواتير الشراء" (admin): the list (newest first, a cancelled one, no
-/// amounts), a search that finds nothing, a purchase's details (lines with
+/// amounts), a search that finds nothing, a server
+/// without purchases, a purchase's details (lines with
 /// quantity and stock now, the "costs are hidden" note), a cancelled
 /// purchase, and the list and details at 1.3x text. These images are the
 /// PR screenshots.
@@ -51,6 +55,13 @@ void main() {
     await open(tester, '/purchases');
     await tester.enterText(find.byType(TextField), 'zzz');
     await shoot(tester, 'purchases_no_results_light');
+  });
+
+  testWidgets('an old server without purchases (404)', (tester) async {
+    await open(tester, '/');
+    (sl<PurchasesRepo>() as FakePurchasesRepo).missing = true;
+    appRouter(tester).go('/purchases');
+    await shoot(tester, 'purchases_unavailable_light');
   });
 
   testWidgets('a cancelled purchase', (tester) async {
