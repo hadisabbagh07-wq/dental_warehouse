@@ -365,6 +365,7 @@
   "purchasesEmptyMessage": "Tap “New purchase invoice” to bring stock into the warehouse.",
   "purchasesNoResultsTitle": "No results",
   "purchasesNoResultsMessage": "Try the invoice number or part of the supplier's name or invoice number.",
+  "purchasesUnavailable": "Purchase invoices are not available on the server right now",
   "purchasesLoadError": "Couldn't load purchase invoices",
   "purchaseCounts": "Items {items} · Quantity {quantity}",
   "purchaseSupplierInvoice": "Supplier invoice {number}",

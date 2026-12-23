@@ -78,6 +78,24 @@ void main() {
     expect(find.text('مستودع الشام'), findsOneWidget);
   });
 
+  testWidgets('404: an old server says purchases are not available yet', (
+    tester,
+  ) async {
+    await _open(tester, location: '/');
+    _server.missing = true;
+    await tester.tap(find.widgetWithText(AppButton, 'فواتير الشراء'));
+    await settle(tester);
+    expect(
+      find.text('فواتير الشراء غير متاحة على الخادم حالياً'),
+      findsOneWidget,
+    );
+    expect(find.text('تعذّر تحميل فواتير الشراء'), findsNothing);
+    _server.missing = false;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await settle(tester);
+    expect(find.text('مستودع الشام'), findsOneWidget);
+  });
+
   testWidgets('a worker has no purchases: home hides it, links go home', (
     tester,
   ) async {

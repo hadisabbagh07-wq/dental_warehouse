@@ -601,6 +601,8 @@ product opens on its page and joins the device cache.
                "first_price": 16, "second_price": 14.5 } ] }
 ```
 
+- `GET /purchases` answering `404` means the deploy is older than v12: the list
+  says "فواتير الشراء غير متاحة على الخادم حالياً" with a retry.
 - Each line has `product_id` or `barcode`, `quantity` and `unit_cost`
   (required, in `currency`); `first_price` / `second_price` are optional new
   selling prices.

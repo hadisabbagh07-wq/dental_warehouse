@@ -1923,6 +1923,10 @@
   "@purchasesNoResultsMessage": {
     "description": "Purchases: search found nothing, what to try"
   },
+  "purchasesUnavailable": "فواتير الشراء غير متاحة على الخادم حالياً",
+  "@purchasesUnavailable": {
+    "description": "GET /purchases answered 404: the server is older than v12"
+  },
   "purchasesLoadError": "تعذّر تحميل فواتير الشراء",
   "@purchasesLoadError": {
     "description": "Purchases list failed"

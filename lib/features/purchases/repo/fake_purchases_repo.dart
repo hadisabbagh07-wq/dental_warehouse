@@ -35,6 +35,9 @@ final class FakePurchasesRepo implements PurchasesRepo {
   /// When true every call fails with an [ApiErrorType.network] error.
   bool offline = false;
 
+  /// When true every call answers `404`, as a server older than v12 does.
+  bool missing = false;
+
   /// Newest first.
   final List<PurchaseModel> _purchases = [];
 
@@ -48,6 +51,9 @@ final class FakePurchasesRepo implements PurchasesRepo {
   Future<ApiError?> _call() async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (offline) return const ApiError(ApiErrorType.network);
+    if (missing) {
+      return const ApiError(ApiErrorType.notFound, statusCode: 404);
+    }
     if (!(_isAdmin?.call() ?? true)) return _forbidden;
     return null;
   }
