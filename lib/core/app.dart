@@ -38,14 +38,15 @@ Future<void> bootstrap(
         BlocProvider.value(value: Statics.session),
         BlocProvider.value(value: Statics.currency),
         BlocProvider.value(value: Statics.exchangeRate),
+        BlocProvider.value(value: Statics.saleDraft),
       ],
       child: App(devRoutes: devRoutes),
     ),
   );
 }
 
-/// The root widget. Needs [ThemeCubit], [SessionCubit], `CurrencyCubit`
-/// and `ExchangeRateCubit` above it
+/// The root widget. Needs [ThemeCubit], [SessionCubit], `CurrencyCubit`,
+/// `ExchangeRateCubit` and `SaleDraftCubit` above it
 /// (`bootstrap` provides them with `MultiBlocProvider`) and `AppConfig` in
 /// get_it. Builds the router once and disposes it with the app.
 class App extends StatefulWidget {

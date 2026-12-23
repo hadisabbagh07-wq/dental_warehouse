@@ -20,12 +20,12 @@ import 'package:dental_warehouse/core/logic/business/permissions/permission.dart
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
@@ -54,13 +54,6 @@ class NewSaleScreen extends StatelessWidget {
     final shown = context.read<CurrencyCubit>().state;
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (_) {
-            final cubit = sl<SaleDraftCubit>(param1: user.id.value);
-            unawaited(cubit.start());
-            return cubit;
-          },
-        ),
         BlocProvider(create: (_) => sl<SaleProductSearchCubit>()),
         BlocProvider(
           create: (_) => sl<SaleCheckoutCubit>(param1: MoneyCurrency.of(shown)),
@@ -80,6 +73,20 @@ class _SaleView extends StatefulWidget {
 
 class _SaleViewState extends State<_SaleView> {
   bool _finished = false;
+
+  /// What the screen last showed: it stays while the receipt slides in,
+  /// after the draft is done.
+  SaleDraftState? _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame: the draft is app-wide, so its other listeners
+    // must not be told while this screen is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<SaleDraftCubit>().open());
+    });
+  }
 
   Future<void> _openPayment() async {
     final draft = context.read<SaleDraftCubit>();
@@ -156,7 +163,9 @@ class _SaleViewState extends State<_SaleView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.read<SaleDraftCubit>();
-    final state = context.watch<SaleDraftCubit>().state;
+    final live = context.watch<SaleDraftCubit>().state;
+    final state = _finished ? _shown ?? live : live;
+    _shown = state;
     final body = switch (state) {
       SaleDraftStarting() => const Padding(
         padding: EdgeInsetsDirectional.all(KSpacing.s16),

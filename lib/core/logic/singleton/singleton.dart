@@ -13,6 +13,7 @@ import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/photo/image_picker_photo_picker.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -38,7 +39,6 @@ import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoi
 import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
@@ -94,8 +94,8 @@ final GetIt sl = GetIt.instance;
 /// and a temp folder in tests. [isOnline] defaults to `connectivity_plus`.
 ///
 /// Lifetimes: config and cache are singletons; web services, repos and
-/// app-wide cubits (ThemeCubit, SessionCubit) are lazy singletons; screen
-/// cubits (LoginCubit) are factories.
+/// app-wide cubits (ThemeCubit, SessionCubit, SaleDraftCubit) are lazy
+/// singletons; screen cubits (LoginCubit) are factories.
 ///
 /// `USE_FAKE_DATA` swaps the repos for fakes through [registerFakeRepos].
 /// Only `main_dev.dart` passes it, so the prod build never imports a
@@ -242,8 +242,19 @@ void _registerInvoices({required bool real}) {
   sl.registerLazySingleton<SaleDraftIdStore>(
     () => SaleDraftIdStore(sl<CachingServices>()),
   );
+  sl.registerLazySingleton<SaleDraftCubit>(() => buildSaleDraftCubit(sl));
   registerInvoiceCubits(sl);
 }
+
+/// The one open sale, following the signed-in seller. Shared with
+/// `test/helpers/test_app.dart`.
+SaleDraftCubit buildSaleDraftCubit(GetIt sl) => SaleDraftCubit(
+  sl<SaleDraftRepo>(),
+  sl<SaleDraftIdStore>(),
+  userId: sl<SessionCubit>().state.user?.id.value,
+  sellers: sl<SessionCubit>().stream.map((s) => s.user?.id.value),
+  catalog: sl<CatalogReader>(),
+);
 
 void _registerPurchases({required bool real}) {
   sl.registerLazySingleton<PurchasesWebServices>(
@@ -387,15 +398,6 @@ void registerInvoiceCubits(
     // The param is the customer id.
     ..registerFactoryParam<CustomerAccountCubit, CustomerId, void>(
       (customer, _) => CustomerAccountCubit(sl<DebtsRepo>(), customer),
-    )
-    // The param is the signed-in seller's id.
-    ..registerFactoryParam<SaleDraftCubit, int, void>(
-      (userId, _) => SaleDraftCubit(
-        sl<SaleDraftRepo>(),
-        sl<SaleDraftIdStore>(),
-        userId: userId,
-        catalog: sl<CatalogReader>(),
-      ),
     )
     ..registerFactory<SaleProductSearchCubit>(
       () => SaleProductSearchCubit(sl<CatalogReader>()),

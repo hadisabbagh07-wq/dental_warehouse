@@ -7,7 +7,7 @@ import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';

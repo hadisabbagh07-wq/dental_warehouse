@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
@@ -5,9 +7,9 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -15,8 +17,9 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../features/invoices/repo/sales_contract_test.dart'
+    show admin, worker;
 import '../../../helpers/fake_caching_services.dart';
-import '../repo/sales_contract_test.dart' show admin, worker;
 
 CustomerModel _customer(int id) =>
     fakeCustomers.firstWhere((c) => c.id == CustomerId(id));
@@ -41,6 +44,89 @@ void main() {
     user = worker;
     server = FakeSalesRepo(user: () => user, latency: Duration.zero);
     ids = SaleDraftIdStore(FakeCachingServices());
+  });
+
+  group('shared by the whole app', () {
+    late StreamController<int?> sellers;
+    setUp(() => sellers = StreamController.broadcast(sync: true));
+    tearDown(() => sellers.close());
+
+    SaleDraftCubit shared() => SaleDraftCubit(
+      server,
+      ids,
+      userId: user.id.value,
+      sellers: sellers.stream,
+    );
+
+    test('two openings at once open one draft', () async {
+      final repo = _MockSaleRepo();
+      when(() => repo.open(any())).thenAnswer(
+        (_) => server.open(const OpenDraftRequest(priceTier: PriceTier.first)),
+      );
+      final cubit = SaleDraftCubit(repo, ids, userId: user.id.value);
+      await Future.wait([cubit.open(), cubit.open()]);
+      expect(ready(cubit).invoice.isDraft, isTrue);
+      verify(() => repo.open(any())).called(1);
+    });
+
+    test('opening again keeps showing the draft while it is read', () async {
+      final cubit = shared();
+      await cubit.open();
+      await cubit.addProduct(1);
+      final seen = <SaleDraftState>[];
+      final sub = cubit.stream.listen(seen.add);
+      await cubit.open();
+      await sub.cancel();
+      expect(seen, everyElement(isA<SaleDraftReady>()));
+      expect(ready(cubit).invoice.items.single.productId, 1);
+      expect(ready(cubit).canEdit, isTrue);
+    });
+
+    test('opening again after the draft is gone starts a new one', () async {
+      user = admin;
+      final cubit = shared();
+      await cubit.open();
+      final id = ready(cubit).invoice.id;
+      await server.cancel(id);
+      await cubit.open();
+      expect(ready(cubit).invoice.id, isNot(id));
+      expect(ready(cubit).invoice.isDraft, isTrue);
+    });
+
+    test('a finished sale is no longer shown', () async {
+      final cubit = shared();
+      await cubit.open();
+      final id = ready(cubit).invoice.id;
+      await cubit.finished();
+      expect(cubit.state, const SaleDraftState.starting());
+      expect(ids.read(user.id.value), isNull);
+      await cubit.open();
+      expect(ready(cubit).invoice.id, isNot(id));
+    });
+
+    test('signing out forgets the draft; its id waits on the device', () async {
+      final cubit = shared();
+      await cubit.open();
+      final id = ready(cubit).invoice.id;
+      sellers.add(null);
+      expect(cubit.state, const SaleDraftState.starting());
+      expect(ids.read(user.id.value), id);
+      await cubit.open();
+      expect(cubit.state, const SaleDraftState.starting());
+      sellers.add(user.id.value);
+      await cubit.open();
+      expect(ready(cubit).invoice.id, id);
+    });
+
+    test('an answer for the seller who signed out is dropped', () async {
+      final cubit = shared();
+      await cubit.open();
+      final adding = cubit.addProduct(1);
+      sellers.add(null);
+      await adding;
+      expect(cubit.state, const SaleDraftState.starting());
+      await cubit.close();
+    });
   });
 
   group('start', () {

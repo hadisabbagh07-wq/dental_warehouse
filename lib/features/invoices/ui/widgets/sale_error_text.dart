@@ -2,7 +2,7 @@ import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_state.dart';
 
 /// The copy for a sale change or finalize the server refused. A worker's
 /// `403` names the action (CLAUDE.md §1); known codes have their own copy;

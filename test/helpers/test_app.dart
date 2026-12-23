@@ -47,6 +47,8 @@ Widget testScope({
             ThemeCubit(FakeCachingServices({KKeys.themeMode: themeMode.name})),
       ),
       if (session != null) BlocProvider<SessionCubit>.value(value: session),
+      // Lazy: only the screens with a sale read it.
+      if (session != null) BlocProvider(create: (_) => buildSaleDraftCubit(sl)),
       BlocProvider(create: (_) => CurrencyCubit(FakeCachingServices(currency))),
       BlocProvider(
         create: (_) => ExchangeRateCubit(
