@@ -151,7 +151,7 @@ Data flow (one direction only):
 - Cubits receive repo **interfaces** via constructor. `setupDI()` registers `RepoImpl` or `FakeRepo` behind the interface depending on `--dart-define=USE_FAKE_DATA`.
 - `statics.dart` global accessors are allowed in UI/bootstrap code only — never inside repos, cubits or business logic (use constructor injection so tests can pass fakes).
 
-DI lifetimes: WebServices / Repos = `registerLazySingleton`; Cubits = `registerFactory`, except app-wide cubits (`SessionCubit`, `ThemeCubit`, `ExchangeRateCubit`) = lazySingleton provided at the top with `MultiBlocProvider`.
+DI lifetimes: WebServices / Repos = `registerLazySingleton`; Cubits = `registerFactory`, except app-wide cubits (`SessionCubit`, `ThemeCubit`, `ExchangeRateCubit`, `SaleDraftCubit`) = lazySingleton provided at the top with `MultiBlocProvider`.
 
 Pragmatism: no abstraction for something with one implementation that will never vary — except repos, which always get an interface.
 

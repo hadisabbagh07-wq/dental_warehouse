@@ -6,7 +6,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_cubit.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_price_switch_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

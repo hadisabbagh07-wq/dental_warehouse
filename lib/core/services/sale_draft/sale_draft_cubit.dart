@@ -1,17 +1,19 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/discount_warning.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_state.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
-import 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-export 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_draft_state.dart';
+export 'package:dental_warehouse/core/services/sale_draft/sale_draft_state.dart';
 
 /// The sale as a server draft (CLAUDE.md §1): every change goes to the
 /// server and the screen shows the draft it answers with. The device keeps
@@ -20,9 +22,21 @@ export 'package:dental_warehouse/features/invoices/providers/sale_draft/sale_dra
 /// Without a connection the sale turns read-only ([SaleDraftReady.offline])
 /// until [reload] reaches the server again. Writes are never retried
 /// automatically.
+///
+/// App-wide (a lazy singleton provided at the top): the sale screen and the
+/// catalog change the same draft. It follows the signed-in seller: signing
+/// out, or another seller signing in, forgets the draft shown here, and an
+/// answer still on its way for the previous seller is dropped.
 class SaleDraftCubit extends Cubit<SaleDraftState> {
-  new(this._repo, this._ids, {required this.userId, this._catalog})
-    : super(const SaleDraftState.starting());
+  new(
+    this._repo,
+    this._ids, {
+    required this._userId,
+    Stream<int?> sellers = const Stream.empty(),
+    this._catalog,
+  }) : super(const SaleDraftState.starting()) {
+    _sellersSubscription = sellers.listen(_sellerChanged);
+  }
 
   final SaleDraftRepo _repo;
   final SaleDraftIdStore _ids;
@@ -30,16 +44,54 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// Reads a line's list price for the 25% warning ([largeDiscountFor]).
   final CatalogReader? _catalog;
 
-  /// The seller: one open draft per user on this device.
-  final int userId;
+  /// The seller, null when signed out: one open draft per user on this
+  /// device.
+  int? _userId;
+  late final StreamSubscription<int?> _sellersSubscription;
+
+  /// The opening on its way, so two screens never open two drafts.
+  Future<void>? _starting;
+
+  /// Goes up when the seller changes: see [_dropped].
+  int _seller = 0;
+
+  /// The answer to a request sent when [_seller] was [seller] is too late.
+  bool _dropped(int seller) => isClosed || seller != _seller;
+
+  void _sellerChanged(int? userId) {
+    if (userId == _userId) return;
+    _userId = userId;
+    _seller++;
+    _starting = null;
+    emit(const SaleDraftState.starting());
+  }
+
+  /// The sale screen opened: reads the draft shown again, or opens one.
+  Future<void> open() async => switch (state) {
+    SaleDraftReady(busy: true) => null,
+    SaleDraftReady() => await reload(),
+    SaleDraftStarting() || SaleDraftFailure() => await start(),
+  };
 
   /// Reopens this seller's draft, or opens a new one when there is none
   /// (or the kept one is gone or already finalized).
-  Future<void> start() async {
+  Future<void> start() {
+    if (_starting case final running?) return running;
+    final opening = _start();
+    _starting = opening;
+    return opening.whenComplete(() {
+      if (identical(_starting, opening)) _starting = null;
+    });
+  }
+
+  Future<void> _start() async {
+    final userId = _userId;
+    if (userId == null) return;
+    final seller = _seller;
     emit(const SaleDraftState.starting());
     if (_ids.read(userId) case final id?) {
       final kept = await _repo.draft(id);
-      if (isClosed) return;
+      if (_dropped(seller)) return;
       switch (kept) {
         case Success(:final data) when data.isDraft:
           emit(SaleDraftState.ready(invoice: data));
@@ -54,13 +106,20 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     await _openNew();
   }
 
-  /// Reads the draft again after being offline.
+  /// Reads the draft again, for example after being offline. A draft that
+  /// is gone or already finalized makes way for a new one.
   Future<void> reload() async {
     final s = state;
     if (s is! SaleDraftReady) return await start();
+    final seller = _seller;
     emit(s.copyWith(busy: true));
     final result = await _repo.draft(s.invoice.id);
-    if (isClosed) return;
+    if (_dropped(seller)) return;
+    final gone = switch (result) {
+      Success(:final data) => !data.isDraft,
+      Failure(:final error) => error.type == ApiErrorType.notFound,
+    };
+    if (gone) return await start();
     _answer(result, SaleAction.add, s);
   }
 
@@ -158,12 +217,13 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> discardAndStartNew() async {
     final s = state;
     if (s is! SaleDraftReady || !s.canEdit) return;
+    final seller = _seller;
     emit(s.copyWith(busy: true, error: null, failedAction: null));
     final result = await _repo.cancel(s.invoice.id);
-    if (isClosed) return;
+    if (_dropped(seller)) return;
     switch (result) {
       case Success():
-        await _ids.clear(userId);
+        await _forget();
         await _openNew();
       case Failure(:final error):
         _answer(result, SaleAction.cancel, s, error: error);
@@ -171,7 +231,15 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   }
 
   /// The draft was finalized: it is no longer this device's open sale.
-  Future<void> finished() => _ids.clear(userId);
+  Future<void> finished() async {
+    final seller = _seller;
+    await _forget();
+    if (!_dropped(seller)) emit(const SaleDraftState.starting());
+  }
+
+  Future<void> _forget() async {
+    if (_userId case final userId?) await _ids.clear(userId);
+  }
 
   void dismissError() {
     if (state case final SaleDraftReady s) {
@@ -180,14 +248,17 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   }
 
   Future<void> _openNew() async {
+    final userId = _userId;
+    if (userId == null) return;
+    final seller = _seller;
     final result = await _repo.open(
       const OpenDraftRequest(priceTier: PriceTier.first),
     );
-    if (isClosed) return;
+    if (_dropped(seller)) return;
     switch (result) {
       case Success(:final data):
         await _ids.save(userId, data.id);
-        if (!isClosed) emit(SaleDraftState.ready(invoice: data));
+        if (!_dropped(seller)) emit(SaleDraftState.ready(invoice: data));
       case Failure(:final error):
         emit(SaleDraftState.failure(error));
     }
@@ -199,13 +270,14 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   ) async {
     final s = state;
     if (s is! SaleDraftReady || !s.canEdit) return;
+    final seller = _seller;
     emit(s.copyWith(busy: true, error: null, failedAction: null));
     final result = await send(s.invoice.id);
-    if (isClosed) return;
+    if (_dropped(seller)) return;
     if (result case Failure(:final error)
         when error.code == ApiCodes.draftNotFound) {
       // The server dropped the draft (expired or cancelled elsewhere).
-      await _ids.clear(userId);
+      await _forget();
       return await start();
     }
     _answer(result, action, s);
@@ -233,6 +305,12 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         failedAction: action,
       ),
     });
+  }
+
+  @override
+  Future<void> close() async {
+    await _sellersSubscription.cancel();
+    await super.close();
   }
 
   static bool _isOffline(ApiError error) =>
