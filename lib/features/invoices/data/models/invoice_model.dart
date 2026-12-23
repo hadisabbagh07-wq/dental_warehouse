@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
+import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
@@ -9,7 +10,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
 
 export 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart'
-    show PriceLabelSet, PriceTier;
+    show PriceLabelSet, PriceNames, PriceTier;
 
 export 'invoice_enums.dart';
 export 'invoice_refs_model.dart';
@@ -214,6 +215,7 @@ final class InvoiceItemModel {
     required this.adjustedLineTotal,
     this.priceTier,
     this.categoryKey,
+    this.productPriceNames,
     this.realUnitPrice,
     this.realLineTotal,
     this.returnedQuantity = 0,
@@ -243,6 +245,11 @@ final class InvoiceItemModel {
   /// from the cached catalog, and it stays null for a product the device
   /// has not seen.
   final String? categoryKey;
+
+  /// The price names of the product, when the device knows it: the repo
+  /// fills them from the cached catalog (lines carry only [categoryKey]).
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final PriceNames? productPriceNames;
   final int returnedQuantity;
   final int returnableQuantity;
   final MoneyPair? realUnitPrice;
@@ -250,20 +257,29 @@ final class InvoiceItemModel {
   final MoneyPair? realLineTotal;
   final MoneyPair adjustedLineTotal;
 
-  /// The names of this line's two prices, by [categoryKey].
-  PriceLabelSet get priceLabels => priceLabelsFor(
-    key: categoryKey,
-    parentKey: null,
-    table: KPriceLabels.byMainKey,
-  );
+  /// The names of this line's two prices: the product's, else by
+  /// [categoryKey].
+  PriceNames get priceLabels =>
+      productPriceNames ??
+      priceLabelsFor(
+        key: categoryKey,
+        parentKey: null,
+        table: KPriceLabels.byMainKey,
+      );
 
-  InvoiceItemModel withCategoryKey(String? key) => InvoiceItemModel(
+  /// This line named by its product's [category]. A [categoryKey] the
+  /// server sent stays.
+  InvoiceItemModel namedBy(CategoryModel category) => InvoiceItemModel(
     id: id,
     productId: productId,
     productName: productName,
     quantity: quantity,
     priceTier: priceTier,
-    categoryKey: key,
+    categoryKey: categoryKey ?? category.mainKey,
+    productPriceNames: switch (category.priceLabels) {
+      final ServerPriceNames names => names,
+      _ => null,
+    },
     returnedQuantity: returnedQuantity,
     returnableQuantity: returnableQuantity,
     realUnitPrice: realUnitPrice,

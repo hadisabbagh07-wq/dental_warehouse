@@ -162,13 +162,20 @@ Inside a product:
   pharmacists | braces | medical_devices`. A main category created later
   may have `key: null` (follow-up 7).
 - Subcategories have `key: null`; their main key is `parent.key`.
+- Target (not in v12): `first_price_label` and `second_price_label`, nullable
+  strings on a category, on its `parent` and on every node of the category
+  tree (follow-up 12). The app reads them when they are there.
 - `parent` is `null` for a main category.
 - Main key of a product: `category.key ?? category.parent?.key`.
 
 ### Price labels
 
-The two prices are named by the product's main key (one function,
-`priceLabelsFor`, and one table, `KPriceLabels`):
+One function, `priceLabelsFor`, names each of the two prices with the first
+of these that is there:
+
+1. the category's own `first_price_label` / `second_price_label` (target);
+2. its parent's;
+3. the built-in table by main key, `KPriceLabels`:
 
 | Main key | `first` | `second` |
 | --- | --- | --- |
@@ -180,6 +187,8 @@ The two prices are named by the product's main key (one function,
 | `medical_devices` | صيدلي | عموم |
 | `null` or unknown | سعر 1 | سعر 2 |
 
+- A name from the server shows exactly as sent. A blank one counts as
+  missing, and so do "السعر الأول" / "السعر الثاني".
 - The app never shows "السعر الأول" / "السعر الثاني" (Saleh, 2026-12-18).
   `first` / `second` are API values only. "سعر 1" / "سعر 2" is the last
   resort for a product whose main key is `null` or unknown.
@@ -187,7 +196,8 @@ The two prices are named by the product's main key (one function,
   these names. The server's `*_tier_label` texts are parsed, never shown.
 - Invoice lines are named from `items[].category_key` (target contract
   below). v12 does not send it: the app fills it from the cached product
-  with the same id, else "سعر 1" / "سعر 2". Search results carry no
+  with the same id, else "سعر 1" / "سعر 2". A name from the server also
+  comes from that cached product, because lines do not carry it. Search results carry no
   category yet (follow-up 8).
 
 ### Product
@@ -716,6 +726,10 @@ says what the app does until then.
     (walk-in): nobody can be asked to pay that debt, and a final invoice
     cannot get a customer. The app already never offers it (the fake answers
     `customer_required`).
+12. **Target (not in v12 yet).** `first_price_label` and
+    `second_price_label` on every category object: inside a product, on its
+    `parent`, and in the category tree. `null` when the dashboard has not
+    named the prices; the app then uses its built-in names.
 
 Also noted, not asked yet:
 

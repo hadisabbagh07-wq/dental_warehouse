@@ -12,8 +12,11 @@ extension PriceTierLabels on AppLocalizations {
     PriceTier.second => priceTierFallbackSecond,
   };
 
-  /// Short name of [tier] for a product named by [set] (cards, chips).
-  String tierShort(PriceLabelSet set, PriceTier tier) => switch ((set, tier)) {
+  /// Short name of [tier] for a product named by [names] (cards, chips).
+  String tierShort(PriceNames names, PriceTier tier) =>
+      names.serverName(tier) ?? _setShort(names.set, tier);
+
+  String _setShort(PriceLabelSet set, PriceTier tier) => switch ((set, tier)) {
     (PriceLabelSet.doctorPublic, PriceTier.first) => priceTierDoctor,
     (PriceLabelSet.doctorPublic, PriceTier.second) => priceTierPublic,
     (PriceLabelSet.doctorStudent, PriceTier.first) => priceTierDoctor,
@@ -23,8 +26,20 @@ extension PriceTierLabels on AppLocalizations {
     (PriceLabelSet.fallback, _) => _tierFallback(tier),
   };
 
-  /// Long name ("سعر الطبيب") of [tier] for a product named by [set].
-  String tierLong(PriceLabelSet set, PriceTier tier) => switch ((set, tier)) {
+  /// Long name ("سعر الطبيب") of [tier] for a product named by [names]. A
+  /// name from the server shows as sent.
+  String tierLong(PriceNames names, PriceTier tier) =>
+      names.serverName(tier) ?? _setLong(names.set, tier);
+
+  /// [tierLong] inside a sentence: "سعر الطبيب", or "سعر «طبيب»" for a name
+  /// from the server.
+  String tierInSentence(PriceNames names, PriceTier tier) =>
+      switch (names.serverName(tier)) {
+        final name? => priceNamed(name),
+        null => _setLong(names.set, tier),
+      };
+
+  String _setLong(PriceLabelSet set, PriceTier tier) => switch ((set, tier)) {
     (PriceLabelSet.doctorPublic, PriceTier.first) => priceTierDoctorLong,
     (PriceLabelSet.doctorPublic, PriceTier.second) => priceTierPublicLong,
     (PriceLabelSet.doctorStudent, PriceTier.first) => priceTierDoctorLong,
@@ -36,15 +51,16 @@ extension PriceTierLabels on AppLocalizations {
   };
 
   /// The name of [tier] for a whole invoice whose lines are named by
-  /// [sets] (the invoice price switch): each different name once, in a
+  /// [lines] (the invoice price switch): each different name once, in a
   /// fixed order, e.g. "طبيب / صيدلي". The "سعر 1" / "سعر 2" fallback shows
-  /// only when no line has a known category.
-  String tierNames(Iterable<PriceLabelSet> sets, PriceTier tier) {
+  /// only when no line has a known name.
+  String tierNames(Iterable<PriceNames> lines, PriceTier tier) {
     final known = [
       for (final set in PriceLabelSet.values)
-        if (set != PriceLabelSet.fallback && sets.contains(set)) set,
+        for (final names in lines)
+          if (names.set == set && names != PriceLabelSet.fallback) names,
     ];
     if (known.isEmpty) return tierShort(PriceLabelSet.fallback, tier);
-    return {for (final set in known) tierShort(set, tier)}.join(' / ');
+    return {for (final names in known) tierShort(names, tier)}.join(' / ');
   }
 }

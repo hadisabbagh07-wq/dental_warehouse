@@ -11,7 +11,14 @@ part 'category_model.g.dart';
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 final class CategoryModel {
-  const new({required this.id, required this.name, this.key, this.parent});
+  const new({
+    required this.id,
+    required this.name,
+    this.key,
+    this.parent,
+    this.firstPriceLabel,
+    this.secondPriceLabel,
+  });
 
   factory fromJson(Map<String, Object?> json) => _$CategoryModelFromJson(json);
 
@@ -25,17 +32,29 @@ final class CategoryModel {
   /// Null for a main category.
   final CategoryModel? parent;
 
+  /// The server's names for the two prices (target contract); null uses
+  /// the parent's, then the built-in table.
+  final String? firstPriceLabel;
+  final String? secondPriceLabel;
+
   /// The main category: the parent, or this category when it has none.
   int get mainCategoryId => parent?.id ?? id;
 
   /// `key ?? parent.key`.
   String? get mainKey => mainCategoryKey(key: key, parentKey: parent?.key);
 
-  /// The names of the product's two prices (`KPriceLabels`).
-  PriceLabelSet get priceLabels => priceLabelsFor(
+  /// What this category itself calls the two prices.
+  CategoryPriceLabels get serverPriceLabels =>
+      (first: firstPriceLabel, second: secondPriceLabel);
+
+  /// The names of the product's two prices: the server's, else
+  /// `KPriceLabels`.
+  PriceNames get priceLabels => priceLabelsFor(
     key: key,
     parentKey: parent?.key,
     table: KPriceLabels.byMainKey,
+    own: serverPriceLabels,
+    parent: parent?.serverPriceLabels,
   );
 
   Map<String, Object?> toJson() => _$CategoryModelToJson(this);
@@ -46,10 +65,11 @@ final class CategoryModel {
       other.id == id &&
       other.key == key &&
       other.name == name &&
-      other.parent == parent;
+      other.parent == parent &&
+      other.serverPriceLabels == serverPriceLabels;
 
   @override
-  int get hashCode => Object.hash(id, key, name, parent);
+  int get hashCode => Object.hash(id, key, name, parent, serverPriceLabels);
 
   @override
   String toString() => 'CategoryModel($id, $key, $name, parent: ${parent?.id})';

@@ -82,8 +82,9 @@ final class ProductModel {
       ? StockStatus.low
       : StockStatus.inStock;
 
-  /// The names of this product's two prices (`KPriceLabels`).
-  PriceLabelSet get priceLabels => category.priceLabels;
+  /// The names of this product's two prices: the server's, else
+  /// `KPriceLabels`.
+  PriceNames get priceLabels => category.priceLabels;
 
   /// The prices shown for this product, in display order: first, second.
   List<TierPrice> get shownPrices => [

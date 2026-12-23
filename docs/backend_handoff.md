@@ -122,6 +122,18 @@ category is refused; subcategories keep `key: null` and a `parent`.
 Invoice and payment USD amounts rounded to 2 decimals (`57.8556` →
 `57.86`). The app already shows 2.
 
+## 12. Price names on categories [12]
+
+`first_price_label` and `second_price_label` (nullable) on every category
+object: inside a product, on its `parent`, and in `GET /categories?tree=1`.
+The app shows them as sent and uses its built-in names when they are missing.
+
+```json
+{ "id": 9, "key": null, "name": "...", "first_price_label": null, "second_price_label": null,
+  "parent": { "id": 3, "key": "dental", "name": "...",
+              "first_price_label": "طبيب", "second_price_label": "طالب" } }
+```
+
 ## Also open (to confirm)
 
 - `DELETE /invoices/{id}/items/{item_id}` (remove a draft line) is not in the

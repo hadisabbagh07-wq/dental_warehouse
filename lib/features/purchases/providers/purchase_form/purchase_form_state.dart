@@ -13,7 +13,7 @@ part 'purchase_form_state.freezed.dart';
 abstract class PurchaseFormLine with _$PurchaseFormLine {
   const factory({
     required int key,
-    required PriceLabelSet labels,
+    required PriceNames labels,
     int? productId,
     String? barcode,
     String? name,

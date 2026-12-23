@@ -1201,6 +1201,15 @@
   "priceTierDoctorLong": "سعر الطبيب",
   "priceTierPharmacistLong": "سعر الصيدلي",
   "priceTierPublicLong": "سعر العموم",
+  "priceNamed": "سعر «{name}»",
+  "@priceNamed": {
+    "description": "A price name sent by the server, inside a sentence.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "priceTierFallbackFirst": "سعر 1",
   "priceTierFallbackSecond": "سعر 2",
   "@priceTierFallbackFirst": {

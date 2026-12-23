@@ -257,6 +257,7 @@ final class FakeSalesRepo
       quantity: quantity,
       tier: tier,
       categoryKey: product.category.mainKey,
+      names: product.priceLabels,
       real: price,
       adjusted: price,
     );
@@ -622,6 +623,7 @@ final class FakeSalesRepo
             quantity: left,
             tier: line.tier,
             categoryKey: line.categoryKey,
+            names: line.names,
             real: line.real,
             adjusted: line.adjusted,
           ),
@@ -946,6 +948,7 @@ final class FakeSalesRepo
                   quantity: line.quantity,
                   priceTier: linePrices ? line.tier : null,
                   categoryKey: line.categoryKey,
+                  productPriceNames: line.names,
                   returnedQuantity: line.returned,
                   returnableQuantity: i.status == InvoiceStatus.finalized
                       ? line.returnable
@@ -1171,12 +1174,14 @@ final class _Item {
     required this.real,
     required this.adjusted,
     this.categoryKey,
+    this.names,
   });
 
   final int id;
   final int productId;
   final String productName;
   final String? categoryKey;
+  final PriceNames? names;
   int quantity;
   PriceTier tier;
 

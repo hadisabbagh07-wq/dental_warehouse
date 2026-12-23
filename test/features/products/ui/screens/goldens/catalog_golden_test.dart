@@ -4,13 +4,16 @@ library;
 import 'dart:async';
 
 import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/catalog_app.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
+import '../../../../../helpers/server_names.dart';
 
 /// The catalog for each role, light and dark, plus every state, the
 /// filter sheet, pharmacy prices and text scale 1.3.
@@ -25,6 +28,7 @@ void main() {
     double textScale = 1,
     Currency currency = Currency.syp,
     bool empty = false,
+    List<ProductModel>? seed,
     void Function(ScriptedCatalogRepo repo)? setup,
     Future<void> Function()? act,
   }) async {
@@ -34,7 +38,7 @@ void main() {
       dark: dark,
       textScale: textScale,
       currency: currency,
-      seed: empty ? const [] : null,
+      seed: empty ? const [] : seed,
       setup: setup,
     );
     await act?.call();
@@ -68,6 +72,17 @@ void main() {
       tester,
       'catalog_unreadable_light',
       setup: (repo) => repo.unreadable = 3,
+    );
+  });
+
+  testWidgets('price names from the server', (tester) async {
+    await golden(
+      tester,
+      'catalog_server_price_names_light',
+      seed: [
+        for (final p in fakeCatalog)
+          serverNamed(p, first: 'عيادة', second: 'معهد'),
+      ],
     );
   });
 
