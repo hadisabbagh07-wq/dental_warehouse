@@ -32,6 +32,27 @@ void main() {
     expect(l10n.tierLong(PriceLabelSet.fallback, PriceTier.second), 'سعر 2');
   });
 
+  test('a name from the server shows as sent; the other keeps its own', () {
+    const names = ServerPriceNames(
+      set: PriceLabelSet.doctorStudent,
+      first: 'عيادة',
+    );
+    expect(l10n.tierShort(names, PriceTier.first), 'عيادة');
+    expect(l10n.tierLong(names, PriceTier.first), 'عيادة');
+    expect(l10n.tierInSentence(names, PriceTier.first), 'سعر «عيادة»');
+    expect(l10n.tierShort(names, PriceTier.second), 'طالب');
+    expect(l10n.tierLong(names, PriceTier.second), 'سعر الطالب');
+    expect(l10n.tierInSentence(names, PriceTier.second), 'سعر الطالب');
+    expect(
+      l10n.tierNames(const [
+        PriceLabelSet.pharmacistPublic,
+        names,
+        PriceLabelSet.fallback,
+      ], PriceTier.first),
+      'عيادة / صيدلي',
+    );
+  });
+
   // The invoice price switch (v12) names the prices of all its lines.
   group('tierNames, one switch for lines of several categories', () {
     (String, String) names(Iterable<PriceLabelSet> sets) => (

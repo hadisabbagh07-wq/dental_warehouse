@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const table = KPriceLabels.byMainKey;
 
-  PriceLabelSet labels(String? key, {String? parentKey}) =>
+  PriceNames labels(String? key, {String? parentKey}) =>
       priceLabelsFor(key: key, parentKey: parentKey, table: table);
 
   group('priceLabelsFor, each main key (Saleh, 2026-12-22)', () {
@@ -58,6 +58,78 @@ void main() {
     test('keys are exact: no case folding or trimming', () {
       expect(labels('Dental'), PriceLabelSet.fallback);
       expect(labels(' dental'), PriceLabelSet.fallback);
+    });
+  });
+
+  group('names from the server', () {
+    PriceNames named({
+      String? key = 'dental',
+      CategoryPriceLabels? own,
+      CategoryPriceLabels? parent,
+    }) => priceLabelsFor(
+      key: key,
+      parentKey: null,
+      table: table,
+      own: own,
+      parent: parent,
+    );
+
+    test('the category names win over the parent names and the table', () {
+      expect(
+        named(
+          own: (first: 'عيادة', second: 'معهد'),
+          parent: (first: 'أ', second: 'ب'),
+        ),
+        const ServerPriceNames(
+          set: PriceLabelSet.doctorStudent,
+          first: 'عيادة',
+          second: 'معهد',
+        ),
+      );
+    });
+
+    test('each price falls back on its own: category, parent, table', () {
+      final names = named(
+        own: (first: 'عيادة', second: null),
+        parent: (first: 'أ', second: ' ب '),
+      );
+      expect(names.serverName(PriceTier.first), 'عيادة');
+      expect(names.serverName(PriceTier.second), 'ب');
+      final half = named(own: (first: null, second: 'معهد'));
+      expect(half.serverName(PriceTier.first), isNull);
+      expect(half.set, PriceLabelSet.doctorStudent);
+    });
+
+    test('missing, blank and the generic API names use the table', () {
+      expect(named(), PriceLabelSet.doctorStudent);
+      expect(
+        named(
+          own: (first: ' ', second: ''),
+          parent: (first: 'السعر الأول', second: ' السعر الثاني '),
+        ),
+        PriceLabelSet.doctorStudent,
+      );
+    });
+
+    test('a category with an unknown key can still be named', () {
+      final names = named(
+        key: 'veterinary',
+        own: (first: 'بيطري', second: null),
+      );
+      expect(names.serverName(PriceTier.first), 'بيطري');
+      expect(names.set, PriceLabelSet.fallback);
+    });
+
+    test('equality and text', () {
+      const a = ServerPriceNames(set: PriceLabelSet.fallback, first: 'أ');
+      expect(
+        a.hashCode,
+        const ServerPriceNames(
+          set: PriceLabelSet.fallback,
+          first: 'أ',
+        ).hashCode,
+      );
+      expect('$a', contains('أ'));
     });
   });
 

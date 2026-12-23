@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/dio_for.dart';
 import '../../../helpers/fake_adapter.dart';
+import '../../../helpers/server_names.dart';
 
 /// The repo answering with one collection fixture.
 (SalesRepoImpl, FakeAdapter) _answering(String fixture) {
@@ -48,6 +50,35 @@ void main() {
       final line = await lineWith([cached]);
       expect(line.categoryKey, 'pharmacists');
       expect(line.priceLabels, PriceLabelSet.pharmacistPublic);
+    });
+
+    test("the server's price names come from the cached product, also when "
+        'the line has its own key', () async {
+      final f = apiFixture(fixture);
+      final product = fakeCatalog.firstWhere((p) => p.id == 61).toJson();
+      const names = ServerPriceNames(
+        set: PriceLabelSet.pharmacistPublic,
+        first: 'صيدلية',
+        second: 'زبون',
+      );
+      final body = f.response;
+      final data = body['data']! as Map<String, Object?>;
+      final items = data['items']! as List<Object?>;
+      final item = items.single! as Map<String, Object?>;
+      item['category_key'] = 'pharmacists';
+      final repo = SalesRepoImpl(
+        SalesWebServices(dioFor(FakeAdapter(status: f.status, body: body))),
+        cachedProducts: () => [
+          serverNamed(
+            ProductModel.fromJson({...product, 'id': item['product_id']}),
+            first: 'صيدلية',
+            second: 'زبون',
+          ),
+        ],
+      );
+      final line = (await repo.invoice(13)).dataOrNull!.items.single;
+      expect(line.categoryKey, 'pharmacists');
+      expect(line.priceLabels, names);
     });
 
     test('a product the device has not seen keeps the last-resort '

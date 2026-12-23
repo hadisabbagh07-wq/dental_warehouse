@@ -4,13 +4,16 @@ library;
 import 'dart:async';
 
 import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/catalog_app.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
+import '../../../../../helpers/server_names.dart';
 
 /// Product details for each role (Worker and Admin see the same prices,
 /// no cost for anyone), dental and pharmacy, light and dark, plus every
@@ -25,6 +28,7 @@ void main() {
     bool dark = false,
     double textScale = 1,
     Currency currency = Currency.syp,
+    List<ProductModel>? seed,
     void Function(ScriptedCatalogRepo repo)? setup,
     Future<void> Function()? act,
   }) async {
@@ -35,6 +39,7 @@ void main() {
       dark: dark,
       textScale: textScale,
       currency: currency,
+      seed: seed,
       setup: setup,
     );
     await act?.call();
@@ -46,6 +51,14 @@ void main() {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
     await settle(tester);
   }
+
+  testWidgets('price names from the server', (tester) async {
+    await golden(
+      tester,
+      'product_details_server_price_names_light',
+      seed: [serverNamed(fakeCatalog.first, first: 'عيادة', second: 'معهد')],
+    );
+  });
 
   for (final (role, token) in [
     ('worker', workerToken),

@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
 
@@ -23,6 +24,8 @@ final class CategoryTreeModel {
     this.productsCount = 0,
     this.subcategories = const [],
     this.key,
+    this.firstPriceLabel,
+    this.secondPriceLabel,
   });
 
   factory fromJson(Map<String, Object?> json) =>
@@ -44,6 +47,15 @@ final class CategoryTreeModel {
   /// subcategory or a main category created later.
   final String? key;
 
+  /// The server's names for the two prices (target contract); null uses
+  /// the parent's, then the built-in table.
+  final String? firstPriceLabel;
+  final String? secondPriceLabel;
+
+  /// What this category itself calls the two prices.
+  CategoryPriceLabels get serverPriceLabels =>
+      (first: firstPriceLabel, second: secondPriceLabel);
+
   Map<String, Object?> toJson() => _$CategoryTreeModelToJson(this);
 
   @override
@@ -55,6 +67,7 @@ final class CategoryTreeModel {
       other.parentId == parentId &&
       other.isActive == isActive &&
       other.key == key &&
+      other.serverPriceLabels == serverPriceLabels &&
       _sameList(other.subcategories, subcategories);
 
   @override

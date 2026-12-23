@@ -79,15 +79,18 @@ extension ProductFormEditingX on ProductFormEditing {
     return null;
   }
 
-  /// The names of the two prices: from the chosen category's main key.
+  /// The names of the two prices: the chosen category's own from
+  /// the server, then its main category's, then by main key.
   /// Null until a category is chosen (the price fields wait for it).
-  PriceLabelSet? get priceLabels {
+  PriceNames? get priceLabels {
     final c = chosen;
     if (c == null) return null;
     return priceLabelsFor(
       key: c.main.key,
       parentKey: null,
       table: KPriceLabels.byMainKey,
+      own: c.sub?.serverPriceLabels,
+      parent: c.main.serverPriceLabels,
     );
   }
 }

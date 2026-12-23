@@ -18,9 +18,10 @@ import 'package:dental_warehouse/features/invoices/web_services/sales_web_servic
 /// Every Laravel invoices interface over [SalesWebServices]. One instance
 /// serves them all.
 ///
-/// v12 sends no `category_key` on lines, so an opened invoice gets it from
-/// the products the device has cached ([_cachedProducts]); a key the
-/// server sends always wins.
+/// v12 sends no `category_key` on lines, and no server sends the price
+/// names on them, so an opened invoice gets both from the products the
+/// device has cached ([_cachedProducts]); a key the server sends always
+/// wins.
 final class SalesRepoImpl
     implements SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo {
   new(this._api, {this._cachedProducts});
@@ -37,13 +38,11 @@ final class SalesRepoImpl
 
   InvoiceModel _named(InvoiceModel invoice) {
     final cached = _cachedProducts;
-    if (cached == null || invoice.items.every((i) => i.categoryKey != null)) {
-      return invoice;
-    }
-    final keys = {for (final p in cached()) p.id: p.category.mainKey};
+    if (cached == null || invoice.items.isEmpty) return invoice;
+    final categories = {for (final p in cached()) p.id: p.category};
     return invoice.withItems([
       for (final i in invoice.items)
-        if (i.categoryKey == null) i.withCategoryKey(keys[i.productId]) else i,
+        if (categories[i.productId] case final c?) i.namedBy(c) else i,
     ]);
   }
 

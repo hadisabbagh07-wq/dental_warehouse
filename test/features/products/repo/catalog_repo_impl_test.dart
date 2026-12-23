@@ -98,6 +98,35 @@ void main() {
     },
   );
 
+  test('price names from the server are read and kept offline', () async {
+    final cache = ProductsCache(FakeCachingServices());
+    final json = productJson(1)
+      ..['category'] = {
+        'id': 9,
+        'key': null,
+        'name': 'حشوات',
+        'first_price_label': null,
+        'second_price_label': 'معهد',
+        'parent': {
+          'id': 3,
+          'key': 'dental',
+          'name': 'أسنان',
+          'first_price_label': 'عيادة',
+        },
+      };
+    const names = ServerPriceNames(
+      set: PriceLabelSet.doctorStudent,
+      first: 'عيادة',
+      second: 'معهد',
+    );
+    final online = await CatalogRepoImpl(
+      CatalogWebServices(dioFor(FakeAdapter(body: productsPageJson([json])))),
+      cache,
+    ).products(const ProductsQueryRequest());
+    expect(online.dataOrNull!.items.single.priceLabels, names);
+    expect(cache.cachedProducts()!.products.single.priceLabels, names);
+  });
+
   test('a page with no readable product is an error', () async {
     final result = await over(
       FakeAdapter(

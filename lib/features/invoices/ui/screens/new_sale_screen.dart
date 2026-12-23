@@ -287,7 +287,7 @@ class _SaleBodyState extends State<_SaleBody> {
         context: context,
         title: l10n.largeDiscountTitle,
         message: l10n.largeDiscountMessage(
-          l10n.tierLong(
+          l10n.tierInSentence(
             item.priceLabels,
             widget.state.invoice.tierOf(item) ?? PriceTier.first,
           ),
