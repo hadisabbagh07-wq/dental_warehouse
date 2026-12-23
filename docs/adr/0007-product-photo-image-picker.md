@@ -30,3 +30,11 @@ library access and no system camera UI.
 
 - The photo is sent once with the product and never cached by the app.
 - No editing or cropping; a later need for it is a new decision.
+
+## Update 2026-12-23: up to 6 photos
+
+- The library picker chooses several at once (`pickMultiImage` with a limit);
+  the camera adds one at a time. Old Android pickers can ignore the limit, so
+  the form keeps the first 6 and says so.
+- The server keeps one photo today: only the first is sent. All of them are
+  sent once `images[]` ships (docs/api_contract.md follow-up 13).

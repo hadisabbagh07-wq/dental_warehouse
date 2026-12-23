@@ -408,14 +408,13 @@
   "purchaseNewPriceLabel": "New {name} (optional)",
   "purchaseRemoveLine": "Remove {name} from the purchase",
   "purchasePriceNotPositive": "Enter a price above zero",
-  "productPhotoLabel": "Product photo (optional)",
+  "productPhotoLabel": "Product photos (optional)",
   "productPhotoAdd": "Add a photo",
   "productPhotoHint": "A clear photo of the pack helps sellers recognise the product.",
   "productPhotoCamera": "Take a photo",
   "productPhotoGallery": "Choose from photos",
-  "productPhotoChange": "Change the photo",
   "productPhotoRemove": "Remove the photo",
-  "productPhotoPreview": "The chosen product photo",
+  "productPhotoPreview": "Photo {index} of {count}",
   "photoAccessDenied": "The camera or photos are not allowed. Allow them in the phone's settings.",
   "photoFailed": "Could not get the photo. Try again."
 }

@@ -5,8 +5,8 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dar
 import 'package:meta/meta.dart';
 
 /// The text fields of `POST /products` (admin, `multipart/form-data`;
-/// docs/api_contract.md "Products"). The optional photo goes as the
-/// `image` file part next to these fields.
+/// docs/api_contract.md "Products"). The first of the optional photos goes
+/// as the `image` file part next to these fields.
 ///
 /// [costPrice] is entered here and sent once; the app never shows a cost
 /// afterwards (CLAUDE.md section 1). Prices are in [priceCurrency]; the
@@ -26,11 +26,11 @@ final class CreateProductRequest {
     this.description,
     this.initialStock,
     this.minStockAlert,
-    this.image,
+    this.images = const [],
   });
 
   /// The validated form (`ProductDraft.validate`).
-  factory fromDraft(ProductDraft d, {PickedPhoto? image}) =>
+  factory fromDraft(ProductDraft d, {List<PickedPhoto> images = const []}) =>
       CreateProductRequest(
         name: d.name,
         categoryId: d.categoryId,
@@ -44,7 +44,7 @@ final class CreateProductRequest {
         description: d.description,
         initialStock: d.initialStock,
         minStockAlert: d.minStockAlert,
-        image: image,
+        images: images,
       );
 
   final String name;
@@ -62,8 +62,10 @@ final class CreateProductRequest {
   final int? initialStock;
   final int? minStockAlert;
 
-  /// Optional product photo, sent as the multipart file `image`.
-  final PickedPhoto? image;
+  /// Optional product photos, the main one first. Today's server keeps one,
+  /// so only the first is sent (`image`); the target takes all of them
+  /// (`images[]`, docs/api_contract.md).
+  final List<PickedPhoto> images;
 
   /// The multipart text fields, with the exact Laravel keys. Amounts go as
   /// their exact decimal text; empty optional fields are left out.

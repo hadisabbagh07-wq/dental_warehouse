@@ -15,21 +15,30 @@ final class ImagePickerPhotoPicker implements PhotoPicker {
   static const _quality = 85;
 
   @override
-  Future<PhotoPickResult> pick(PhotoSource source) async {
+  Future<PhotoPickResult> pick(PhotoSource source, {int limit = 1}) async {
     try {
-      final file = await _picker.pickImage(
-        source: switch (source) {
-          PhotoSource.camera => ImageSource.camera,
-          PhotoSource.gallery => ImageSource.gallery,
-        },
-        maxWidth: _maxSide,
-        maxHeight: _maxSide,
-        imageQuality: _quality,
-      );
-      if (file == null) return const PhotoPickCancelled();
-      return PhotoPicked(
-        PickedPhoto(bytes: await file.readAsBytes(), fileName: file.name),
-      );
+      final files = switch (source) {
+        PhotoSource.camera => [
+          ?await _picker.pickImage(
+            source: ImageSource.camera,
+            maxWidth: _maxSide,
+            maxHeight: _maxSide,
+            imageQuality: _quality,
+          ),
+        ],
+        // With a limit of 1 the plugin opens its single-photo picker.
+        PhotoSource.gallery => await _picker.pickMultiImage(
+          maxWidth: _maxSide,
+          maxHeight: _maxSide,
+          imageQuality: _quality,
+          limit: limit,
+        ),
+      };
+      if (files.isEmpty) return const PhotoPickCancelled();
+      return PhotoPicked([
+        for (final file in files)
+          PickedPhoto(bytes: await file.readAsBytes(), fileName: file.name),
+      ]);
     } on PlatformException catch (e) {
       return e.code.contains('access_denied')
           ? const PhotoPickDenied()

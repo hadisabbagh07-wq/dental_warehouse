@@ -27,41 +27,63 @@ class ProductFormCubit extends Cubit<ProductFormState> {
   final ProductsWriter _writer;
   final PhotoPicker _photos;
 
-  /// The field (Laravel key) of the photo.
+  /// The field (Laravel key) of the photos.
   static const photoField = 'image';
 
-  /// Takes or chooses the product photo. Cancelling keeps the current
-  /// one; a refused camera or library is an error under the photo.
-  Future<void> pickPhoto(PhotoSource source) async {
+  /// The most photos one product can have.
+  static const maxPhotos = 6;
+
+  /// Takes one photo, or chooses several, after the ones already there.
+  /// Cancelling changes nothing; a refused camera or library is an error
+  /// under the photos, and so are more photos than there is room for (the
+  /// first ones that fit stay).
+  Future<void> addPhotos(PhotoSource source) async {
     final s = state;
     if (s is! ProductFormEditing || s.submitting) return;
-    final result = await _photos.pick(source);
+    final room = maxPhotos - s.values.photos.length;
+    if (room <= 0) return;
+    final result = await _photos.pick(source, limit: room);
     if (isClosed) return;
     switch (result) {
-      case PhotoPicked(:final photo):
-        edit(photoField, (v) => v.copyWith(photo: photo));
+      case PhotoPicked(:final photos):
+        edit(
+          photoField,
+          (v) => v.copyWith(photos: [...v.photos, ...photos.take(room)]),
+        );
+        if (photos.length > room) _photoError(PhotoError.tooMany);
       case PhotoPickCancelled():
         return;
-      case PhotoPickDenied() || PhotoPickFailed():
-        final now = state;
-        if (now is! ProductFormEditing) return;
-        emit(
-          now.copyWith(
-            fieldErrors: {
-              ...now.fieldErrors,
-              photoField: [
-                if (result is PhotoPickDenied)
-                  PhotoError.accessDenied
-                else
-                  PhotoError.failed,
-              ],
-            },
-          ),
-        );
+      case PhotoPickDenied():
+        _photoError(PhotoError.accessDenied);
+      case PhotoPickFailed():
+        _photoError(PhotoError.failed);
     }
   }
 
-  void removePhoto() => edit(photoField, (v) => v.copyWith(photo: null));
+  void _photoError(String code) {
+    final s = state;
+    if (s is! ProductFormEditing) return;
+    emit(
+      s.copyWith(
+        fieldErrors: {
+          ...s.fieldErrors,
+          photoField: [code],
+        },
+      ),
+    );
+  }
+
+  void removePhoto(int index) => edit(
+    photoField,
+    (v) => v.copyWith(photos: [...v.photos]..removeAt(index)),
+  );
+
+  /// Moves the photo at [from] so that it ends at [to]; 0 is the main one.
+  void movePhoto(int from, int to) => edit(photoField, (v) {
+    final photos = [...v.photos];
+    photos.insert(to, photos.removeAt(from));
+    return v.copyWith(photos: photos);
+  });
 
   /// The price currency the form starts with (the app's display currency).
   final Currency startCurrency;
@@ -132,7 +154,7 @@ class ProductFormCubit extends Cubit<ProductFormState> {
     final valid = draft.valueOrNull!;
     emit(s.copyWith(submitting: true, fieldErrors: const {}, error: null));
     final result = await _writer.create(
-      CreateProductRequest.fromDraft(valid, image: v.photo),
+      CreateProductRequest.fromDraft(valid, images: v.photos),
     );
     if (isClosed) return;
     switch (result) {

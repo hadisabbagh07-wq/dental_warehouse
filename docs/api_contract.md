@@ -214,6 +214,9 @@ of these that is there:
 ```
 
 - `barcode`, `description`, `image_url`, `manufacturer` may be `null`.
+- Target: `images: [{id, url, sort_order, is_primary}]` (follow-up 13). With
+  two or more the details page shows a gallery; without the key the app uses
+  `image_url`.
 - `prices.cost` is sent to super admins. The app's `ProductPricesModel`
   has no cost field, so it is never read, shown or cached, for any role.
 - Inactive products (`is_active: false`) are hidden from the catalog and the
@@ -428,7 +431,8 @@ subcategory.
 | `product_code` | optional (server makes `P-00027` style when empty) |
 | `manufacturer`, `barcode`, `description` | optional |
 | `initial_stock`, `min_stock_alert` | optional integers |
-| `image` | optional file |
+| `image` | optional file (v12: one photo) |
+| `images[]` | **target**: up to 6 files, the main one first (follow-up 13) |
 
 `422 validation_failed` with field errors (duplicate `product_code`,
 missing prices). The app shows `cost_price` only while it is typed; after
@@ -441,9 +445,10 @@ only once a category is chosen), then optional code, barcode, manufacturer,
 initial stock, low-stock alert and description (both counts start empty;
 empty is not sent, so the server default applies). Checked locally first
 (`ProductDraft`), sent once (never retried), and `422` field errors show
-under their fields. An optional photo (camera or photos, `image_picker`,
-ADR-0007) is sent as the multipart file `image`, scaled to at most 1600 px,
-JPEG quality 85; without one no `image` part is sent. The saved
+under their fields. Up to 6 optional photos (camera or photos,
+`image_picker`, ADR-0007), scaled to at most 1600 px, JPEG quality 85. Until
+the server takes `images[]` only the first is sent, as the multipart file
+`image`; without one no `image` part is sent. The saved
 product opens on its page and joins the device cache.
 
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).
@@ -730,6 +735,11 @@ says what the app does until then.
     `second_price_label` on every category object: inside a product, on its
     `parent`, and in the category tree. `null` when the dashboard has not
     named the prices; the app then uses its built-in names.
+13. **Target (not in v12 yet).** Up to 6 photos per product: `images[]` on
+    `POST /products` (the main one first), and `images: [{id, url,
+    sort_order, is_primary}]` on the product, with `image_url` the main one.
+    The app already reads `images`; it sends only the first photo until this
+    ships.
 
 Also noted, not asked yet:
 

@@ -134,6 +134,17 @@ The app shows them as sent and uses its built-in names when they are missing.
               "first_price_label": "طبيب", "second_price_label": "طالب" } }
 ```
 
+## 13. Up to 6 photos per product [13]
+
+`POST /products` takes `images[]` (multipart, at most 6, the main one first);
+the product answers with all of them. `image_url` stays the main one.
+
+```json
+{ "id": 4, "image_url": "https://.../1.jpg",
+  "images": [ { "id": 11, "url": "https://.../1.jpg", "sort_order": 0, "is_primary": true },
+              { "id": 12, "url": "https://.../2.jpg", "sort_order": 1, "is_primary": false } ] }
+```
+
 ## Also open (to confirm)
 
 - `DELETE /invoices/{id}/items/{item_id}` (remove a draft line) is not in the

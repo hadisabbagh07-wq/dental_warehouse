@@ -37,6 +37,7 @@ Business rules:
 - Returns (admin): tap items to return, then reissue with a settlement (`store_credit` | `refund` + currency); the server reduces debt first. The app shows the settlement from `GET /invoices/{id}/returns`. The old invoice becomes `replaced`; the app opens the new one.
 - Debts (admin): "تسديد دين" pays an invoice with `POST /invoices/{id}/payments` (the invoice keeps its number), in one or more payments; after one the status shows "مدفوعة جزئياً". `/settle` is not used.
 - Payment status (admin, final invoices): `PATCH /invoices/{id}/payment-status` "مدفوعة" (currency + method) or "دين" (reason optional); confirm dialogs show exact server amounts; a `422` shows the server message.
+- Product photos (admin, adding a product): up to 6, the first is the main one. Today only the first is sent (`image`); `images[]` is the target. Details show a gallery from two photos on.
 - Purchases (admin): `POST/GET /purchases`, `GET /purchases/{id}`; lines by product id or barcode, quantity, unit cost, optional new first/second price; `update_cost_price` on by default.
 - Customer fields: name, shop name, phone, address, notes. No credit limit.
 - ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), type-ahead `/products/search` (online, 300 ms debounce, cached catalog offline), or by photo (`/products/identify`).

@@ -2182,7 +2182,7 @@
   "@purchasePriceNotPositive": {
     "description": "New purchase: an optional new price typed as zero"
   },
-  "productPhotoLabel": "صورة المنتج (اختياري)",
+  "productPhotoLabel": "صور المنتج (اختياري)",
   "@productPhotoLabel": {
     "description": "Add product: photo field"
   },
@@ -2202,17 +2202,70 @@
   "@productPhotoGallery": {
     "description": "Add product: library"
   },
-  "productPhotoChange": "تغيير الصورة",
-  "@productPhotoChange": {
-    "description": "Add product: change photo"
-  },
   "productPhotoRemove": "حذف الصورة",
   "@productPhotoRemove": {
     "description": "Add product: remove photo"
   },
-  "productPhotoPreview": "صورة المنتج المختارة",
+  "productPhotoPreview": "الصورة {index} من {count}",
   "@productPhotoPreview": {
-    "description": "Add product: preview semantics"
+    "description": "Photo semantics: which one of how many",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productPhotoCounter": "{index}/{count}",
+  "@productPhotoCounter": {
+    "description": "Details gallery: counter",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productPhotoMain": "الرئيسية",
+  "@productPhotoMain": {
+    "description": "Add product: badge of the first photo"
+  },
+  "productPhotoMenu": "خيارات الصورة {index}",
+  "@productPhotoMenu": {
+    "description": "Add product: menu button of a photo",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "productPhotoMakeMain": "اجعلها الرئيسية",
+  "@productPhotoMakeMain": {
+    "description": "Add product: photo menu"
+  },
+  "productPhotoMoveEarlier": "انقلها إلى الأمام",
+  "@productPhotoMoveEarlier": {
+    "description": "Add product: photo menu, one place earlier"
+  },
+  "productPhotoMoveLater": "انقلها إلى الخلف",
+  "@productPhotoMoveLater": {
+    "description": "Add product: photo menu, one place later"
+  },
+  "productPhotoOrderHint": "اضغط مطوّلاً على صورة واسحبها لتغيير الترتيب.",
+  "@productPhotoOrderHint": {
+    "description": "Add product: how to reorder photos"
+  },
+  "productPhotoFirstOnly": "يحفظ الخادم الصورة الأولى فقط حالياً.",
+  "@productPhotoFirstOnly": {
+    "description": "Add product: today the server keeps one photo"
+  },
+  "photoTooMany": "يمكن إضافة 6 صور كحد أقصى.",
+  "@photoTooMany": {
+    "description": "Photo: more than 6 chosen"
   },
   "photoAccessDenied": "لا يمكن فتح الكاميرا أو الصور. اسمح بها من إعدادات الهاتف.",
   "@photoAccessDenied": {

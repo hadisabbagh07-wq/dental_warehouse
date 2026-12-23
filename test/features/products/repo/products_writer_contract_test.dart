@@ -35,7 +35,7 @@ CreateProductRequest _request({
   String? barcode,
   int categoryId = 1,
   MoneyCurrency currency = MoneyCurrency.usd,
-  PickedPhoto? image,
+  List<PickedPhoto> images = const [],
 }) => CreateProductRequest(
   name: 'كومبوزيت تجريبي A2',
   categoryId: categoryId,
@@ -48,7 +48,7 @@ CreateProductRequest _request({
   manufacturer: '3M',
   initialStock: 40,
   minStockAlert: 5,
-  image: image,
+  images: images,
 );
 
 void main() {
@@ -104,14 +104,14 @@ void main() {
     );
   });
 
-  test('ProductsWriterImpl sends the photo as the file "image"; no photo, '
-      'no file', () async {
+  test('ProductsWriterImpl sends the main photo only, as the file '
+      '"image"; no photo, no file', () async {
     final server = FakeLaravelCatalog();
     final writer = ProductsWriterImpl(
       CatalogWebServices(dioFor(server)),
       ProductsCache(FakeCachingServices()),
     );
-    await writer.create(_request(image: samplePhoto));
+    await writer.create(_request(images: [samplePhoto, ...numberedPhotos]));
     final file = server.createdFiles.single;
     expect(file.key, 'image');
     expect(file.value.filename, 'IMG_0001.jpg');
@@ -119,6 +119,17 @@ void main() {
     expect(server.createdFields, contains('name'));
     await writer.create(_request(productCode: 'NEW-002'));
     expect(server.createdFiles, isEmpty);
+  });
+
+  test('FakeCatalogRepo keeps every photo, in order (target)', () async {
+    final repo = FakeCatalogRepo(latency: Duration.zero);
+    final saved = await repo.create(
+      _request(images: numberedPhotos.take(3).toList()),
+    );
+    final product = saved.dataOrNull!;
+    expect(product.images, hasLength(3));
+    expect(product.imageUrl, product.photoUrls.first);
+    expect(product.photoUrls.toSet(), hasLength(3));
   });
 
   test('ProductsWriterImpl never retries a failed save', () async {

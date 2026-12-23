@@ -27,8 +27,9 @@ abstract class ProductFormValues with _$ProductFormValues {
     @Default('') String initialStock,
     @Default('') String minStockAlert,
 
-    /// Optional photo, uploaded with the product.
-    PickedPhoto? photo,
+    /// Optional photos in display order, uploaded with the product. The
+    /// first is the main one.
+    @Default(<PickedPhoto>[]) List<PickedPhoto> photos,
   }) = _ProductFormValues;
 }
 
