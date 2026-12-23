@@ -19,18 +19,11 @@ final class CustomersRepoImpl implements CustomersRepo, CustomerAdminRepo {
   @override
   Future<ApiResult<PageData<CustomerModel>>> list({
     String query = '',
-    CustomerType? type,
     int page = 1,
   }) {
     final q = query.trim();
     return _checked(
-      apiCall(
-        () => _api.list(
-          search: q.isEmpty ? null : q,
-          type: type?.name,
-          page: page,
-        ),
-      ),
+      apiCall(() => _api.list(search: q.isEmpty ? null : q, page: page)),
       (data) {
         for (final c in data.items) {
           c.validate();

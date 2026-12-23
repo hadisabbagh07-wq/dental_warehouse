@@ -12,27 +12,28 @@ import 'package:material_ui/material_ui.dart';
 /// how many came back. An edited price shows "سعر معدّل" and the list
 /// price struck through, as on the sale screen.
 class InvoiceLinesCardWidget extends StatelessWidget {
-  const new({required this.items, required this.currency, super.key});
+  const new({required this.invoice, required this.currency, super.key});
 
-  final List<InvoiceItemModel> items;
+  final InvoiceModel invoice;
   final Currency currency;
 
   @override
   Widget build(BuildContext context) => InfoCard(
-    title: context.l10n.invoiceLinesSection(items.length),
+    title: context.l10n.invoiceLinesSection(invoice.items.length),
     children: [
-      for (final (i, line) in items.indexed) ...[
+      for (final (i, line) in invoice.items.indexed) ...[
         if (i > 0) Divider(color: context.colors.border),
-        _Line(line: line, currency: currency),
+        _Line(line: line, tier: invoice.tierOf(line), currency: currency),
       ],
     ],
   );
 }
 
 class _Line extends StatelessWidget {
-  const new({required this.line, required this.currency});
+  const new({required this.line, required this.tier, required this.currency});
 
   final InvoiceItemModel line;
+  final PriceTier? tier;
   final Currency currency;
 
   @override
@@ -63,7 +64,7 @@ class _Line extends StatelessWidget {
             spacing: KSpacing.s8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (line.priceTier case final tier?)
+              if (tier case final tier?)
                 Text(
                   l10n.tierShort(line.priceLabels, tier),
                   style: typo.label.copyWith(color: colors.primaryStrong),

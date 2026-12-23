@@ -1,4 +1,3 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:meta/meta.dart';
 
@@ -6,7 +5,6 @@ import 'package:meta/meta.dart';
 /// copy.
 abstract final class CustomerDraftError {
   static const nameRequired = 'name_required';
-  static const typeRequired = 'type_required';
   static const phoneRequired = 'phone_required';
   static const phoneInvalid = 'phone_invalid';
 }
@@ -17,7 +15,6 @@ abstract final class CustomerDraftError {
 final class CustomerDraft {
   const new _({
     required this.name,
-    required this.type,
     required this.phone,
     this.shopName,
     this.address,
@@ -27,14 +24,12 @@ final class CustomerDraft {
   /// Field names are the Laravel keys, so server field errors land on
   /// the same fields.
   static const nameField = 'name';
-  static const typeField = 'type';
   static const phoneField = 'phone';
   static const shopNameField = 'shop_name';
   static const addressField = 'address';
   static const notesField = 'notes';
 
   final String name;
-  final CustomerType type;
 
   /// Digits only, with an optional leading `+`.
   final String phone;
@@ -49,7 +44,6 @@ final class CustomerDraft {
   /// normalises phones (Arabic-Indic digits, spaces and dashes).
   static Validated<CustomerDraft> validate({
     required String name,
-    required CustomerType? type,
     required String phone,
     String shopName = '',
     String address = '',
@@ -59,19 +53,15 @@ final class CustomerDraft {
     final cleanPhone = normalizePhone(phone);
     final errors = <String, List<String>>{
       if (cleanName.isEmpty) nameField: [CustomerDraftError.nameRequired],
-      if (type == null) typeField: [CustomerDraftError.typeRequired],
       if (cleanPhone.isEmpty)
         phoneField: [CustomerDraftError.phoneRequired]
       else if (!_phonePattern.hasMatch(cleanPhone))
         phoneField: [CustomerDraftError.phoneInvalid],
     };
-    if (errors.isNotEmpty || type == null) {
-      return Invalid(errors);
-    }
+    if (errors.isNotEmpty) return Invalid(errors);
     return Valid(
       CustomerDraft._(
         name: cleanName,
-        type: type,
         phone: cleanPhone,
         shopName: _orNull(shopName.trim()),
         address: _orNull(address.trim()),

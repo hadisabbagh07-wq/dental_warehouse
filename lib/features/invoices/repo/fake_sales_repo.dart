@@ -8,7 +8,6 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
-import 'package:dental_warehouse/core/logic/business/pricing/line_price_tier.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
@@ -41,6 +40,7 @@ final class FakeSalesRepo
     DateTime Function()? now,
     this.usdToSyp = fakeUsdToSyp,
     this.latency = const Duration(milliseconds: 300),
+    this.linePrices = false,
     bool seed = true,
   }) : _customer = customer ?? _fakeCustomer,
        _now = now ?? DateTime.now {
@@ -59,6 +59,11 @@ final class FakeSalesRepo
   /// Whole SYP per USD.
   final int usdToSyp;
   final Duration latency;
+
+  /// False plays v12: one `price_tier` per invoice, none on the lines.
+  /// True plays the target contract: each line has its own, the invoice
+  /// none (docs/api_contract.md "Target: line prices").
+  final bool linePrices;
 
   /// When true every call fails with an [ApiErrorType.network] error.
   bool offline = false;
@@ -185,7 +190,7 @@ final class FakeSalesRepo
       customer: customer,
       notes: request.notes,
       createdAt: _now(),
-    );
+    )..tier = request.priceTier ?? PriceTier.first;
     _invoices[draft.id] = draft;
     return Success(_model(draft));
   }
@@ -227,20 +232,23 @@ final class FakeSalesRepo
         }
         _stock[product.id] = stockOf(product.id) - request.quantity;
         draft.items.add(
-          _newLine(_nextItem++, product, request.quantity, draft.customer),
+          _newLine(
+            _nextItem++,
+            product,
+            request.quantity,
+            linePrices ? PriceTier.first : draft.tier,
+          ),
         );
         return Success(draft);
       });
 
-  /// A new line on the price the server picks for this customer and the
-  /// product's main category (target contract, `defaultPriceTier`).
+  /// A new line at the list price of [tier].
   static _Item _newLine(
     int id,
     ProductModel product,
     int quantity,
-    CustomerModel? customer,
+    PriceTier tier,
   ) {
-    final tier = tierFor(product.category.priceLabels, customer?.type);
     final price = product.prices.of(tier);
     return _Item(
       id: id,
@@ -260,13 +268,14 @@ final class FakeSalesRepo
     int itemId,
     PriceTier tier,
   ) => _onDraft(id, (draft) {
+    // v12's route takes only a quantity.
+    if (!linePrices) return Failure(_invalid('quantity', 'الكمية مطلوبة.'));
     final line = draft.items.where((i) => i.id == itemId).firstOrNull;
     if (line == null) return const Failure(_notFound);
     // Switching drops a hand-edited price: the line takes the new list
     // price.
     line
       ..tier = tier
-      ..tierByHand = true
       ..real = _products[line.productId]!.prices.of(tier)
       ..adjusted = line.real;
     return Success(draft);
@@ -321,15 +330,17 @@ final class FakeSalesRepo
             return Failure(_invalid('customer_id', 'الزبون غير موجود.'));
           }
           draft.customer = customer;
-          // Lines still on their default list price follow the new
-          // customer. Lines switched by hand or with an edited price stay.
+        }
+        if (request.priceTier case final tier? when !linePrices) {
+          // v12: lines still on list price move to the new tier's price; a
+          // price edited by hand stays.
+          draft.tier = tier;
           for (final line in draft.items) {
-            if (line.tierByHand || line.adjusted != line.real) continue;
-            final product = _products[line.productId]!;
+            final edited = line.adjusted != line.real;
             line
-              ..tier = tierFor(product.category.priceLabels, customer.type)
-              ..real = product.prices.of(line.tier)
-              ..adjusted = line.real;
+              ..tier = tier
+              ..real = _products[line.productId]!.prices.of(tier);
+            if (!edited) line.adjusted = line.real;
           }
         }
         if (request.notes case final notes?) draft.notes = notes;
@@ -599,7 +610,7 @@ final class FakeSalesRepo
       customer: old.customer,
       notes: old.notes,
       createdAt: _now(),
-    );
+    )..tier = old.tier;
     for (final line in old.items) {
       final left = line.quantity - line.returned;
       if (left > 0) {
@@ -889,6 +900,7 @@ final class FakeSalesRepo
       invoiceNumber: i.number,
       status: i.status,
       statusLabel: _statusLabels[i.status],
+      priceTier: linePrices ? null : i.tier,
       exchangeRate: _rate,
       customer: i.customer,
       seller: PersonRefModel(id: i.sellerId, name: i.sellerName),
@@ -932,7 +944,7 @@ final class FakeSalesRepo
                   productId: line.productId,
                   productName: line.productName,
                   quantity: line.quantity,
-                  priceTier: line.tier,
+                  priceTier: linePrices ? line.tier : null,
                   categoryKey: line.categoryKey,
                   returnedQuantity: line.returned,
                   returnableQuantity: i.status == InvoiceStatus.finalized
@@ -1019,7 +1031,7 @@ final class FakeSalesRepo
       final customer = customers[n % customers.length];
       final product = products[n % products.length];
       final at = _now().subtract(Duration(days: 3 - n));
-      final line = _newLine(_nextItem++, product, 2, customer);
+      final line = _newLine(_nextItem++, product, 2, PriceTier.first);
       final price = line.real;
       final invoice = _Invoice(
         id: const [497, 499, 501][n],
@@ -1064,7 +1076,7 @@ final class FakeSalesRepo
               customer: customer,
               createdAt: at,
             )
-            ..items.add(_newLine(itemId++, p, quantity, customer))
+            ..items.add(_newLine(itemId++, p, quantity, PriceTier.first))
             ..status = InvoiceStatus.finalized
             ..finalizedAt = at
             ..dueDate = dueIn == null ? null : _now().add(dueIn);
@@ -1168,8 +1180,6 @@ final class _Item {
   int quantity;
   PriceTier tier;
 
-  /// The seller switched the price: a new customer does not change it.
-  bool tierByHand = false;
   int returned = 0;
   MoneyPair real;
   MoneyPair adjusted;
@@ -1211,6 +1221,9 @@ final class _Invoice {
   CustomerModel? customer;
   String? notes;
   InvoiceStatus status = InvoiceStatus.draft;
+
+  /// v12: the price tier of the whole invoice.
+  PriceTier tier = PriceTier.first;
   DateTime? finalizedAt;
   DateTime? dueDate;
   MoneyPair paid = FakeSalesRepo._zero;

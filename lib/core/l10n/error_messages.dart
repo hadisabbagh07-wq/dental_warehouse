@@ -17,7 +17,6 @@ extension ErrorMessages on AppLocalizations {
     CredentialsError.passwordRequired => passwordRequired,
     CredentialsError.passwordTooShort => passwordTooShort,
     CustomerDraftError.nameRequired => nameRequired,
-    CustomerDraftError.typeRequired => roleRequired,
     CustomerDraftError.phoneRequired => phoneRequired,
     CustomerDraftError.phoneInvalid => phoneInvalid,
     ProductDraftError.nameRequired => productNameRequired,

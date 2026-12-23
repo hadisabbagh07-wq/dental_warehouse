@@ -166,6 +166,13 @@ void runCatalogContract(String name, CatalogHarness Function() create) {
       final hit = cold.hits.single as SearchOnlyHit;
       expect(hit.item.productCode, 'CMP-101');
       expect(hit.item.price.tier, PriceTier.first);
+      final second = (await h.reader.search(
+        'CMP-101',
+        tier: PriceTier.second,
+      )).dataOrNull!.hits;
+      if (second.first case SearchOnlyHit(:final item)) {
+        expect(item.price.tier, PriceTier.second);
+      }
       expect(cold.cachedAt, isNull);
 
       final product = (await h.reader.product(hit.id)).dataOrNull!;

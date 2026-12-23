@@ -33,6 +33,7 @@ final class InvoiceModel {
     required this.returns,
     required this.reissue,
     this.statusLabel,
+    this.priceTier,
     this.customer,
     this.seller,
     this.notes,
@@ -53,6 +54,12 @@ final class InvoiceModel {
   final InvoiceStatus status;
   final String? statusLabel;
 
+  /// v12: the one price every line of this invoice is sold at, switched
+  /// with `PATCH /invoices/{id} {price_tier}`. Null once the server prices
+  /// each line ([InvoiceItemModel.priceTier]).
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final PriceTier? priceTier;
+
   /// SYP per USD the server used for this invoice.
   @SypValueConverter()
   final MoneyValue exchangeRate;
@@ -71,6 +78,38 @@ final class InvoiceModel {
   final DateTime? createdAt;
 
   bool get isDraft => status == InvoiceStatus.draft;
+
+  /// The server prices each line (target contract): the seller switches
+  /// lines one by one. False on v12: one switch for the whole invoice.
+  bool get hasLinePrices =>
+      items.isNotEmpty && items.every((i) => i.priceTier != null);
+
+  /// The price [item] is sold at: its own, else the invoice's.
+  PriceTier? tierOf(InvoiceItemModel item) => item.priceTier ?? priceTier;
+
+  /// The price a new line starts on: the invoice's on v12, else first.
+  PriceTier get newLineTier =>
+      hasLinePrices ? PriceTier.first : priceTier ?? PriceTier.first;
+
+  InvoiceModel withItems(List<InvoiceItemModel> items) => InvoiceModel(
+    id: id,
+    invoiceNumber: invoiceNumber,
+    status: status,
+    statusLabel: statusLabel,
+    priceTier: priceTier,
+    exchangeRate: exchangeRate,
+    customer: customer,
+    seller: seller,
+    totals: totals,
+    payment: payment,
+    returns: returns,
+    reissue: reissue,
+    notes: notes,
+    items: items,
+    payments: payments,
+    finalizedAt: finalizedAt,
+    createdAt: createdAt,
+  );
 }
 
 /// `totals`: list prices ([real]) and after price edits ([adjusted]). The
@@ -192,15 +231,17 @@ final class InvoiceItemModel {
   final int quantity;
 
   /// Target contract (not in v12 yet): which of the product's two prices
-  /// this line is sold at. The server sets it from the customer's type
-  /// and [categoryKey]; the seller switches it with
-  /// `PATCH /invoices/{id}/items/{item} {price_tier}`. Null from a server
-  /// that does not send it: the line then shows no price name.
+  /// this line is sold at. A new line starts on `first`; the seller
+  /// switches it with `PATCH /invoices/{id}/items/{item} {price_tier}`.
+  /// Null from v12: the invoice's own tier applies
+  /// ([InvoiceModel.tierOf]).
   @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
   final PriceTier? priceTier;
 
   /// Target contract: the product's main category key, which names the
-  /// two prices (`KPriceLabels`).
+  /// two prices (`KPriceLabels`). v12 does not send it: the repo fills it
+  /// from the cached catalog, and it stays null for a product the device
+  /// has not seen.
   final String? categoryKey;
   final int returnedQuantity;
   final int returnableQuantity;
@@ -209,8 +250,6 @@ final class InvoiceItemModel {
   final MoneyPair? realLineTotal;
   final MoneyPair adjustedLineTotal;
 
-  /// Only when the server sent the list price (super admin): admins and
-  /// workers never see it, so for them a line is never shown as edited.
   /// The names of this line's two prices, by [categoryKey].
   PriceLabelSet get priceLabels => priceLabelsFor(
     key: categoryKey,
@@ -218,6 +257,23 @@ final class InvoiceItemModel {
     table: KPriceLabels.byMainKey,
   );
 
+  InvoiceItemModel withCategoryKey(String? key) => InvoiceItemModel(
+    id: id,
+    productId: productId,
+    productName: productName,
+    quantity: quantity,
+    priceTier: priceTier,
+    categoryKey: key,
+    returnedQuantity: returnedQuantity,
+    returnableQuantity: returnableQuantity,
+    realUnitPrice: realUnitPrice,
+    adjustedUnitPrice: adjustedUnitPrice,
+    realLineTotal: realLineTotal,
+    adjustedLineTotal: adjustedLineTotal,
+  );
+
+  /// Only when the server sent the list price (super admin): admins and
+  /// workers never see it, so for them a line is never shown as edited.
   bool get isPriceEdited =>
       realUnitPrice != null && adjustedUnitPrice != realUnitPrice;
 }

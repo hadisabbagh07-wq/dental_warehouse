@@ -1,9 +1,6 @@
-import 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
-
-export 'package:dental_warehouse/core/logic/business/customers/customer_type.dart';
 
 part 'customer_model.g.dart';
 
@@ -23,7 +20,8 @@ final class CustomerIdConverter implements JsonConverter<CustomerId, int> {
 
 /// The `customer` object of the API, as sent (docs/api_contract.md).
 /// Shared because the customers screens and the sale (customer picker,
-/// inline add) both use it. No credit limit: Laravel has none.
+/// inline add) both use it. No credit limit: Laravel has none. v12's
+/// `price_tier` is not read: the seller picks the price on each sale.
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class CustomerModel {
@@ -31,8 +29,6 @@ final class CustomerModel {
     required this.id,
     required this.name,
     required this.phone,
-    this.type,
-    this.typeLabel,
     this.shopName,
     this.address,
     this.notes,
@@ -45,16 +41,6 @@ final class CustomerModel {
   final CustomerId id;
   final String name;
 
-  /// Target contract (not in v12 yet): `doctor | student | pharmacist |
-  /// lab | public`. With each product's main category it picks the price
-  /// of a sale line (`defaultPriceTier`). Null while the server does not
-  /// send it (v12 sends `price_tier`) or sends a value the app does not
-  /// know: the customer is then shown without a type.
-  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
-  final CustomerType? type;
-
-  /// The server's Arabic name of [type], shown when sent.
-  final String? typeLabel;
   final String? shopName;
   final String phone;
   final String? address;
@@ -80,8 +66,6 @@ final class CustomerModel {
       other is CustomerModel &&
       other.id == id &&
       other.name == name &&
-      other.type == type &&
-      other.typeLabel == typeLabel &&
       other.shopName == shopName &&
       other.phone == phone &&
       other.address == address &&
@@ -89,18 +73,9 @@ final class CustomerModel {
       other.createdAt == createdAt;
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    name,
-    type,
-    typeLabel,
-    shopName,
-    phone,
-    address,
-    notes,
-    createdAt,
-  );
+  int get hashCode =>
+      Object.hash(id, name, shopName, phone, address, notes, createdAt);
 
   @override
-  String toString() => 'CustomerModel(${id.value}, $name, ${type?.name})';
+  String toString() => 'CustomerModel(${id.value}, $name)';
 }

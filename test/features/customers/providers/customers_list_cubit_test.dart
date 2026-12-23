@@ -209,44 +209,4 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 40));
     verifyNever(() => repo.list(query: any(named: 'query')));
   });
-
-  blocTest<CustomersListCubit, CustomersListState>(
-    'a type chip lists only that type and keeps it on refresh',
-    build: () => CustomersListCubit(_fake()),
-    act: (c) async {
-      await c.load();
-      await c.typeChanged(CustomerType.student);
-      await c.refresh();
-    },
-    skip: 3,
-    expect: () => [
-      isA<CustomersListSuccess>()
-          .having(_ids, 'ids', [const CustomerId(3), const CustomerId(6)])
-          .having((s) => s.type, 'type', CustomerType.student)
-          .having((s) => s.isFiltered, 'filtered', isTrue),
-    ],
-  );
-
-  blocTest<CustomersListCubit, CustomersListState>(
-    'no match for a type is empty with that type; clear shows everyone',
-    build: () => CustomersListCubit(
-      FakeCustomersRepo(
-        permissions: () async => const {},
-        seed: [fakeCustomers.first],
-        latency: Duration.zero,
-      ),
-    ),
-    act: (c) async {
-      await c.typeChanged(CustomerType.pharmacist);
-      await c.clearSearch();
-    },
-    expect: () => [
-      const CustomersListState.loading(type: CustomerType.pharmacist),
-      const CustomersListState.empty(type: CustomerType.pharmacist),
-      const CustomersListState.loading(),
-      isA<CustomersListSuccess>()
-          .having(_ids, 'ids', [const CustomerId(1)])
-          .having((s) => s.type, 'type', isNull),
-    ],
-  );
 }

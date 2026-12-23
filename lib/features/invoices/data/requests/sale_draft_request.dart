@@ -8,16 +8,18 @@ part 'sale_draft_request.g.dart';
 /// Bodies of the server draft flow (docs/api_contract.md "Sale"). Amounts
 /// the user typed are sent as their decimal text's number, never computed.
 
-/// `POST /invoices/draft`.
+/// `POST /invoices/draft`. The app always sends [priceTier] `first`: left
+/// out, v12 takes the tier stored on the customer.
 @JsonSerializable(
   createFactory: false,
   includeIfNull: false,
   fieldRename: FieldRename.snake,
 )
 final class OpenDraftRequest {
-  const new({this.customerId, this.notes});
+  const new({this.customerId, this.priceTier, this.notes});
 
   final int? customerId;
+  final PriceTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$OpenDraftRequestToJson(this);
@@ -65,17 +67,18 @@ final class LinePriceTierRequest {
   Map<String, Object?> toJson() => _$LinePriceTierRequestToJson(this);
 }
 
-/// `PATCH /invoices/{id}`: only the keys that change are sent. There is
-/// no invoice-level price tier (target contract): each line has its own.
+/// `PATCH /invoices/{id}`: only the keys that change are sent. On v12
+/// [priceTier] re-prices every line still on its list price.
 @JsonSerializable(
   createFactory: false,
   includeIfNull: false,
   fieldRename: FieldRename.snake,
 )
 final class UpdateDraftRequest {
-  const new({this.customerId, this.notes});
+  const new({this.customerId, this.priceTier, this.notes});
 
   final int? customerId;
+  final PriceTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$UpdateDraftRequestToJson(this);

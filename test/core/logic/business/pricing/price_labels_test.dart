@@ -8,11 +8,11 @@ void main() {
   PriceLabelSet labels(String? key, {String? parentKey}) =>
       priceLabelsFor(key: key, parentKey: parentKey, table: table);
 
-  group('priceLabelsFor, each main key (Saleh, 2026-12-17)', () {
+  group('priceLabelsFor, each main key (Saleh, 2026-12-22)', () {
     const expected = {
       'human': PriceLabelSet.doctorPublic,
       'dental': PriceLabelSet.doctorStudent,
-      'labs': PriceLabelSet.wholesaleRetail,
+      'labs': PriceLabelSet.doctorPublic,
       'pharmacists': PriceLabelSet.pharmacistPublic,
       'braces': PriceLabelSet.pharmacistPublic,
       'medical_devices': PriceLabelSet.pharmacistPublic,
@@ -28,12 +28,12 @@ void main() {
 
   group('priceLabelsFor, main key from the parent', () {
     test('a subcategory (key null) uses its parent key', () {
-      expect(labels(null, parentKey: 'labs'), PriceLabelSet.wholesaleRetail);
+      expect(labels(null, parentKey: 'labs'), PriceLabelSet.doctorPublic);
       expect(labels(null, parentKey: 'dental'), PriceLabelSet.doctorStudent);
     });
 
     test('a key on the category itself wins over the parent', () {
-      expect(labels('human', parentKey: 'labs'), PriceLabelSet.doctorPublic);
+      expect(labels('human', parentKey: 'dental'), PriceLabelSet.doctorPublic);
     });
   });
 

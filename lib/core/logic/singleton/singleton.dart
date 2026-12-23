@@ -221,7 +221,12 @@ void _registerInvoices({required bool real}) {
   sl.registerLazySingleton<SalesWebServices>(() => SalesWebServices(sl<Dio>()));
   if (real) {
     sl.registerLazySingleton<SaleDraftRepo>(
-      () => SalesRepoImpl(sl<SalesWebServices>()),
+      () => SalesRepoImpl(
+        sl<SalesWebServices>(),
+        cachedProducts: () =>
+            ProductsCache(sl<CachingServices>()).cachedProducts()?.products ??
+            const [],
+      ),
     );
   }
   // One Laravel invoices instance serves its four interfaces.

@@ -18,8 +18,6 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_cubit.dart';
 import 'package:dental_warehouse/features/customers/providers/customers_list/customers_list_state.dart';
 import 'package:dental_warehouse/features/customers/ui/widgets/customer_row_widget.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_badge_widget.dart';
-import 'package:dental_warehouse/features/customers/ui/widgets/customer_type_chips_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,14 +106,6 @@ class _CustomersViewState extends State<_CustomersView> {
               onChanged: _cubit.queryChanged,
             ),
           ),
-          BlocSelector<CustomersListCubit, CustomersListState, CustomerType?>(
-            selector: (s) => s.type,
-            builder: (context, type) => CustomerTypeChipsWidget(
-              selected: type,
-              onSelected: (r) => unawaited(_cubit.typeChanged(r)),
-            ),
-          ),
-          const SizedBox(height: KSpacing.s8),
           Expanded(
             child: BlocBuilder<CustomersListCubit, CustomersListState>(
               builder: (context, state) => switch (state) {
@@ -130,14 +120,10 @@ class _CustomersViewState extends State<_CustomersView> {
                     onAction: canAdd ? add : null,
                   ),
                 ),
-                CustomersListEmpty(:final query, :final type) => _centered(
+                CustomersListEmpty(:final query) => _centered(
                   child: EmptyState(
                     icon: Icons.search_off_rounded,
-                    title: l10n.customersNoResultsTitle(
-                      query.isEmpty && type != null
-                          ? l10n.customerType(type)
-                          : query,
-                    ),
+                    title: l10n.customersNoResultsTitle(query),
                     message: l10n.customersNoResultsMessage,
                     actionLabel: l10n.clearSearchAction,
                     onAction: _clearSearch,

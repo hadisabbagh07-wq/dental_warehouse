@@ -316,14 +316,6 @@
   "@customersLoadError": {
     "description": "Customers list failed to load."
   },
-  "customerTypeDoctor": "طبيب",
-  "customerTypeStudent": "طالب",
-  "customerTypePharmacist": "صيدلي",
-  "customerTypeLab": "مخبر",
-  "customerTypePublic": "عموم",
-  "@customerTypeDoctor": {
-    "description": "Customer type (target Laravel `type`); the server `type_label` wins when sent."
-  },
   "customerDetailsTitle": "تفاصيل الزبون",
   "@customerDetailsTitle": {
     "description": "Customer details page title."
@@ -362,10 +354,6 @@
   },
   "customerNameLabel": "اسم الزبون",
   "@customerNameLabel": {
-    "description": "Field label."
-  },
-  "customerTypeLabel": "نوع الزبون",
-  "@customerTypeLabel": {
     "description": "Field label."
   },
   "shopNameLabel": "اسم المحل أو العيادة",
@@ -441,10 +429,6 @@
   },
   "nameRequired": "اكتب اسم الزبون.",
   "@nameRequired": {
-    "description": "Validation."
-  },
-  "roleRequired": "اختر نوع الزبون.",
-  "@roleRequired": {
     "description": "Validation."
   },
   "phoneRequired": "اكتب رقم الهاتف.",
@@ -1222,10 +1206,6 @@
       }
     }
   },
-  "priceTierWholesale": "جملة",
-  "priceTierRetail": "مفرق",
-  "priceTierWholesaleLong": "سعر الجملة",
-  "priceTierRetailLong": "سعر المفرق",
   "filterMainCategory": "التصنيف",
   "filterSubcategory": "التصنيف الفرعي",
   "filterManufacturer": "الشركة المصنّعة",
@@ -1251,7 +1231,6 @@
     }
   },
   "descriptionSection": "الوصف",
-  "allRoles": "الكل",
   "saleShowPricesIn": "عرض الأسعار بـ",
   "@saleShowPricesIn": {
     "description": "Sale header: the currency prices are shown in"

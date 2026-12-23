@@ -18,8 +18,6 @@ extension PriceTierLabels on AppLocalizations {
     (PriceLabelSet.doctorPublic, PriceTier.second) => priceTierPublic,
     (PriceLabelSet.doctorStudent, PriceTier.first) => priceTierDoctor,
     (PriceLabelSet.doctorStudent, PriceTier.second) => priceTierStudent,
-    (PriceLabelSet.wholesaleRetail, PriceTier.first) => priceTierWholesale,
-    (PriceLabelSet.wholesaleRetail, PriceTier.second) => priceTierRetail,
     (PriceLabelSet.pharmacistPublic, PriceTier.first) => priceTierPharmacist,
     (PriceLabelSet.pharmacistPublic, PriceTier.second) => priceTierPublic,
     (PriceLabelSet.fallback, _) => _tierFallback(tier),
@@ -31,11 +29,22 @@ extension PriceTierLabels on AppLocalizations {
     (PriceLabelSet.doctorPublic, PriceTier.second) => priceTierPublicLong,
     (PriceLabelSet.doctorStudent, PriceTier.first) => priceTierDoctorLong,
     (PriceLabelSet.doctorStudent, PriceTier.second) => priceTierStudentLong,
-    (PriceLabelSet.wholesaleRetail, PriceTier.first) => priceTierWholesaleLong,
-    (PriceLabelSet.wholesaleRetail, PriceTier.second) => priceTierRetailLong,
     (PriceLabelSet.pharmacistPublic, PriceTier.first) =>
       priceTierPharmacistLong,
     (PriceLabelSet.pharmacistPublic, PriceTier.second) => priceTierPublicLong,
     (PriceLabelSet.fallback, _) => _tierFallback(tier),
   };
+
+  /// The name of [tier] for a whole invoice whose lines are named by
+  /// [sets] (the invoice price switch): each different name once, in a
+  /// fixed order, e.g. "طبيب / صيدلي". The "سعر 1" / "سعر 2" fallback shows
+  /// only when no line has a known category.
+  String tierNames(Iterable<PriceLabelSet> sets, PriceTier tier) {
+    final known = [
+      for (final set in PriceLabelSet.values)
+        if (set != PriceLabelSet.fallback && sets.contains(set)) set,
+    ];
+    if (known.isEmpty) return tierShort(PriceLabelSet.fallback, tier);
+    return {for (final set in known) tierShort(set, tier)}.join(' / ');
+  }
 }

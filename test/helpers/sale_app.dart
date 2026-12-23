@@ -47,7 +47,7 @@ typedef SaleApp = ({
 });
 
 /// Products of the main categories the fake catalog does not have, for
-/// the price-name review: labs (جملة / مفرق) and a main category with no
+/// the price-name review: labs (طبيب / عموم) and a main category with no
 /// key ("سعر 1" / "سعر 2").
 final List<ProductModel> priceNameProducts = List.unmodifiable([
   ProductModel(
@@ -88,6 +88,7 @@ Future<SaleApp> pumpSaleApp(
   double textScale = 1,
   FutureOr<void> Function(SaleApp app)? setup,
   List<ProductModel> extraProducts = const [],
+  bool linePrices = false,
   Set<int>? cachedIds,
 }) async {
   tester.usePhoneScreen();
@@ -101,14 +102,16 @@ Future<SaleApp> pumpSaleApp(
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     child: const App(),
   );
-  if (extraProducts.isNotEmpty) {
-    // The fake server over the catalog plus [extraProducts].
+  if (extraProducts.isNotEmpty || linePrices) {
+    // The fake server over the catalog plus [extraProducts], with one price
+    // per invoice (v12) or per line ([linePrices], the target contract).
     final customers = sl<CustomersRepo>() as FakeCustomersRepo;
     final sales = FakeSalesRepo(
       user: () => harness.session.state.user,
       customer: customers.peek,
       catalog: [...fakeCatalog, ...extraProducts],
       latency: Duration.zero,
+      linePrices: linePrices,
       now: () => DateTime.utc(2026, 12, 9, 10, 15),
     );
     await sl.unregister<SaleDraftRepo>();

@@ -1,5 +1,7 @@
+import 'package:dental_warehouse/core/data/models/base_response.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/page_data.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/customer_account_model.dart';
@@ -15,29 +17,53 @@ import 'package:dental_warehouse/features/invoices/web_services/sales_web_servic
 
 /// Every Laravel invoices interface over [SalesWebServices]. One instance
 /// serves them all.
+///
+/// v12 sends no `category_key` on lines, so an opened invoice gets it from
+/// the products the device has cached ([_cachedProducts]); a key the
+/// server sends always wins.
 final class SalesRepoImpl
     implements SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo {
-  new(this._api);
+  new(this._api, {this._cachedProducts});
 
   final SalesWebServices _api;
+  final List<ProductModel> Function()? _cachedProducts;
+
+  Future<ApiResult<InvoiceModel>> _invoice(
+    Future<BaseResponse<InvoiceModel>> Function() call,
+  ) async => switch (await apiCall(call)) {
+    Success(:final data) => Success(_named(data)),
+    final Failure<InvoiceModel> failure => failure,
+  };
+
+  InvoiceModel _named(InvoiceModel invoice) {
+    final cached = _cachedProducts;
+    if (cached == null || invoice.items.every((i) => i.categoryKey != null)) {
+      return invoice;
+    }
+    final keys = {for (final p in cached()) p.id: p.category.mainKey};
+    return invoice.withItems([
+      for (final i in invoice.items)
+        if (i.categoryKey == null) i.withCategoryKey(keys[i.productId]) else i,
+    ]);
+  }
 
   @override
   Future<ApiResult<InvoiceModel>> open(OpenDraftRequest request) =>
-      apiCall(() => _api.openDraft(request.toJson()));
+      _invoice(() => _api.openDraft(request.toJson()));
 
   @override
   Future<ApiResult<InvoiceModel>> draft(int id) => invoice(id);
 
   @override
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request) =>
-      apiCall(() => _api.addItem(id, request.toJson()));
+      _invoice(() => _api.addItem(id, request.toJson()));
 
   @override
   Future<ApiResult<InvoiceModel>> changeQuantity(
     int id,
     int itemId,
     int quantity,
-  ) => apiCall(
+  ) => _invoice(
     () => _api.changeItem(id, itemId, QuantityRequest(quantity).toJson()),
   );
 
@@ -46,31 +72,31 @@ final class SalesRepoImpl
     int id,
     int itemId,
     PriceTier tier,
-  ) => apiCall(
+  ) => _invoice(
     () => _api.changeItem(id, itemId, LinePriceTierRequest(tier).toJson()),
   );
 
   @override
   Future<ApiResult<InvoiceModel>> removeItem(int id, int itemId) =>
-      apiCall(() => _api.removeItem(id, itemId));
+      _invoice(() => _api.removeItem(id, itemId));
 
   @override
   Future<ApiResult<InvoiceModel>> update(int id, UpdateDraftRequest request) =>
-      apiCall(() => _api.updateDraft(id, request.toJson()));
+      _invoice(() => _api.updateDraft(id, request.toJson()));
 
   @override
   Future<ApiResult<InvoiceModel>> editPrices(
     int id,
     EditPricesRequest request,
-  ) => apiCall(() => _api.editPrices(id, request.toJson()));
+  ) => _invoice(() => _api.editPrices(id, request.toJson()));
 
   @override
   Future<ApiResult<InvoiceModel>> finalize(int id, FinalizeRequest request) =>
-      apiCall(() => _api.finalize(id, request.toJson()));
+      _invoice(() => _api.finalize(id, request.toJson()));
 
   @override
   Future<ApiResult<InvoiceModel>> cancel(int id) =>
-      apiCall(() => _api.cancel(id));
+      _invoice(() => _api.cancel(id));
 
   @override
   Future<ApiResult<PageData<InvoiceModel>>> invoices(
@@ -79,26 +105,31 @@ final class SalesRepoImpl
 
   @override
   Future<ApiResult<InvoiceModel>> invoice(int id) =>
-      apiCall(() => _api.invoice(id));
+      _invoice(() => _api.invoice(id));
 
   @override
   Future<ApiResult<InvoiceModel>> byNumber(String invoiceNumber) =>
-      apiCall(() => _api.byNumber(Uri.encodeComponent(invoiceNumber.trim())));
+      _invoice(() => _api.byNumber(Uri.encodeComponent(invoiceNumber.trim())));
 
   @override
   Future<ApiResult<ReturnTapModel>> returnItem(
     int invoiceId,
     int itemId, {
     int? quantity,
-  }) => apiCall(
+  }) async => switch (await apiCall(
     () => _api.returnItem(invoiceId, itemId, {'quantity': ?quantity}),
-  );
+  )) {
+    Success(:final data) => Success(
+      ReturnTapModel(returned: data.returned, invoice: _named(data.invoice)),
+    ),
+    final Failure<ReturnTapModel> failure => failure,
+  };
 
   @override
   Future<ApiResult<InvoiceModel>> reissue(
     int invoiceId,
     ReissueRequest request,
-  ) => apiCall(() => _api.reissue(invoiceId, request.toJson()));
+  ) => _invoice(() => _api.reissue(invoiceId, request.toJson()));
 
   @override
   Future<ApiResult<List<ReturnModel>>> returnsOf(int invoiceId) =>
@@ -114,7 +145,7 @@ final class SalesRepoImpl
   Future<ApiResult<InvoiceModel>> changePaymentStatus(
     int invoiceId,
     PaymentStatusRequest request,
-  ) => apiCall(() => _api.paymentStatus(invoiceId, request.toJson()));
+  ) => _invoice(() => _api.paymentStatus(invoiceId, request.toJson()));
 
   @override
   Future<ApiResult<CustomerAccountModel>> account(CustomerId customer) =>

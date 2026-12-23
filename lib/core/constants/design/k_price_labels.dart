@@ -6,7 +6,7 @@ abstract final class KPriceLabels {
   static const Map<String, PriceLabelSet> byMainKey = {
     'human': PriceLabelSet.doctorPublic,
     'dental': PriceLabelSet.doctorStudent,
-    'labs': PriceLabelSet.wholesaleRetail,
+    'labs': PriceLabelSet.doctorPublic,
     'pharmacists': PriceLabelSet.pharmacistPublic,
     'braces': PriceLabelSet.pharmacistPublic,
     'medical_devices': PriceLabelSet.pharmacistPublic,

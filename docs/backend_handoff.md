@@ -1,27 +1,17 @@
 # Backend handoff: what the app needs from Laravel
 
-Date: 2026-12-21. App: `main` after PRs 44-52 (v12 Postman collection).
+Date: 2026-12-22 (item 1 changed: no customer type). App: `main` after PRs
+44-52 (v12 Postman collection) and the manual price change.
 Flutter work waits on these. Each item: what to change, and the request /
 response the app already expects. Full contract: `docs/api_contract.md`
 (numbers in brackets are its "Backend follow-ups"). Every response keeps the
 envelope `{success, code, message, data}`; errors put `error_code` and
 `errors` (field → messages) in `data`.
 
-## 1. Customer type and per-line price — HIGH [10]
+## 1. Price per line — HIGH [10]
 
-Customers get a `type`; each invoice line carries its own price tier.
-
-```json
-// Customer (GET/POST/PUT /customers): no price_tier
-{ "id": 11, "name": "د. ياسر عبد الله", "shop_name": "صيدلية الحياة",
-  "type": "pharmacist", "type_label": "صيدلي", "phone": "0944999888",
-  "address": "دمشق - المالكي", "notes": null, "created_at": "..." }
-// POST /customers, PUT /customers/{id}
-{ "name": "...", "type": "doctor|student|pharmacist|lab|public",
-  "shop_name": "...", "phone": "...", "address": "...", "notes": "..." }
-// bad type → 422 validation_failed, errors.type
-// GET /customers?type=doctor filters
-```
+The seller chooses the price of each line by hand. Customers have no type
+(dropped 2026-12-22): nothing to build on the customer.
 
 ```json
 // Invoice item (every invoice / draft response)
@@ -31,18 +21,18 @@ Customers get a `type`; each invoice line carries its own price tier.
   "adjusted_line_total": {"usd": 2.26, "syp": 300} }
 ```
 
-- Default tier of a new line, from customer type and main key: human → doctor
-  `first`, else `second`; dental → student `second`, else `first`; labs →
-  lab `first`, else `second`; pharmacists / braces / medical_devices →
-  pharmacist `first`, else `second`; null or unknown key → `second`. Walk-in
-  = `public`.
+- A new line is always `first`, whoever the customer is.
 - `PATCH /invoices/{id}/items/{item_id}` `{"price_tier": "first|second"}`
   (draft only, any seller) → whole `Invoice`; the line takes that list price;
   `404 not_found` for an unknown item. Still accepts `{"quantity": n}`.
-- `PATCH /invoices/{id}` `{"customer_id": 12}` re-prices lines still on their
-  default list price; lines switched or edited by hand keep theirs.
-- Drop the invoice-level `price_tier` (draft open, `PATCH /invoices/{id}`,
-  invoice JSON).
+- `PATCH /invoices/{id}` `{"customer_id": 12}` never changes a line's tier or
+  price.
+- Send `price_tier` on **every** line at once: the app then shows a switch on
+  each line and hides the invoice one. Until then it uses today's
+  `PATCH /invoices/{id}` `{"price_tier": "first|second"}`.
+- `customer.price_tier`: make it optional. The app always sends `"first"` and
+  never shows it. Drop it, and the invoice-level `price_tier`, only after the
+  per-line price is live.
 
 ## 2. Drafts: seller cancels, drafts expire — HIGH [1]
 
