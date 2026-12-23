@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/catalog_search_model.dart';
+import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_state.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,20 +57,13 @@ class CatalogCubit extends Cubit<CatalogState> {
     if (shown is! CatalogSuccess) return await load();
     final id = ++_request;
     final query = shown.query.copyWith(page: 1);
-    final result = await _reader.products(query.toRequest());
-    if (isClosed || id != _request) return;
+    final result = await _nextVisible(query, id);
+    if (result == null) return;
     switch (result) {
       case Success(:final data) when data.items.isEmpty:
         emit(CatalogState.empty(query: query));
       case Success(:final data):
-        emit(
-          CatalogState.success(
-            products: data.items,
-            query: query,
-            hasMore: data.hasMore,
-            cachedAt: data.cachedAt,
-          ),
-        );
+        emit(_success(data, query));
       case Failure(:final error):
         emit(shown.copyWith(staleError: error));
     }
@@ -83,14 +77,15 @@ class CatalogCubit extends Cubit<CatalogState> {
     final id = ++_request;
     emit(shown.copyWith(loadingMore: true, staleError: null));
     final query = shown.query.copyWith(page: shown.query.page + 1);
-    final result = await _reader.products(query.toRequest());
-    if (isClosed || id != _request) return;
+    final result = await _nextVisible(query, id);
+    if (result == null) return;
     switch (result) {
       case Success(:final data):
         emit(
           shown.copyWith(
             products: [...shown.products, ...data.items],
-            query: query,
+            query: query.copyWith(page: data.pagination.currentPage),
+            unreadable: shown.unreadable + data.unreadable,
             hasMore: data.hasMore,
             loadingMore: false,
             staleError: null,
@@ -106,20 +101,57 @@ class CatalogCubit extends Cubit<CatalogState> {
     _timer?.cancel();
     final id = ++_request;
     emit(CatalogState.loading(query: query));
-    final result = await _reader.products(query.toRequest());
-    if (isClosed || id != _request) return;
+    final result = await _nextVisible(query, id);
+    if (result == null) return;
     emit(switch (result) {
       Success(:final data) when data.items.isEmpty => CatalogState.empty(
         query: query,
       ),
-      Success(:final data) => CatalogState.success(
-        products: data.items,
-        query: query,
-        hasMore: data.hasMore,
-        cachedAt: data.cachedAt,
-      ),
+      Success(:final data) => _success(data, query),
       Failure(:final error) => CatalogState.failure(error: error, query: query),
     });
+  }
+
+  static CatalogState _success(
+    ProductsPageModel data,
+    CatalogSearchModel query,
+  ) => CatalogState.success(
+    products: data.items,
+    query: query.copyWith(page: data.pagination.currentPage),
+    hasMore: data.hasMore,
+    cachedAt: data.cachedAt,
+    unreadable: data.unreadable,
+  );
+
+  /// [query]'s page, or the first page after it that has a product to
+  /// show: a page can hold only inactive products, which are hidden, while
+  /// more pages follow. Null when request [id] is no longer the latest.
+  Future<ApiResult<ProductsPageModel>?> _nextVisible(
+    CatalogSearchModel query,
+    int id,
+  ) async {
+    var page = query;
+    var unreadable = 0;
+    while (true) {
+      final result = await _reader.products(page.toRequest());
+      if (isClosed || id != _request) return null;
+      switch (result) {
+        case Success(:final data) when data.items.isEmpty && data.hasMore:
+          unreadable += data.unreadable;
+          page = page.copyWith(page: page.page + 1);
+        case Success(:final data):
+          return Success(
+            ProductsPageModel(
+              items: data.items,
+              pagination: data.pagination,
+              cachedAt: data.cachedAt,
+              unreadable: unreadable + data.unreadable,
+            ),
+          );
+        case Failure():
+          return result;
+      }
+    }
   }
 
   @override

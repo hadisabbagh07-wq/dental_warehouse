@@ -33,6 +33,9 @@ final class ScriptedCatalogRepo implements CatalogReader {
   Completer<void>? gate;
   DateTime? cachedAt;
 
+  /// Products each page says it could not read.
+  int unreadable = 0;
+
   /// Every products query, in order.
   final List<ProductsQueryRequest> queries = [];
 
@@ -53,6 +56,7 @@ final class ScriptedCatalogRepo implements CatalogReader {
             items: data.items,
             pagination: data.pagination,
             cachedAt: cachedAt,
+            unreadable: unreadable,
           ),
         ),
         Failure() => result,

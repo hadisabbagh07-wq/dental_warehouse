@@ -13,6 +13,7 @@ import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/dio_for.dart';
 import '../../../helpers/fake_adapter.dart';
 import '../../../helpers/fake_caching_services.dart';
+import '../../../helpers/product_json.dart';
 import 'fake_laravel_catalog.dart';
 
 void main() {
@@ -66,6 +67,44 @@ void main() {
       server.requests.single.uri.toString(),
       endsWith('/products/barcode/MED%2F1%202'),
     );
+  });
+
+  test(
+    'one unreadable product is left out, counted and logged by field',
+    () async {
+      final bad = productJson(2)
+        ..['prices'] = {
+          'doctor': {'usd': 9.99, 'syp': 1330},
+        };
+      final log = <String>[];
+      final cache = ProductsCache(FakeCachingServices());
+      final reader = CatalogRepoImpl(
+        CatalogWebServices(
+          dioFor(
+            FakeAdapter(
+              body: productsPageJson([productJson(1), bad, productJson(3)]),
+            ),
+          ),
+        ),
+        cache,
+        log: log.add,
+      );
+      final page = (await reader.products(const ProductsQueryRequest()))
+          .dataOrNull!;
+      expect([for (final p in page.items) p.id], [1, 3]);
+      expect(page.unreadable, 1);
+      expect(log, ['GET /products items[1].prices.first: missing']);
+      expect(cache.cachedProducts()!.products, hasLength(2));
+    },
+  );
+
+  test('a page with no readable product is an error', () async {
+    final result = await over(
+      FakeAdapter(
+        body: productsPageJson([productJson(1)..['category'] = null]),
+      ),
+    ).products(const ProductsQueryRequest());
+    expect(result.errorOrNull?.type, ApiErrorType.unknown);
   });
 
   test('the collection examples parse', () async {

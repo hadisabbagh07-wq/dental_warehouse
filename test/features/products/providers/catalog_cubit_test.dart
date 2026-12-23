@@ -170,6 +170,66 @@ void main() {
     expect(cubit.state.query, const CatalogSearchModel(text: 'مضمضة'));
   });
 
+  group('pages without a product to show', () {
+    late _MockReader reader;
+    ProductsPageModel at(int page, List<int> ids, {int unreadable = 0}) =>
+        ProductsPageModel(
+          items: _page(ids).items,
+          pagination: Pagination(
+            currentPage: page,
+            lastPage: 3,
+            perPage: 15,
+            total: 45,
+          ),
+          unreadable: unreadable,
+        );
+    void answers(List<ProductsPageModel> pages) {
+      reader = _MockReader();
+      when(() => reader.products(any())).thenAnswer((call) async {
+        final q = call.positionalArguments.single as ProductsQueryRequest;
+        return Success(pages[q.page - 1]);
+      });
+    }
+
+    test('load goes on to the first page with one', () async {
+      answers([
+        at(1, const [], unreadable: 1),
+        at(2, const []),
+        at(3, const [1, 2]),
+      ]);
+      final cubit = CatalogCubit(reader);
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(_ids(cubit.state), [1, 2]);
+      final s = cubit.state as CatalogSuccess;
+      expect((s.query.page, s.hasMore, s.unreadable), (3, false, 1));
+    });
+
+    test('loadMore skips one and adds up what could not be read', () async {
+      answers([
+        at(1, const [1], unreadable: 1),
+        at(2, const []),
+        at(3, const [2], unreadable: 2),
+      ]);
+      final cubit = CatalogCubit(reader);
+      addTearDown(cubit.close);
+      await cubit.load();
+      await cubit.loadMore();
+      expect(_ids(cubit.state), [1, 2]);
+      final s = cubit.state as CatalogSuccess;
+      expect((s.query.page, s.hasMore, s.unreadable), (3, false, 3));
+    });
+
+    test('all pages hidden: the catalog is empty', () async {
+      answers([at(1, const []), at(2, const []), at(3, const [])]);
+      final cubit = CatalogCubit(reader);
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(cubit.state, isA<CatalogEmpty>());
+      verify(() => reader.products(any())).called(3);
+    });
+  });
+
   test('loadMore appends the next page, then stops', () async {
     final cubit = CatalogCubit(_fake());
     addTearDown(cubit.close);

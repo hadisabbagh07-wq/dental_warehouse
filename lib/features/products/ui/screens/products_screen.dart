@@ -272,6 +272,8 @@ class _ProductList extends StatelessWidget {
           message: l10n.cachedCatalogNote(_time(context, at)),
           onRetry: cubit.refresh,
         ),
+      if (state.unreadable > 0)
+        StatusBanner.notice(message: l10n.catalogUnreadable(state.unreadable)),
     ];
 
     return NotificationListener<ScrollNotification>(
@@ -296,6 +298,15 @@ class _ProductList extends StatelessWidget {
             if (i < notices.length) return notices[i];
             final index = i - notices.length;
             if (index == products.length) {
+              // Built only when the end of the list is near: a list too
+              // short to scroll still loads its next page.
+              if (state.hasMore &&
+                  !state.loadingMore &&
+                  state.staleError == null) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => unawaited(cubit.loadMore()),
+                );
+              }
               return state.loadingMore
                   ? const Padding(
                       padding: EdgeInsetsDirectional.all(KSpacing.s16),

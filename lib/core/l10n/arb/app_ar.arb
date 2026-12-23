@@ -509,6 +509,15 @@
       }
     }
   },
+  "catalogUnreadable": "{count, plural, =1{تعذّر عرض منتج واحد} =2{تعذّر عرض منتجين} few{تعذّر عرض {count} منتجات} many{تعذّر عرض {count} منتجاً} other{تعذّر عرض {count} منتج}}",
+  "@catalogUnreadable": {
+    "description": "Catalog notice: products left out because their data could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "catalogSearchHint": "ابحث بالاسم أو الرمز",
   "@catalogSearchHint": {
     "description": "Catalog search hint (name, SKU or barcode); short to fit beside two buttons."

@@ -63,6 +63,14 @@ void main() {
     }
   }
 
+  testWidgets('products the app could not read', (tester) async {
+    await golden(
+      tester,
+      'catalog_unreadable_light',
+      setup: (repo) => repo.unreadable = 3,
+    );
+  });
+
   testWidgets('catalog in USD', (tester) async {
     await golden(tester, 'catalog_usd_light', currency: Currency.usd);
   });

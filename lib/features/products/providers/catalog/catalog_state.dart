@@ -20,6 +20,9 @@ sealed class CatalogState with _$CatalogState {
     @Default(false) bool loadingMore,
     DateTime? cachedAt,
     ApiError? staleError,
+
+    /// Products of the loaded pages the app could not read and left out.
+    @Default(0) int unreadable,
   }) = CatalogSuccess;
 
   /// Nothing matches [query]. With no text and no filters: the catalog is
