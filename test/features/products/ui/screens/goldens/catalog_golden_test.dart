@@ -4,8 +4,12 @@ library;
 import 'dart:async';
 
 import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/components/add_button.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +76,67 @@ void main() {
       tester,
       'catalog_unreadable_light',
       setup: (repo) => repo.unreadable = 3,
+    );
+  });
+
+  /// Lets the snackbar go.
+  Future<void> waitForSnackBar(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+  }
+
+  /// Puts the first two products on the invoice, two of the first.
+  Future<void> fillCart(WidgetTester tester) async {
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await settle(tester);
+    }
+
+    await tap(find.byType(AddButton).first);
+    await tap(find.byTooltip('زيادة الكمية').first);
+    // It covers the next card's "+" on this small screen.
+    await waitForSnackBar(tester);
+    await tap(find.byType(AddButton).first);
+  }
+
+  for (final (name, dark, scale) in [
+    ('light', false, 1.0),
+    ('dark', true, 1.0),
+    ('text_scale_1_3', false, 1.3),
+  ]) {
+    testWidgets('products on the invoice $name', (tester) async {
+      await golden(
+        tester,
+        'catalog_cart_$name',
+        dark: dark,
+        textScale: scale,
+        act: () async {
+          await fillCart(tester);
+          await waitForSnackBar(tester);
+        },
+      );
+    });
+  }
+
+  testWidgets('a product just joined the invoice', (tester) async {
+    await golden(
+      tester,
+      'catalog_cart_added_light',
+      act: () => fillCart(tester),
+    );
+  });
+
+  testWidgets('the invoice cannot change offline', (tester) async {
+    await golden(
+      tester,
+      'catalog_cart_offline_light',
+      act: () async {
+        await fillCart(tester);
+        (sl<SaleDraftRepo>() as FakeSalesRepo).offline = true;
+        await tester.tap(find.byTooltip('زيادة الكمية').first);
+        await settle(tester);
+        await waitForSnackBar(tester);
+      },
     );
   });
 

@@ -9,9 +9,13 @@ part 'sale_draft_state.freezed.dart';
 /// [tier]: a line switched to its other price.
 enum SaleAction { add, quantity, remove, customer, tier, price, cancel }
 
-/// The open sale on the new-sale screen: the server draft as it is now.
+/// The open sale: the server draft as it is now.
 @freezed
 sealed class SaleDraftState with _$SaleDraftState {
+  /// No draft is shown: nobody opened the sale or added a product yet, or
+  /// the last sale is done.
+  const factory none() = SaleDraftNone;
+
   /// Opening or reloading the draft.
   const factory starting() = SaleDraftStarting;
 

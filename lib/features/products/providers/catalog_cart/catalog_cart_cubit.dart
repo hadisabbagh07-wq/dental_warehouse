@@ -1,0 +1,179 @@
+import 'dart:async';
+
+import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/connection/connection_service.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/catalog_cart/catalog_cart_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+export 'package:dental_warehouse/features/products/providers/catalog_cart/catalog_cart_state.dart';
+
+/// Adds products to the open sale from the catalog. The draft itself
+/// belongs to [SaleDraftCubit]; this cubit only queues what the seller
+/// taps: one request at a time, and several taps on one product become one
+/// request with the last quantity.
+///
+/// Browsing never opens a draft: the first product added does.
+class CatalogCartCubit extends Cubit<CatalogCartState> {
+  new(this._sale, this._connection) : super(_from(_sale.state)) {
+    _saleSubscription = _sale.stream.listen((s) => _emit(_follow(state, s)));
+    _connectionSubscription = _connection.changes.listen(
+      (connected) => unawaited(_connectionChanged(connected: connected)),
+    );
+  }
+
+  final SaleDraftCubit _sale;
+  final ConnectionService _connection;
+  late final StreamSubscription<SaleDraftState> _saleSubscription;
+  late final StreamSubscription<bool> _connectionSubscription;
+  bool _sending = false;
+
+  /// Shows a draft left open earlier, without opening a new one.
+  Future<void> load() async {
+    final connected = await _connection.isConnected();
+    _emit(state.copyWith(connected: connected));
+    if (connected) await _sale.resume();
+  }
+
+  /// Reads the draft again; editing returns once the server answers.
+  Future<void> reconnect() async {
+    await _sale.refresh();
+    final connected = await _connection.isConnected();
+    _emit(_follow(state, _sale.state).copyWith(connected: connected));
+  }
+
+  Future<void> _connectionChanged({required bool connected}) async {
+    if (connected) return await reconnect();
+    _emit(state.copyWith(connected: false));
+  }
+
+  /// The seller's new quantity for [product]; 0 takes it off the invoice.
+  Future<void> setQuantity(ProductModel product, int quantity) async {
+    if (!state.canEdit || quantity < 0) return;
+    _emit(state.copyWith(wanted: {...state.wanted, product.id: quantity}));
+    _names[product.id] = product.name;
+    if (_sending) return;
+    _sending = true;
+    while (!isClosed && state.wanted.isNotEmpty) {
+      final MapEntry(:key, :value) = state.wanted.entries.first;
+      await _send(key, value);
+    }
+    _sending = false;
+  }
+
+  /// Names for the "added" notice, by product id.
+  final _names = <int, String>{};
+
+  Future<void> _send(int productId, int quantity) async {
+    await _sale.idle();
+    if (isClosed) return;
+    if (_sale.state is! SaleDraftReady) await _sale.start();
+    if (isClosed) return;
+    final before = _sale.state;
+    if (before is! SaleDraftReady) {
+      // The seller signed out, or the draft could not be opened.
+      return _emit(
+        _follow(state, before).copyWith(
+          wanted: const {},
+          notice: switch (before) {
+            SaleDraftFailure(:final error) => CatalogCartNotice.refused(
+              error,
+              SaleAction.add,
+            ),
+            _ => null,
+          },
+        ),
+      );
+    }
+    final line = _follow(state, before).lineOf(productId);
+    if (quantity == (line?.quantity ?? 0)) {
+      return _emit(
+        _follow(state, before).copyWith(wanted: _without(productId)),
+      );
+    }
+    // The same notice twice in a row must be told twice.
+    _emit(state.copyWith(notice: null));
+    final action = switch (line) {
+      null => SaleAction.add,
+      _ when quantity == 0 => SaleAction.remove,
+      _ => SaleAction.quantity,
+    };
+    await switch (line) {
+      null => _sale.addProduct(productId, quantity: quantity),
+      final line when quantity == 0 => _sale.removeItem(line.id),
+      final line => _sale.setQuantity(line.id, quantity),
+    };
+    if (isClosed) return;
+    final after = _sale.state;
+    final refused = _refusal(before, after);
+    final next = _follow(state, after);
+    if (refused != null) {
+      // Back to the server's quantity. A refusal is the catalog's to tell;
+      // being offline stays on the draft, for the sale screen too.
+      if (after case SaleDraftReady(offline: false)) _sale.dismissError();
+      return _emit(
+        next.copyWith(
+          wanted: next.draftOffline ? const {} : _without(productId),
+          notice: CatalogCartNotice.refused(refused, action),
+        ),
+      );
+    }
+    _emit(
+      next.copyWith(
+        // A tap that came meanwhile keeps its quantity for the next turn.
+        wanted: state.wanted[productId] == quantity
+            ? _without(productId)
+            : state.wanted,
+        notice: line == null
+            ? CatalogCartNotice.added(_names[productId] ?? '')
+            : null,
+      ),
+    );
+  }
+
+  /// Why the change did not happen; null when it did.
+  static ApiError? _refusal(SaleDraftReady before, SaleDraftState after) =>
+      switch (after) {
+        SaleDraftReady(:final error?) => error,
+        SaleDraftFailure(:final error) => error,
+        // The draft was gone, and a new empty one took its place.
+        SaleDraftReady(:final invoice) when invoice.id != before.invoice.id =>
+          const ApiError(ApiErrorType.notFound, code: ApiCodes.draftNotFound),
+        SaleDraftReady() || SaleDraftNone() || SaleDraftStarting() => null,
+      };
+
+  Map<int, int> _without(int productId) => {
+    for (final e in state.wanted.entries)
+      if (e.key != productId) e.key: e.value,
+  };
+
+  static CatalogCartState _from(SaleDraftState sale) =>
+      _follow(const CatalogCartState(), sale);
+
+  static CatalogCartState _follow(CatalogCartState cart, SaleDraftState sale) =>
+      switch (sale) {
+        SaleDraftReady(:final invoice, :final offline) => cart.copyWith(
+          invoice: invoice,
+          draftOffline: offline,
+        ),
+        SaleDraftFailure(:final error) => cart.copyWith(
+          invoice: null,
+          draftOffline: error.isOffline,
+        ),
+        SaleDraftNone() => cart.copyWith(invoice: null, draftOffline: false),
+        SaleDraftStarting() => cart,
+      };
+
+  void _emit(CatalogCartState next) {
+    if (!isClosed) emit(next);
+  }
+
+  @override
+  Future<void> close() async {
+    await _saleSubscription.cancel();
+    await _connectionSubscription.cancel();
+    await super.close();
+  }
+}

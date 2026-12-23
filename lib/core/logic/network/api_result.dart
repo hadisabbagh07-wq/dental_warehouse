@@ -129,6 +129,10 @@ final class ApiError {
   final String? code;
   final Object? cause;
 
+  /// The server was not reached: no connection, or no answer in time.
+  bool get isOffline =>
+      type == ApiErrorType.network || type == ApiErrorType.timeout;
+
   List<String> errorsFor(String field) => fieldErrors[field] ?? const [];
 
   @override

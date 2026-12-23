@@ -9,6 +9,8 @@ import 'package:dental_warehouse/core/logic/business/permissions/permission.dart
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
+import 'package:dental_warehouse/core/services/connection/connection_service.dart';
+import 'package:dental_warehouse/core/services/connection/device_connection.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/photo/image_picker_photo_picker.dart';
@@ -46,6 +48,7 @@ import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/catalog_cart/catalog_cart_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
@@ -121,6 +124,7 @@ Future<void> setupDI({
       SessionExpiry.new,
       dispose: (expiry) => expiry.dispose(),
     )
+    ..registerLazySingleton<ConnectionService>(DeviceConnection.new)
     ..registerLazySingleton<ConnectivityCheck>(
       () => isOnline ?? _connectivityPlusCheck,
     )
@@ -460,6 +464,9 @@ Future<bool> _connectivityPlusCheck() async {
 void registerCatalogCubits(GetIt sl) {
   sl
     ..registerFactory<CatalogCubit>(() => CatalogCubit(sl<CatalogReader>()))
+    ..registerFactory<CatalogCartCubit>(
+      () => CatalogCartCubit(sl<SaleDraftCubit>(), sl<ConnectionService>()),
+    )
     ..registerFactory<CatalogFiltersCubit>(
       () => CatalogFiltersCubit(sl<CatalogReader>()),
     )

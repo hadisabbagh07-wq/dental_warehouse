@@ -15,6 +15,7 @@ class CatalogProductCardWidget extends StatelessWidget {
     required this.currency,
     required this.tintIndex,
     this.onTap,
+    this.action,
     super.key,
   });
 
@@ -22,6 +23,9 @@ class CatalogProductCardWidget extends StatelessWidget {
   final Currency currency;
   final int tintIndex;
   final VoidCallback? onTap;
+
+  /// Adds the product to the open invoice.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +46,7 @@ class CatalogProductCardWidget extends StatelessWidget {
       tintIndex: tintIndex,
       image: ProductThumb.imageFor(image),
       onTap: onTap,
+      action: action,
     );
   }
 }

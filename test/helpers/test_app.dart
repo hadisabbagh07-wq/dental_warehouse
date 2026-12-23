@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
 import 'package:dental_warehouse/features/auth/data/models/demo_logins_model.dart';
@@ -40,6 +41,9 @@ Widget testScope({
     sl.registerSingleton<DemoLoginsModel>(DemoAccounts.logins);
   }
   final session = auth?.install(cfg);
+  if (session != null) {
+    sl.registerLazySingleton<SaleDraftCubit>(() => buildSaleDraftCubit(sl));
+  }
   return MultiBlocProvider(
     providers: [
       BlocProvider(
@@ -48,7 +52,7 @@ Widget testScope({
       ),
       if (session != null) BlocProvider<SessionCubit>.value(value: session),
       // Lazy: only the screens with a sale read it.
-      if (session != null) BlocProvider(create: (_) => buildSaleDraftCubit(sl)),
+      if (session != null) BlocProvider(create: (_) => sl<SaleDraftCubit>()),
       BlocProvider(create: (_) => CurrencyCubit(FakeCachingServices(currency))),
       BlocProvider(
         create: (_) => ExchangeRateCubit(

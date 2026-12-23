@@ -98,7 +98,7 @@ void main() {
       await cubit.open();
       final id = ready(cubit).invoice.id;
       await cubit.finished();
-      expect(cubit.state, const SaleDraftState.starting());
+      expect(cubit.state, const SaleDraftState.none());
       expect(ids.read(user.id.value), isNull);
       await cubit.open();
       expect(ready(cubit).invoice.id, isNot(id));
@@ -109,10 +109,10 @@ void main() {
       await cubit.open();
       final id = ready(cubit).invoice.id;
       sellers.add(null);
-      expect(cubit.state, const SaleDraftState.starting());
+      expect(cubit.state, const SaleDraftState.none());
       expect(ids.read(user.id.value), id);
       await cubit.open();
-      expect(cubit.state, const SaleDraftState.starting());
+      expect(cubit.state, const SaleDraftState.none());
       sellers.add(user.id.value);
       await cubit.open();
       expect(ready(cubit).invoice.id, id);
@@ -124,7 +124,7 @@ void main() {
       final adding = cubit.addProduct(1);
       sellers.add(null);
       await adding;
-      expect(cubit.state, const SaleDraftState.starting());
+      expect(cubit.state, const SaleDraftState.none());
       await cubit.close();
     });
   });
@@ -132,7 +132,7 @@ void main() {
   group('start', () {
     test('opens a new draft and keeps only its id on the device', () async {
       final cubit = build();
-      expect(cubit.state, const SaleDraftState.starting());
+      expect(cubit.state, const SaleDraftState.none());
       await cubit.start();
       final s = ready(cubit);
       expect(s.invoice.isDraft, isTrue);

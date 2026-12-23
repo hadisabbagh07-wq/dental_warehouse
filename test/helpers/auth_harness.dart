@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
+import 'package:dental_warehouse/core/services/connection/connection_service.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
@@ -35,6 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_caching_services.dart';
+import 'fake_connection.dart';
 import 'photo_fakes.dart';
 import 'scan_fakes.dart';
 import 'test_app.dart';
@@ -64,6 +66,9 @@ final class AuthHarness {
 
   /// Where sale drafts are kept (in memory); seed it to test a restore.
   final FakeCachingServices draftCache = FakeCachingServices();
+
+  /// The device's network; tests flip it with `connection.set(...)`.
+  final FakeConnection connection = FakeConnection();
 
   /// The camera permission (granted unless a test says otherwise).
   final FakeCameraPermission camera = FakeCameraPermission();
@@ -139,6 +144,7 @@ final class AuthHarness {
       ..registerSingleton<RecognitionRepo>(
         FakeRecognitionRepo(latency: Duration.zero),
       )
+      ..registerSingleton<ConnectionService>(connection)
       ..registerSingleton<CameraPermissionService>(camera)
       ..registerSingleton<ScannerViewFactory>(scanner)
       ..registerSingleton<PhotoCameraViewFactory>(photoCamera)

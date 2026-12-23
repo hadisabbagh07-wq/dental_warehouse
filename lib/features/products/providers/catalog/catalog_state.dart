@@ -43,3 +43,9 @@ sealed class CatalogState with _$CatalogState {
     CatalogFailure(:final query) => query,
   };
 }
+
+extension CatalogSuccessX on CatalogSuccess {
+  /// The list is the server's, not the copy kept on the device, and the
+  /// last call reached the server.
+  bool get fromServer => cachedAt == null && !(staleError?.isOffline ?? false);
+}
