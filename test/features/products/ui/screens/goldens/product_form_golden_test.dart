@@ -3,11 +3,14 @@ library;
 
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart' show settle;
+import '../../../../../helpers/photo_fakes.dart';
 import '../../../../../helpers/product_form_app.dart';
 
 /// "إضافة منتج" (admin): the empty form (sale prices wait for a
@@ -59,23 +62,48 @@ void main() {
     await shoot(tester, 'product_form_code_used_light');
   });
 
+  /// Chooses [chosen] from the library and decodes every image shown.
+  Future<void> choosePhotos(
+    WidgetTester tester,
+    List<PickedPhoto> chosen,
+  ) async {
+    (sl<PhotoPicker>() as FakePhotoPicker).next = PhotoPicked(chosen);
+    await tapInForm(tester, find.widgetWithText(AppButton, 'إضافة صورة'));
+    await tester.tap(find.widgetWithText(AppButton, 'اختيار من الصور'));
+    await settle(tester);
+    await tester.runAsync(() async {
+      for (final photo in chosen) {
+        await precacheImage(
+          MemoryImage(photo.bytes),
+          tester.element(find.byType(App)),
+        );
+      }
+    });
+    await settle(tester);
+  }
+
   testWidgets('a photo chosen', (tester) async {
     await openProductForm(tester);
     await fillDentalProduct(tester);
-    await tapInForm(tester, find.widgetWithText(AppButton, 'إضافة صورة'));
-    await tester.tap(find.widgetWithText(AppButton, 'التقاط صورة'));
+    await choosePhotos(tester, [samplePhoto]);
+    await tester.ensureVisible(find.text('صور المنتج (اختياري)'));
     await settle(tester);
-    // Decode the preview for real before the shot.
-    final preview = find.byType(Image).evaluate().map((e) => e.widget);
-    await tester.runAsync(() async {
-      for (final image in preview.cast<Image>()) {
-        await precacheImage(image.image, tester.element(find.byType(App)));
-      }
-    });
-    await showInForm(tester, find.widgetWithText(AppButton, 'حذف الصورة'));
-    await tester.ensureVisible(find.text('صورة المنتج (اختياري)'));
     await shoot(tester, 'product_form_photo_light');
   });
+
+  for (final (name, dark, scale) in [
+    ('light', false, 1.0),
+    ('dark', true, 1.0),
+    ('text_scale_1_3', false, 1.3),
+  ]) {
+    testWidgets('several photos chosen $name', (tester) async {
+      await openProductForm(tester, dark: dark, textScale: scale);
+      await choosePhotos(tester, numberedPhotos.take(5).toList());
+      await tester.ensureVisible(find.text('صور المنتج (اختياري)'));
+      await settle(tester);
+      await shoot(tester, 'product_form_photos_$name');
+    });
+  }
 
   testWidgets('the form at 1.3x text', (tester) async {
     await openProductForm(tester, textScale: 1.3);

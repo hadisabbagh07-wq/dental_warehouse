@@ -22,10 +22,12 @@ sealed class PhotoPickResult {
   const new();
 }
 
+/// At least one photo, in the order chosen. An old Android picker can
+/// ignore the limit and answer more than asked.
 final class PhotoPicked extends PhotoPickResult {
-  const new(this.photo);
+  const new(this.photos);
 
-  final PickedPhoto photo;
+  final List<PickedPhoto> photos;
 }
 
 /// The user closed the camera or gallery without a photo.
@@ -48,10 +50,14 @@ final class PhotoPickFailed extends PhotoPickResult {
 abstract final class PhotoError {
   static const accessDenied = 'photo_access_denied';
   static const failed = 'photo_failed';
+
+  /// More photos were chosen than there was room for.
+  static const tooMany = 'photo_too_many';
 }
 
-/// Takes or chooses one photo. Cubits depend on this interface, so tests
+/// Takes a photo, or chooses up to `limit` of them from the library.
+/// Cubits depend on this interface, so tests
 /// use a fake; the app uses `ImagePickerPhotoPicker`.
 abstract interface class PhotoPicker {
-  Future<PhotoPickResult> pick(PhotoSource source);
+  Future<PhotoPickResult> pick(PhotoSource source, {int limit = 1});
 }

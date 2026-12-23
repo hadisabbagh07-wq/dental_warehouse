@@ -5,6 +5,8 @@ import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/product_gallery_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/product_photo_tile_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +14,7 @@ import '../../../../helpers/catalog_app.dart';
 import '../../../../helpers/customers_app.dart' show appRouter, settle;
 import '../../../../helpers/photo_fakes.dart';
 import '../../../../helpers/product_form_app.dart';
+import '../../../../helpers/pump_component.dart';
 
 // Arabic copy the user sees (app_ar.arb).
 const _add = 'إضافة منتج';
@@ -90,23 +93,91 @@ void main() {
     expect(find.byType(ProductFormScreen), findsOneWidget);
   });
 
-  testWidgets('a photo: camera or photos, a preview, change and remove', (
-    tester,
-  ) async {
-    await openProductForm(tester);
-    final photos = sl<PhotoPicker>() as FakePhotoPicker;
+  group('photos', () {
     final add = find.widgetWithText(AppButton, 'إضافة صورة');
-    await tapInForm(tester, add);
-    expect(find.text('التقاط صورة'), findsOneWidget);
-    await tester.tap(find.widgetWithText(AppButton, 'اختيار من الصور'));
-    await settle(tester);
-    expect(photos.asked, [PhotoSource.gallery]);
-    expect(find.widgetWithText(AppButton, 'تغيير الصورة'), findsOneWidget);
-    expect(find.byType(Image), findsWidgets);
-    expect(add, findsNothing);
-    await tapInForm(tester, find.widgetWithText(AppButton, 'حذف الصورة'));
-    expect(find.widgetWithText(AppButton, 'تغيير الصورة'), findsNothing);
-    expect(add, findsOneWidget);
+    final tiles = find.byType(ProductPhotoTileWidget);
+    List<PickedPhoto> shown(WidgetTester tester) => [
+      for (final t in tester.widgetList<ProductPhotoTileWidget>(tiles)) t.photo,
+    ];
+
+    Future<void> choose(WidgetTester tester, List<PickedPhoto> chosen) async {
+      (sl<PhotoPicker>() as FakePhotoPicker).next = PhotoPicked(chosen);
+      await tapInForm(tester, add);
+      await tester.tap(find.widgetWithText(AppButton, 'اختيار من الصور'));
+      await settle(tester);
+    }
+
+    Future<void> menu(WidgetTester tester, int photo, String action) async {
+      await tapInForm(tester, find.byTooltip('خيارات الصورة $photo'));
+      await tester.tap(find.text(action));
+      await settle(tester);
+    }
+
+    testWidgets('several at once; the first is the main one; remove', (
+      tester,
+    ) async {
+      await openProductForm(tester);
+      await tapInForm(tester, add);
+      expect(find.text('التقاط صورة'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await settle(tester);
+      await choose(tester, numberedPhotos.take(3).toList());
+      expect(shown(tester), numberedPhotos.take(3));
+      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(find.textContaining('الصورة الأولى فقط'), findsOneWidget);
+      await tester.expectAccessible();
+      await menu(tester, 1, 'حذف الصورة');
+      expect(shown(tester), numberedPhotos.skip(1).take(2));
+      await menu(tester, 2, 'حذف الصورة');
+      expect(find.textContaining('الصورة الأولى فقط'), findsNothing);
+      await menu(tester, 1, 'حذف الصورة');
+      expect(tiles, findsNothing);
+      expect(add, findsOneWidget);
+    });
+
+    testWidgets('the menu and a long-press drag change the order', (
+      tester,
+    ) async {
+      await openProductForm(tester);
+      final [a, b, c, ...] = numberedPhotos;
+      await choose(tester, [a, b, c]);
+      await menu(tester, 3, 'اجعلها الرئيسية');
+      expect(shown(tester), [c, a, b]);
+      await menu(tester, 1, 'انقلها إلى الخلف');
+      expect(shown(tester), [a, c, b]);
+      await menu(tester, 3, 'انقلها إلى الأمام');
+      expect(shown(tester), [a, b, c]);
+      final drag = await tester.startGesture(tester.getCenter(tiles.at(0)));
+      await tester.pump(const Duration(seconds: 1));
+      await drag.moveTo(tester.getCenter(tiles.at(2)));
+      await tester.pump();
+      await drag.up();
+      await settle(tester);
+      expect(shown(tester), [b, c, a]);
+    });
+
+    testWidgets('six photos are the most', (tester) async {
+      await openProductForm(tester);
+      await choose(tester, numberedPhotos);
+      expect(tiles, findsNWidgets(6));
+      expect(add, findsNothing);
+    });
+
+    testWidgets('a product with photos opens with a gallery to swipe', (
+      tester,
+    ) async {
+      await openProductForm(tester);
+      await fillDentalProduct(tester);
+      await choose(tester, numberedPhotos.take(3).toList());
+      await tapInForm(tester, find.widgetWithText(AppButton, _save));
+      expect(find.byType(ProductGalleryWidget), findsOneWidget);
+      expect(find.text('1/3'), findsOneWidget);
+      // The page is right to left: the next photo comes from the left.
+      await tester.drag(find.byType(PageView), const Offset(300, 0));
+      await settle(tester);
+      expect(find.text('2/3'), findsOneWidget);
+      await tester.expectAccessible();
+    });
   });
 
   testWidgets('a refused camera says how to allow it', (tester) async {

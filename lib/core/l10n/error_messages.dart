@@ -30,6 +30,7 @@ extension ErrorMessages on AppLocalizations {
     PurchaseDraftError.priceNotPositive => purchasePriceNotPositive,
     PhotoError.accessDenied => photoAccessDenied,
     PhotoError.failed => photoFailed,
+    PhotoError.tooMany => photoTooMany,
     AmountError.invalid => amountInvalid,
     AmountError.tooManyDecimals => amountTooManyDecimals,
     _ => codeOrMessage,

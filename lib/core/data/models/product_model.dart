@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
+import 'package:dental_warehouse/core/data/models/product_image_model.dart';
 import 'package:dental_warehouse/core/data/models/product_prices_model.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
@@ -34,6 +35,7 @@ final class ProductModel {
     this.barcode,
     this.description,
     this.imageUrl,
+    this.images = const [],
     this.minStockAlert = 0,
     this.isLowStock = false,
     this.isActive = true,
@@ -49,6 +51,10 @@ final class ProductModel {
   final String? barcode;
   final String? description;
   final String? imageUrl;
+
+  /// Every photo (target contract). Empty on today's server, which sends
+  /// only [imageUrl].
+  final List<ProductImageModel> images;
   final CategoryModel category;
   final ProductPricesModel prices;
   final int stockQuantity;
@@ -82,6 +88,18 @@ final class ProductModel {
       ? StockStatus.low
       : StockStatus.inStock;
 
+  /// The photos to show, in order: [images], else the one at [imageUrl].
+  List<String> get photoUrls {
+    final all = [...images]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final urls = [
+      for (final image in all)
+        if (image.url.trim().isNotEmpty) image.url,
+    ];
+    if (urls.isNotEmpty) return urls;
+    final single = imageUrl?.trim() ?? '';
+    return [if (single.isNotEmpty) single];
+  }
+
   /// The names of this product's two prices: the server's, else
   /// `KPriceLabels`.
   PriceNames get priceLabels => category.priceLabels;
@@ -104,6 +122,7 @@ final class ProductModel {
       other.barcode == barcode &&
       other.description == description &&
       other.imageUrl == imageUrl &&
+      _sameImages(other.images, images) &&
       other.category == category &&
       other.prices == prices &&
       other.stockQuantity == stockQuantity &&
@@ -111,6 +130,17 @@ final class ProductModel {
       other.isLowStock == isLowStock &&
       other.isActive == isActive &&
       other.createdAt == createdAt;
+
+  static bool _sameImages(
+    List<ProductImageModel> a,
+    List<ProductImageModel> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
   int get hashCode => Object.hash(
@@ -121,6 +151,7 @@ final class ProductModel {
     barcode,
     description,
     imageUrl,
+    Object.hashAll(images),
     category,
     prices,
     stockQuantity,

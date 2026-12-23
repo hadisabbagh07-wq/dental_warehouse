@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
+import 'package:dental_warehouse/core/data/models/product_image_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
@@ -183,6 +184,18 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
     }
     final id = _products.fold(0, (m, p) => p.id > m ? p.id : m) + 1;
     final stock = request.initialStock ?? 0;
+    // The target contract: every photo is kept, in the order sent.
+    final images = [
+      for (final (i, photo) in request.images.indexed)
+        ProductImageModel(
+          id: id * 10 + i,
+          url: UriData.fromBytes(
+            photo.bytes,
+            mimeType: 'image/jpeg',
+          ).toString(),
+          sortOrder: i,
+        ),
+    ];
     final alert = request.minStockAlert ?? 0;
     final product = ProductModel(
       id: id,
@@ -193,6 +206,8 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
       manufacturer: request.manufacturer,
       barcode: barcode == null || barcode.isEmpty ? null : barcode,
       description: request.description,
+      imageUrl: images.firstOrNull?.url,
+      images: images,
       category: category,
       prices: ProductPricesModel(
         first: _pair(request.firstPrice),

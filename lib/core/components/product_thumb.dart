@@ -36,10 +36,15 @@ class ProductThumb extends StatelessWidget {
 
   /// The product's `image_url` as an image, or `null` (initials on the
   /// tint) when it is missing or blank. A URL that fails to load also
-  /// falls back to the initials.
+  /// falls back to the initials. A `data:` URL (the photos of the fake
+  /// server) is read in place.
   static ImageProvider? imageFor(String? url) {
     final trimmed = url?.trim() ?? '';
-    return trimmed.isEmpty ? null : NetworkImage(trimmed);
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('data:image/')) {
+      return MemoryImage(UriData.parse(trimmed).contentAsBytes());
+    }
+    return NetworkImage(trimmed);
   }
 
   @override

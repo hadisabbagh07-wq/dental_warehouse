@@ -28,10 +28,11 @@ final class ProductsWriterImpl implements ProductsWriter {
     return checked;
   }
 
-  /// The text fields, plus the photo as the file `image` when there is one.
+  /// The text fields, plus the main photo as the file `image` when there is
+  /// one. The server takes no more yet (docs/api_contract.md follow-up 13).
   static FormData _form(CreateProductRequest request) {
     final form = FormData.fromMap(request.toFields());
-    if (request.image case final photo?) {
+    if (request.images.firstOrNull case final photo?) {
       form.files.add(
         MapEntry(
           'image',

@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../helpers/catalog_app.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
+import '../../../../../helpers/photo_fakes.dart';
 import '../../../../../helpers/server_names.dart';
 
 /// Product details for each role (Worker and Admin see the same prices,
@@ -50,6 +51,27 @@ void main() {
   Future<void> scrollToEnd(WidgetTester tester) async {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
     await settle(tester);
+  }
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('a product with several photos $theme', (tester) async {
+      final photos = numberedPhotos.take(4).toList();
+      await golden(
+        tester,
+        'product_details_gallery_$theme',
+        dark: dark,
+        seed: [withPhotos(fakeCatalog.first, photos)],
+        act: () async {
+          await tester.runAsync(() async {
+            // Each provider holds its own copy of the bytes.
+            for (final e in find.byType(Image).evaluate()) {
+              await precacheImage((e.widget as Image).image, e);
+            }
+          });
+          await settle(tester);
+        },
+      );
+    });
   }
 
   testWidgets('price names from the server', (tester) async {

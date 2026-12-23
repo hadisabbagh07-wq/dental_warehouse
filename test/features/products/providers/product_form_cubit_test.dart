@@ -193,11 +193,11 @@ void main() {
       addTearDown(c.close);
       await c.load();
       fill(c);
-      await c.pickPhoto(PhotoSource.camera);
+      await c.addPhotos(PhotoSource.camera);
       expect(photos.asked, [PhotoSource.camera]);
-      expect(editing(c).values.photo, same(samplePhoto));
+      expect(editing(c).values.photos, [samplePhoto]);
       await c.submit();
-      expect(spy.sent.single.image, same(samplePhoto));
+      expect(spy.sent.single.images, [samplePhoto]);
     });
 
     test('empty starting quantity and stock alert start empty and are not '
@@ -220,19 +220,65 @@ void main() {
       await c.load();
       fill(c);
       await c.submit();
-      expect(spy.sent.single.image, isNull);
+      expect(spy.sent.single.images, isEmpty);
     });
 
-    test('cancelling keeps the current photo; remove clears it', () async {
+    test('cancelling keeps the photos; remove takes one off', () async {
       final c = cubit();
       addTearDown(c.close);
       await c.load();
-      await c.pickPhoto(PhotoSource.gallery);
+      await c.addPhotos(PhotoSource.gallery);
       photos.next = const PhotoPickCancelled();
-      await c.pickPhoto(PhotoSource.gallery);
-      expect(editing(c).values.photo, same(samplePhoto));
-      c.removePhoto();
-      expect(editing(c).values.photo, isNull);
+      await c.addPhotos(PhotoSource.gallery);
+      expect(editing(c).values.photos, [samplePhoto]);
+      c.removePhoto(0);
+      expect(editing(c).values.photos, isEmpty);
+    });
+
+    test('several photos: the limit is the room left, in order', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      photos.next = PhotoPicked(numberedPhotos.take(4).toList());
+      await c.addPhotos(PhotoSource.gallery);
+      expect(photos.limit, 6);
+      photos.next = PhotoPicked([numberedPhotos[4]]);
+      await c.addPhotos(PhotoSource.camera);
+      expect(photos.limit, 2);
+      expect(editing(c).values.photos, numberedPhotos.take(5));
+    });
+
+    test('more photos than fit: the first ones stay, with the reason; a '
+        'full product asks for no more', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      photos.next = PhotoPicked([...numberedPhotos, samplePhoto]);
+      await c.addPhotos(PhotoSource.gallery);
+      expect(editing(c).values.photos, numberedPhotos);
+      expect(editing(c).fieldErrors[ProductFormCubit.photoField], [
+        PhotoError.tooMany,
+      ]);
+      await c.addPhotos(PhotoSource.gallery);
+      expect(photos.asked, hasLength(1));
+      c.removePhoto(5);
+      expect(editing(c).fieldErrors, isEmpty);
+    });
+
+    test('moving changes the main photo and what is uploaded', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      fill(c);
+      final [a, b, d, ...] = numberedPhotos;
+      photos.next = PhotoPicked([a, b, d]);
+      await c.addPhotos(PhotoSource.gallery);
+      c.movePhoto(2, 0);
+      expect(editing(c).values.photos, [d, a, b]);
+      c.movePhoto(0, 1);
+      expect(editing(c).values.photos, [a, d, b]);
+      await c.submit();
+      expect(spy.sent.single.images, [a, d, b]);
     });
 
     test('a refused camera or a failure is an error under the photo; a new '
@@ -241,17 +287,17 @@ void main() {
       addTearDown(c.close);
       await c.load();
       photos.next = const PhotoPickDenied();
-      await c.pickPhoto(PhotoSource.camera);
+      await c.addPhotos(PhotoSource.camera);
       expect(editing(c).fieldErrors[ProductFormCubit.photoField], [
         PhotoError.accessDenied,
       ]);
       photos.next = const PhotoPickFailed();
-      await c.pickPhoto(PhotoSource.camera);
+      await c.addPhotos(PhotoSource.camera);
       expect(editing(c).fieldErrors[ProductFormCubit.photoField], [
         PhotoError.failed,
       ]);
-      photos.next = PhotoPicked(samplePhoto);
-      await c.pickPhoto(PhotoSource.camera);
+      photos.next = PhotoPicked([samplePhoto]);
+      await c.addPhotos(PhotoSource.camera);
       expect(editing(c).fieldErrors, isNot(contains('image')));
     });
   });
