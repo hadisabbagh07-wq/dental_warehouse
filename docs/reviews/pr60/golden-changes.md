@@ -9,8 +9,8 @@ the row of the stock badge, so a card is about 22 px taller):
 - catalog_worker_light, catalog_worker_dark, catalog_admin_light,
   catalog_admin_dark, catalog_usd_light, catalog_pharmacy_light,
   catalog_filtered_light, catalog_unreadable_light,
-  catalog_server_price_names_light, catalog_text_scale_1_3
-- catalog_offline_light: the "+" is disabled
+  catalog_server_price_names_light, catalog_light_text130
+- catalog_cached_light: the "+" is disabled
 
 New:
 
