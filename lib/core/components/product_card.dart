@@ -1,10 +1,10 @@
+import 'package:dental_warehouse/core/components/add_button.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/product_thumb.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
-import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/money.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
@@ -14,7 +14,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Everything it shows is decided by the caller (price tier, stock level);
 /// the card only lays it out. [onAdd] shows a "+" button, disabled when the
-/// product is out of stock.
+/// product is out of stock; [action] goes at the bottom end instead, beside
+/// the stock badge.
 class ProductCard extends StatelessWidget {
   const new({
     required this.name,
@@ -31,8 +32,10 @@ class ProductCard extends StatelessWidget {
     this.image,
     this.onTap,
     this.onAdd,
+    this.action,
     super.key,
-  }) : assert(
+  }) : assert(onAdd == null || action == null, 'one way to add'),
+       assert(
          price != null || tierPrices != null,
          'a card shows a price or tier prices',
        );
@@ -64,6 +67,7 @@ class ProductCard extends StatelessWidget {
   final ImageProvider? image;
   final VoidCallback? onTap;
   final VoidCallback? onAdd;
+  final Widget? action;
 
   /// Loading placeholder with the same shape.
   static const Widget skeleton = ProductCardSkeleton();
@@ -88,83 +92,112 @@ class ProductCard extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsetsDirectional.all(KSpacing.s12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ProductThumb(name: name, tintIndex: tintIndex, image: image),
-                const SizedBox(width: KSpacing.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: typo.bodyStrong,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (code != null)
+            child: _withAction(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ProductThumb(name: name, tintIndex: tintIndex, image: image),
+                  const SizedBox(width: KSpacing.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          code!,
-                          style: typo.caption,
-                          maxLines: 1,
+                          name,
+                          style: typo.bodyStrong,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      const SizedBox(height: KSpacing.s8),
-                      Wrap(
-                        spacing: KSpacing.s8,
-                        runSpacing: KSpacing.s4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (tierPrices case final tiers?)
-                            for (final (i, t) in tiers.indexed)
-                              _TierPrice(
-                                label: t.label,
-                                child: PriceText.value(
-                                  t.value,
-                                  color: i == 0 ? null : colors.ink,
-                                ),
-                              )
-                          else if (price case final price?)
-                            if (priceLabel case final label?)
+                        if (code != null)
+                          Text(
+                            code!,
+                            style: typo.caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        const SizedBox(height: KSpacing.s8),
+                        Wrap(
+                          spacing: KSpacing.s8,
+                          runSpacing: KSpacing.s4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (tierPrices case final tiers?)
+                              for (final (i, t) in tiers.indexed)
+                                _TierPrice(
+                                  label: t.label,
+                                  child: PriceText.value(
+                                    t.value,
+                                    color: i == 0 ? null : colors.ink,
+                                  ),
+                                )
+                            else if (price case final price?)
+                              if (priceLabel case final label?)
+                                _TierPrice(
+                                  label: label,
+                                  child: PriceText(
+                                    price,
+                                    original: originalPrice,
+                                  ),
+                                )
+                              else
+                                PriceText(price, original: originalPrice),
+                            if (otherTier case (:final label, :final price))
                               _TierPrice(
                                 label: label,
-                                child: PriceText(
-                                  price,
-                                  original: originalPrice,
-                                ),
-                              )
-                            else
-                              PriceText(price, original: originalPrice),
-                          if (otherTier case (:final label, :final price))
-                            _TierPrice(
-                              label: label,
-                              child: PriceText(price, color: colors.ink),
-                            ),
-                          if (secondary != null)
-                            PriceText(
-                              secondary,
-                              size: PriceSize.small,
-                              color: colors.muted,
-                            ),
+                                child: PriceText(price, color: colors.ink),
+                              ),
+                            if (secondary != null)
+                              PriceText(
+                                secondary,
+                                size: PriceSize.small,
+                                color: colors.muted,
+                              ),
+                          ],
+                        ),
+                        if (action == null) ...[
+                          const SizedBox(height: KSpacing.s8),
+                          _badge,
                         ],
-                      ),
-                      const SizedBox(height: KSpacing.s8),
-                      StockBadge(level: stockLevel, quantity: stockQuantity),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (onAdd != null) ...[
-                  const SizedBox(width: KSpacing.s8),
-                  _AddButton(
-                    onPressed: stockLevel == StockLevel.out ? null : onAdd,
-                  ),
+                  if (onAdd != null) ...[
+                    const SizedBox(width: KSpacing.s8),
+                    AddButton(
+                      onPressed: stockLevel == StockLevel.out ? null : onAdd,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget get _badge => StockBadge(level: stockLevel, quantity: stockQuantity);
+
+  Widget _withAction(Widget row) {
+    final action = this.action;
+    if (action == null) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        const SizedBox(height: KSpacing.s4),
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _badge,
+              ),
+            ),
+            action,
+          ],
+        ),
+      ],
     );
   }
 }
@@ -187,32 +220,4 @@ class _TierPrice extends StatelessWidget {
       child,
     ],
   );
-}
-
-class _AddButton extends StatelessWidget {
-  const new({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final enabled = onPressed != null;
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: context.l10n.addToInvoice,
-      constraints: const BoxConstraints.tightFor(
-        width: KSpacing.minTouchTarget,
-        height: KSpacing.minTouchTarget,
-      ),
-      style: IconButton.styleFrom(
-        backgroundColor: enabled ? colors.primaryTint : colors.surfaceAlt,
-        shape: const RoundedRectangleBorder(borderRadius: KRadii.thumbAll),
-      ),
-      icon: Icon(
-        Icons.add_rounded,
-        color: enabled ? colors.primaryStrong : colors.muted,
-      ),
-    );
-  }
 }

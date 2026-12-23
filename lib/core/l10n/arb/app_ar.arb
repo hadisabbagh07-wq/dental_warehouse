@@ -1261,6 +1261,32 @@
   "@saleCancelForbidden": {
     "description": "Sale: a worker's draft cancel answered 403"
   },
+  "saleDraftGone": "لم تعد الفاتورة السابقة مفتوحة على الخادم. فُتحت فاتورة جديدة، أضف المنتجات من جديد.",
+  "@saleDraftGone": {
+    "description": "The draft expired or was cancelled elsewhere"
+  },
+  "cartAdded": "أُضيف: {name}",
+  "@cartAdded": {
+    "description": "Catalog: a product joined the open invoice",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cartProducts": "{count, plural, =1{الفاتورة: منتج واحد} =2{الفاتورة: منتجان} few{الفاتورة: {count} منتجات} many{الفاتورة: {count} منتجاً} other{الفاتورة: {count} منتج}}",
+  "@cartProducts": {
+    "description": "Catalog bar: different products on the open invoice",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartView": "عرض الفاتورة",
+  "@cartView": {
+    "description": "Catalog bar: opens the sale"
+  },
   "saleOfflineReadOnly": "لا يوجد اتصال. الفاتورة للعرض فقط حتى يعود الاتصال.",
   "@saleOfflineReadOnly": {
     "description": "Sale: offline banner, editing disabled"

@@ -15,6 +15,7 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/l10n/sale_error_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -30,7 +31,6 @@ import 'package:dental_warehouse/features/invoices/providers/sale_product_search
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
-import 'package:dental_warehouse/features/invoices/ui/widgets/sale_error_text.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_price_switch_widget.dart';
@@ -167,7 +167,7 @@ class _SaleViewState extends State<_SaleView> {
     final state = _finished ? _shown ?? live : live;
     _shown = state;
     final body = switch (state) {
-      SaleDraftStarting() => const Padding(
+      SaleDraftNone() || SaleDraftStarting() => const Padding(
         padding: EdgeInsetsDirectional.all(KSpacing.s16),
         child: LoadingSkeleton(count: 3),
       ),

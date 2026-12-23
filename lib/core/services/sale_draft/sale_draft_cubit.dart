@@ -34,7 +34,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     required this._userId,
     Stream<int?> sellers = const Stream.empty(),
     this._catalog,
-  }) : super(const SaleDraftState.starting()) {
+  }) : super(const SaleDraftState.none()) {
     _sellersSubscription = sellers.listen(_sellerChanged);
   }
 
@@ -52,6 +52,9 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// The opening on its way, so two screens never open two drafts.
   Future<void>? _starting;
 
+  /// [_starting] opens a new draft when none is kept.
+  bool _creating = false;
+
   /// Goes up when the seller changes: see [_dropped].
   int _seller = 0;
 
@@ -63,28 +66,79 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     _userId = userId;
     _seller++;
     _starting = null;
-    emit(const SaleDraftState.starting());
+    emit(const SaleDraftState.none());
   }
 
   /// The sale screen opened: reads the draft shown again, or opens one.
   Future<void> open() async => switch (state) {
     SaleDraftReady(busy: true) => null,
     SaleDraftReady() => await reload(),
-    SaleDraftStarting() || SaleDraftFailure() => await start(),
+    SaleDraftNone() ||
+    SaleDraftStarting() ||
+    SaleDraftFailure() => await start(),
+  };
+
+  /// Shows the draft kept on this device, if there is one. Never opens a
+  /// new draft.
+  Future<void> resume() async {
+    final userId = _userId;
+    if (userId == null || _ids.read(userId) == null) return;
+    if (_starting != null) return;
+    if (state is SaleDraftNone || state is SaleDraftFailure) {
+      await _run(create: false);
+    }
+  }
+
+  /// After the connection returned: reads the draft shown, or the one kept
+  /// on this device, again. Never opens a new draft.
+  Future<void> refresh() async {
+    await idle();
+    if (state is SaleDraftReady) return await reload();
+    await resume();
+    // Nothing to read: the failure is over, the next product tries again.
+    if (state is SaleDraftFailure && !_kept) emit(const SaleDraftState.none());
+  }
+
+  bool get _kept => switch (_userId) {
+    final userId? => _ids.read(userId) != null,
+    null => false,
+  };
+
+  /// Waits until no request of this draft is on its way.
+  Future<void> idle() async {
+    while (!isClosed && _isWorking(state)) {
+      await stream.firstWhere((s) => !_isWorking(s), orElse: () => state);
+    }
+  }
+
+  static bool _isWorking(SaleDraftState s) => switch (s) {
+    SaleDraftReady(:final busy) => busy,
+    SaleDraftStarting() => true,
+    SaleDraftNone() || SaleDraftFailure() => false,
   };
 
   /// Reopens this seller's draft, or opens a new one when there is none
   /// (or the kept one is gone or already finalized).
-  Future<void> start() {
-    if (_starting case final running?) return running;
-    final opening = _start();
+  Future<void> start() async {
+    if (_starting case final running?) {
+      final creating = _creating;
+      await running;
+      // Only looking for the kept draft: open a new one when it found none.
+      if (creating || state is SaleDraftReady) return;
+    }
+    await _run(create: true);
+  }
+
+  Future<void> _run({required bool create}) {
+    _creating = create;
+    final opening = _start(create: create);
     _starting = opening;
     return opening.whenComplete(() {
       if (identical(_starting, opening)) _starting = null;
     });
   }
 
-  Future<void> _start() async {
+  Future<void> _start({required bool create}) async {
     final userId = _userId;
     if (userId == null) return;
     final seller = _seller;
@@ -96,14 +150,16 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         case Success(:final data) when data.isDraft:
           emit(SaleDraftState.ready(invoice: data));
           return;
-        case Failure(:final error) when _isOffline(error):
+        case Failure(:final error) when error.isOffline:
           emit(SaleDraftState.failure(error));
           return;
         case Success() || Failure():
           await _ids.clear(userId);
+          if (_dropped(seller)) return;
       }
     }
-    await _openNew();
+    if (create) return await _openNew();
+    emit(const SaleDraftState.none());
   }
 
   /// Reads the draft again, for example after being offline. A draft that
@@ -234,7 +290,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> finished() async {
     final seller = _seller;
     await _forget();
-    if (!_dropped(seller)) emit(const SaleDraftState.starting());
+    if (!_dropped(seller)) emit(const SaleDraftState.none());
   }
 
   Future<void> _forget() async {
@@ -300,7 +356,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
       Success() => before.copyWith(busy: false),
       Failure(:final error) => before.copyWith(
         busy: false,
-        offline: _isOffline(error),
+        offline: error.isOffline,
         error: error,
         failedAction: action,
       ),
@@ -312,7 +368,4 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     await _sellersSubscription.cancel();
     await super.close();
   }
-
-  static bool _isOffline(ApiError error) =>
-      error.type == ApiErrorType.network || error.type == ApiErrorType.timeout;
 }

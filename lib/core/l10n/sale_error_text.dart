@@ -20,5 +20,7 @@ String saleErrorText(
   (_, ApiError(code: ApiCodes.belowCost)) => l10n.lineBelowCost,
   (_, ApiError(code: ApiCodes.customerRequired)) =>
     l10n.customerRequiredForDebt,
+  (_, ApiError(code: ApiCodes.draftNotFound, message: null)) =>
+    l10n.saleDraftGone,
   _ => l10n.errorMessage(error),
 };
