@@ -399,6 +399,13 @@ subcategory.
 - `/products/barcode/{code}` accepts a barcode or a product_code. The app
   URL-encodes `code` as one path segment.
 - Manufacturer filter options are built from the cached catalog.
+- `GET /products` rows are decoded one by one. A row the app cannot read is
+  left out, counted in a notice ("تعذّر عرض N منتجات"), and logged in debug
+  builds by position and field (`GET /products items[2].prices.first:
+  missing`), never by value. When no row of a page can be read, the page is an
+  error.
+- Inactive rows are hidden, so a page can have nothing to show: the app goes
+  on to the next page while there is one.
 
 `POST /products` (admin; worker `403`), `multipart/form-data`:
 

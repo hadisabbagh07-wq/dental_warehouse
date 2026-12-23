@@ -11,7 +11,7 @@ part 'product_prices_model.g.dart';
 /// not a field here, so it is never read, shown or cached, for any role
 /// (CLAUDE.md section 1).
 @immutable
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 final class ProductPricesModel {
   const new({required this.first, required this.second});
 

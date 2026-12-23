@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dio/dio.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 /// Thrown by model mappers when a response has the right shape but bad
 /// values (for example a negative price). [ErrorHandler] turns it into an
@@ -23,6 +24,9 @@ abstract final class ErrorHandler {
     } on DioException catch (e) {
       return Failure(handle(e));
     } on InvalidDataException catch (e) {
+      return Failure(ApiError(ApiErrorType.unknown, cause: e));
+    } on CheckedFromJsonException catch (e) {
+      // A `checked` model: knows the field that failed.
       return Failure(ApiError(ApiErrorType.unknown, cause: e));
     } on FormatException catch (e) {
       return Failure(ApiError(ApiErrorType.unknown, cause: e));

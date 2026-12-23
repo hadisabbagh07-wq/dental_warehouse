@@ -9,7 +9,7 @@ part 'category_model.g.dart';
 /// `{id, key, name, parent: {id, key, name} | null}`. The six main
 /// categories have a fixed [key]; subcategories have `key: null`.
 @immutable
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 final class CategoryModel {
   const new({required this.id, required this.name, this.key, this.parent});
 

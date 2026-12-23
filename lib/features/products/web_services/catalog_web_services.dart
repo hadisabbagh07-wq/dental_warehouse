@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
+import 'package:dental_warehouse/features/products/data/models/product_row_model.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -17,7 +18,7 @@ abstract class CatalogWebServices {
 
   /// [query] is `ProductsQueryRequest.toJson()`.
   @GET(EndPoints.products)
-  Future<BaseResponse<PageData<ProductModel>>> products(
+  Future<BaseResponse<PageData<ProductRowModel>>> products(
     @Queries() Map<String, dynamic> query,
   );
 

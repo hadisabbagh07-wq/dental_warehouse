@@ -21,7 +21,7 @@ typedef TierPrice = ({PriceTier tier, MoneyPair price});
 /// Unknown keys are ignored, so `prices.cost` (super admins) is never
 /// read.
 @immutable
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 final class ProductModel {
   const new({
     required this.id,

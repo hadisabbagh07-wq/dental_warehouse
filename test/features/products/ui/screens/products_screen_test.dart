@@ -65,6 +65,24 @@ void main() {
     expect(find.text('لا منتجات مطابقة'), findsOneWidget);
   });
 
+  testWidgets('a list too short to scroll still loads the next pages', (
+    tester,
+  ) async {
+    final repo = await pumpCatalogApp(
+      tester,
+      setup: (_) => tester.view.physicalSize = const Size(400, 6000),
+    );
+    await settle(tester);
+    expect([for (final q in repo.queries) q.page], containsAll([1, 2]));
+  });
+
+  testWidgets('products that could not be read are counted, not silent', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester, setup: (repo) => repo.unreadable = 3);
+    expect(find.text('تعذّر عرض 3 منتجات'), findsOneWidget);
+  });
+
   testWidgets('the currency toggle switches every price and is remembered', (
     tester,
   ) async {

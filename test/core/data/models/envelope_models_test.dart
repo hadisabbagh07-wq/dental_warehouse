@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 import '../../../helpers/api_fixtures.dart';
 
@@ -100,10 +101,14 @@ void main() {
       expect(pair.toString(), 'MoneyPair(2.4 USD, 319 SYP)');
     });
 
-    test('a bad amount is a FormatException (ErrorHandler: unknown)', () {
+    test('a bad amount names its field (ErrorHandler: unknown)', () {
       expect(
         () => MoneyPair.fromJson(const {'usd': 'x', 'syp': 1}),
-        throwsFormatException,
+        throwsA(
+          isA<CheckedFromJsonException>()
+              .having((e) => e.key, 'key', 'usd')
+              .having((e) => e.innerError, 'cause', isFormatException),
+        ),
       );
     });
   });

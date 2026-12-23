@@ -9,7 +9,7 @@ part 'money_pair.g.dart';
 /// (docs/api_contract.md). Both values are the server's own; the app never
 /// derives one from the other.
 @immutable
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 final class MoneyPair {
   const new({required this.usd, required this.syp});
 

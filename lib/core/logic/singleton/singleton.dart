@@ -192,6 +192,7 @@ void _registerCatalog({required bool real}) {
         () => CatalogRepoImpl(
           sl<CatalogWebServices>(),
           ProductsCache(sl<CachingServices>()),
+          log: kDebugMode ? debugPrint : null,
         ),
       )
       ..registerLazySingleton<ProductsWriter>(

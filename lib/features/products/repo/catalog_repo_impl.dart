@@ -4,8 +4,10 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/network/decode_error.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
+import 'package:dental_warehouse/features/products/data/models/product_row_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -19,10 +21,14 @@ import 'package:dental_warehouse/features/products/web_services/catalog_web_serv
 /// is down (no connection or timeout) the cache answers instead. Other
 /// failures (server error, 401, 403, 404) are returned as they are.
 final class CatalogRepoImpl implements CatalogReader {
-  new(this._api, this._cache);
+  new(this._api, this._cache, {this._log});
 
   final CatalogWebServices _api;
   final ProductsCache _cache;
+
+  /// Debug builds only: says which field of which product could not be
+  /// read. Never a value of the response.
+  final void Function(String line)? _log;
 
   static bool _offline(ApiError e) =>
       e.type == ApiErrorType.network || e.type == ApiErrorType.timeout;
@@ -34,11 +40,17 @@ final class CatalogRepoImpl implements CatalogReader {
     final result = await apiCall(() => _api.products(query.toJson()));
     switch (result) {
       case Success(:final data):
-        final page = await ErrorHandler.guard(
-          () async => [for (final p in data.items) p..validate()],
-        );
-        if (page case Failure(:final error)) return Failure(error);
-        final items = page.dataOrNull!;
+        final items = <ProductModel>[];
+        ApiError? unreadable;
+        for (final (i, row) in data.items.indexed) {
+          switch (await _decode(row, i)) {
+            case Success(:final data):
+              items.add(data);
+            case Failure(:final error):
+              unreadable = error;
+          }
+        }
+        if (items.isEmpty && unreadable != null) return Failure(unreadable);
         await _cache.saveProducts(items);
         return Success(
           ProductsPageModel(
@@ -49,6 +61,7 @@ final class CatalogRepoImpl implements CatalogReader {
                 if (p.isActive) p,
             ],
             pagination: data.pagination,
+            unreadable: data.items.length - items.length,
           ),
         );
       case Failure(:final error) when _offline(error):
@@ -61,6 +74,18 @@ final class CatalogRepoImpl implements CatalogReader {
         return Failure(error);
     }
   }
+
+  /// Row [index] of `GET /products`.
+  Future<ApiResult<ProductModel>> _decode(ProductRowModel row, int index) =>
+      ErrorHandler.guard(() async {
+        try {
+          return ProductModel.fromJson(row.json)..validate();
+        } on Object catch (e) {
+          final problem = describeDecodeError(e, row.json);
+          _log?.call('GET /products items[$index].$problem');
+          rethrow;
+        }
+      });
 
   @override
   Future<ApiResult<ProductHitsModel>> search(
