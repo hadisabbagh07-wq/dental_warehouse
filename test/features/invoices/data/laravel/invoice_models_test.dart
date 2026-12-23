@@ -6,6 +6,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 import '../../../../helpers/api_fixtures.dart';
 
@@ -317,7 +318,11 @@ void main() {
           'adjusted': {'usd': 1, 'syp': 1},
         },
       }),
-      throwsFormatException,
+      throwsA(
+        isA<CheckedFromJsonException>()
+            .having((e) => e.key, 'key', 'usd')
+            .having((e) => e.innerError, 'cause', isFormatException),
+      ),
     );
   });
 }
