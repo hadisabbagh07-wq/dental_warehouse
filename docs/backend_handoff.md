@@ -1,5 +1,10 @@
 # Backend handoff: what the app needs from Laravel
 
+> **2026-12-24:** the backend's v14 shipped items 1-6, 8, 10-13 and the first
+> half of 7. Item 9 changed: other main categories may exist, with their own
+> price labels. What is still open is listed under "Backend follow-ups" in
+> `docs/api_contract.md`. The text below is kept as the request that was sent.
+
 Date: 2026-12-22 (item 1 changed: no customer type). App: `main` after PRs
 44-52 (v12 Postman collection) and the manual price change.
 Flutter work waits on these. Each item: what to change, and the request /

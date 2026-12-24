@@ -1,0 +1,335 @@
+{
+  "method": "GET",
+  "path": "/reports/dashboard?from=2026-12-01&to=2026-12-31",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "exchange_rate": {
+        "usd_to_syp": 133,
+        "set_at": "2026-12-24T18:55:12+00:00",
+        "set_by": "ريم (الريسبشن)"
+      },
+      "today": {
+        "invoices_count": 5,
+        "units_sold": 16,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 52.0,
+          "syp": 6910
+        },
+        "list_revenue": {
+          "usd": 49.9,
+          "syp": 6610
+        },
+        "cost": {
+          "usd": 28.95,
+          "syp": 3850
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 20.95,
+            "syp": 2760
+          },
+          "from_price_adjustments": {
+            "usd": 2.1,
+            "syp": 300
+          },
+          "total": {
+            "usd": 23.05,
+            "syp": 3060
+          }
+        },
+        "margin_percent": 44.33
+      },
+      "period": {
+        "from": "2026-12-01",
+        "to": "2026-12-31",
+        "invoices_count": 13,
+        "units_sold": 170,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 332.25,
+          "syp": 48810
+        },
+        "list_revenue": {
+          "usd": 330.15,
+          "syp": 48510
+        },
+        "cost": {
+          "usd": 194.75,
+          "syp": 28720
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 135.4,
+            "syp": 19790
+          },
+          "from_price_adjustments": {
+            "usd": 2.1,
+            "syp": 300
+          },
+          "total": {
+            "usd": 137.5,
+            "syp": 20090
+          }
+        },
+        "margin_percent": 41.38
+      },
+      "returns": {
+        "returns_count": 5,
+        "value": {
+          "usd": 24.4,
+          "syp": 3590
+        },
+        "refunded": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "store_credit": {
+          "usd": 13.5,
+          "syp": 2030
+        },
+        "debt_reduced": {
+          "usd": 1.9,
+          "syp": 260
+        }
+      },
+      "inventory": {
+        "products_total": 32,
+        "products_active": 32,
+        "low_stock_count": 0,
+        "out_of_stock_count": 0,
+        "products_without_cost": 1,
+        "stock_value": {
+          "at_cost": {
+            "usd": 5704.8,
+            "syp": 758740
+          },
+          "at_first_price": {
+            "usd": 9329.89,
+            "syp": 1240880
+          },
+          "at_second_price": {
+            "usd": 7263.89,
+            "syp": 966100
+          }
+        }
+      },
+      "top_products": {
+        "by_profit": [
+          {
+            "product_id": 19,
+            "product_name": "جهاز قياس ضغط ديجيتال",
+            "invoices_count": 2,
+            "units_sold": 2,
+            "units_without_cost": 0,
+            "revenue": {
+              "usd": 56.0,
+              "syp": 7920
+            },
+            "list_revenue": {
+              "usd": 56.0,
+              "syp": 7920
+            },
+            "cost": {
+              "usd": 30.0,
+              "syp": 4250
+            },
+            "profit": {
+              "from_list_prices": {
+                "usd": 26.0,
+                "syp": 3670
+              },
+              "from_price_adjustments": {
+                "usd": 0.0,
+                "syp": 0
+              },
+              "total": {
+                "usd": 26.0,
+                "syp": 3670
+              }
+            },
+            "margin_percent": 46.43
+          },
+          {
+            "product_id": 14,
+            "product_name": "كمامات طبية 3 طبقات (علبة 50)",
+            "invoices_count": 2,
+            "units_sold": 14,
+            "units_without_cost": 0,
+            "revenue": {
+              "usd": 42.0,
+              "syp": 6300
+            },
+            "list_revenue": {
+              "usd": 42.0,
+              "syp": 6300
+            },
+            "cost": {
+              "usd": 21.0,
+              "syp": 3150
+            },
+            "profit": {
+              "from_list_prices": {
+                "usd": 21.0,
+                "syp": 3150
+              },
+              "from_price_adjustments": {
+                "usd": 0.0,
+                "syp": 0
+              },
+              "total": {
+                "usd": 21.0,
+                "syp": 3150
+              }
+            },
+            "margin_percent": 50
+          },
+          {
+            "product_id": 4,
+            "product_name": "أموكسيسيلين 500 ملغ (16 كبسولة)",
+            "invoices_count": 2,
+            "units_sold": 16,
+            "units_without_cost": 0,
+            "revenue": {
+              "usd": 30.1,
+              "syp": 4280
+            },
+            "list_revenue": {
+              "usd": 28.0,
+              "syp": 3980
+            },
+            "cost": {
+              "usd": 17.6,
+              "syp": 2530
+            },
+            "profit": {
+              "from_list_prices": {
+                "usd": 10.4,
+                "syp": 1450
+              },
+              "from_price_adjustments": {
+                "usd": 2.1,
+                "syp": 300
+              },
+              "total": {
+                "usd": 12.5,
+                "syp": 1750
+              }
+            },
+            "margin_percent": 41.53
+          }
+        ],
+        "by_quantity": [
+          {
+            "product_id": 16,
+            "product_name": "كانيولا وريدية G22",
+            "invoices_count": 1,
+            "units_sold": 50,
+            "units_without_cost": 0,
+            "revenue": {
+              "usd": 27.5,
+              "syp": 4000
+            },
+            "list_revenue": {
+              "usd": 27.5,
+              "syp": 4000
+            },
+            "cost": {
+              "usd": 15.0,
+              "syp": 2250
+            },
+            "profit": {
+              "from_list_prices": {
+                "usd": 12.5,
+                "syp": 1750
+              },
+              "from_price_adjustments": {
+                "usd": 0.0,
+                "syp": 0
+              },
+              "total": {
+                "usd": 12.5,
+                "syp": 1750
+              }
+            },
+            "margin_percent": 45.45
+          },
+          {
+            "product_id": 12,
+            "product_name": "أملاح الإرواء الفموي ORS (ظرف)",
+            "invoices_count": 1,
+            "units_sold": 30,
+            "units_without_cost": 0,
+            "revenue": {
+              "usd": 12.0,
+              "syp": 1800
+            },
+            "list_revenue": {
+              "usd": 12.0,
+              "syp": 1800
+            },
+            "cost": {
+              "usd": 7.5,
+              "syp": 1130
+            },
+            "profit": {
+              "from_list_prices": {
+                "usd": 4.5,
+                "syp": 670
+              },
+              "from_price_adjustments": {
+                "usd": 0.0,
+                "syp": 0
+              },
+              "total": {
+                "usd": 4.5,
+                "syp": 670
+              }
+            },
+            "margin_percent": 37.5
+          },
+          {
+            "product_id": 1,
+            "product_name": "بانادول 500 ملغ (24 مضغوطة)",
+            "invoices_count": 3,
+            "units_sold": 25,
+            "units_without_cost": 0,
+            "revenue": {
+              "usd": 23.75,
+              "syp": 3470
+            },
+            "list_revenue": {
+              "usd": 23.75,
+              "syp": 3470
+            },
+            "cost": {
+              "usd": 14.85,
+              "syp": 2200
+            },
+            "profit": {
+              "from_list_prices": {
+                "usd": 8.9,
+                "syp": 1270
+              },
+              "from_price_adjustments": {
+                "usd": 0.0,
+                "syp": 0
+              },
+              "total": {
+                "usd": 8.9,
+                "syp": 1270
+              }
+            },
+            "margin_percent": 37.47
+          }
+        ]
+      },
+      "low_stock": []
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "method": "GET",
+  "path": "/purchases?per_page=15",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "حقل من تاريخ يجب أن يكون تاريخاً صحيحاً.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "date_from": [
+          "حقل من تاريخ يجب أن يكون تاريخاً صحيحاً."
+        ]
+      }
+    }
+  }
+}

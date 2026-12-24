@@ -40,6 +40,8 @@ final class InvoiceModel {
     this.notes,
     this.items = const [],
     this.payments = const [],
+    this.paymentStatus,
+    this.expiresAt,
     this.finalizedAt,
     this.createdAt,
   });
@@ -55,9 +57,10 @@ final class InvoiceModel {
   final InvoiceStatus status;
   final String? statusLabel;
 
-  /// v12: the one price every line of this invoice is sold at, switched
-  /// with `PATCH /invoices/{id} {price_tier}`. Null once the server prices
-  /// each line ([InvoiceItemModel.priceTier]).
+  /// The price set for the whole invoice. `PATCH /invoices/{id}
+  /// {price_tier}` moves **every** line to it, so it is sent only when the
+  /// seller asks for that. Each line's own price is
+  /// [InvoiceItemModel.priceTier].
   @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
   final PriceTier? priceTier;
 
@@ -75,20 +78,29 @@ final class InvoiceModel {
   final String? notes;
   final List<InvoiceItemModel> items;
   final List<InvoicePaymentEntryModel> payments;
+
+  /// The same value as [InvoicePaymentInfoModel.status], at the top level.
+  @JsonKey(unknownEnumValue: PaymentStatus.unknown)
+  final PaymentStatus? paymentStatus;
+
+  /// When an unfinished draft is dropped and its stock goes back; null
+  /// once the invoice is final.
+  final DateTime? expiresAt;
   final DateTime? finalizedAt;
   final DateTime? createdAt;
 
   bool get isDraft => status == InvoiceStatus.draft;
 
-  /// The server prices each line (target contract): the seller switches
-  /// lines one by one. False on v12: one switch for the whole invoice.
+  /// Every line carries its own price: the seller switches lines one by
+  /// one. False on an empty draft and on a server before v14.
   bool get hasLinePrices =>
       items.isNotEmpty && items.every((i) => i.priceTier != null);
 
   /// The price [item] is sold at: its own, else the invoice's.
   PriceTier? tierOf(InvoiceItemModel item) => item.priceTier ?? priceTier;
 
-  /// The price a new line starts on: the invoice's on v12, else first.
+  /// The price a new line starts on: first, or the invoice's on a server
+  /// before v14.
   PriceTier get newLineTier =>
       hasLinePrices ? PriceTier.first : priceTier ?? PriceTier.first;
 
@@ -108,6 +120,8 @@ final class InvoiceModel {
     notes: notes,
     items: items,
     payments: payments,
+    paymentStatus: paymentStatus,
+    expiresAt: expiresAt,
     finalizedAt: finalizedAt,
     createdAt: createdAt,
   );
@@ -232,18 +246,17 @@ final class InvoiceItemModel {
   final String productName;
   final int quantity;
 
-  /// Target contract (not in v12 yet): which of the product's two prices
-  /// this line is sold at. A new line starts on `first`; the seller
-  /// switches it with `PATCH /invoices/{id}/items/{item} {price_tier}`.
-  /// Null from v12: the invoice's own tier applies
+  /// Which of the product's two prices this line is sold at. A new line
+  /// starts on `first`; the seller switches it with
+  /// `PATCH /invoices/draft/{id}/items/{item} {price_tier}`. Null from a server
+  /// before v14: the invoice's own tier applies
   /// ([InvoiceModel.tierOf]).
   @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
   final PriceTier? priceTier;
 
-  /// Target contract: the product's main category key, which names the
-  /// two prices (`KPriceLabels`). v12 does not send it: the repo fills it
-  /// from the cached catalog, and it stays null for a product the device
-  /// has not seen.
+  /// The product's main category key, which names the two prices
+  /// (`KPriceLabels`). Null when that category has no key; the repo then
+  /// names the line from the cached catalog.
   final String? categoryKey;
 
   /// The price names of the product, when the device knows it: the repo

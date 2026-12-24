@@ -1,0 +1,19 @@
+{
+  "method": "DELETE",
+  "path": "/customers/{{temp_customer_id}}",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "لا يمكن حذف زبون عليه ديون غير مسدّدة.",
+    "data": {
+      "error_code": "customer_has_debt",
+      "errors": {
+        "customer": [
+          "لا يمكن حذف زبون عليه ديون غير مسدّدة."
+        ]
+      }
+    }
+  }
+}

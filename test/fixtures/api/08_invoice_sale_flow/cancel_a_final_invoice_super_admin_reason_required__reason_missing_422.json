@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{final_invoice_id}}/cancel",
+  "request_body": {
+    "reason": "انعملت بالغلط"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "لا يمكن تعديل فاتورة ملغاة.",
+    "data": {
+      "error_code": "invoice_cancelled",
+      "errors": {
+        "invoice": [
+          "لا يمكن تعديل فاتورة ملغاة."
+        ]
+      }
+    }
+  }
+}

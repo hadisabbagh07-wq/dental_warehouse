@@ -1,0 +1,79 @@
+{
+  "method": "GET",
+  "path": "/reports/sales-series?from=2026-12-01&to=2026-12-31&group=day",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "period": "2026-11",
+        "invoices_count": 1,
+        "units_sold": 55,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 90.5,
+          "syp": 13650
+        },
+        "list_revenue": {
+          "usd": 90.5,
+          "syp": 13650
+        },
+        "cost": {
+          "usd": 58.5,
+          "syp": 8780
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 32.0,
+            "syp": 4870
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 32.0,
+            "syp": 4870
+          }
+        },
+        "margin_percent": 35.36
+      },
+      {
+        "period": "2026-12",
+        "invoices_count": 13,
+        "units_sold": 170,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 332.25,
+          "syp": 48810
+        },
+        "list_revenue": {
+          "usd": 330.15,
+          "syp": 48510
+        },
+        "cost": {
+          "usd": 194.75,
+          "syp": 28720
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 135.4,
+            "syp": 19790
+          },
+          "from_price_adjustments": {
+            "usd": 2.1,
+            "syp": 300
+          },
+          "total": {
+            "usd": 137.5,
+            "syp": 20090
+          }
+        },
+        "margin_percent": 41.38
+      }
+    ]
+  }
+}

@@ -7,13 +7,17 @@
 // <request>__<example>.json
 // holding {method, path, request_body, status, response}. Example tokens are
 // replaced by `test-token` and passwords by `test-password`.
-// Dashboard-only folders (reports, users) are skipped. Re-run it when
+// Dashboard-only folders (reports, users) are skipped, except the requests in
+// [keptRequests]. Re-run it when
 // the backend sends a new collection.
 import 'dart:convert';
 import 'dart:io';
 
 const outDir = 'test/fixtures/api';
 const skippedFolders = {'12. Reports (super admin)', '13. Users (super admin)'};
+
+/// Requests of a skipped folder that the app does use.
+const keptRequests = {'Daily sales (all roles)'};
 
 final _token = RegExp(r'\d+\|[A-Za-z0-9]{20,}');
 
@@ -30,7 +34,6 @@ void main(List<String> args) {
   for (final folder
       in (collection['item']! as List<Object?>).cast<Map<String, Object?>>()) {
     final folderName = folder['name']! as String;
-    if (skippedFolders.contains(folderName)) continue;
     for (final item
         in (folder['item']! as List<Object?>).cast<Map<String, Object?>>()) {
       final request = item['request']! as Map<String, Object?>;

@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{invoice_id}}/cancel",
+  "request_body": {
+    "reason": "x"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "على الفاتورة دفعات مسجّلة. أبطِل الدفعات أولاً (سوبر أدمن) ثم ألغِ الفاتورة.",
+    "data": {
+      "error_code": "invoice_has_payments",
+      "errors": {
+        "invoice": [
+          "على الفاتورة دفعات مسجّلة. أبطِل الدفعات أولاً (سوبر أدمن) ثم ألغِ الفاتورة."
+        ]
+      }
+    }
+  }
+}

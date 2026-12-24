@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{empty_id}}/finalize",
+  "request_body": {
+    "payment_mode": "full"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "لا يمكن إنهاء فاتورة فارغة.",
+    "data": {
+      "error_code": "invoice_empty",
+      "errors": {
+        "items": [
+          "لا يمكن إنهاء فاتورة فارغة."
+        ]
+      }
+    }
+  }
+}

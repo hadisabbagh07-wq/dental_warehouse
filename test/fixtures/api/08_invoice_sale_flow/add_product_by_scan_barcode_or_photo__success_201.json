@@ -1,0 +1,148 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{scan_invoice_id}}/scan",
+  "request_body": {
+    "barcode": "6291000000103",
+    "quantity": "1"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تمت إضافة «بانادول 500 ملغ (24 مضغوطة)» للفاتورة وخصم 1 من المخزون.",
+    "data": {
+      "scan_id": null,
+      "result": "auto_added",
+      "method": "barcode",
+      "confidence": 1,
+      "quantity": 1,
+      "reason": null,
+      "matched_product": {
+        "id": 1,
+        "name": "بانادول 500 ملغ (24 مضغوطة)",
+        "product_code": "MED-001",
+        "manufacturer": "GSK",
+        "barcode": "6291000000103",
+        "description": "باراسيتامول لتسكين الألم وخفض الحرارة",
+        "image_url": "http://127.0.0.1:8000/images/products/med-001.jpg",
+        "images": [
+          {
+            "id": 1,
+            "url": "http://127.0.0.1:8000/images/products/med-001.jpg",
+            "sort_order": 0,
+            "is_primary": true
+          }
+        ],
+        "category_key": "human",
+        "category": {
+          "id": 1,
+          "key": "human",
+          "name": "بشري",
+          "parent": null
+        },
+        "price_currency": "usd",
+        "prices": {
+          "first": {
+            "usd": 0.95,
+            "syp": 130
+          },
+          "second": {
+            "usd": 0.75,
+            "syp": 100
+          }
+        },
+        "missing_prices": [],
+        "first_max_discount_percent": null,
+        "second_max_discount_percent": null,
+        "min_prices": {
+          "first": null,
+          "second": null
+        },
+        "stock_quantity": 318,
+        "min_stock_alert": 40,
+        "is_low_stock": false,
+        "is_active": true,
+        "created_at": "2026-12-24T18:55:08+00:00"
+      },
+      "candidates": [],
+      "invoice": {
+        "id": 18,
+        "invoice_number": "INV-202612-00018",
+        "status": "draft",
+        "status_label": "مسودة",
+        "price_tier": "first",
+        "price_tier_label": "السعر الأول",
+        "exchange_rate": 133,
+        "customer": null,
+        "seller": {
+          "id": 3,
+          "name": "سامر (وركر)"
+        },
+        "totals": {
+          "adjusted": {
+            "usd": 0.95,
+            "syp": 130
+          }
+        },
+        "payment_status": "unpaid",
+        "payment_status_label": "دين",
+        "payment": {
+          "status": "unpaid",
+          "status_label": "دين",
+          "paid": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "due": {
+            "usd": 0.95,
+            "syp": 130
+          },
+          "summary": "دفع 0 من 0.95 $ (0 من 130 ل.س)",
+          "due_date": null,
+          "is_overdue": false
+        },
+        "returns": {
+          "window_days": 30,
+          "deadline": null,
+          "is_window_open": false,
+          "returned": {
+            "usd": 0.0,
+            "syp": 0
+          }
+        },
+        "reissue": {
+          "reason": null,
+          "reason_label": null,
+          "replaces": null,
+          "replaced_by": null
+        },
+        "notes": null,
+        "items": [
+          {
+            "id": 40,
+            "product_id": 1,
+            "product_name": "بانادول 500 ملغ (24 مضغوطة)",
+            "quantity": 1,
+            "price_tier": "first",
+            "category_key": "human",
+            "returned_quantity": 0,
+            "returnable_quantity": 1,
+            "adjusted_unit_price": {
+              "usd": 0.95,
+              "syp": 130
+            },
+            "adjusted_line_total": {
+              "usd": 0.95,
+              "syp": 130
+            }
+          }
+        ],
+        "payments": [],
+        "history": [],
+        "expires_at": "2026-12-24T20:55:14+00:00",
+        "finalized_at": null,
+        "created_at": "2026-12-24T18:55:14+00:00"
+      }
+    }
+  }
+}

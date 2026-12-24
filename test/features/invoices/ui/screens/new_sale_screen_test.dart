@@ -81,7 +81,7 @@ void main() {
 
   Finder switches() => find.byType(SegmentedSwitch<PriceTier>);
 
-  group('a server with one price per invoice (v12)', () {
+  group('a server with one price per invoice (before v14)', () {
     testWidgets('one switch above the lines, starting on the first price', (
       tester,
     ) async {
@@ -205,7 +205,7 @@ void main() {
   });
 
   testWidgets(
-    'an admin price edit shows the server price (no list price in v12)',
+    'an admin price edit shows the server price (no list price sent)',
     (tester) async {
       await pumpSaleApp(tester, token: adminToken);
       await seedSale(tester, items: [(1, 1)]);
@@ -218,7 +218,7 @@ void main() {
         sale(tester).invoice.items.single.adjustedUnitPrice.syp,
         MoneyValue.parse(600000, Currency.syp),
       );
-      // v12 sends no list price to admins, so the line is not marked
+      // The server sends no list price to admins, so the line is not marked
       // "سعر معدّل".
       expect(find.text('سعر معدّل'), findsNothing);
     },

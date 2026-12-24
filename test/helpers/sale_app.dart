@@ -104,7 +104,7 @@ Future<SaleApp> pumpSaleApp(
   );
   if (extraProducts.isNotEmpty || linePrices) {
     // The fake server over the catalog plus [extraProducts], with one price
-    // per invoice (v12) or per line ([linePrices], the target contract).
+    // per invoice (before v14) or per line ([linePrices], v14).
     final customers = sl<CustomersRepo>() as FakeCustomersRepo;
     final sales = FakeSalesRepo(
       user: () => harness.session.state.user,

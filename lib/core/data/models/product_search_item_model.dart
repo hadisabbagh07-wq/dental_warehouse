@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
@@ -9,8 +10,9 @@ import 'package:meta/meta.dart';
 part 'product_search_item_model.g.dart';
 
 /// One result of the type-ahead `GET /products/search` (docs/api_contract.md
-/// "Search result"): a plain list, **one** price for the tier asked, and no
-/// category. Shared by the catalog, the sale and purchases.
+/// "Search result"): a plain list, **one** price for the tier asked, and
+/// only the key of the main category. Shared by the catalog, the sale and
+/// purchases.
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class ProductSearchItemModel {
@@ -23,6 +25,10 @@ final class ProductSearchItemModel {
     this.manufacturer,
     this.barcode,
     this.imageUrl,
+    this.categoryKey,
+    this.priceCurrency,
+    this.priceMissing = false,
+    this.minPrice,
     this.isLowStock = false,
     this.isActive = true,
   });
@@ -36,7 +42,21 @@ final class ProductSearchItemModel {
   final String? manufacturer;
   final String? barcode;
   final String? imageUrl;
+
+  /// The key of the main category; null when that category has no key.
+  final String? categoryKey;
   final SearchPriceModel price;
+
+  /// The currency the prices were entered in.
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final Currency? priceCurrency;
+
+  /// The tier asked has no price yet: [price] is 0 and cannot be sold.
+  final bool priceMissing;
+
+  /// The lowest price the seller may give at the tier asked; null is no
+  /// limit.
+  final MoneyPair? minPrice;
   final int stockQuantity;
   final bool isLowStock;
 
@@ -69,7 +89,11 @@ final class ProductSearchItemModel {
       other.manufacturer == manufacturer &&
       other.barcode == barcode &&
       other.imageUrl == imageUrl &&
+      other.categoryKey == categoryKey &&
       other.price == price &&
+      other.priceCurrency == priceCurrency &&
+      other.priceMissing == priceMissing &&
+      other.minPrice == minPrice &&
       other.stockQuantity == stockQuantity &&
       other.isLowStock == isLowStock &&
       other.isActive == isActive;
@@ -82,7 +106,11 @@ final class ProductSearchItemModel {
     manufacturer,
     barcode,
     imageUrl,
+    categoryKey,
     price,
+    priceCurrency,
+    priceMissing,
+    minPrice,
     stockQuantity,
     isLowStock,
     isActive,

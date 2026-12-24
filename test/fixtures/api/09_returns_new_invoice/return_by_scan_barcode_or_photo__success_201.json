@@ -1,0 +1,85 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{direct_invoice_id}}/returns/scan",
+  "request_body": {
+    "barcode": "6291000000103",
+    "quantity": "1"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تم إرجاع 1 من «بانادول 500 ملغ (24 مضغوطة)» (RET-202612-00005).",
+    "data": {
+      "result": "returned",
+      "method": "barcode",
+      "confidence": 1,
+      "quantity": 1,
+      "reason": null,
+      "matched_product": {
+        "id": 1,
+        "name": "بانادول 500 ملغ (24 مضغوطة)",
+        "barcode": "6291000000103"
+      },
+      "candidate_items": [],
+      "return": {
+        "id": 5,
+        "return_number": "RET-202612-00005",
+        "invoice": {
+          "id": 21,
+          "invoice_number": "INV-202612-00021"
+        },
+        "customer": {
+          "id": 3,
+          "name": "د. سامي يوسف"
+        },
+        "processed_by": {
+          "id": 2,
+          "name": "ريم (الريسبشن)"
+        },
+        "total": {
+          "usd": 0.95,
+          "syp": 130
+        },
+        "settlement": {
+          "debt_reduced": {
+            "usd": 0.95,
+            "syp": 130
+          },
+          "store_credit": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "refund": {
+            "usd": 0.0,
+            "currency": null,
+            "amount": null,
+            "method": null
+          }
+        },
+        "deferred": false,
+        "reissued_invoice_id": null,
+        "reason": null,
+        "window_overridden": false,
+        "returned_at": "2026-12-24T18:55:15+00:00",
+        "items": [
+          {
+            "invoice_item_id": 46,
+            "product_id": 1,
+            "product_name": "بانادول 500 ملغ (24 مضغوطة)",
+            "quantity": 1,
+            "restocked": true,
+            "unit_price": {
+              "usd": 0.95,
+              "syp": 130
+            },
+            "line_total": {
+              "usd": 0.95,
+              "syp": 130
+            }
+          }
+        ]
+      }
+    }
+  }
+}

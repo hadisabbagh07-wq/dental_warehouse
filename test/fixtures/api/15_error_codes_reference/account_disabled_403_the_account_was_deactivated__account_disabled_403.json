@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/auth/login",
+  "request_body": {
+    "email": "worker3@example.com",
+    "password": "test-password"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "هذا الحساب موقوف، راجع المدير.",
+    "data": {
+      "error_code": "account_disabled"
+    }
+  }
+}

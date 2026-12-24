@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/reports/adjustments?from=2026-12-01&to=2026-12-31&per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 13,
+          "invoice_number": "INV-202612-00013",
+          "customer": "د. ياسر عبد الله",
+          "seller": "سامر (وركر)",
+          "finalized_at": "2026-12-24T18:55:14+00:00",
+          "real_total": {
+            "usd": 10.5,
+            "syp": 1380
+          },
+          "adjusted_total": {
+            "usd": 12.6,
+            "syp": 1680
+          },
+          "gain": {
+            "usd": 2.1,
+            "syp": 300
+          }
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 1
+      }
+    }
+  }
+}

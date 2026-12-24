@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_image_model.dart';
 import 'package:dental_warehouse/core/data/models/product_prices_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
@@ -19,8 +20,8 @@ typedef TierPrice = ({PriceTier tier, MoneyPair price});
 /// The `product` object of the API, as sent (docs/api_contract.md).
 /// Shared by the catalog, the sale and the scanner.
 ///
-/// Unknown keys are ignored, so `prices.cost` (super admins) is never
-/// read.
+/// Unknown keys are ignored, so `prices.cost` and `cost_missing` (super
+/// admins) are never read.
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 final class ProductModel {
@@ -36,6 +37,12 @@ final class ProductModel {
     this.description,
     this.imageUrl,
     this.images = const [],
+    this.categoryKey,
+    this.priceCurrency,
+    this.missingPrices = const {},
+    this.firstMaxDiscountPercent,
+    this.secondMaxDiscountPercent,
+    this.minPrices = const MinPricesModel(),
     this.minStockAlert = 0,
     this.isLowStock = false,
     this.isActive = true,
@@ -52,11 +59,29 @@ final class ProductModel {
   final String? description;
   final String? imageUrl;
 
-  /// Every photo (target contract). Empty on today's server, which sends
-  /// only [imageUrl].
+  /// Every photo, up to 6. Empty when the product has none.
   final List<ProductImageModel> images;
   final CategoryModel category;
+
+  /// The key of the main category; null when that category has no key.
+  final String? categoryKey;
+
+  /// The currency the prices were entered in; the server converts the
+  /// other side.
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final Currency? priceCurrency;
   final ProductPricesModel prices;
+
+  /// The tiers with no price yet. The server sends them as 0 in [prices]
+  /// and refuses to sell them (`price_missing`).
+  @JsonKey(fromJson: missingPricesFromJson, toJson: missingPricesToJson)
+  final Set<PriceTier> missingPrices;
+
+  /// The largest discount allowed at each price, 0 to 100; null is no
+  /// limit. The server's [minPrices] are the resulting lowest prices.
+  final num? firstMaxDiscountPercent;
+  final num? secondMaxDiscountPercent;
+  final MinPricesModel minPrices;
   final int stockQuantity;
   final int minStockAlert;
   final bool isLowStock;
@@ -124,7 +149,14 @@ final class ProductModel {
       other.imageUrl == imageUrl &&
       _sameImages(other.images, images) &&
       other.category == category &&
+      other.categoryKey == categoryKey &&
+      other.priceCurrency == priceCurrency &&
       other.prices == prices &&
+      other.missingPrices.length == missingPrices.length &&
+      other.missingPrices.containsAll(missingPrices) &&
+      other.firstMaxDiscountPercent == firstMaxDiscountPercent &&
+      other.secondMaxDiscountPercent == secondMaxDiscountPercent &&
+      other.minPrices == minPrices &&
       other.stockQuantity == stockQuantity &&
       other.minStockAlert == minStockAlert &&
       other.isLowStock == isLowStock &&
@@ -143,7 +175,7 @@ final class ProductModel {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     name,
     productCode,
@@ -153,13 +185,19 @@ final class ProductModel {
     imageUrl,
     Object.hashAll(images),
     category,
+    categoryKey,
+    priceCurrency,
     prices,
+    Object.hashAllUnordered(missingPrices),
+    firstMaxDiscountPercent,
+    secondMaxDiscountPercent,
+    minPrices,
     stockQuantity,
     minStockAlert,
     isLowStock,
     isActive,
     createdAt,
-  );
+  ]);
 
   @override
   String toString() => 'ProductModel($id, $productCode, $name)';

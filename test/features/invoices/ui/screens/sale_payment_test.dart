@@ -161,7 +161,7 @@ void main() {
       await settle(tester);
       await tap(tester, _button('حفظ وطباعة'));
       await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
-      // v12: admins get no list prices, so nothing "before the discount".
+      // Admins get no list prices, so nothing "before the discount".
       expect(find.textContaining('قبل الخصم'), findsNothing);
       expect(
         find.textContaining('1,200,000', findRichText: true),

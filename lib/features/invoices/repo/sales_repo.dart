@@ -18,7 +18,8 @@ import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_requ
 ///
 /// Errors (`ApiError.code`): `insufficient_stock` (field `quantity`),
 /// `below_cost`, `draft_not_found`, `customer_required`, `product_not_found`,
-/// `forbidden` (workers on [editPrices] and [cancel] today).
+/// `invoice_empty`, `forbidden` (workers on [editPrices], and on another
+/// worker's draft).
 abstract interface class SaleDraftRepo {
   Future<ApiResult<InvoiceModel>> open(OpenDraftRequest request);
 
@@ -33,8 +34,8 @@ abstract interface class SaleDraftRepo {
     int quantity,
   );
 
-  /// Sells one line at its other price (target contract, not in v12 yet):
-  /// `PATCH /invoices/{id}/items/{item} {price_tier}`. An edited price is
+  /// Sells one line at its other price:
+  /// `PATCH /invoices/draft/{id}/items/{item} {price_tier}`. An edited price is
   /// replaced by the new list price.
   Future<ApiResult<InvoiceModel>> changeLineTier(
     int id,
@@ -45,7 +46,7 @@ abstract interface class SaleDraftRepo {
   /// The quantity goes back to stock.
   Future<ApiResult<InvoiceModel>> removeItem(int id, int itemId);
 
-  /// Customer, notes and, on v12, the invoice's price tier: a new tier
+  /// Customer, notes and the invoice's price tier: a new tier
   /// re-prices the lines still on their list price; a price edited by
   /// hand stays.
   Future<ApiResult<InvoiceModel>> update(int id, UpdateDraftRequest request);

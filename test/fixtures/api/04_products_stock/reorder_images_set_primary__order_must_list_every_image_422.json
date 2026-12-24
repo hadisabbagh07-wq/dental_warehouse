@@ -1,0 +1,21 @@
+{
+  "method": "PATCH",
+  "path": "/products/{{new_product_id}}/images",
+  "request_body": {
+    "primary_id": "{{image2_id}}"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "لازم تبعت أرقام كل صور المنتج بالترتيب الجديد.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "order": [
+          "لازم تبعت أرقام كل صور المنتج بالترتيب الجديد."
+        ]
+      }
+    }
+  }
+}

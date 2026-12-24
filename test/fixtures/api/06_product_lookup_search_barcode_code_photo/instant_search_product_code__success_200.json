@@ -1,0 +1,34 @@
+{
+  "method": "GET",
+  "path": "/products/search?q=MED-008&price_tier=second",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "id": 8,
+        "name": "أسبرين 81 ملغ (30 حبة)",
+        "product_code": "MED-008",
+        "manufacturer": "Bayer",
+        "barcode": "6291000000172",
+        "category_key": "human",
+        "image_url": "http://127.0.0.1:8000/images/products/med-008.jpg",
+        "price": {
+          "tier": "second",
+          "tier_label": "السعر الثاني",
+          "usd": 1.0,
+          "syp": 130
+        },
+        "price_currency": "usd",
+        "price_missing": false,
+        "min_price": null,
+        "stock_quantity": 160,
+        "is_low_stock": false,
+        "is_active": true
+      }
+    ]
+  }
+}

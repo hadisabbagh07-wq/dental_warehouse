@@ -1,0 +1,34 @@
+{
+  "method": "POST",
+  "path": "/invoices",
+  "request_body": {
+    "customer_id": 2,
+    "items": [
+      {
+        "product_id": 19,
+        "quantity": 1
+      },
+      {
+        "product_id": 9,
+        "quantity": 2,
+        "price_tier": "second"
+      }
+    ],
+    "payment_mode": "debt",
+    "due_date": "2026-12-31"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "عند البيع الدفع كامل (full) أو دين (debt) بس. الدفعة الجزئية بتتسجّل بعد البيع على الفاتورة.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "payment_mode": [
+          "عند البيع الدفع كامل (full) أو دين (debt) بس. الدفعة الجزئية بتتسجّل بعد البيع على الفاتورة."
+        ]
+      }
+    }
+  }
+}

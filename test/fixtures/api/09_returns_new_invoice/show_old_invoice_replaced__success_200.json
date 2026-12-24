@@ -29,31 +29,34 @@
       },
       "totals": {
         "adjusted": {
-          "usd": 34.8,
-          "syp": 4620
+          "usd": 33.6,
+          "syp": 4460
         }
       },
+      "payment_status": "unpaid",
+      "payment_status_label": "دين",
       "payment": {
         "status": "unpaid",
+        "status_label": "دين",
         "paid": {
-          "usd": 0,
+          "usd": 0.0,
           "syp": 0
         },
         "due": {
-          "usd": 34.8,
-          "syp": 4620
+          "usd": 33.6,
+          "syp": 4460
         },
-        "summary": "دفع 0 من 34.8 $ (0 من 4620 ل.س)",
+        "summary": "دفع 0 من 33.6 $ (0 من 4460 ل.س)",
         "due_date": "2026-12-31",
         "is_overdue": false
       },
       "returns": {
         "window_days": 30,
-        "deadline": "2027-01-16T23:59:59+00:00",
+        "deadline": "2027-01-23T23:59:59+00:00",
         "is_window_open": false,
         "returned": {
-          "usd": 6.8,
-          "syp": 902.76
+          "usd": 2.8,
+          "syp": 370
         }
       },
       "reissue": {
@@ -61,8 +64,8 @@
         "reason_label": "مرتجع",
         "replaces": null,
         "replaced_by": {
-          "id": 16,
-          "invoice_number": "INV-202612-00016"
+          "id": 19,
+          "invoice_number": "INV-202612-00019"
         }
       },
       "notes": null,
@@ -72,14 +75,16 @@
           "product_id": 19,
           "product_name": "جهاز قياس ضغط ديجيتال",
           "quantity": 1,
+          "price_tier": "first",
+          "category_key": "medical_devices",
           "returned_quantity": 0,
           "returnable_quantity": 1,
           "adjusted_unit_price": {
-            "usd": 28,
+            "usd": 28.0,
             "syp": 3720
           },
           "adjusted_line_total": {
-            "usd": 28,
+            "usd": 28.0,
             "syp": 3720
           }
         },
@@ -88,21 +93,25 @@
           "product_id": 9,
           "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
           "quantity": 2,
-          "returned_quantity": 2,
-          "returnable_quantity": 0,
+          "price_tier": "second",
+          "category_key": "pharmacists",
+          "returned_quantity": 1,
+          "returnable_quantity": 1,
           "adjusted_unit_price": {
-            "usd": 3.4,
-            "syp": 450
+            "usd": 2.8,
+            "syp": 370
           },
           "adjusted_line_total": {
-            "usd": 6.8,
-            "syp": 900
+            "usd": 5.6,
+            "syp": 740
           }
         }
       ],
       "payments": [],
-      "finalized_at": "2026-12-17T21:57:13+00:00",
-      "created_at": "2026-12-17T21:57:13+00:00"
+      "history": [],
+      "expires_at": null,
+      "finalized_at": "2026-12-24T18:55:14+00:00",
+      "created_at": "2026-12-24T18:55:14+00:00"
     }
   }
 }

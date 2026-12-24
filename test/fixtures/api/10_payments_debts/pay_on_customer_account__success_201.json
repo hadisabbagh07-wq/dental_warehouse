@@ -12,7 +12,7 @@
     "code": 201,
     "message": "تمت الإضافة بنجاح.",
     "data": {
-      "id": 11,
+      "id": 12,
       "customer": {
         "id": 11,
         "name": "د. ياسر عبد الله"
@@ -20,13 +20,13 @@
       "currency": "syp",
       "amount": 1000,
       "value": {
-        "usd": 7.5188,
+        "usd": 7.58,
         "syp": 1000
       },
       "exchange_rate": 133,
       "method": "cash",
       "note": null,
-      "paid_at": "2026-12-17T21:57:14+00:00",
+      "paid_at": "2026-12-24T18:55:15+00:00",
       "is_voided": false,
       "voided_at": null,
       "void_reason": null,
@@ -34,7 +34,14 @@
         {
           "invoice_id": 13,
           "invoice_number": "INV-202612-00013",
-          "amount_usd": 2.8
+          "amount_usd": 3.45,
+          "amount_syp": 460
+        },
+        {
+          "invoice_id": 22,
+          "invoice_number": "INV-202612-00022",
+          "amount_usd": 3.45,
+          "amount_syp": 450
         }
       ]
     }

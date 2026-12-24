@@ -1,0 +1,21 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/draft/{{invoice_id}}/items/{{invoice_item_id}}",
+  "request_body": {
+    "price_tier": "second"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "القيمة المختارة لحقل فئة السعر غير صالحة.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "price_tier": [
+          "القيمة المختارة لحقل فئة السعر غير صالحة."
+        ]
+      }
+    }
+  }
+}

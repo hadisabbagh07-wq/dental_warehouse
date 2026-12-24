@@ -27,8 +27,9 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 /// totals, conversions (at [usdToSyp]) and settlements are worked out here;
 /// the app never does this maths.
 ///
-/// Like Laravel today, a worker gets `403 forbidden` on price edits, item
-/// returns, draft cancel, another worker's invoice and customer accounts.
+/// Like Laravel, a worker gets `403 forbidden` on price edits, item
+/// returns, another worker's invoice or draft and customer accounts. A
+/// draft expires [draftLifetime] after it was opened.
 /// Stand-in for the cost check: a price below half the list price is
 /// `422 below_cost`.
 final class FakeSalesRepo
@@ -60,9 +61,9 @@ final class FakeSalesRepo
   final int usdToSyp;
   final Duration latency;
 
-  /// False plays v12: one `price_tier` per invoice, none on the lines.
-  /// True plays the target contract: each line has its own, the invoice
-  /// none (docs/api_contract.md "Target: line prices").
+  /// True plays v14: each line has its own `price_tier`. False plays the
+  /// server before it: one per invoice, none on the lines (PR 65 of phase
+  /// 10 removes it with the invoice switch).
   final bool linePrices;
 
   /// When true every call fails with an [ApiErrorType.network] error.
@@ -79,6 +80,7 @@ final class FakeSalesRepo
   static const demoSellerId = 1;
   static const demoSellerName = 'سامر الخطيب';
   static const returnWindowDays = 30;
+  static const draftLifetime = Duration(minutes: 120);
 
   final _products = <int, ProductModel>{};
   final _stock = <int, int>{};
@@ -148,7 +150,9 @@ final class FakeSalesRepo
   /// The invoice, or why the user can't have it.
   ApiResult<_Invoice> _visible(int id, {bool draftRoute = false}) {
     final found = _invoices[id];
-    if (found == null || (draftRoute && found.status != InvoiceStatus.draft)) {
+    if (found == null ||
+        (draftRoute &&
+            (found.status != InvoiceStatus.draft || _expired(found)))) {
       return Failure(draftRoute ? _draftNotFound : _notFound);
     }
     if (!_isAdmin && found.sellerId != _user()!.id.value) {
@@ -156,6 +160,11 @@ final class FakeSalesRepo
     }
     return Success(found);
   }
+
+  static DateTime _expiresAt(_Invoice draft) =>
+      draft.createdAt.add(draftLifetime);
+
+  bool _expired(_Invoice draft) => !_now().isBefore(_expiresAt(draft));
 
   Future<ApiResult<InvoiceModel>> _onDraft(
     int id,
@@ -269,7 +278,7 @@ final class FakeSalesRepo
     int itemId,
     PriceTier tier,
   ) => _onDraft(id, (draft) {
-    // v12's route takes only a quantity.
+    // Before v14 the route takes only a quantity.
     if (!linePrices) return Failure(_invalid('quantity', 'الكمية مطلوبة.'));
     final line = draft.items.where((i) => i.id == itemId).firstOrNull;
     if (line == null) return const Failure(_notFound);
@@ -332,9 +341,9 @@ final class FakeSalesRepo
           }
           draft.customer = customer;
         }
-        if (request.priceTier case final tier? when !linePrices) {
-          // v12: lines still on list price move to the new tier's price; a
-          // price edited by hand stays.
+        if (request.priceTier case final tier?) {
+          // Every line moves to the new tier's list price; a price edited by
+          // hand stays.
           draft.tier = tier;
           for (final line in draft.items) {
             final edited = line.adjusted != line.real;
@@ -375,7 +384,13 @@ final class FakeSalesRepo
   Future<ApiResult<InvoiceModel>> finalize(int id, FinalizeRequest request) =>
       _onDraft(id, (draft) {
         if (draft.items.isEmpty) {
-          return Failure(_invalid('items', 'أضف منتجاً واحداً على الأقل.'));
+          return Failure(
+            _invalid(
+              'items',
+              'أضف منتجاً واحداً على الأقل.',
+              code: ApiCodes.invoiceEmpty,
+            ),
+          );
         }
         if (request.paymentMode != PaymentMode.full && draft.customer == null) {
           return Failure(
@@ -411,7 +426,6 @@ final class FakeSalesRepo
 
   @override
   Future<ApiResult<InvoiceModel>> cancel(int id) => _onDraft(id, (draft) {
-    if (!_isAdmin) return const Failure(_forbidden);
     for (final line in draft.items) {
       _stock[line.productId] = stockOf(line.productId) + line.quantity;
     }
@@ -525,7 +539,11 @@ final class FakeSalesRepo
     final count = quantity ?? line.returnable;
     if (count < 1 || count > line.returnable) {
       return Failure(
-        _invalid('quantity', 'الكمية القابلة للإرجاع ${line.returnable}.'),
+        _invalid(
+          'quantity',
+          'الكمية القابلة للإرجاع ${line.returnable}.',
+          code: ApiCodes.returnQuantityExceeded,
+        ),
       );
     }
     final open = _returns
@@ -580,7 +598,13 @@ final class FakeSalesRepo
         .firstOrNull;
     if (old.status != InvoiceStatus.finalized || ret == null) {
       return Failure(
-        _invalid('invoice', 'هذه الفاتورة استُبدلت أو لا يوجد ما يُرجع منها.'),
+        _invalid(
+          'invoice',
+          'هذه الفاتورة استُبدلت أو لا يوجد ما يُرجع منها.',
+          code: old.status == InvoiceStatus.replaced
+              ? ApiCodes.invoiceReplaced
+              : null,
+        ),
       );
     }
     if (request.settlement == ReturnSettlement.refund &&
@@ -678,7 +702,11 @@ final class FakeSalesRepo
     }
     if (request.amount.units > _side(due, currency)) {
       return Failure(
-        _invalid('amount', 'المبلغ أكبر من المتبقي على الفاتورة.'),
+        _invalid(
+          'amount',
+          'المبلغ أكبر من المتبقي على الفاتورة.',
+          code: ApiCodes.amountExceedsDue,
+        ),
       );
     }
     // Paying the whole rest in one currency clears both sides.
@@ -733,7 +761,11 @@ final class FakeSalesRepo
       case PaymentStatusChange.paid:
         if (invoice.due.usd.units <= 0) {
           return Failure(
-            _invalid('payment_status', 'الفاتورة مدفوعة بالكامل أصلاً.'),
+            _invalid(
+              'payment_status',
+              'الفاتورة مدفوعة بالكامل أصلاً.',
+              code: ApiCodes.alreadyPaid,
+            ),
           );
         }
         // One payment for everything still due.
@@ -902,11 +934,11 @@ final class FakeSalesRepo
       invoiceNumber: i.number,
       status: i.status,
       statusLabel: _statusLabels[i.status],
-      priceTier: linePrices ? null : i.tier,
+      priceTier: i.tier,
       exchangeRate: _rate,
       customer: i.customer,
       seller: PersonRefModel(id: i.sellerId, name: i.sellerName),
-      // Admins and workers get no list prices (`real`): v12.
+      // Admins and workers get no list prices (`real`).
       totals: InvoiceTotalsModel(adjusted: adjusted),
       payment: InvoicePaymentInfoModel(
         status: i.paymentStatus,
@@ -971,6 +1003,8 @@ final class FakeSalesRepo
                 ),
             ]
           : const [],
+      paymentStatus: i.paymentStatus,
+      expiresAt: i.status == InvoiceStatus.draft ? _expiresAt(i) : null,
       finalizedAt: i.finalizedAt,
       createdAt: i.createdAt,
     );
@@ -1227,7 +1261,7 @@ final class _Invoice {
   String? notes;
   InvoiceStatus status = InvoiceStatus.draft;
 
-  /// v12: the price tier of the whole invoice.
+  /// The price tier of the whole invoice.
   PriceTier tier = PriceTier.first;
   DateTime? finalizedAt;
   DateTime? dueDate;

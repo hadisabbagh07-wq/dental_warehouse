@@ -16,9 +16,9 @@
       {
         "barcode": "6291000000356",
         "quantity": 10,
-        "unit_cost": 10.5,
-        "first_price": 16,
-        "second_price": 14.5
+        "unit_cost": 4.2,
+        "first_price": 6.5,
+        "second_price": 5.4
       }
     ]
   },

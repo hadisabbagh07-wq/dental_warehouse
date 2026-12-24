@@ -1,0 +1,16 @@
+{
+  "method": "DELETE",
+  "path": "/invoices/{{invoice_id}}/items/{{second_item_id}}",
+  "request_body": {
+    "reason": "رجّع الصنف"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "تعديل الفاتورة بعد إنهائها للسوبر أدمن بس.",
+    "data": {
+      "error_code": "invoice_edit_forbidden"
+    }
+  }
+}

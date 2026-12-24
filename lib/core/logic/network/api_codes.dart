@@ -13,6 +13,11 @@ abstract final class ApiCodes {
   static const insufficientStock = 'insufficient_stock';
   static const belowCost = 'below_cost';
   static const customerRequired = 'customer_required';
+  static const invoiceEmpty = 'invoice_empty';
+  static const invoiceReplaced = 'invoice_replaced';
+  static const returnQuantityExceeded = 'return_quantity_exceeded';
+  static const amountExceedsDue = 'amount_exceeds_due';
+  static const alreadyPaid = 'already_paid';
   static const returnWindowClosed = 'return_window_closed';
   static const tooManyRequests = 'too_many_requests';
   static const serviceBusy = 'service_busy';

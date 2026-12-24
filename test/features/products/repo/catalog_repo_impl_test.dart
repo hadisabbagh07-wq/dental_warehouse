@@ -147,7 +147,7 @@ void main() {
     expect(page.items.first.productCode, 'MED-005');
     expect(page.items.first.category.key, 'human');
     expect(page.items.first.category.parent, isNull);
-    expect(page.pagination.perPage, 5);
+    expect(page.pagination.perPage, 15);
 
     for (final name in [
       '04_products_stock/show_product__success_200',
@@ -186,7 +186,7 @@ void main() {
     ).categories()).dataOrNull!;
     expect(tree.first.name, 'بشري');
     expect(tree.first.key, 'human');
-    expect(tree, hasLength(6));
+    expect(tree, hasLength(3));
   });
 
   test('the cache never holds a cost price', () async {

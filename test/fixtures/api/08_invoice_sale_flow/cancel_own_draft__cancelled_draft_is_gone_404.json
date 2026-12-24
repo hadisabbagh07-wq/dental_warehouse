@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{cancel_invoice_id}}/cancel",
+  "request_body": {
+    "reason": "الزبون ما بدو"
+  },
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "هي المسودة انلغت، افتح فاتورة جديدة.",
+    "data": {
+      "error_code": "draft_not_found"
+    }
+  }
+}

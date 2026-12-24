@@ -55,7 +55,7 @@ void main() {
     );
   });
 
-  test('open and update send only what is set, with the v12 price tier', () {
+  test('open and update send only what is set', () {
     expect(const UpdateDraftRequest(notes: 'تسليم بكرا').toJson(), {
       'notes': 'تسليم بكرا',
     });
@@ -67,18 +67,22 @@ void main() {
       {'customer_id': 4, 'price_tier': 'second'},
     );
     expect(
-      const UpdateDraftRequest(priceTier: PriceTier.first).toJson(),
-      _body('$_sale/6_change_price_tier_reprices_items__success_200'),
+      const UpdateDraftRequest(
+        priceTier: PriceTier.first,
+        notes: 'تسليم بكرا',
+      ).toJson(),
+      _body('$_sale/8_change_the_price_of_all_lines__success_200'),
     );
     expect(const OpenDraftRequest(priceTier: PriceTier.first).toJson(), {
       'price_tier': 'first',
     });
   });
 
-  test('switch one line to its other price (target contract)', () {
-    expect(const LinePriceTierRequest(PriceTier.second).toJson(), {
-      'price_tier': 'second',
-    });
+  test('switch one line to its other price', () {
+    expect(
+      const LinePriceTierRequest(PriceTier.second).toJson(),
+      _body('$_sale/6_change_the_price_of_one_line__success_200'),
+    );
     expect(const LinePriceTierRequest(PriceTier.first).toJson(), {
       'price_tier': 'first',
     });
@@ -95,8 +99,8 @@ void main() {
           ),
         ],
       ).toJson(),
-      _body('$_sale/8_adjust_prices_admin__success_200', {
-        '{{removable_item_id}}': 34,
+      _body('$_sale/10_adjust_prices_admin__success_200', {
+        '{{second_item_id}}': 34,
       }),
     );
     expect(
@@ -114,7 +118,7 @@ void main() {
         paymentMode: PaymentMode.full,
         paymentCurrency: MoneyCurrency.syp,
       ).toJson(),
-      _body('$_sale/9_finalize_full_syp__success_200'),
+      _body('$_sale/11_finalize_full_syp__success_200'),
     );
   });
 
@@ -163,8 +167,8 @@ void main() {
   test('pay an invoice', () {
     expect(
       PayInvoiceRequest(
-        amount: MoneyValue.parse('5', Currency.usd),
-        currency: MoneyCurrency.usd,
+        amount: MoneyValue.parse('1000', Currency.syp),
+        currency: MoneyCurrency.syp,
       ).toJson(),
       _body('10_payments_debts/pay_invoice__success_201'),
     );
@@ -198,7 +202,7 @@ void _paymentStatusTests() {
   test('PaymentStatusRequest.paid equals the collection body', () {
     expect(
       const PaymentStatusRequest.paid(currency: MoneyCurrency.syp).toJson(),
-      apiFixture('$folder/change_payment_status_paid_debt__mark_as_paid_200')
+      apiFixture('$folder/change_payment_status_paid_debt__success_200')
           .requestBody,
     );
   });

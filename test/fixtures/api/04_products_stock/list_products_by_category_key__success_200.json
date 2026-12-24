@@ -17,12 +17,22 @@
           "barcode": "6291000000325",
           "description": "غسول فم بالنعناع",
           "image_url": "http://127.0.0.1:8000/images/products/care-004.jpg",
+          "images": [
+            {
+              "id": 26,
+              "url": "http://127.0.0.1:8000/images/products/care-004.jpg",
+              "sort_order": 0,
+              "is_primary": true
+            }
+          ],
+          "category_key": "dental",
           "category": {
             "id": 3,
             "key": "dental",
             "name": "أسنان",
             "parent": null
           },
+          "price_currency": "usd",
           "prices": {
             "first": {
               "usd": 3.4,
@@ -33,11 +43,18 @@
               "syp": 370
             }
           },
+          "missing_prices": [],
+          "first_max_discount_percent": null,
+          "second_max_discount_percent": null,
+          "min_prices": {
+            "first": null,
+            "second": null
+          },
           "stock_quantity": 69,
           "min_stock_alert": 10,
           "is_low_stock": false,
           "is_active": true,
-          "created_at": "2026-12-17T21:57:03+00:00"
+          "created_at": "2026-12-24T18:55:08+00:00"
         },
         {
           "id": 25,
@@ -47,27 +64,44 @@
           "barcode": "6291000000318",
           "description": "معجون للأسنان الحساسة",
           "image_url": "http://127.0.0.1:8000/images/products/care-003.jpg",
+          "images": [
+            {
+              "id": 25,
+              "url": "http://127.0.0.1:8000/images/products/care-003.jpg",
+              "sort_order": 0,
+              "is_primary": true
+            }
+          ],
+          "category_key": "dental",
           "category": {
             "id": 3,
             "key": "dental",
             "name": "أسنان",
             "parent": null
           },
+          "price_currency": "usd",
           "prices": {
             "first": {
               "usd": 2.5,
               "syp": 330
             },
             "second": {
-              "usd": 2,
+              "usd": 2.0,
               "syp": 270
             }
+          },
+          "missing_prices": [],
+          "first_max_discount_percent": null,
+          "second_max_discount_percent": null,
+          "min_prices": {
+            "first": null,
+            "second": null
           },
           "stock_quantity": 113,
           "min_stock_alert": 20,
           "is_low_stock": false,
           "is_active": true,
-          "created_at": "2026-12-17T21:57:03+00:00"
+          "created_at": "2026-12-24T18:55:08+00:00"
         }
       ],
       "pagination": {

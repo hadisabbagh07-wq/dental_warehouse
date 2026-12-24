@@ -9,10 +9,10 @@
     "message": "تم العثور على المنتج «بانادول 500 ملغ (24 مضغوطة)».",
     "data": {
       "found": true,
-      "method": "barcode",
-      "confidence": 1,
-      "barcode_read": "6291000000103",
-      "reason": null,
+      "method": "ai",
+      "confidence": 0.93,
+      "barcode_read": null,
+      "reason": "اسم المنتج والتركيز ظاهرين على العلبة.",
       "product": {
         "id": 1,
         "name": "بانادول 500 ملغ (24 مضغوطة)",
@@ -21,6 +21,22 @@
         "barcode": "6291000000103",
         "description": "باراسيتامول لتسكين الألم وخفض الحرارة",
         "image_url": "http://127.0.0.1:8000/images/products/med-001.jpg",
+        "images": [
+          {
+            "id": 1,
+            "url": "http://127.0.0.1:8000/images/products/med-001.jpg",
+            "sort_order": 0,
+            "is_primary": true
+          }
+        ],
+        "category_key": "human",
+        "category": {
+          "id": 1,
+          "key": "human",
+          "name": "بشري",
+          "parent": null
+        },
+        "price_currency": "usd",
         "prices": {
           "first": {
             "usd": 0.95,
@@ -31,11 +47,18 @@
             "syp": 100
           }
         },
+        "missing_prices": [],
+        "first_max_discount_percent": null,
+        "second_max_discount_percent": null,
+        "min_prices": {
+          "first": null,
+          "second": null
+        },
         "stock_quantity": 318,
         "min_stock_alert": 40,
         "is_low_stock": false,
         "is_active": true,
-        "created_at": "2026-12-17T21:57:03+00:00"
+        "created_at": "2026-12-23T09:07:24+00:00"
       },
       "candidates": [],
       "matches": [
@@ -46,7 +69,8 @@
           "product_code": "MED-001",
           "manufacturer": "GSK",
           "barcode": "6291000000103",
-          "confidence": 1,
+          "category_key": "human",
+          "confidence": 0.93,
           "stock_quantity": 318,
           "prices": {
             "first": {

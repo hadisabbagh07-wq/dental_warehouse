@@ -1,0 +1,18 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/{{invoice_id}}/items/{{invoice_item_id}}",
+  "request_body": {
+    "quantity": 6,
+    "adjusted_unit_price": 2.1,
+    "reason": "الزبون زاد الكمية"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "تعديل الفاتورة بعد إنهائها للسوبر أدمن بس.",
+    "data": {
+      "error_code": "invoice_edit_forbidden"
+    }
+  }
+}

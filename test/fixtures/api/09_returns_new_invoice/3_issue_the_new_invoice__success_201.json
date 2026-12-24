@@ -8,10 +8,10 @@
   "response": {
     "success": true,
     "code": 201,
-    "message": "انلغت الفاتورة INV-202612-00014 وطلعت الفاتورة الجديدة INV-202612-00016.",
+    "message": "انلغت الفاتورة INV-202612-00014 وطلعت الفاتورة الجديدة INV-202612-00019.",
     "data": {
-      "id": 16,
-      "invoice_number": "INV-202612-00016",
+      "id": 19,
+      "invoice_number": "INV-202612-00019",
       "status": "final",
       "status_label": "نهائية",
       "price_tier": "first",
@@ -31,30 +31,33 @@
       },
       "totals": {
         "adjusted": {
-          "usd": 28,
-          "syp": 3720
+          "usd": 30.8,
+          "syp": 4090
         }
       },
+      "payment_status": "unpaid",
+      "payment_status_label": "دين",
       "payment": {
-        "status": "partial",
+        "status": "unpaid",
+        "status_label": "دين",
         "paid": {
-          "usd": 15.0649,
-          "syp": 2001.48
+          "usd": 0.0,
+          "syp": 0
         },
         "due": {
-          "usd": 12.9351,
-          "syp": 1718.52
+          "usd": 30.8,
+          "syp": 4090
         },
-        "summary": "دفع 15.06 من 28 $ (2001.48 من 3720 ل.س)",
+        "summary": "دفع 0 من 30.8 $ (0 من 4090 ل.س)",
         "due_date": "2026-12-31",
         "is_overdue": false
       },
       "returns": {
         "window_days": 30,
-        "deadline": "2027-01-16T23:59:59+00:00",
+        "deadline": "2027-01-23T23:59:59+00:00",
         "is_window_open": true,
         "returned": {
-          "usd": 0,
+          "usd": 0.0,
           "syp": 0
         }
       },
@@ -70,38 +73,47 @@
       "notes": "بدل الفاتورة INV-202612-00014 (مرتجع)",
       "items": [
         {
-          "id": 38,
+          "id": 41,
           "product_id": 19,
           "product_name": "جهاز قياس ضغط ديجيتال",
           "quantity": 1,
+          "price_tier": "first",
+          "category_key": "medical_devices",
           "returned_quantity": 0,
           "returnable_quantity": 1,
           "adjusted_unit_price": {
-            "usd": 28,
+            "usd": 28.0,
             "syp": 3720
           },
           "adjusted_line_total": {
-            "usd": 28,
+            "usd": 28.0,
             "syp": 3720
+          }
+        },
+        {
+          "id": 42,
+          "product_id": 9,
+          "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
+          "quantity": 1,
+          "price_tier": "second",
+          "category_key": "pharmacists",
+          "returned_quantity": 0,
+          "returnable_quantity": 1,
+          "adjusted_unit_price": {
+            "usd": 2.8,
+            "syp": 370
+          },
+          "adjusted_line_total": {
+            "usd": 2.8,
+            "syp": 370
           }
         }
       ],
-      "payments": [
-        {
-          "payment_id": 9,
-          "amount": {
-            "usd": 15.0649,
-            "syp": 2001.48
-          },
-          "currency": "syp",
-          "original_amount": 2000,
-          "method": "cash",
-          "paid_at": "2026-12-17T21:57:13+00:00",
-          "is_voided": false
-        }
-      ],
-      "finalized_at": "2026-12-17T21:57:13+00:00",
-      "created_at": "2026-12-17T21:57:14+00:00"
+      "payments": [],
+      "history": [],
+      "expires_at": null,
+      "finalized_at": "2026-12-24T18:55:14+00:00",
+      "created_at": "2026-12-24T18:55:15+00:00"
     }
   }
 }

@@ -43,7 +43,7 @@ void main() {
     expect(p.statusLabel, 'مُدخلة للمستودع');
     expect(p.supplierName, 'شركة الأمل للتجهيزات الطبية');
     expect(p.supplierInvoiceNumber, 'A-7781');
-    expect(p.purchasedAt, DateTime.parse('2026-12-17'));
+    expect(p.purchasedAt, DateTime.parse('2026-12-24'));
     expect(p.currency, MoneyCurrency.usd);
     expect(p.exchangeRate, _syp('133'));
     expect(p.itemsCount, 2);
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('cost amounts are never read: toJson carries no cost key', () {
-    final p = _purchase('show_purchase_invoice__admin_200');
+    final p = _purchase('show_purchase_invoice__admin_no_amounts_200');
     final json = p.toJson();
     expect(json.containsKey('total'), isFalse);
     final line = p.items.first.toJson();
@@ -65,7 +65,7 @@ void main() {
 
   test('a list page has no lines', () {
     final page = PageData.fromJson(
-      apiData('$_folder/list_purchase_invoices__admin_200')!
+      apiData('$_folder/list_purchase_invoices__success_200')!
           as Map<String, Object?>,
       (row) => PurchaseModel.fromJson(row! as Map<String, Object?>),
     );
@@ -80,7 +80,7 @@ void main() {
     expect(cancelled.status, PurchaseStatus.cancelled);
     expect(cancelled.cancelledAt, isNotNull);
     final unknown = PurchaseModel.fromJson({
-      ...apiData('$_folder/show_purchase_invoice__admin_200')!
+      ...apiData('$_folder/show_purchase_invoice__admin_no_amounts_200')!
           as Map<String, Object?>,
       'status': 'draft',
     });
@@ -103,9 +103,9 @@ void main() {
           PurchaseLineRequest(
             barcode: '6291000000356',
             quantity: 10,
-            unitCost: _usd('10.5'),
-            firstPrice: _usd('16'),
-            secondPrice: _usd('14.5'),
+            unitCost: _usd('4.2'),
+            firstPrice: _usd('6.5'),
+            secondPrice: _usd('5.4'),
           ),
         ],
       );

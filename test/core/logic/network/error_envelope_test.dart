@@ -23,9 +23,6 @@ void main() {
 
   final errors = allApiFixtures().where((f) => f.status >= 400).toList();
 
-  // v12's "return_window_closed" example answers validation_failed (a
-  // replaced invoice), so that code has no example of its own (Backend
-  // follow-ups). invoice_edit_forbidden is new in v12.
   test('the collection has error examples for every error_code', () {
     final codes = {
       for (final f in errors)
@@ -42,7 +39,28 @@ void main() {
       'draft_not_found',
       'insufficient_stock',
       'below_cost',
+      'below_min_price',
+      'price_missing',
+      'price_tier_draft_only',
       'customer_required',
+      'customer_has_debt',
+      'invoice_empty',
+      'invoice_replaced',
+      'invoice_cancelled',
+      'invoice_has_payments',
+      'return_window_closed',
+      'return_quantity_exceeded',
+      'amount_exceeds_due',
+      'already_paid',
+      'payment_already_voided',
+      'too_many_images',
+      'purchase_already_cancelled',
+      'category_not_empty',
+      'import_file_invalid',
+      'import_has_errors',
+      'account_disabled',
+      'cannot_change_own_account',
+      'method_not_allowed',
       'too_many_requests',
       'service_busy',
       'server_error',
@@ -98,14 +116,14 @@ void main() {
     expect(expired.code, 'unauthenticated');
   });
 
-  test('field errors keep Laravel keys such as items.3.quantity', () {
+  test('field errors keep Laravel keys such as items.0.quantity', () {
     final error = handle(
       apiFixture(
         '15_error_codes_reference/'
         'insufficient_stock_422_quantity_above_stock__insufficient_stock_422',
       ),
     );
-    expect(error.errorsFor('items.3.quantity'), ['المتاح: 23']);
+    expect(error.errorsFor('items.0.quantity'), ['المتاح: 23']);
   });
 
   test('the top-level int code is the status, never a reason', () {

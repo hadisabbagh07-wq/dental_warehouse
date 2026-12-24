@@ -1,11 +1,13 @@
 # API contract (Laravel)
 
 Source of truth: the backend's Postman collection "MedicalWarehouse-Full-API"
-v12 (2026-12-17, 114 requests). This file writes down the part the mobile app
+v14 (2026-12-24, 159 requests). This file writes down the part the mobile app
 uses, with the exact Laravel names. If this file and the collection differ,
 the collection wins and this file is fixed. Decisions: ADR-0005 (envelope,
-server money) and ADR-0006 (v12: two prices, category keys, roles, payment
-status, purchases). What Laravel still has to change is listed under
+server money), ADR-0006 (two prices, category keys, roles, payment status,
+purchases) and ADR-0008 (v14: a price per line, missing prices, max discount,
+draft expiry, scan). A part marked "app: PR NN" is live on the server and
+reaches the screens in that PR. What Laravel still has to change is listed under
 "Backend follow-ups" at the end.
 
 Contract tests feed the collection's example responses to every `RepoImpl`
@@ -60,19 +62,20 @@ Dart: `PageData<T> { List<T> items; Pagination pagination }`,
 Every amount is sent in both currencies:
 
 ```json
-{ "usd": 57.8556, "syp": 7710 }
+{ "usd": 9.26, "syp": 1220 }
 ```
 
 - The server computes and rounds both values. The app never converts,
   adds, multiplies or rounds them.
-- Product prices in SYP come rounded to the nearest 10 (`230`, `190`).
-  Invoice and payment amounts may still have USD with 4 decimals
-  (`57.8556`; follow-up 9).
+- USD always has 2 decimals. SYP is rounded to the nearest 10, **except**
+  the price of a product priced in SYP (`price_currency: "syp"`): it stays
+  exactly as typed (`186`), and its `min_prices` may have decimals
+  (`1309.5`). A payment in SYP is stored exactly.
 - Values are JSON numbers. The app parses each through its decimal text into
   an integer, never through `double`.
-- Display only: USD with 2 decimals (`$57.86`), SYP with no decimals
-  (`7,710 ل.س`). This is formatting, not rounding of the value.
-- One comparison is allowed (ADR-0006): the 25% discount warning compares
+- Display only: USD with 2 decimals (`$9.26`), SYP with no decimals
+  (`1,220 ل.س`). This is formatting, not rounding of the value.
+- One comparison is allowed (ADR-0006, ADR-0008): the discount warning compares
   the new unit price with the list price, both server values, on exact
   integers. It never produces an amount.
 - Dart: `MoneyPair { MoneyValue usd; MoneyValue syp }`.
@@ -85,14 +88,15 @@ place (`core/logic/business/permissions/`); the server stays the authority.
 | | Worker | Admin |
 | --- | --- | --- |
 | Catalog, product details, scan, photo | yes | yes |
-| Sell: draft, add, quantity, invoice tier, finalize full / debt | yes | yes |
+| Sell: draft, add, quantity, price of a line, finalize full / debt | yes | yes |
 | Edit a line price in a draft (25% warning) | no | yes |
-| Cancel a draft | no (follow-up 1) | yes |
-| Cancel a final invoice | no | no (dashboard only, follow-up 6) |
+| Cancel a draft | own drafts (app: PR 66) | yes |
+| Cancel a final invoice | no | no (super admin, dashboard only) |
 | Edit a final invoice | no | no (`invoice_edit_forbidden`) |
 | Invoices | own only | all |
 | Returns (tap items, reissue) | no | yes |
 | "تسديد دين" (`POST /invoices/{id}/payments`) | no | yes |
+| Daily sales (app: PR 64) | own total | total and a row per seller |
 | Payment status (paid / debt) | no | yes |
 | Customers: list, add | yes | yes |
 | Customers: edit, delete, account | no | yes |
@@ -114,18 +118,33 @@ is `message`. Bodies are never logged.
 | 401 | `invalid_credentials` | Wrong email/password on `POST /auth/login` | Login form error; **not** a session expiry |
 | 401 | `unauthenticated` | Missing, expired or revoked token | Clear the session, go to login |
 | 403 | `forbidden` | Role not allowed | Message; specific texts below |
+| 403 | `account_disabled` | The account was deactivated | Sign out, "تم إيقاف هذا الحساب" (app: PR 63) |
 | 403 | `invoice_edit_forbidden` | Editing a final invoice (super admin only) | "لا يمكن تعديل فاتورة نهائية" |
 | 404 | `not_found` | Missing record or route (message names it) | Not-found state |
 | 404 | `product_not_found` | Unknown product id, barcode or code; unknown purchase line barcode (`errors["items.N.barcode"]`) | "Search by name" offer on scan; line error on a purchase |
-| 404 | `draft_not_found` | Unknown draft, or the invoice is no longer a draft | Drop the stored draft id, start over |
+| 404 | `draft_not_found` | Unknown, cancelled or expired draft | Drop the stored draft id; "انتهت صلاحية هذه الفاتورة" with a new-invoice button (app: PR 66) |
+| 405 | `method_not_allowed` | Wrong HTTP method | Message |
 | 422 | `validation_failed` | Any FormRequest failure; `errors` per field | Field errors in forms; otherwise the message |
 | 422 | `insufficient_stock` | Quantity above stock; key `quantity` or `items.{i}.quantity` | Line error |
 | 422 | `below_cost` | Price under cost (only super admin may); message has no figure | Line error |
 | 422 | `customer_required` | Debt without a customer | Ask for a customer |
+| 422 | `price_missing` | The product has no price in this tier | Message |
+| 422 | `below_min_price` | Price under the max discount (super admin exempt) | Message (app: PR 69) |
+| 422 | `price_tier_draft_only` | `price_tier` on a final invoice | Message |
+| 422 | `invoice_empty` | Finalize a draft without lines | Message |
+| 422 | `invoice_replaced`, `invoice_cancelled` | Acting on a replaced or cancelled invoice | Message |
+| 422 | `invoice_has_payments` | Cancel an invoice that still has payments | Message |
 | 422 | `return_window_closed` | Return after `returns.window_days` | Message |
+| 422 | `return_quantity_exceeded` | Returning more than is left on the line | Message |
+| 422 | `amount_exceeds_due` | Paying more than due; key `amount` | Field error |
+| 422 | `already_paid` | Paying a paid invoice; key `invoice` or `payment_status` | Message |
+| 422 | `too_many_images` | More than 6 photos | Message |
 | 429 | `too_many_requests` | Throttling (login 5/min); `Retry-After` header | Message with wait |
-| 503 | `service_busy` | Image recognition (Gemini) down | Retry later; barcode still works |
+| 503 | `service_busy` | Image recognition down or not configured | Retry later; barcode still works |
 | 500 | `server_error` | Anything unexpected | Generic error + retry |
+
+Dashboard-only codes the app never meets are not listed (`category_not_empty`,
+`import_*`, `customer_has_debt` has its own message on delete, …).
 
 A worker never sees the actions Laravel forbids them (roles table above). If
 a `403` still arrives, the app shows:
@@ -160,11 +179,11 @@ Inside a product:
 
 - The six main categories have a fixed `key`: `human | labs | dental |
   pharmacists | braces | medical_devices`. A main category created later
-  may have `key: null` (follow-up 7).
+  has `key: null` and its own price labels.
 - Subcategories have `key: null`; their main key is `parent.key`.
-- Target (not in v12): `first_price_label` and `second_price_label`, nullable
-  strings on a category, on its `parent` and on every node of the category
-  tree (follow-up 12). The app reads them when they are there.
+- `first_price_label` and `second_price_label` are on every main category of
+  the category tree; the short `category` inside a product does not carry
+  them. The app reads them wherever they are sent.
 - `parent` is `null` for a main category.
 - Main key of a product: `category.key ?? category.parent?.key`.
 
@@ -173,7 +192,7 @@ Inside a product:
 One function, `priceLabelsFor`, names each of the two prices with the first
 of these that is there:
 
-1. the category's own `first_price_label` / `second_price_label` (target);
+1. the category's own `first_price_label` / `second_price_label`;
 2. its parent's;
 3. the built-in table by main key, `KPriceLabels`:
 
@@ -194,11 +213,11 @@ of these that is there:
   resort for a product whose main key is `null` or unknown.
 - Product cards, product details, catalog filters and every sale line use
   these names. The server's `*_tier_label` texts are parsed, never shown.
-- Invoice lines are named from `items[].category_key` (target contract
-  below). v12 does not send it: the app fills it from the cached product
-  with the same id, else "سعر 1" / "سعر 2". A name from the server also
-  comes from that cached product, because lines do not carry it. Search results carry no
-  category yet (follow-up 8).
+- Invoice lines are named from `items[].category_key`. It is `null` when the
+  main category has no key: the app then uses the cached product with the
+  same id, else "سعر 1" / "سعر 2". A name from the server also comes from
+  that cached product, because lines do not carry it. Search results carry
+  `category_key` too.
 
 ### Product
 
@@ -207,21 +226,37 @@ of these that is there:
   "manufacturer": "Asia Pharma", "barcode": "6291000000134",
   "description": "مضاد حيوي واسع الطيف",
   "image_url": "http://127.0.0.1:8000/images/products/med-004.jpg",
+  "images": [ { "id": 4, "url": "http://127.0.0.1:8000/images/products/med-004.jpg",
+                "sort_order": 0, "is_primary": true } ],
+  "category_key": "human",
   "category": { "id": 1, "key": "human", "name": "بشري", "parent": null },
+  "price_currency": "usd",
   "prices": { "first": {"usd":1.75,"syp":230}, "second": {"usd":1.4,"syp":190} },
+  "missing_prices": [],
+  "first_max_discount_percent": null, "second_max_discount_percent": null,
+  "min_prices": { "first": null, "second": null },
   "stock_quantity": 190, "min_stock_alert": 30, "is_low_stock": false,
   "is_active": true, "created_at": "2026-12-17T21:57:03+00:00" }
 ```
 
 - `barcode`, `description`, `image_url`, `manufacturer` may be `null`.
-- Target: `images: [{id, url, sort_order, is_primary}]` (follow-up 13). With
-  two or more the details page shows a gallery; without the key the app uses
-  `image_url`.
-- `prices.cost` is sent to super admins. The app's `ProductPricesModel`
+- `images`: up to 6, by `sort_order`; `image_url` is the primary one. With
+  two or more the details page shows a gallery.
+- `category_key`: the main category's key, `null` when it has none.
+- `price_currency`: `usd` (SYP follows the exchange rate) or `syp` (SYP is
+  fixed, USD is calculated).
+- `missing_prices`: the tiers with no price yet, `["second"]`. Such a price is
+  sent as **0** and cannot be sold (`price_missing`). The app shows "غير محدد"
+  from PR 68 on; until then it shows 0 and the server's message.
+- `first_max_discount_percent`, `second_max_discount_percent`: 0 to 100,
+  `null` = no limit. `min_prices`: the resulting lowest price for workers and
+  admins, a MoneyPair or `null` (app: PR 69).
+- `prices.cost` and `cost_missing` are sent to super admins. The app's `ProductPricesModel`
   has no cost field, so it is never read, shown or cached, for any role.
 - Inactive products (`is_active: false`) are hidden from the catalog and the
   sale.
 - Adding items to a draft lowers `stock_quantity` at once.
+- `GET /products` sends no `price` key; only a search result has one.
 
 ### Search result
 
@@ -230,13 +265,16 @@ of these that is there:
 ```json
 { "id": 20, "name": "جهاز قياس سكر + 10 شرائح", "product_code": "DEV-002",
   "manufacturer": "Accu-Chek", "barcode": "6291000000264",
+  "category_key": "medical_devices",
   "image_url": "http://127.0.0.1:8000/images/products/dev-002.jpg",
   "price": { "tier": "first", "tier_label": "السعر الأول", "usd": 19.5, "syp": 2590 },
+  "price_currency": "usd", "price_missing": false, "min_price": null,
   "stock_quantity": 19, "is_low_stock": false, "is_active": true }
 ```
 
-One price, for the tier asked with `price_tier` (default `first`). No
-category (follow-up 8).
+One price, for the tier asked with `price_tier` (default `first`), with its
+own `price_missing` and `min_price` (MoneyPair or `null`). No `category`
+object, only `category_key`.
 
 ### Customer
 
@@ -246,9 +284,9 @@ category (follow-up 8).
   "address": "دمشق - المالكي", "notes": null, "created_at": "2026-12-17T21:57:11+00:00" }
 ```
 
-- `price_tier`: `first | second`, required by v12. The app always sends
+- `price_tier`: `first | second`, required by the server. The app always sends
   `first` and never reads or shows it: customers have no type and no price
-  of their own (Saleh, 2026-12-22). To be dropped (follow-up 10).
+  of their own (Saleh, 2026-12-22).
 - `shop_name`, `address`, `notes` may be `null`.
 - Inside an invoice the customer has only `id, name, shop_name, price_tier,
   price_tier_label, phone`.
@@ -262,28 +300,31 @@ category (follow-up 8).
   "exchange_rate": 133,
   "customer": { "id": 11, "name": "...", "shop_name": "...", "price_tier": "second", "price_tier_label": "السعر الثاني", "phone": "..." },
   "seller": { "id": 3, "name": "سامر (وركر)" },
-  "totals": { "adjusted": {"usd":57.8556,"syp":7710} },
-  "payment": { "status": "paid", "paid": {"usd":57.8556,"syp":7710}, "due": {"usd":0,"syp":0},
-               "summary": "دفع 57.86 من 57.86 $ (7710 من 7710 ل.س)", "due_date": null, "is_overdue": false },
+  "totals": { "adjusted": {"usd":9.26,"syp":1220} },
+  "payment_status": "paid", "payment_status_label": "مدفوعة",
+  "payment": { "status": "paid", "paid": {"usd":9.26,"syp":1220}, "due": {"usd":0,"syp":0},
+               "summary": "دفع 9.26 من 9.26 $ (1220 من 1220 ل.س)", "due_date": null, "is_overdue": false },
   "returns": { "window_days": 30, "deadline": "2027-01-16T23:59:59+00:00", "is_window_open": true,
                "returned": {"usd":0,"syp":0} },
   "reissue": { "reason": null, "reason_label": null, "replaces": null, "replaced_by": null },
   "notes": "تسليم بكرا",
   "items": [ { "id": 34, "product_id": 2, "product_name": "بروفين 400 ملغ (30 حبة)",
-               "quantity": 2, "returned_quantity": 0, "returnable_quantity": 2,
-               "adjusted_unit_price": {"usd":1.1278,"syp":150},
-               "adjusted_line_total": {"usd":2.2556,"syp":300} } ],
-  "payments": [ { "payment_id": 8, "amount": {"usd":57.8556,"syp":7710}, "currency": "syp",
-                  "original_amount": 7710, "method": "cash",
+               "quantity": 2, "price_tier": "first", "category_key": "human",
+               "returned_quantity": 0, "returnable_quantity": 2,
+               "adjusted_unit_price": {"usd":1.13,"syp":150},
+               "adjusted_line_total": {"usd":2.26,"syp":300} } ],
+  "payments": [ { "payment_id": 8, "amount": {"usd":9.26,"syp":1220}, "currency": "syp",
+                  "original_amount": 1220, "method": "cash",
                   "paid_at": "2026-12-17T21:57:13+00:00", "is_voided": false } ],
-  "finalized_at": "2026-12-17T21:57:13+00:00", "created_at": "2026-12-17T21:57:12+00:00" }
+  "expires_at": null, "finalized_at": "2026-12-17T21:57:13+00:00", "created_at": "2026-12-17T21:57:12+00:00" }
 ```
 
 - `status`: `draft | final | cancelled | replaced`.
-- `price_tier`: `first | second`, per invoice (v12). The app shows it as one
-  switch above the lines. **Target:** each item has its own `price_tier`
-  (see "Target: line prices"); then the app ignores the invoice's value and
-  hides that switch.
+- `items[].price_tier`: the price each line is sold at. The invoice's own
+  `price_tier` is only the last value set for all lines (see "Sale").
+- `expires_at`: when an unfinished draft is dropped and its stock goes back
+  (120 minutes after it was opened); `null` once final or cancelled.
+- `payment_status` repeats `payment.status`.
 - `customer` is `null` for a walk-in sale.
 - Admins and workers get only `totals.adjusted` and the `adjusted_*` line
   amounts. `totals.real`, `real_unit_price` and `real_line_total` are sent
@@ -298,7 +339,7 @@ category (follow-up 8).
   `null`.
 - `returns.deadline` is `null` and `is_window_open` `false` on a draft.
 - List items (`GET /invoices`) have the same keys **without** `items` and
-  `payments`.
+  `payments`. `?status=draft` lists only drafts that have not expired.
 
 ### Return
 
@@ -351,9 +392,8 @@ waiting for reissue.
 
 - `status`: `final | cancelled`. Cancelling is super admin only (not in
   the app).
-- `total`, `unit_cost` and `line_total` are cost amounts. Laravel sends
-  them to admins (follow-up 2); the app parses them as optional and **never
-  shows them**.
+- `total`, `unit_cost` and `line_total` are cost amounts, sent to super
+  admins only. The app does not read them.
 - List items have the same keys without `items`.
 
 ## Endpoints
@@ -406,8 +446,7 @@ subcategory.
   Arabic-aware (prefix, article, taa marbuta), exact barcode and product
   code. The app calls it online with a 300 ms debounce, drops answers to
   older queries, and searches the cached catalog offline. The sale sends
-  the `price_tier` a new line would get (the invoice's on v12, `first` with
-  line prices), the others `first`; the catalog draws each card from the
+  the `price_tier` a new line would get (`first`), the others `first`; the catalog draws each card from the
   cached product with the same id when it has one.
 - `/products/barcode/{code}` accepts a barcode or a product_code. The app
   URL-encodes `code` as one path segment.
@@ -431,8 +470,8 @@ subcategory.
 | `product_code` | optional (server makes `P-00027` style when empty) |
 | `manufacturer`, `barcode`, `description` | optional |
 | `initial_stock`, `min_stock_alert` | optional integers |
-| `image` | optional file (v12: one photo) |
-| `images[]` | **target**: up to 6 files, the main one first (follow-up 13) |
+| `images[]` | optional, up to 6 files (jpg, png, webp; 4 MB each), the main one first |
+| `image` | the older single file; the app still sends this one (app: PR 70) |
 
 `422 validation_failed` with field errors (duplicate `product_code`,
 missing prices). The app shows `cost_price` only while it is typed; after
@@ -447,8 +486,8 @@ empty is not sent, so the server default applies). Checked locally first
 (`ProductDraft`), sent once (never retried), and `422` field errors show
 under their fields. Up to 6 optional photos (camera or photos,
 `image_picker`, ADR-0007), scaled to at most 1600 px, JPEG quality 85. Until
-the server takes `images[]` only the first is sent, as the multipart file
-`image`; without one no `image` part is sent. The saved
+PR 70 only the first is sent, as the multipart file `image`; without one no
+`image` part is sent. The saved
 product opens on its page and joins the device cache.
 
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).
@@ -463,7 +502,7 @@ product opens on its page and joins the device cache.
                  "stock_quantity": 318, "prices": { "first": {…}, "second": {…} }, "image_url": "..." } ] }
 ```
 
-- `method`: `barcode | image`. `confidence` is 0..1.
+- `method`: `barcode | ai`. `confidence` is 0..1.
 - The app lists `matches` (ranked) only and the user confirms one; it
   never adds a product automatically. No match: "لم نتعرّف على المنتج" with
   a "بحث بالاسم" action.
@@ -496,36 +535,48 @@ product opens on its page and joins the device cache.
 | Step | Method | Path | Body |
 | --- | --- | --- | --- |
 | Open | POST | `/invoices/draft` | `{customer_id?, price_tier?, notes?}` |
-| Add item | POST | `/invoices/{id}/items` | `{product_id, quantity}` or `{barcode, quantity}` |
-| Change quantity | PATCH | `/invoices/{id}/items/{item_id}` | `{quantity}` |
-| Remove item | DELETE | `/invoices/{id}/items/{item_id}` (not in the collection; to confirm) | |
-| Change tier / customer / notes | PATCH | `/invoices/{id}` | `{price_tier?, customer_id?, notes?}` |
-| Switch a line's price (target) | PATCH | `/invoices/{id}/items/{item_id}` | `{price_tier}` |
+| Add item | POST | `/invoices/{id}/items` | `{product_id, quantity, price_tier?}` or `{barcode, quantity, price_tier?}` |
+| Change quantity | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{quantity}` |
+| Switch a line's price | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{price_tier}` |
+| Remove item | DELETE | `/invoices/draft/{id}/items/{item_id}` | |
+| Change customer / notes | PATCH | `/invoices/{id}` | `{customer_id?, notes?}` |
+| Price of **all** lines | PATCH | `/invoices/{id}` | `{price_tier}` |
 | Edit prices (admin) | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` (per unit, in `currency`) |
 | Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode: "full"\|"debt", payment_currency, payment_method, due_date?}` |
-| Cancel (admin, draft only) | POST | `/invoices/{id}/cancel` | |
+| Cancel a draft | POST | `/invoices/{id}/cancel` | `{reason?}` |
+| Scan into the draft (app: PR 71) | POST | `/invoices/{id}/scan` | multipart `barcode` or `image`, `quantity` |
+| Confirm a scan (app: PR 71) | POST | `/invoices/{id}/scan/{scan_id}/confirm` | `{product_id, quantity, price_tier}` |
 
 - Every step returns the whole `Invoice`; the sale screen renders it as is.
-- **Price (v12).** The seller chooses it by hand. A draft opens with
-  `price_tier: "first"`; one switch above the lines sends `PATCH
-  /invoices/{id} {price_tier}`. Its two sides carry the names of the lines'
-  categories ("طبيب / صيدلي" | "عموم / طالب" on a mixed sale). Laravel
-  re-prices the lines still on their list price; prices edited by hand stay.
-- **Price (target).** When every line carries a `price_tier`, that switch is
-  hidden and each line has its own (`PATCH /invoices/{id}/items/{item_id}
-  {price_tier}`).
-- **Customer.** `PATCH /invoices/{id}` always sends the invoice's current
-  `price_tier` with `customer_id`, so a customer change never moves a price.
+- **Price.** The seller chooses the price of each line by hand. A new line
+  starts on `first`, whoever the customer is; its switch sends `PATCH
+  /invoices/draft/{id}/items/{item_id} {price_tier}` and the server
+  recalculates the line and the totals. `404 not_found` for an unknown item.
+- When a server sends no `price_tier` on the lines (older than v14), the app
+  shows one switch above them that sends `PATCH /invoices/{id}
+  {price_tier}`. PR 65 removes it.
+- **Customer.** `PATCH /invoices/{id} {customer_id}` never changes a price.
+  The app **never** sends `price_tier` with it: the server would move every
+  line to that price.
+- **Expiry and cancel.** A draft expires 120 minutes after it was opened and
+  its stock goes back; from then on every call answers `404
+  draft_not_found`. The seller, or an admin, cancels a draft (`reason`
+  optional); another seller's draft is `403`. Cancelling twice is `404
+  draft_not_found`.
+- **Scan.** The answer is `{scan_id, result: "auto_added" |
+  "needs_confirmation", method, confidence, quantity, reason,
+  matched_product, candidates, invoice}`. The collection has no
+  `needs_confirmation` example. Confirming answers the `Invoice`.
 - **Finalize.** The app offers only "مدفوعة" (`full`) and "دين" (`debt`,
   needs a customer: `customer_required`). It never sends `partial` or
-  `paid_amount` (follow-up 3). A debt is paid later with "تسديد دين".
+  `paid_amount` (the server refuses both). A debt is paid later with "تسديد دين".
 - **25% warning** (admin, app only, nothing logged): when a new unit price
   is more than 25% below the line's list price for the line's tier, a
   dialog "خصم كبير" / "السعر الجديد أقل من سعر {label} بـ {n}%." with
   "تأكيد السعر" / "تعديل". It never blocks. The list price comes from the
   cached catalog, else `GET /products/{id}`; if neither answers, no warning.
-- Errors: `insufficient_stock` (key `quantity`), `below_cost`,
-  `draft_not_found`, `customer_required`, `invoice_edit_forbidden`.
+- Errors: `insufficient_stock` (key `quantity`), `price_missing`,
+  `below_cost`, `below_min_price`, `invoice_empty`, `draft_not_found`, `customer_required`, `invoice_edit_forbidden`.
 - The device stores only the draft id (Hive, per user). Offline: the sale is
   read-only.
 - Cancel is shown to admins on a draft only, never on a final invoice.
@@ -558,8 +609,7 @@ product opens on its page and joins the device cache.
   (`usd | syp`) with `method` (`cash | card | bank_transfer`).
 - `unpaid` voids the payments recorded on this invoice only, so it is a full
   debt again.
-- `422 validation_failed`: already paid ("الفاتورة مدفوعة بالكامل أصلاً."),
-  or a payment is shared with other invoices or left credit (only super admin
+- `422 already_paid`, or `validation_failed` when a payment is shared with other invoices or left credit (only super admin
   can void it). The app shows the server's message as is.
 - Worker `403`. Final invoices only.
 - On invoice details (admin): "حالة الدفع" opens `/invoices/{id}/payment-status`
@@ -571,8 +621,7 @@ product opens on its page and joins the device cache.
 - A walk-in invoice (`customer: null`) can never become a debt: nobody can be
   asked to pay it, and a final invoice cannot get a customer. The app shows
   "دين" disabled with "لا يمكن تحويل فاتورة بلا زبون إلى دين." and sends
-  nothing. Target: `422 customer_required` (Backend follow-up 11); v12 does
-  not check it.
+  nothing. Target: `422 customer_required` (Backend follow-up 1).
 
 ### Returns (admin)
 
@@ -584,10 +633,24 @@ product opens on its page and joins the device cache.
 
 - After reissue the old invoice is `replaced` (`reissue.replaced_by`) and the
   app opens the new one (`reissue.replaces` points back).
-- Reissuing a replaced invoice: `422 validation_failed` (key `invoice`).
+- Reissuing a replaced invoice: `422 invoice_replaced` (key `invoice`).
+- Returning more than is left: `422 return_quantity_exceeded`.
+- `POST /invoices/{id}/returns/scan` exists and settles at once, with no
+  settlement choice. The app does not call it: a return scan only finds the
+  line (plan D8, PR 72).
 - Settlement order: the server reduces the debt first, then gives store
   credit or a refund. After reissue the app shows the settlement from
   `GET /invoices/{old_id}/returns`.
+
+### Daily sales (app: PR 64)
+
+| Method | Path | `data` |
+| --- | --- | --- |
+| GET | `/reports/daily-sales?date=` | `{date, scope: "all"\|"own", total: {invoices_count, units_sold, revenue}, sellers: [{seller_id, seller_name, invoices_count, units_sold, revenue}]}` |
+
+- `revenue` is a MoneyPair, shown as sent. An admin gets every seller, a
+  worker only their own sales. `date` (`YYYY-MM-DD`) defaults to the server's
+  day (follow-up 2).
 
 ### Debts (admin)
 
@@ -599,7 +662,7 @@ product opens on its page and joins the device cache.
   number. Admin only (a worker gets `403`); methods `cash | card |
   bank_transfer`. A debt can be paid in several payments; after the first one the
   status is "مدفوعة جزئياً".
-- Paying more than due: `422 validation_failed` (key `amount`); the app
+- Paying more than due: `422 amount_exceeds_due` (key `amount`); the app
   shows the server's message under the amount field.
 - Shown to admins on a final invoice whose `payment.due.usd` is not zero.
   "كامل المتبقي" sends `payment.due[currency]` exactly as the server sent
@@ -623,7 +686,7 @@ product opens on its page and joins the device cache.
                "first_price": 16, "second_price": 14.5 } ] }
 ```
 
-- `GET /purchases` answering `404` means the deploy is older than v12: the list
+- `GET /purchases` answering `404` means an old deploy: the list
   says "فواتير الشراء غير متاحة على الخادم حالياً" with a retry.
 - Each line has `product_id` or `barcode`, `quantity` and `unit_cost`
   (required, in `currency`); `first_price` / `second_price` are optional new
@@ -650,36 +713,6 @@ product opens on its page and joins the device cache.
   errors (`items.N.unit_cost`, `items.N.barcode`…) show on their line. After
   saving, the app opens the purchase, which shows no cost.
 
-## Target: line prices (not in v12 yet)
-
-Saleh, 2026-12-22 (replaces the customer type of 2026-12-18). The app
-supports both servers: v12 (one `price_tier` for the invoice) and this one.
-It decides from the answer: when every line has a `price_tier`, the prices
-are per line.
-
-**Invoice items** — each line has its own price:
-
-```json
-{ "id": 34, "product_id": 2, "product_name": "بروفين 400 ملغ (30 حبة)",
-  "quantity": 2, "price_tier": "first", "category_key": "pharmacists",
-  "adjusted_unit_price": {"usd":1.1278,"syp":150},
-  "adjusted_line_total": {"usd":2.2556,"syp":300} }
-```
-
-- `items[].price_tier`: `first | second`, the price the line is sold at. A
-  new line is always `first`, whoever the customer is.
-- `items[].category_key`: the product's main key (`category.key ??
-  category.parent.key`), which names the two prices (table above).
-
-**Switch one line** — `PATCH /invoices/{id}/items/{item_id}
-{price_tier: "first" | "second"}` (draft only, any seller). Answers the whole
-`Invoice`. The line takes the list price of the new tier; a hand-edited
-price is dropped. `404 not_found` for an unknown item. The same route still
-takes `{quantity}`.
-
-**Customer change** — `PATCH /invoices/{id} {customer_id}` never changes a
-line's tier or price.
-
 ## Not used by the app
 
 Dashboard-only in the collection: set exchange rate and its history,
@@ -687,70 +720,29 @@ category create/update/delete, product update/delete, stock adjustments
 and movements, purchase cancel, `POST /invoices` (one request), editing a
 final invoice, cancelling a final invoice, returns list,
 `/invoices/{id}/settle`, customer payments / pay on account / apply credit,
-debts list, payments list and void, reports, users.
+debts list, payments list and void, every report except daily sales, users,
+the bulk move of products, the Excel stock import.
 
 ## Backend follow-ups
 
-What Laravel should change. The app handles today's behaviour; each item
-says what the app does until then.
+v14 shipped the earlier list (line prices, draft expiry and cancel, hidden
+purchase costs, no partial payment, category keys and price labels, 2-decimal
+USD, photos). Still open:
 
-1. **HIGH.** The seller can't cancel their own draft (worker `403`) and
-   drafts never expire, so stock stays reserved. Needed: the seller cancels
-   their own draft; auto-cancel after `DRAFT_TTL_MINUTES` with stock
-   released; `expires_at` on drafts; `draft_not_found` with "انتهت مدة
-   الفاتورة المسودة، افتح فاتورة جديدة."; `GET /invoices?status=draft` for
-   the seller's own drafts. When it ships, the app adds "إلغاء الفاتورة" for
-   the worker on their own drafts, an "مسودات مفتوحة" list, and the expiry
-   message.
-2. Purchases return `unit_cost`, `line_total` and `total` to admin: they
-   should be super_admin only. The app hides them.
-3. Finalize still accepts `payment_mode: partial`: it should accept `full |
-   debt` only. The app never sends `partial`.
-4. After a super-admin edit, the paid SYP changed 7710 → 7716.55 (due
-   373.45): keep the SYP actually paid; no SYP decimals.
-5. Product 15: usd 5 / syp 665, not rounded to the nearest 10.
-6. Admin can cancel a final invoice: it should be super_admin only. The app
-   shows cancel on drafts only.
-7. Main categories can still be created (`key: null`): they should be fixed
-   to the six keys. The app shows the generic price names for them.
-8. Add the main category key to invoice items and `/products/search`
-   results, so lines can be labelled without the cache.
-9. USD amounts still have 4 decimals (low priority). The app shows 2.
-10. **HIGH (target contract, not in v12 yet).** Prices per line, as in
-    "Target: line prices":
-    - `items[].price_tier` (`first | second`) + `items[].category_key`; a new
-      line is always `first`.
-    - `PATCH /invoices/{id}/items/{item} {price_tier}` switches one line.
-    - Changing the draft's customer never re-prices.
-    - Then drop the invoice-level `price_tier` and `customer.price_tier`
-      (until then keep accepting them: the app sends both).
-    Until then the app switches the whole invoice with `PATCH
-    /invoices/{id} {price_tier}` and names lines from the cached product.
-11. `PATCH /invoices/{id}/payment-status` with `{payment_status: "unpaid"}`
-    should answer `422 customer_required` when the invoice has no customer
-    (walk-in): nobody can be asked to pay that debt, and a final invoice
-    cannot get a customer. The app already never offers it (the fake answers
-    `customer_required`).
-12. **Target (not in v12 yet).** `first_price_label` and
-    `second_price_label` on every category object: inside a product, on its
-    `parent`, and in the category tree. `null` when the dashboard has not
-    named the prices; the app then uses its built-in names.
-13. **Target (not in v12 yet).** Up to 6 photos per product: `images[]` on
-    `POST /products` (the main one first), and `images: [{id, url,
-    sort_order, is_primary}]` on the product, with `image_url` the main one.
-    The app already reads `images`; it sends only the first photo until this
-    ships.
-
-Also noted, not asked yet:
-
-- The `return_window_closed` example in the error reference answers
-  `validation_failed` (a replaced invoice), so the code has no example.
-- The shared-payment `422` on `PATCH /invoices/{id}/payment-status` sends
-  `validation_failed`, so the app can only show the message.
-- `DELETE /invoices/{id}/items/{item_id}` is not in the collection; the app
-  uses it to remove a line. Confirm it.
-- `PATCH /invoices/{id}` should accept `{customer_id: null}` to take the
-  customer off a draft.
-- `Idempotency-Key` on money POSTs (finalize, payments, payment status,
-  returns, reissue, purchases). Until then the app never retries POST / PUT /
-  PATCH / DELETE.
+1. `PATCH /invoices/{id}/payment-status` with `{payment_status: "unpaid"}`
+   should answer `422 customer_required` when the invoice has no customer
+   (walk-in). The collection does not show it; the app never offers it.
+2. `GET /reports/daily-sales` counts a UTC day, so sales after midnight in
+   Syria fall on the day before. Saleh is sending this fix (2026-12-24). The
+   app shows the server's day.
+3. `POST /invoices/{id}/returns/scan` settles at once: a settlement choice
+   (`store_credit | refund`) is needed before the app can use it.
+4. An example of a scan that answers `needs_confirmation`.
+5. `customer.price_tier` is still required: make it optional.
+6. The shared-payment `422` on payment status sends `validation_failed`, so
+   the app can only show the message.
+7. `PATCH /invoices/{id}` should accept `{customer_id: null}` to take the
+   customer off a draft.
+8. `Idempotency-Key` on money POSTs (finalize, payments, payment status,
+   returns, reissue, purchases). Until then the app never retries POST / PUT /
+   PATCH / DELETE.

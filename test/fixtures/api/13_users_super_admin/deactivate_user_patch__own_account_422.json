@@ -1,0 +1,21 @@
+{
+  "method": "PATCH",
+  "path": "/users/{{user_id}}",
+  "request_body": {
+    "is_active": false
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "لا يمكنك تغيير دورك أو إيقاف حسابك بنفسك.",
+    "data": {
+      "error_code": "cannot_change_own_account",
+      "errors": {
+        "user": [
+          "لا يمكنك تغيير دورك أو إيقاف حسابك بنفسك."
+        ]
+      }
+    }
+  }
+}

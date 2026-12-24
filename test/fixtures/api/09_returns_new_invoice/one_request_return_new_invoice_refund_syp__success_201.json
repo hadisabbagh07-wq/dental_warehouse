@@ -17,14 +17,14 @@
   "response": {
     "success": true,
     "code": 201,
-    "message": "انلغت الفاتورة INV-202612-00006 وطلعت الفاتورة الجديدة INV-202612-00017.",
+    "message": "انلغت الفاتورة INV-202612-00006 وطلعت الفاتورة الجديدة INV-202612-00020.",
     "data": {
-      "id": 17,
-      "invoice_number": "INV-202612-00017",
+      "id": 20,
+      "invoice_number": "INV-202612-00020",
       "status": "final",
       "status_label": "نهائية",
-      "price_tier": "second",
-      "price_tier_label": "السعر الثاني",
+      "price_tier": "first",
+      "price_tier_label": "السعر الأول",
       "exchange_rate": 150,
       "customer": {
         "id": 4,
@@ -40,30 +40,33 @@
       },
       "totals": {
         "adjusted": {
-          "usd": 55,
-          "syp": 8250
+          "usd": 76.1,
+          "syp": 11290
         }
       },
+      "payment_status": "partial",
+      "payment_status_label": "مدفوعة جزئياً",
       "payment": {
         "status": "partial",
+        "status_label": "مدفوعة جزئياً",
         "paid": {
-          "usd": 20,
+          "usd": 20.2,
           "syp": 3000
         },
         "due": {
-          "usd": 35,
-          "syp": 5250
+          "usd": 55.9,
+          "syp": 8290
         },
-        "summary": "دفع 20 من 55 $ (3000 من 8250 ل.س)",
-        "due_date": "2026-12-27",
+        "summary": "دفع 20.2 من 76.1 $ (3000 من 11290 ل.س)",
+        "due_date": "2027-01-03",
         "is_overdue": false
       },
       "returns": {
         "window_days": 30,
-        "deadline": "2027-01-13T23:59:59+00:00",
+        "deadline": "2027-01-20T23:59:59+00:00",
         "is_window_open": true,
         "returned": {
-          "usd": 0,
+          "usd": 0.0,
           "syp": 0
         }
       },
@@ -79,51 +82,57 @@
       "notes": "[تجريبي] | بدل الفاتورة INV-202612-00006 (مرتجع)",
       "items": [
         {
-          "id": 39,
+          "id": 43,
           "product_id": 15,
           "product_name": "سرنغات 5 مل (علبة 100)",
           "quantity": 3,
+          "price_tier": "first",
+          "category_key": "human",
           "returned_quantity": 0,
           "returnable_quantity": 3,
           "adjusted_unit_price": {
-            "usd": 5,
-            "syp": 750
+            "usd": 6.2,
+            "syp": 930
           },
           "adjusted_line_total": {
-            "usd": 15,
-            "syp": 2250
+            "usd": 18.6,
+            "syp": 2790
           }
         },
         {
-          "id": 40,
+          "id": 44,
           "product_id": 16,
           "product_name": "كانيولا وريدية G22",
           "quantity": 50,
+          "price_tier": "first",
+          "category_key": "human",
           "returned_quantity": 0,
           "returnable_quantity": 50,
           "adjusted_unit_price": {
-            "usd": 0.4,
-            "syp": 60
+            "usd": 0.55,
+            "syp": 80
           },
           "adjusted_line_total": {
-            "usd": 20,
-            "syp": 3000
+            "usd": 27.5,
+            "syp": 4000
           }
         },
         {
-          "id": 41,
+          "id": 45,
           "product_id": 14,
           "product_name": "كمامات طبية 3 طبقات (علبة 50)",
           "quantity": 10,
+          "price_tier": "first",
+          "category_key": "human",
           "returned_quantity": 0,
           "returnable_quantity": 10,
           "adjusted_unit_price": {
-            "usd": 2,
-            "syp": 300
+            "usd": 3.0,
+            "syp": 450
           },
           "adjusted_line_total": {
-            "usd": 20,
-            "syp": 3000
+            "usd": 30.0,
+            "syp": 4500
           }
         }
       ],
@@ -131,18 +140,20 @@
         {
           "payment_id": 5,
           "amount": {
-            "usd": 20,
+            "usd": 20.2,
             "syp": 3000
           },
           "currency": "syp",
           "original_amount": 3000,
           "method": "cash",
-          "paid_at": "2026-12-17T21:57:04+00:00",
+          "paid_at": "2026-12-24T18:55:09+00:00",
           "is_voided": false
         }
       ],
-      "finalized_at": "2026-12-14T13:15:00+00:00",
-      "created_at": "2026-12-17T21:57:14+00:00"
+      "history": [],
+      "expires_at": null,
+      "finalized_at": "2026-12-21T13:15:00+00:00",
+      "created_at": "2026-12-24T18:55:15+00:00"
     }
   }
 }

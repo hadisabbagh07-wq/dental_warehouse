@@ -1,0 +1,19 @@
+{
+  "method": "GET",
+  "path": "/invoices?per_page=15&status=final",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "القيمة المختارة لحقل payment status غير صالحة.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "payment_status": [
+          "القيمة المختارة لحقل payment status غير صالحة."
+        ]
+      }
+    }
+  }
+}

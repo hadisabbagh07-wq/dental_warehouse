@@ -10,7 +10,7 @@
     "data": {
       "items": [
         {
-          "id": 61,
+          "id": 64,
           "product": {
             "id": 1,
             "name": "بانادول 500 ملغ (24 مضغوطة)",
@@ -26,7 +26,7 @@
           "invoice_id": null,
           "purchase_invoice_id": 1,
           "note": "فاتورة شراء PUR-202612-00001",
-          "created_at": "2026-12-17T21:57:10+00:00"
+          "created_at": "2026-12-24T18:55:13+00:00"
         },
         {
           "id": 34,
@@ -45,7 +45,7 @@
           "invoice_id": 2,
           "purchase_invoice_id": null,
           "note": "فاتورة INV-202612-00002",
-          "created_at": "2026-12-17T21:57:03+00:00"
+          "created_at": "2026-12-24T18:55:09+00:00"
         },
         {
           "id": 31,
@@ -64,26 +64,7 @@
           "invoice_id": 1,
           "purchase_invoice_id": null,
           "note": "فاتورة INV-202612-00001",
-          "created_at": "2026-12-17T21:57:03+00:00"
-        },
-        {
-          "id": 1,
-          "product": {
-            "id": 1,
-            "name": "بانادول 500 ملغ (24 مضغوطة)",
-            "stock_quantity": 318
-          },
-          "user": {
-            "id": 1,
-            "name": "Super Admin"
-          },
-          "quantity": 240,
-          "type": "purchase",
-          "source": "manual",
-          "invoice_id": null,
-          "purchase_invoice_id": null,
-          "note": "رصيد افتتاحي",
-          "created_at": "2026-12-17T21:57:03+00:00"
+          "created_at": "2026-12-24T18:55:09+00:00"
         }
       ],
       "pagination": {

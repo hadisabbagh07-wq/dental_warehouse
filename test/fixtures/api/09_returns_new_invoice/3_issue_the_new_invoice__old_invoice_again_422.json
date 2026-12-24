@@ -10,7 +10,7 @@
     "code": 422,
     "message": "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة.",
     "data": {
-      "error_code": "validation_failed",
+      "error_code": "invoice_replaced",
       "errors": {
         "invoice": [
           "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة."

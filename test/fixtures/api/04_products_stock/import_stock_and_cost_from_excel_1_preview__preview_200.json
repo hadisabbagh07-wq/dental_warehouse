@@ -1,0 +1,44 @@
+{
+  "method": "POST",
+  "path": "/products/import?type=stock",
+  "request_body": {},
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "معاينة بس، ما انحفظ شي.",
+    "data": {
+      "dry_run": true,
+      "summary": {
+        "rows": 3,
+        "quantity_changed": 2,
+        "cost_changed": 1,
+        "unchanged": 1,
+        "errors_count": 0
+      },
+      "changes": [
+        {
+          "row": 2,
+          "product_id": 31,
+          "product_code": "BABY-001",
+          "name": "حليب نان 1 (400 غ)",
+          "quantity_before": 50,
+          "quantity_after": 60,
+          "cost_before": 7.2,
+          "cost_after": 7.5
+        },
+        {
+          "row": 3,
+          "product_id": 33,
+          "product_code": "TST-NOPRICE",
+          "name": "مطاط لاسكود",
+          "quantity_before": 10,
+          "quantity_after": 25,
+          "cost_before": null,
+          "cost_after": null
+        }
+      ],
+      "errors": []
+    }
+  }
+}

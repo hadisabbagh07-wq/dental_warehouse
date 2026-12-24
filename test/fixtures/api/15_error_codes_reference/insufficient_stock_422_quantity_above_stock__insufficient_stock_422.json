@@ -4,20 +4,8 @@
   "request_body": {
     "items": [
       {
-        "product_id": 1,
-        "quantity": 1
-      },
-      {
-        "product_id": 2,
-        "quantity": 1
-      },
-      {
-        "product_id": 3,
-        "quantity": 1
-      },
-      {
         "product_id": 19,
-        "quantity": 5000
+        "quantity": 50000
       }
     ],
     "payment_mode": "full"
@@ -30,7 +18,7 @@
     "data": {
       "error_code": "insufficient_stock",
       "errors": {
-        "items.3.quantity": [
+        "items.0.quantity": [
           "المتاح: 23"
         ]
       }

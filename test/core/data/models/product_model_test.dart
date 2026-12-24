@@ -1,5 +1,7 @@
 import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
+import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
@@ -48,12 +50,89 @@ void main() {
     expect(p.minStockAlert, 30);
     expect(p.isLowStock, isFalse);
     expect(p.isActive, isTrue);
-    expect(p.createdAt, DateTime.utc(2026, 12, 17, 21, 57, 3));
+    expect(p.createdAt, DateTime.utc(2026, 12, 24, 18, 55, 8));
     expect(p.prices.first.syp.toDecimalString(), '230');
     expect(p.prices.second.syp.toDecimalString(), '190');
     expect(const MoneyFormatter().formatValue(p.prices.first.usd), r'$1.75');
     expect(p.prices.of(PriceTier.second), p.prices.second);
     expect(p.toJson().toString(), isNot(contains('cost')));
+    expect(p.images.single.isPrimary, isTrue);
+    expect(p.photoUrls, [p.imageUrl]);
+    expect(p.categoryKey, 'human');
+    expect(p.priceCurrency, Currency.usd);
+    expect(p.missingPrices, isEmpty);
+    expect(p.firstMaxDiscountPercent, isNull);
+    expect(p.minPrices, const MinPricesModel());
+  });
+
+  test('a price that is not set yet: named in missing_prices, sent as 0', () {
+    final p = ProductModel.fromJson(
+      apiData(
+            '04_products_stock/'
+            'create_product_without_a_second_price__success_201',
+          )!
+          as Map<String, Object?>,
+    )..validate();
+    expect(p.missingPrices, {PriceTier.second});
+    expect(p.prices.second.usd.isZero, isTrue);
+    expect(p.categoryKey, isNull);
+    expect(p.toJson()['missing_prices'], ['second']);
+    expect(ProductModel.fromJson(p.toJson()), p);
+  });
+
+  test('max discount: the percents and the lowest prices as sent', () {
+    final p = ProductModel.fromJson(
+      apiData(
+            '04_products_stock/edit_product_details_and_max_discount_'
+            'super_admin__success_200',
+          )!
+          as Map<String, Object?>,
+    );
+    expect(p.firstMaxDiscountPercent, 10);
+    expect(p.secondMaxDiscountPercent, 5);
+    expect(
+      p.minPrices.of(PriceTier.first),
+      MoneyPair.fromJson(const {'usd': 9.45, 'syp': 1260}),
+    );
+    expect(p.minPrices.of(PriceTier.second), isNotNull);
+    expect(ProductModel.fromJson(p.toJson()), p);
+    expect(ProductModel.fromJson(p.toJson()).hashCode, p.hashCode);
+  });
+
+  test('a SYP product keeps its exact lira price, not rounded to 10', () {
+    final p = ProductModel.fromJson(
+      apiData('04_products_stock/create_product_prices_in_syp__success_201')!
+          as Map<String, Object?>,
+    );
+    expect(p.priceCurrency, Currency.syp);
+    expect(p.prices.first.syp.toDecimalString(), '186');
+  });
+
+  test('unknown tiers and currencies are left out, not a crash', () {
+    final p = ProductModel.fromJson({
+      ..._product(),
+      'missing_prices': const ['third', 'first'],
+      'price_currency': 'eur',
+      'min_prices': null,
+    });
+    expect(p.missingPrices, {PriceTier.first});
+    expect(p.priceCurrency, isNull);
+    expect(p.minPrices.first, isNull);
+  });
+
+  test('a server before v14 sends none of the new fields', () {
+    final p = ProductModel.fromJson(
+      _product()
+        ..remove('images')
+        ..remove('category_key')
+        ..remove('price_currency')
+        ..remove('missing_prices')
+        ..remove('min_prices'),
+    );
+    expect(p.images, isEmpty);
+    expect(p.categoryKey, isNull);
+    expect(p.missingPrices, isEmpty);
+    expect(p.photoUrls, hasLength(1));
   });
 
   test('the worker example (no cost) reads the same prices', () {
@@ -129,7 +208,9 @@ void main() {
 
     test('a subcategory product takes the key of its parent', () {
       final created = ProductModel.fromJson(
-        apiData('04_products_stock/create_product_usd__success_201')!
+        apiData(
+              '04_products_stock/create_product_with_images_usd__success_201',
+            )!
             as Map<String, Object?>,
       );
       expect(created.category.key, isNull);
@@ -153,21 +234,16 @@ void main() {
     });
   });
 
-  test('the category tree example: six main categories with fixed keys', () {
+  test('the category tree example: fixed keys, the price names sent', () {
     final tree = [
       for (final row
           in apiData('03_categories/categories_tree__success_200')!
               as List<Object?>)
         CategoryTreeModel.fromJson(row! as Map<String, Object?>),
     ];
-    expect(tree.map((c) => c.key), [
-      'human',
-      'labs',
-      'dental',
-      'pharmacists',
-      'braces',
-      'medical_devices',
-    ]);
+    expect(tree.map((c) => c.key), ['human', 'labs', 'dental']);
+    expect(tree.last.firstPriceLabel, 'طبيب');
+    expect(tree.last.secondPriceLabel, 'طالب');
     expect(tree.every((c) => c.type == CategoryType.category), isTrue);
     expect(tree.first.parentId, isNull);
     expect(CategoryTreeModel.fromJson(tree.first.toJson()), tree.first);

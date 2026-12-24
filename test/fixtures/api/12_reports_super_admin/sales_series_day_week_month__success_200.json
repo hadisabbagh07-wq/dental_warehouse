@@ -1,0 +1,112 @@
+{
+  "method": "GET",
+  "path": "/reports/sales-series?from=2026-12-01&to=2026-12-31&group=day",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "period": "2026-12-09",
+        "invoices_count": 1,
+        "units_sold": 12,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 41.0,
+          "syp": 6190
+        },
+        "list_revenue": {
+          "usd": 41.0,
+          "syp": 6190
+        },
+        "cost": {
+          "usd": 23.0,
+          "syp": 3450
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 18.0,
+            "syp": 2740
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 18.0,
+            "syp": 2740
+          }
+        },
+        "margin_percent": 43.9
+      },
+      {
+        "period": "2026-12-12",
+        "invoices_count": 1,
+        "units_sold": 60,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 48.5,
+          "syp": 7200
+        },
+        "list_revenue": {
+          "usd": 48.5,
+          "syp": 7200
+        },
+        "cost": {
+          "usd": 30.5,
+          "syp": 4580
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 18.0,
+            "syp": 2620
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 18.0,
+            "syp": 2620
+          }
+        },
+        "margin_percent": 37.11
+      },
+      {
+        "period": "2026-12-15",
+        "invoices_count": 1,
+        "units_sold": 4,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 10.9,
+          "syp": 1640
+        },
+        "list_revenue": {
+          "usd": 10.9,
+          "syp": 1640
+        },
+        "cost": {
+          "usd": 6.2,
+          "syp": 930
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 4.7,
+            "syp": 710
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 4.7,
+            "syp": 710
+          }
+        },
+        "margin_percent": 43.12
+      }
+    ]
+  }
+}

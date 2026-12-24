@@ -8,10 +8,10 @@
   "response": {
     "success": true,
     "code": 201,
-    "message": "تم التسديد. انلغت الفاتورة INV-202612-00019 وطلعت الفاتورة الجديدة INV-202612-00020.",
+    "message": "تم التسديد. انلغت الفاتورة INV-202612-00024 وطلعت الفاتورة الجديدة INV-202612-00025.",
     "data": {
-      "id": 20,
-      "invoice_number": "INV-202612-00020",
+      "id": 25,
+      "invoice_number": "INV-202612-00025",
       "status": "final",
       "status_label": "نهائية",
       "price_tier": "first",
@@ -31,30 +31,33 @@
       },
       "totals": {
         "adjusted": {
-          "usd": 28,
-          "syp": 3720
+          "usd": 30.8,
+          "syp": 4090
         }
       },
+      "payment_status": "paid",
+      "payment_status_label": "مدفوعة",
       "payment": {
         "status": "paid",
+        "status_label": "مدفوعة",
         "paid": {
-          "usd": 28,
-          "syp": 3720
+          "usd": 30.8,
+          "syp": 4090
         },
         "due": {
-          "usd": 0,
+          "usd": 0.0,
           "syp": 0
         },
-        "summary": "دفع 28 من 28 $ (3720 من 3720 ل.س)",
+        "summary": "دفع 30.8 من 30.8 $ (4090 من 4090 ل.س)",
         "due_date": "2026-12-31",
         "is_overdue": false
       },
       "returns": {
         "window_days": 30,
-        "deadline": "2027-01-16T23:59:59+00:00",
+        "deadline": "2027-01-23T23:59:59+00:00",
         "is_window_open": true,
         "returned": {
-          "usd": 0,
+          "usd": 0.0,
           "syp": 0
         }
       },
@@ -62,70 +65,80 @@
         "reason": "settlement",
         "reason_label": "تسديد دين",
         "replaces": {
-          "id": 19,
-          "invoice_number": "INV-202612-00019"
+          "id": 24,
+          "invoice_number": "INV-202612-00024"
         },
         "replaced_by": null
       },
-      "notes": "بدل الفاتورة INV-202612-00014 (مرتجع) | بدل الفاتورة INV-202612-00016 (تسديد دين) | بدل الفاتورة INV-202612-00019 (تسديد دين)",
+      "notes": "بدل الفاتورة INV-202612-00014 (مرتجع) | بدل الفاتورة INV-202612-00019 (تسديد دين) | بدل الفاتورة INV-202612-00024 (تسديد دين)",
       "items": [
         {
-          "id": 44,
+          "id": 51,
           "product_id": 19,
           "product_name": "جهاز قياس ضغط ديجيتال",
           "quantity": 1,
+          "price_tier": "first",
+          "category_key": "medical_devices",
           "returned_quantity": 0,
           "returnable_quantity": 1,
           "adjusted_unit_price": {
-            "usd": 28,
+            "usd": 28.0,
             "syp": 3720
           },
           "adjusted_line_total": {
-            "usd": 28,
+            "usd": 28.0,
             "syp": 3720
+          }
+        },
+        {
+          "id": 52,
+          "product_id": 9,
+          "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
+          "quantity": 1,
+          "price_tier": "second",
+          "category_key": "pharmacists",
+          "returned_quantity": 0,
+          "returnable_quantity": 1,
+          "adjusted_unit_price": {
+            "usd": 2.8,
+            "syp": 370
+          },
+          "adjusted_line_total": {
+            "usd": 2.8,
+            "syp": 370
           }
         }
       ],
       "payments": [
         {
-          "payment_id": 9,
+          "payment_id": 14,
           "amount": {
-            "usd": 15.0649,
-            "syp": 2001.48
-          },
-          "currency": "syp",
-          "original_amount": 2000,
-          "method": "cash",
-          "paid_at": "2026-12-17T21:57:13+00:00",
-          "is_voided": false
-        },
-        {
-          "payment_id": 13,
-          "amount": {
-            "usd": 7.5269,
+            "usd": 7.53,
             "syp": 1000
           },
           "currency": "syp",
           "original_amount": 1000,
           "method": "cash",
-          "paid_at": "2026-12-17T21:57:15+00:00",
+          "paid_at": "2026-12-24T18:55:15+00:00",
           "is_voided": false
         },
         {
-          "payment_id": 14,
+          "payment_id": 15,
           "amount": {
-            "usd": 5.4082,
-            "syp": 718.52
+            "usd": 23.27,
+            "syp": 3090
           },
           "currency": "syp",
-          "original_amount": 718.52,
+          "original_amount": 3090,
           "method": "cash",
-          "paid_at": "2026-12-17T21:57:15+00:00",
+          "paid_at": "2026-12-24T18:55:15+00:00",
           "is_voided": false
         }
       ],
-      "finalized_at": "2026-12-17T21:57:13+00:00",
-      "created_at": "2026-12-17T21:57:15+00:00"
+      "history": [],
+      "expires_at": null,
+      "finalized_at": "2026-12-24T18:55:14+00:00",
+      "created_at": "2026-12-24T18:55:15+00:00"
     }
   }
 }

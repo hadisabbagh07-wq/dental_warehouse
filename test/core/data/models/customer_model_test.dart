@@ -36,18 +36,16 @@ void main() {
     expect(count, greaterThan(4));
   });
 
-  test('the v12 price_tier is ignored; blanks may be null', () {
+  test('the price_tier is ignored; blanks may be null', () {
     final json =
-        apiData(
-              '07_customers/create_customer_without_shop_student__success_201',
-            )!
+        apiData('07_customers/create_customer_without_shop__success_201')!
             as Map<String, Object?>;
     expect(json, containsPair('price_tier', 'first'));
     final c = CustomerModel.fromJson(json)..validate();
     expect(c.id, const CustomerId(12));
     expect(c.shopName, isNull);
     expect(c.address, isNull);
-    expect(c.createdAt, DateTime.utc(2026, 12, 17, 21, 57, 12));
+    expect(c.createdAt, DateTime.utc(2026, 12, 24, 18, 55, 13));
     expect(c.toJson().containsKey('price_tier'), isFalse);
   });
 

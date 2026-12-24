@@ -24,27 +24,37 @@
       "barcode": null,
       "description": null,
       "image_url": null,
+      "images": [],
+      "category_key": "human",
       "category": {
         "id": 1,
         "key": "human",
         "name": "بشري",
         "parent": null
       },
+      "price_currency": "syp",
       "prices": {
         "first": {
-          "usd": 1.3985,
-          "syp": 190
+          "usd": 1.4,
+          "syp": 186
         },
         "second": {
-          "usd": 0.9774,
+          "usd": 0.98,
           "syp": 130
         }
+      },
+      "missing_prices": [],
+      "first_max_discount_percent": null,
+      "second_max_discount_percent": null,
+      "min_prices": {
+        "first": null,
+        "second": null
       },
       "stock_quantity": 30,
       "min_stock_alert": 0,
       "is_low_stock": false,
       "is_active": true,
-      "created_at": "2026-12-17T21:57:10+00:00"
+      "created_at": "2026-12-24T18:55:12+00:00"
     }
   }
 }

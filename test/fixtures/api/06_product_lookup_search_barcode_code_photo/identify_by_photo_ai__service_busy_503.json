@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "path": "/products/identify",
+  "request_body": {},
+  "status": 503,
+  "response": {
+    "success": false,
+    "code": 503,
+    "message": "خدمة التعرف على المنتجات غير مفعّلة (GEMINI_API_KEY غير مضبوط).",
+    "data": {
+      "error_code": "service_busy"
+    }
+  }
+}

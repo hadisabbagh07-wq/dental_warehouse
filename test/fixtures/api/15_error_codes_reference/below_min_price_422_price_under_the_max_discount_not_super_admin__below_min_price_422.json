@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/invoices",
+  "request_body": {
+    "items": [
+      {
+        "product_id": "{{new_product_id}}",
+        "quantity": 1,
+        "adjusted_unit_price": 9.2
+      }
+    ],
+    "payment_mode": "full"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "أقل سعر مسموح للمنتج «حليب نان 1 (400 غ)» هو 9.85$ (1310 ل.س).",
+    "data": {
+      "error_code": "below_min_price",
+      "errors": {
+        "items.0.adjusted_unit_price": [
+          "أقل سعر مسموح للمنتج «حليب نان 1 (400 غ)» هو 9.85$ (1310 ل.س)."
+        ]
+      }
+    }
+  }
+}

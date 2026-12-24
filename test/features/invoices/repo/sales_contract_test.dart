@@ -156,17 +156,20 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(draft.totals.adjusted.syp.isZero, isTrue);
       });
 
-      test('v12: the invoice carries the price, first when asked', () async {
-        for (final customer in [null, _doctor, _student]) {
-          final draft = await draftWith(customer: customer);
-          expect(draft.priceTier, PriceTier.first);
-          expect(draft.hasLinePrices, isFalse);
-          final line = draft.items.single;
-          expect(line.priceTier, isNull);
-          expect(line.categoryKey, 'dental');
-          expect(line.adjustedUnitPrice.usd, _usd('45'));
-        }
-      });
+      test(
+        'one price per invoice: the invoice carries it, first when asked',
+        () async {
+          for (final customer in [null, _doctor, _student]) {
+            final draft = await draftWith(customer: customer);
+            expect(draft.priceTier, PriceTier.first);
+            expect(draft.hasLinePrices, isFalse);
+            final line = draft.items.single;
+            expect(line.priceTier, isNull);
+            expect(line.categoryKey, 'dental');
+            expect(line.adjustedUnitPrice.usd, _usd('45'));
+          }
+        },
+      );
 
       test('add by id: the server prices the line and totals', () async {
         final draft = await draftWith();
@@ -225,59 +228,65 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(removed.items, isEmpty);
       });
 
-      test('v12: switching the invoice re-prices every line', () async {
-        final draft = await draftWith();
-        final second = _ok(
-          await h.sale.update(
-            draft.id,
-            const UpdateDraftRequest(priceTier: PriceTier.second),
-          ),
-        );
-        expect(second.priceTier, PriceTier.second);
-        expect(second.items.single.adjustedUnitPrice.usd, _usd('40'));
-        expect(second.items.single.quantity, draft.items.single.quantity);
-        // A line added now starts on the invoice's price.
-        final more = _ok(
-          await h.sale.addItem(
-            draft.id,
-            const AddItemRequest.product(2, quantity: 1),
-          ),
-        );
-        expect(more.items, hasLength(2));
-        final back = _ok(
-          await h.sale.update(
-            draft.id,
-            const UpdateDraftRequest(priceTier: PriceTier.first),
-          ),
-        );
-        expect(back.items.first.adjustedUnitPrice.usd, _usd('45'));
-      });
-
-      test('v12: a price edited by hand survives the switch', () async {
-        h.signIn(admin);
-        final draft = await draftWith();
-        _ok(
-          await h.sale.editPrices(
-            draft.id,
-            EditPricesRequest(
-              currency: MoneyCurrency.syp,
-              items: [
-                EditedPriceRequest(
-                  id: draft.items.single.id,
-                  adjustedUnitPrice: _syp('560000'),
-                ),
-              ],
+      test(
+        'one price per invoice: switching the invoice re-prices every line',
+        () async {
+          final draft = await draftWith();
+          final second = _ok(
+            await h.sale.update(
+              draft.id,
+              const UpdateDraftRequest(priceTier: PriceTier.second),
             ),
-          ),
-        );
-        final second = _ok(
-          await h.sale.update(
-            draft.id,
-            const UpdateDraftRequest(priceTier: PriceTier.second),
-          ),
-        );
-        expect(second.items.single.adjustedUnitPrice.syp, _syp('560000'));
-      });
+          );
+          expect(second.priceTier, PriceTier.second);
+          expect(second.items.single.adjustedUnitPrice.usd, _usd('40'));
+          expect(second.items.single.quantity, draft.items.single.quantity);
+          // A line added now starts on the invoice's price.
+          final more = _ok(
+            await h.sale.addItem(
+              draft.id,
+              const AddItemRequest.product(2, quantity: 1),
+            ),
+          );
+          expect(more.items, hasLength(2));
+          final back = _ok(
+            await h.sale.update(
+              draft.id,
+              const UpdateDraftRequest(priceTier: PriceTier.first),
+            ),
+          );
+          expect(back.items.first.adjustedUnitPrice.usd, _usd('45'));
+        },
+      );
+
+      test(
+        'one price per invoice: a price edited by hand survives the switch',
+        () async {
+          h.signIn(admin);
+          final draft = await draftWith();
+          _ok(
+            await h.sale.editPrices(
+              draft.id,
+              EditPricesRequest(
+                currency: MoneyCurrency.syp,
+                items: [
+                  EditedPriceRequest(
+                    id: draft.items.single.id,
+                    adjustedUnitPrice: _syp('560000'),
+                  ),
+                ],
+              ),
+            ),
+          );
+          final second = _ok(
+            await h.sale.update(
+              draft.id,
+              const UpdateDraftRequest(priceTier: PriceTier.second),
+            ),
+          );
+          expect(second.items.single.adjustedUnitPrice.syp, _syp('560000'));
+        },
+      );
 
       test('a new customer keeps the price that is sent along', () async {
         final draft = await draftWith(customer: null);
@@ -402,12 +411,60 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(error.code, ApiCodes.draftNotFound);
       });
 
-      test('cancel: 403 for a worker, cancelled for an admin', () async {
+      test('cancel: the seller cancels their own draft, once', () async {
         final draft = await draftWith();
-        expect(_err(await h.sale.cancel(draft.id)).code, ApiCodes.forbidden);
-        h.signIn(admin);
         final cancelled = _ok(await h.sale.cancel(draft.id));
         expect(cancelled.status, InvoiceStatus.cancelled);
+        expect(cancelled.expiresAt, isNull);
+        expect(
+          _err(await h.sale.cancel(draft.id)).code,
+          ApiCodes.draftNotFound,
+        );
+      });
+
+      test("cancel: another seller's draft is 403, an admin may", () async {
+        h.signIn(admin);
+        final draft = await draftWith();
+        h.signIn(worker);
+        expect(_err(await h.sale.cancel(draft.id)).code, ApiCodes.forbidden);
+        final own = await draftWith();
+        h.signIn(admin);
+        expect(
+          _ok(await h.sale.cancel(own.id)).status,
+          InvoiceStatus.cancelled,
+        );
+      });
+
+      test('a draft expires 120 minutes after it was opened', () async {
+        final draft = await draftWith();
+        expect(draft.expiresAt, DateTime.utc(2026, 12, 13, 11));
+        h.wait(const Duration(minutes: 119));
+        expect(
+          _ok(await h.sale.changeQuantity(draft.id, draft.items.single.id, 3))
+              .items
+              .single
+              .quantity,
+          3,
+        );
+        h.wait(const Duration(minutes: 1));
+        expect(
+          _err(await h.sale.removeItem(draft.id, draft.items.single.id)).code,
+          ApiCodes.draftNotFound,
+        );
+      });
+
+      test('finalizing a draft without items is invoice_empty', () async {
+        final draft = _ok(await h.sale.open(const OpenDraftRequest()));
+        final error = _err(
+          await h.sale.finalize(
+            draft.id,
+            const FinalizeRequest(
+              paymentMode: PaymentMode.full,
+              paymentCurrency: MoneyCurrency.usd,
+            ),
+          ),
+        );
+        expect(error.code, ApiCodes.invoiceEmpty);
       });
 
       test('the kept draft id reads the draft back', () async {
@@ -499,8 +556,8 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(tap.returned.total.syp, _syp('585000'));
         expect(tap.invoice.items.single.returnableQuantity, 1);
         expect(
-          _err(await h.returns.returnItem(invoice.id, item, quantity: 2)).type,
-          ApiErrorType.validation,
+          _err(await h.returns.returnItem(invoice.id, item, quantity: 2)).code,
+          ApiCodes.returnQuantityExceeded,
           reason: 'only 1 left',
         );
 
@@ -531,7 +588,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
             const ReissueRequest(settlement: ReturnSettlement.storeCredit),
           ),
         );
-        expect(again.code, ApiCodes.validationFailed);
+        expect(again.code, ApiCodes.invoiceReplaced);
         expect(again.fieldErrors.keys, contains('invoice'));
       });
 
@@ -593,7 +650,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(after.payments, hasLength(1));
       });
 
-      test('more than due is validation_failed on amount', () async {
+      test('more than due is amount_exceeds_due on amount', () async {
         final invoice = await finalInvoice(mode: PaymentMode.debt);
         h.signIn(admin);
         final error = _err(
@@ -605,7 +662,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
             ),
           ),
         );
-        expect(error.code, ApiCodes.validationFailed);
+        expect(error.code, ApiCodes.amountExceedsDue);
         expect(error.fieldErrors.keys, contains('amount'));
       });
 
@@ -678,7 +735,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(error.code, ApiCodes.customerRequired);
       });
 
-      test('already paid is validation_failed with the message', () async {
+      test('already paid is already_paid with the message', () async {
         final invoice = await finalInvoice();
         h.signIn(admin);
         final error = _err(
@@ -687,7 +744,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
             const PaymentStatusRequest.paid(currency: MoneyCurrency.syp),
           ),
         );
-        expect(error.code, ApiCodes.validationFailed);
+        expect(error.code, ApiCodes.alreadyPaid);
         expect(error.message, 'الفاتورة مدفوعة بالكامل أصلاً.');
       });
 
@@ -749,8 +806,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
   });
 }
 
-/// The target contract: each line has its own price (docs/api_contract.md
-/// "Target: line prices").
+/// v14: each line has its own price (docs/api_contract.md "Line prices").
 void runLinePricesContract(String name, SalesHarness Function() create) {
   group('$name contract, a server with per-line prices', () {
     late SalesHarness h;
@@ -772,7 +828,7 @@ void runLinePricesContract(String name, SalesHarness Function() create) {
     });
 
     test('every line carries its own tier, starting on first', () {
-      expect(draft.priceTier, isNull);
+      expect(draft.priceTier, PriceTier.first);
       expect(draft.hasLinePrices, isTrue);
       expect(draft.items.map((i) => i.priceTier).toSet(), {PriceTier.first});
       expect(draft.items.first.categoryKey, 'dental');
@@ -791,6 +847,23 @@ void runLinePricesContract(String name, SalesHarness Function() create) {
         await h.sale.changeLineTier(draft.id, a.id, PriceTier.first),
       );
       expect(back.items.first.adjustedUnitPrice.usd, _usd('45'));
+    });
+
+    test('price_tier on the invoice moves every line', () async {
+      _ok(
+        await h.sale.changeLineTier(
+          draft.id,
+          draft.items.first.id,
+          PriceTier.second,
+        ),
+      );
+      final all = _ok(
+        await h.sale.update(
+          draft.id,
+          const UpdateDraftRequest(priceTier: PriceTier.first),
+        ),
+      );
+      expect(all.items.map((i) => i.priceTier).toSet(), {PriceTier.first});
     });
 
     test('switching an unknown line is not_found', () async {

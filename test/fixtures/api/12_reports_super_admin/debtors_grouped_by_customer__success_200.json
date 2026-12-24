@@ -1,0 +1,96 @@
+{
+  "method": "GET",
+  "path": "/reports/debtors?per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "customer": {
+            "id": 5,
+            "name": "د. عمر الحلبي",
+            "shop_name": "صيدلية الشام",
+            "phone": "0944333444"
+          },
+          "open_invoices": 1,
+          "unpaid_invoices": 1,
+          "partial_invoices": 0,
+          "total": {
+            "usd": 90.5,
+            "syp": 13650
+          },
+          "paid": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "remaining": {
+            "usd": 90.5,
+            "syp": 13650
+          },
+          "summary": "دافع 0 من 90.5 $ (0 من 13650 ل.س)",
+          "oldest_invoice_at": "2026-11-29 11:15:00"
+        },
+        {
+          "customer": {
+            "id": 4,
+            "name": "د. رنا الخطيب",
+            "shop_name": "صيدلية الياسمين",
+            "phone": "0944111222"
+          },
+          "open_invoices": 1,
+          "unpaid_invoices": 0,
+          "partial_invoices": 1,
+          "total": {
+            "usd": 76.1,
+            "syp": 11290
+          },
+          "paid": {
+            "usd": 20.2,
+            "syp": 3000
+          },
+          "remaining": {
+            "usd": 55.9,
+            "syp": 8290
+          },
+          "summary": "دافع 20.2 من 76.1 $ (3000 من 11290 ل.س)",
+          "oldest_invoice_at": "2026-12-21 13:15:00"
+        },
+        {
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد",
+            "shop_name": "مستوصف الأمل",
+            "phone": "0500000001"
+          },
+          "open_invoices": 2,
+          "unpaid_invoices": 1,
+          "partial_invoices": 1,
+          "total": {
+            "usd": 43.5,
+            "syp": 6480
+          },
+          "paid": {
+            "usd": 20.0,
+            "syp": 3000
+          },
+          "remaining": {
+            "usd": 23.5,
+            "syp": 3480
+          },
+          "summary": "دافع 20 من 43.5 $ (3000 من 6480 ل.س)",
+          "oldest_invoice_at": "2026-12-17 17:15:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 5
+      }
+    }
+  }
+}

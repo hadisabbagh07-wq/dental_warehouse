@@ -29,13 +29,20 @@ import '../../../helpers/server_names.dart';
 ApiError _error(ApiResult<Object?> r) => r.errorOrNull!;
 
 void main() {
-  group('v12 sends no category_key on lines', () {
+  group('a line without a category_key (its category has none)', () {
     const fixture = '08_invoice_sale_flow/2_add_product__success_201';
+    Map<String, Object?> withoutKey(Map<String, Object?> body) {
+      final data = body['data']! as Map<String, Object?>;
+      final items = data['items']! as List<Object?>;
+      (items.single! as Map<String, Object?>)['category_key'] = null;
+      return body;
+    }
+
     Future<InvoiceItemModel> lineWith(List<ProductModel> cached) async {
       final f = apiFixture(fixture);
       final repo = SalesRepoImpl(
         SalesWebServices(
-          dioFor(FakeAdapter(status: f.status, body: f.response)),
+          dioFor(FakeAdapter(status: f.status, body: withoutKey(f.response))),
         ),
         cachedProducts: () => cached,
       );
@@ -92,7 +99,7 @@ void main() {
   group('collection errors become typed ApiErrors', () {
     test('worker price edit: 403 forbidden', () async {
       final (repo, _) = _answering(
-        '08_invoice_sale_flow/8_adjust_prices_admin__worker_not_allowed_403',
+        '08_invoice_sale_flow/10_adjust_prices_admin__role_not_allowed_403',
       );
       final e = _error(
         await repo.editPrices(
@@ -135,21 +142,21 @@ void main() {
       expect(e.code, ApiCodes.notFound);
     });
 
-    test('worker item return and draft cancel: 403', () async {
+    test("worker item return, another seller's draft cancel: 403", () async {
       final (returns, _) = _answering(
-        '09_returns_new_invoice/2_tap_item_to_return__worker_not_allowed_403',
+        '09_returns_new_invoice/2_tap_item_to_return__role_not_allowed_403',
       );
       expect(
         _error(await returns.returnItem(14, 37, quantity: 1)).code,
         ApiCodes.forbidden,
       );
       final (cancel, _) = _answering(
-        '08_invoice_sale_flow/cancel_invoice__worker_not_allowed_403',
+        '08_invoice_sale_flow/cancel_own_draft__another_worker_s_draft_403',
       );
       expect(_error(await cancel.cancel(13)).code, ApiCodes.forbidden);
     });
 
-    test('reissuing a replaced invoice: validation_failed', () async {
+    test('reissuing a replaced invoice: invoice_replaced', () async {
       final (repo, _) = _answering(
         '09_returns_new_invoice/3_issue_the_new_invoice__old_invoice_again_422',
       );
@@ -159,11 +166,11 @@ void main() {
           const ReissueRequest(settlement: ReturnSettlement.storeCredit),
         ),
       );
-      expect(e.code, ApiCodes.validationFailed);
+      expect(e.code, ApiCodes.invoiceReplaced);
       expect(e.fieldErrors.keys, contains('invoice'));
     });
 
-    test('paying more than due: validation_failed on amount', () async {
+    test('paying more than due: amount_exceeds_due on amount', () async {
       final (repo, _) = _answering(
         '10_payments_debts/pay_invoice__more_than_due_422',
       );
@@ -176,7 +183,7 @@ void main() {
           ),
         ),
       );
-      expect(e.code, ApiCodes.validationFailed);
+      expect(e.code, ApiCodes.amountExceedsDue);
       expect(e.fieldErrors.keys, contains('amount'));
     });
 
@@ -223,8 +230,8 @@ void main() {
         [
           'POST /invoices/draft',
           'POST /invoices/13/items',
-          'PATCH /invoices/13/items/33',
-          'DELETE /invoices/13/items/33',
+          'PATCH /invoices/draft/13/items/33',
+          'DELETE /invoices/draft/13/items/33',
           'PATCH /invoices/13',
           'POST /invoices/13/finalize',
           'POST /invoices/13/cancel',

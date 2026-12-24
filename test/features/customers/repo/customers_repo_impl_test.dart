@@ -103,7 +103,7 @@ void main() {
               FakeAdapter(
                 status: 201,
                 body: apiResponse(
-                  '07_customers/create_customer_without_shop_student__success_201',
+                  '07_customers/create_customer_without_shop__success_201',
                 ),
               ),
             ).create(_draftOf({'name': 'ريم سليمان', 'phone': '0966123456'})))
@@ -124,7 +124,7 @@ void main() {
               FakeAdapter(
                 status: 403,
                 body: apiResponse(
-                  '07_customers/update_customer__worker_not_allowed_403',
+                  '07_customers/update_customer__role_not_allowed_403',
                 ),
               ),
             ).update(
@@ -139,7 +139,7 @@ void main() {
       FakeAdapter(
         status: 422,
         body: apiResponse(
-          '07_customers/create_customer_worker__invalid_role_422',
+          '07_customers/create_customer_worker__invalid_price_tier_422',
         ),
       ),
     ).create(_draftOf({'name': 'x', 'phone': '0944000111'}))).errorOrNull!;
