@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/components/qr_code_view.dart';
+import 'package:dental_warehouse/core/components/sahli_mark.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/constants/design/receipt_branding.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
@@ -52,6 +53,15 @@ class ReceiptHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (b.showMark) ...[
+          Center(
+            child: SahliMark(
+              height: KSpacing.receiptMark,
+              color: context.colors.ink,
+            ),
+          ),
+          const SizedBox(height: KSpacing.s8),
+        ],
         ReceiptFitText(b.name, style: typo.display),
         if (b.tagline.isNotEmpty) small(b.tagline),
         if (b.phone.isNotEmpty)

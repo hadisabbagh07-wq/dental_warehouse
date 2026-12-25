@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/core/components/sahli_mark.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
@@ -90,21 +91,9 @@ class _LoginFormState extends State<_LoginForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
+                    const Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Container(
-                        width: KSpacing.appMark,
-                        height: KSpacing.appMark,
-                        decoration: BoxDecoration(
-                          color: colors.primaryTint,
-                          borderRadius: KRadii.heroAll,
-                        ),
-                        child: Icon(
-                          Icons.medical_services_rounded,
-                          color: colors.primaryStrong,
-                          size: KSpacing.s32,
-                        ),
-                      ),
+                      child: SahliMark(height: KSpacing.appMark),
                     ),
                     const SizedBox(height: KSpacing.s24),
                     Semantics(
