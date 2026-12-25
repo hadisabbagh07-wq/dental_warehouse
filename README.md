@@ -95,7 +95,7 @@ To build and install:
 1. Raise `version` in `pubspec.yaml` (`0.1.0+1` to `0.1.1+2`) and merge it.
 2. Actions > Build release APK > Run workflow, on `main`.
 3. When the run is green, open it and download `sahli-<version>-<short sha>.apk`
-   from Artifacts at the bottom. It is kept for 30 days. The repository is
+   from Artifacts at the bottom. It is kept for 7 days. The repository is
    public, so anyone signed in to GitHub can download it too.
 4. Copy it to the phone and open it.
 

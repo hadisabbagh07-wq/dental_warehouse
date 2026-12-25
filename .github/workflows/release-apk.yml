@@ -41,6 +41,7 @@ jobs:
           # Release builds run Android lint, which crashes on Java 17 (List.removeLast).
           java-version: 21
       - name: Decode the keystore to a temporary file
+        id: keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -57,6 +58,10 @@ jobs:
             echo "::error::The keystore does not open: check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS"
             exit 1
           fi
+          # The certificate's fingerprint is public: every signed APK carries it.
+          fingerprint="$(keytool -exportcert -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.2
@@ -89,19 +94,42 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.keystore"
       - name: Check the signature and name the APK
         id: apk
+        env:
+          KEYSTORE_FINGERPRINT: ${{ steps.keystore.outputs.fingerprint }}
         run: |
           built=build/app/outputs/flutter-apk/app-release.apk
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           certs="$("$apksigner" verify --print-certs "$built")"
           echo "$certs"
-          if grep -q 'CN=Android Debug' <<<"$certs"; then
-            echo "::error::The APK is signed with the debug key"
+          if ! grep -qE "certificate SHA-256 digest: $KEYSTORE_FINGERPRINT\$" <<<"$certs"; then
+            echo "::error::The APK is not signed with the key in ANDROID_KEYSTORE_BASE64"
             exit 1
           fi
+          if grep -q 'CN=Android Debug' <<<"$certs"; then
+            echo "::error::The APK is signed with a debug key"
+            exit 1
+          fi
+          echo "Signed with the release keystore (certificate SHA-256 $KEYSTORE_FINGERPRINT)"
           version="$(sed -nE 's/^version: *([^+ ]+).*/\1/p' pubspec.yaml)"
           apk="$RUNNER_TEMP/sahli-$version-$(git rev-parse --short HEAD).apk"
           mv "$built" "$apk"
           echo "path=$apk" >> "$GITHUB_OUTPUT"
+      - name: Show what takes the space in the APK
+        run: |
+          python3 - "${{ steps.apk.outputs.path }}" <<'PY'
+          import collections, sys, zipfile
+          files = zipfile.ZipFile(sys.argv[1]).infolist()
+          groups = collections.Counter()
+          for f in files:
+              parts = f.filename.split("/")
+              groups["/".join(parts[:2]) if parts[0] in ("lib", "assets") else parts[0]] += f.compress_size
+          print("MB in the APK, by folder")
+          for name, size in groups.most_common(12):
+              print(f"{size / 1e6:7.2f}  {name}")
+          print("MB in the APK, largest files")
+          for f in sorted(files, key=lambda f: -f.compress_size)[:30]:
+              print(f"{f.compress_size / 1e6:7.2f}  {f.filename}")
+          PY
       - name: Upload the APK
         # archive: false keeps it a plain .apk, named after the file, not a zip.
         uses: actions/upload-artifact@v7
@@ -109,4 +137,4 @@ jobs:
           path: ${{ steps.apk.outputs.path }}
           archive: false
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
