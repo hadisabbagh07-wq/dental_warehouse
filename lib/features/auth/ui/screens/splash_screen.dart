@@ -1,6 +1,6 @@
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
-import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/components/sahli_mark.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
@@ -50,7 +50,6 @@ class _Restoring extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final l10n = context.l10n;
     return Semantics(
       label: l10n.restoringSession,
@@ -58,19 +57,7 @@ class _Restoring extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: KSpacing.appMark,
-            height: KSpacing.appMark,
-            decoration: BoxDecoration(
-              color: colors.primaryTint,
-              borderRadius: KRadii.heroAll,
-            ),
-            child: Icon(
-              Icons.medical_services_rounded,
-              color: colors.primaryStrong,
-              size: KSpacing.s32,
-            ),
-          ),
+          const SahliMark(height: KSpacing.appMark),
           const SizedBox(height: KSpacing.s16),
           Text(l10n.appTitle, style: context.typo.title),
           const SizedBox(height: KSpacing.s24),

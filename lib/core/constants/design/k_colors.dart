@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// derived from the same semantic roles.
 abstract final class KColors {
   // Light: CLAUDE.md section 6.
+  /// The blue of the Sahli mark and the app icon.
+  static const brand = Color(0xFF1D4ED8);
   static const primary = Color(0xFF3B82F6);
   static const primaryStrong = Color(0xFF2563EB);
   static const ink = Color(0xFF111827);
