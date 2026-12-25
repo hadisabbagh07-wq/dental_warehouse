@@ -146,15 +146,21 @@ final class FakeSalesRepo
     return null;
   }
 
+  /// The reason each draft was cancelled with, for the tests.
+  final cancelReasons = <int, String?>{};
+
   bool get _isAdmin => _user()?.role != Role.worker;
 
   /// The invoice, or why the user can't have it.
   ApiResult<_Invoice> _visible(int id, {bool draftRoute = false}) {
     final found = _invoices[id];
-    if (found == null ||
-        (draftRoute &&
-            (found.status != InvoiceStatus.draft || _expired(found)))) {
+    if (found == null) {
       return Failure(draftRoute ? _draftNotFound : _notFound);
+    }
+    final isDraft = found.status == InvoiceStatus.draft;
+    // An expired draft is gone on every route.
+    if (isDraft ? _expired(found) : draftRoute) {
+      return const Failure(_draftNotFound);
     }
     if (!_isAdmin && found.sellerId != _user()!.id.value) {
       return const Failure(_forbidden);
@@ -407,13 +413,15 @@ final class FakeSalesRepo
       });
 
   @override
-  Future<ApiResult<InvoiceModel>> cancel(int id) => _onDraft(id, (draft) {
-    for (final line in draft.items) {
-      _stock[line.productId] = stockOf(line.productId) + line.quantity;
-    }
-    draft.status = InvoiceStatus.cancelled;
-    return Success(draft);
-  });
+  Future<ApiResult<InvoiceModel>> cancel(int id, {String? reason}) =>
+      _onDraft(id, (draft) {
+        cancelReasons[id] = reason;
+        for (final line in draft.items) {
+          _stock[line.productId] = stockOf(line.productId) + line.quantity;
+        }
+        draft.status = InvoiceStatus.cancelled;
+        return Success(draft);
+      });
 
   // --------------------------------------------------------------- reading
 

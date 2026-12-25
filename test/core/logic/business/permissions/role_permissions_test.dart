@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('defaultPermissionsFor', () {
-    test('a worker sells and lists/adds customers, nothing else', () {
+    test('a worker sells, cancels their own draft and lists/adds customers, '
+        'nothing else', () {
       expect(defaultPermissionsFor(Role.worker), {
         Permission.createSalesInvoice,
+        Permission.cancelDraft,
         Permission.manageCustomers,
       });
     });
@@ -23,7 +25,6 @@ void main() {
         Permission.deleteCustomer,
         Permission.viewDebts,
         Permission.editPrices,
-        Permission.cancelDraft,
         Permission.createReturn,
         Permission.recordPayment,
         Permission.changePaymentStatus,

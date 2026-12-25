@@ -94,8 +94,8 @@ final class SalesRepoImpl
       _invoice(() => _api.finalize(id, request.toJson()));
 
   @override
-  Future<ApiResult<InvoiceModel>> cancel(int id) =>
-      _invoice(() => _api.cancel(id));
+  Future<ApiResult<InvoiceModel>> cancel(int id, {String? reason}) =>
+      _invoice(() => _api.cancel(id, CancelDraftRequest(reason).toJson()));
 
   @override
   Future<ApiResult<PageData<InvoiceModel>>> invoices(

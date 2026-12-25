@@ -19,6 +19,11 @@ sealed class SaleDraftState with _$SaleDraftState {
   /// Opening or reloading the draft.
   const factory starting() = SaleDraftStarting;
 
+  /// The server no longer has the draft (120 minutes passed, or it was
+  /// cancelled elsewhere). Nothing new opens until the seller asks
+  /// (ADR-0008, D2).
+  const factory expired() = SaleDraftExpired;
+
   /// The draft could not be opened (offline, server down).
   const factory failure(ApiError error) = SaleDraftFailure;
 

@@ -333,12 +333,65 @@ void main() {
     expect(find.text(_a2), findsOneWidget);
   });
 
-  testWidgets('a worker has no "فاتورة جديدة" (cancelling is admin only)', (
+  testWidgets('a worker cancels their own draft, with a reason', (
     tester,
   ) async {
-    await pumpSaleApp(tester);
+    final app = await pumpSaleApp(tester);
     await seedSale(tester, items: [(1, 1)]);
-    expect(find.byTooltip('فاتورة جديدة'), findsNothing);
+    final old = sale(tester).invoice.id;
+    await tester.tap(find.byTooltip('فاتورة جديدة'));
+    await settle(tester);
+    expect(find.text('سبب الإلغاء (اختياري)'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).last, ' الزبون ما بدو ');
+    await tester.tap(find.text('حذف'));
+    await settle(tester);
+    expect(app.sales.cancelReasons, {old: 'الزبون ما بدو'});
+    expect(sale(tester).invoice.id, isNot(old));
+    expect(find.text('الفاتورة فارغة'), findsOneWidget);
+  });
+
+  testWidgets('"متابعة الفاتورة" cancels nothing', (tester) async {
+    final app = await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, 1)]);
+    await tester.tap(find.byTooltip('فاتورة جديدة'));
+    await settle(tester);
+    await tester.tap(find.text('متابعة الفاتورة'));
+    await settle(tester);
+    expect(app.sales.cancelReasons, isEmpty);
+    expect(find.text(_a2), findsOneWidget);
+  });
+
+  group('expiry', () {
+    testWidgets('the header shows when the draft expires, in local time', (
+      tester,
+    ) async {
+      await pumpSaleApp(tester);
+      final at = sale(tester).invoice.expiresAt!.toLocal();
+      String two(int n) => '$n'.padLeft(2, '0');
+      expect(
+        find.text('تنتهي ${two(at.hour)}:${two(at.minute)}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an expired draft: the message, and a new one on tap only', (
+      tester,
+    ) async {
+      final app = await pumpSaleApp(tester);
+      await seedSale(tester, items: [(1, 1)]);
+      final old = sale(tester).invoice.id;
+      // The server drops it, as after 120 minutes.
+      await app.sales.cancel(old);
+      await tester.tap(find.byTooltip('زيادة الكمية').first);
+      await settle(tester);
+      expect(find.text('انتهت صلاحية هذه الفاتورة'), findsOneWidget);
+      expect(find.byTooltip('فاتورة جديدة'), findsNothing);
+      expect(app.drafts.read(workerId.value), isNull);
+      await tester.tap(find.widgetWithText(AppButton, 'فاتورة جديدة'));
+      await settle(tester);
+      expect(sale(tester).invoice.id, isNot(old));
+      expect(find.text('الفاتورة فارغة'), findsOneWidget);
+    });
   });
 
   testWidgets('new invoice asks first; a 403 shows the cancel message', (

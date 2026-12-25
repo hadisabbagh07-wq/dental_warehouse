@@ -70,9 +70,11 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   }
 
   /// The sale screen opened: reads the draft shown again, or opens one.
+  /// An expired sale waits for "فاتورة جديدة" ([start]).
   Future<void> open() async => switch (state) {
     SaleDraftReady(busy: true) => null,
     SaleDraftReady() => await reload(),
+    SaleDraftExpired() => null,
     SaleDraftNone() ||
     SaleDraftStarting() ||
     SaleDraftFailure() => await start(),
@@ -114,17 +116,21 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   static bool _isWorking(SaleDraftState s) => switch (s) {
     SaleDraftReady(:final busy) => busy,
     SaleDraftStarting() => true,
-    SaleDraftNone() || SaleDraftFailure() => false,
+    SaleDraftNone() || SaleDraftExpired() || SaleDraftFailure() => false,
   };
 
   /// Reopens this seller's draft, or opens a new one when there is none
-  /// (or the kept one is gone or already finalized).
+  /// (or the kept one is already finalized). A kept draft the server no
+  /// longer has ends in [SaleDraftExpired]; calling this again opens a new
+  /// one.
   Future<void> start() async {
     if (_starting case final running?) {
       final creating = _creating;
       await running;
       // Only looking for the kept draft: open a new one when it found none.
-      if (creating || state is SaleDraftReady) return;
+      if (creating || state is SaleDraftReady || state is SaleDraftExpired) {
+        return;
+      }
     }
     await _run(create: true);
   }
@@ -156,14 +162,27 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         case Success() || Failure():
           await _ids.clear(userId);
           if (_dropped(seller)) return;
+          if (_isGone(kept)) return emit(const SaleDraftState.expired());
       }
     }
     if (create) return await _openNew();
     emit(const SaleDraftState.none());
   }
 
+  /// The draft expired or was cancelled, on this device or elsewhere.
+  static bool _isGone(ApiResult<InvoiceModel> draft) => switch (draft) {
+    Success(:final data) => data.status == InvoiceStatus.cancelled,
+    Failure(:final error) => error.type == ApiErrorType.notFound,
+  };
+
+  Future<void> _expire() async {
+    final seller = _seller;
+    await _forget();
+    if (!_dropped(seller)) emit(const SaleDraftState.expired());
+  }
+
   /// Reads the draft again, for example after being offline. A draft that
-  /// is gone or already finalized makes way for a new one.
+  /// is gone has expired; one already finalized makes way for a new one.
   Future<void> reload() async {
     final s = state;
     if (s is! SaleDraftReady) return await start();
@@ -171,11 +190,10 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     emit(s.copyWith(busy: true));
     final result = await _repo.draft(s.invoice.id);
     if (_dropped(seller)) return;
-    final gone = switch (result) {
-      Success(:final data) => !data.isDraft,
-      Failure(:final error) => error.type == ApiErrorType.notFound,
-    };
-    if (gone) return await start();
+    if (_isGone(result)) return await _expire();
+    if (result case Success(:final data) when !data.isDraft) {
+      return await start();
+    }
     _answer(result, SaleAction.add, s);
   }
 
@@ -249,16 +267,19 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     ),
   );
 
-  /// "فاتورة جديدة": cancels this draft on the server, then opens a new one.
-  Future<void> discardAndStartNew() async {
+  /// "فاتورة جديدة": cancels this draft on the server, with the seller's
+  /// [reason] when they gave one, then opens a new one.
+  Future<void> discardAndStartNew({String? reason}) async {
     final s = state;
     if (s is! SaleDraftReady || !s.canEdit) return;
     final seller = _seller;
     emit(s.copyWith(busy: true, error: null, failedAction: null));
-    final result = await _repo.cancel(s.invoice.id);
+    final result = await _repo.cancel(s.invoice.id, reason: reason);
     if (_dropped(seller)) return;
     switch (result) {
       case Success():
+      // Already gone: there is nothing left to cancel.
+      case Failure(error: ApiError(code: ApiCodes.draftNotFound)):
         await _forget();
         await _openNew();
       case Failure(:final error):
@@ -312,9 +333,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     if (_dropped(seller)) return;
     if (result case Failure(:final error)
         when error.code == ApiCodes.draftNotFound) {
-      // The server dropped the draft (expired or cancelled elsewhere).
-      await _forget();
-      return await start();
+      return await _expire();
     }
     _answer(result, action, s);
   }

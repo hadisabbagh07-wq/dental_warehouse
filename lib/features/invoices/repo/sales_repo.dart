@@ -53,7 +53,8 @@ abstract interface class SaleDraftRepo {
 
   Future<ApiResult<InvoiceModel>> finalize(int id, FinalizeRequest request);
 
-  Future<ApiResult<InvoiceModel>> cancel(int id);
+  /// The seller's own draft (an admin: any draft). [reason] is optional.
+  Future<ApiResult<InvoiceModel>> cancel(int id, {String? reason});
 }
 
 /// Reading invoices. Workers get only their own: another worker's invoice

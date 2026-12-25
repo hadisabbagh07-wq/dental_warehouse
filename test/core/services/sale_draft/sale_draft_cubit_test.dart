@@ -82,13 +82,19 @@ void main() {
       expect(ready(cubit).canEdit, isTrue);
     });
 
-    test('opening again after the draft is gone starts a new one', () async {
+    test('opening again after the draft is gone: expired, and a new one '
+        'only when asked', () async {
       user = admin;
       final cubit = shared();
       await cubit.open();
       final id = ready(cubit).invoice.id;
       await server.cancel(id);
       await cubit.open();
+      expect(cubit.state, const SaleDraftState.expired());
+      expect(ids.read(user.id.value), isNull);
+      await cubit.open();
+      expect(cubit.state, const SaleDraftState.expired());
+      await cubit.start();
       expect(ready(cubit).invoice.id, isNot(id));
       expect(ready(cubit).invoice.isDraft, isTrue);
     });
@@ -153,9 +159,13 @@ void main() {
       expect(ready(again).invoice.items.single.productId, 1);
     });
 
-    test('a kept draft the server no longer has opens a new one', () async {
+    test('a kept draft the server no longer has: expired, then a new one '
+        'when asked again', () async {
       await ids.save(user.id.value, 9999);
       final cubit = build();
+      await cubit.start();
+      expect(cubit.state, const SaleDraftState.expired());
+      expect(ids.read(user.id.value), isNull);
       await cubit.start();
       final id = ready(cubit).invoice.id;
       expect(id, isNot(9999));
@@ -414,16 +424,18 @@ void main() {
       expect(s.invoice.id, isNot(old));
       expect(s.invoice.items, isEmpty);
       expect(ids.read(user.id.value), s.invoice.id);
+      expect(server.cancelReasons, {old: null});
     });
 
-    test('a worker cancels their own draft too', () async {
+    test('a worker cancels their own draft too, with a reason', () async {
       final cubit = build();
       await cubit.start();
       await cubit.addProduct(1);
       final old = ready(cubit).invoice.id;
-      await cubit.discardAndStartNew();
+      await cubit.discardAndStartNew(reason: 'الزبون ما بدو');
       expect(ready(cubit).invoice.id, isNot(old));
       expect(ready(cubit).invoice.items, isEmpty);
+      expect(server.cancelReasons, {old: 'الزبون ما بدو'});
     });
 
     test(
@@ -447,17 +459,73 @@ void main() {
     );
   });
 
-  test('a draft the server dropped is replaced by a new one', () async {
-    user = admin;
-    final cubit = build();
-    await cubit.start();
-    final old = ready(cubit).invoice.id;
-    // Cancelled elsewhere (another device of the same admin).
-    await server.cancel(old);
-    await cubit.addProduct(1);
-    final s = ready(cubit);
-    expect(s.invoice.id, isNot(old));
-    expect(ids.read(user.id.value), s.invoice.id);
+  group('a draft the server no longer has', () {
+    late DateTime now;
+    setUp(() {
+      now = DateTime.utc(2026, 12, 13, 9);
+      server = FakeSalesRepo(
+        user: () => user,
+        latency: Duration.zero,
+        now: () => now,
+      );
+    });
+
+    /// A sale with one line, 120 minutes later.
+    Future<SaleDraftCubit> expired() async {
+      final cubit = build();
+      await cubit.start();
+      await cubit.addProduct(1);
+      now = now.add(const Duration(minutes: 120));
+      return cubit;
+    }
+
+    test(
+      'a change after 120 minutes: expired, nothing new is opened',
+      () async {
+        final cubit = await expired();
+        await cubit.addProduct(2);
+        expect(cubit.state, const SaleDraftState.expired());
+        expect(ids.read(user.id.value), isNull);
+        // Changes do nothing until the seller starts a new invoice.
+        await cubit.addProduct(2);
+        expect(cubit.state, const SaleDraftState.expired());
+        await cubit.start();
+        expect(ready(cubit).invoice.items, isEmpty);
+        expect(ids.read(user.id.value), ready(cubit).invoice.id);
+      },
+    );
+
+    test('reading it again says it expired', () async {
+      final cubit = await expired();
+      await cubit.reload();
+      expect(cubit.state, const SaleDraftState.expired());
+    });
+
+    test(
+      'a restart with an expired draft says so before opening one',
+      () async {
+        await expired();
+        final restarted = build();
+        await restarted.open();
+        expect(restarted.state, const SaleDraftState.expired());
+        expect(ids.read(user.id.value), isNull);
+      },
+    );
+
+    test('the catalog looking for it does not open a new one', () async {
+      await expired();
+      final restarted = build();
+      await Future.wait([restarted.resume(), restarted.open()]);
+      expect(restarted.state, const SaleDraftState.expired());
+    });
+
+    test('"فاتورة جديدة" on an expired draft just opens a new one', () async {
+      final cubit = await expired();
+      final old = ready(cubit).invoice.id;
+      await cubit.discardAndStartNew();
+      expect(ready(cubit).invoice.id, isNot(old));
+      expect(ready(cubit).error, isNull);
+    });
   });
 
   test('finished forgets the draft id', () async {

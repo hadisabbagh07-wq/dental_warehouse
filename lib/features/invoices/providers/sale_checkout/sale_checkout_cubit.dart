@@ -26,6 +26,8 @@ class SaleCheckoutCubit extends Cubit<SaleCheckoutState> {
   void setMethod(PaymentMethod method) =>
       emit(state.copyWith(method: method, error: null));
 
+  void dismissError() => emit(state.copyWith(error: null));
+
   void setDueDate(DateTime? date) => emit(state.copyWith(dueDate: date));
 
   /// Finalizes [draft] once. Ignored while a finalize runs, after success,

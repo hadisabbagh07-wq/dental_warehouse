@@ -1295,7 +1295,7 @@
   "@saleCancelForbidden": {
     "description": "Sale: a worker's draft cancel answered 403"
   },
-  "saleDraftGone": "لم تعد الفاتورة السابقة مفتوحة على الخادم. فُتحت فاتورة جديدة، أضف المنتجات من جديد.",
+  "saleDraftGone": "انتهت صلاحية هذه الفاتورة. أضف المنتجات من جديد لبدء فاتورة جديدة.",
   "@saleDraftGone": {
     "description": "The draft expired or was cancelled elsewhere"
   },
@@ -2308,5 +2308,26 @@
   "photoFailed": "تعذّر أخذ الصورة. حاول مرة أخرى.",
   "@photoFailed": {
     "description": "Photo: other failure"
+  },
+  "saleExpiresAt": "تنتهي {time}",
+  "@saleExpiresAt": {
+    "description": "Sale screen: when the draft expires, local time",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "saleExpiredTitle": "انتهت صلاحية هذه الفاتورة",
+  "@saleExpiredTitle": {
+    "description": "Sale screen: the draft expired"
+  },
+  "saleExpiredMessage": "عادت منتجاتها إلى المخزون. ابدأ فاتورة جديدة وأضف المنتجات من جديد.",
+  "@saleExpiredMessage": {
+    "description": "Sale screen: what to do after the draft expired"
+  },
+  "cancelReasonOptional": "سبب الإلغاء (اختياري)",
+  "@cancelReasonOptional": {
+    "description": "Cancel-draft dialog: optional reason field"
   }
 }

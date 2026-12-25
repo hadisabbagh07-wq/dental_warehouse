@@ -76,6 +76,7 @@ void runContract(String name, Harness Function() create) {
       expect(user.email, DemoAccounts.workerEmail);
       expect(user.permissions, {
         Permission.createSalesInvoice,
+        Permission.cancelDraft,
         Permission.manageCustomers,
       });
       expect(await h.tokens.read(), isNotNull);

@@ -422,5 +422,9 @@
   "productPhotoRemove": "Remove the photo",
   "productPhotoPreview": "Photo {index} of {count}",
   "photoAccessDenied": "The camera or photos are not allowed. Allow them in the phone's settings.",
-  "photoFailed": "Could not get the photo. Try again."
+  "photoFailed": "Could not get the photo. Try again.",
+  "saleExpiresAt": "Expires {time}",
+  "saleExpiredTitle": "This invoice has expired",
+  "saleExpiredMessage": "Its products went back to stock. Start a new invoice and add the products again.",
+  "cancelReasonOptional": "Cancellation reason (optional)"
 }

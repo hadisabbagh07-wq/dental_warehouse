@@ -134,7 +134,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
       ),
       ('POST', ['invoices', final i, 'cancel']) => _send(
         200,
-        await server.cancel(id(i)),
+        await server.cancel(id(i), reason: body['reason'] as String?),
       ),
       ('POST', ['invoices', final i, 'items', final item, 'return']) => _send(
         201,

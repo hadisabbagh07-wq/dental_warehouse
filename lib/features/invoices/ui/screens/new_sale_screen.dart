@@ -18,6 +18,7 @@ import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/l10n/sale_error_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
@@ -29,6 +30,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dar
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/cancel_draft_dialog_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
@@ -110,6 +112,10 @@ class _SaleViewState extends State<_SaleView> {
         invoice: saved,
         currency: checkout.state.receiptCurrency,
       ));
+    } else if (checkout.state.error?.code == ApiCodes.draftNotFound) {
+      // The sheet closed because the server no longer has the draft.
+      checkout.dismissError();
+      await draft.reload();
     }
   }
 
@@ -145,17 +151,18 @@ class _SaleViewState extends State<_SaleView> {
   }
 
   Future<void> _confirmStartNew() async {
-    final l10n = context.l10n;
-    final discard = await showConfirmDialog(
-      context: context,
-      title: l10n.discardSaleTitle,
-      message: l10n.discardSaleMessage,
-      confirmLabel: l10n.discardSaleConfirm,
-      cancelLabel: l10n.keepSale,
-    );
-    if (!discard || !mounted) return;
+    final cancel = await showCancelDraftDialog(context);
+    if (cancel == null || !mounted) return;
     context.read<SaleProductSearchCubit>().clear();
-    await context.read<SaleDraftCubit>().discardAndStartNew();
+    await context.read<SaleDraftCubit>().discardAndStartNew(
+      reason: cancel.reason,
+    );
+  }
+
+  /// The draft expired: a new one opens only when the seller asks.
+  void _startAfterExpiry() {
+    context.read<SaleProductSearchCubit>().clear();
+    unawaited(context.read<SaleDraftCubit>().start());
   }
 
   @override
@@ -169,6 +176,15 @@ class _SaleViewState extends State<_SaleView> {
       SaleDraftNone() || SaleDraftStarting() => const Padding(
         padding: EdgeInsetsDirectional.all(KSpacing.s16),
         child: LoadingSkeleton(count: 3),
+      ),
+      SaleDraftExpired() => CenteredScroll(
+        child: EmptyState(
+          icon: Icons.timer_off_outlined,
+          title: l10n.saleExpiredTitle,
+          message: l10n.saleExpiredMessage,
+          actionLabel: l10n.newInvoice,
+          onAction: _startAfterExpiry,
+        ),
       ),
       SaleDraftFailure(:final error)
           when error.type == ApiErrorType.network ||
@@ -345,6 +361,7 @@ class _SaleBodyState extends State<_SaleBody> {
         SaleHeaderWidget(
           currency: currency,
           customer: invoice.customer,
+          expiresAt: invoice.expiresAt,
           onCustomer: editable ? widget.onCustomer : null,
           onCurrency: (c) => unawaited(context.read<CurrencyCubit>().select(c)),
         ),

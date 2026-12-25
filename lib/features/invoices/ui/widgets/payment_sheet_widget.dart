@@ -9,6 +9,7 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/sale_error_text.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
@@ -56,8 +57,36 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
     }
   }
 
+  bool _closed = false;
+
+  /// Once: the sheet still listens while it slides out, and a second pop
+  /// would close the sale screen under it.
+  void _close() {
+    if (_closed) return;
+    _closed = true;
+    Navigator.pop(context);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MultiBlocListener(
+    listeners: [
+      // Saved, or the server no longer has the draft: the sale screen
+      // shows what comes next.
+      BlocListener<SaleCheckoutCubit, SaleCheckoutState>(
+        listenWhen: (a, b) =>
+            (a.saved == null && b.saved != null) ||
+            (a.error != b.error && b.error?.code == ApiCodes.draftNotFound),
+        listener: (_, _) => _close(),
+      ),
+      BlocListener<SaleDraftCubit, SaleDraftState>(
+        listenWhen: (_, b) => b is SaleDraftExpired,
+        listener: (_, _) => _close(),
+      ),
+    ],
+    child: Builder(builder: _sheet),
+  );
+
+  Widget _sheet(BuildContext context) {
     final l10n = context.l10n;
     final checkout = context.read<SaleCheckoutCubit>();
     final s = context.watch<SaleCheckoutCubit>().state;
@@ -69,124 +98,120 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
     const gap = SizedBox(height: KSpacing.s16);
     final idle = !s.saving;
 
-    return BlocListener<SaleCheckoutCubit, SaleCheckoutState>(
-      listenWhen: (a, b) => a.saved == null && b.saved != null,
-      listener: (context, _) => Navigator.pop(context),
-      child: AppBottomSheet(
-        title: l10n.paymentSheetTitle,
-        actions: [
-          AppButton(
-            label: switch (s.mode) {
-              PaymentMode.full => l10n.confirmFullSale,
-              PaymentMode.debt => l10n.confirmCreditSale,
-            },
-            icon: Icons.print_outlined,
-            expand: true,
-            isLoading: s.saving,
-            onPressed: s.canSave(invoice) && !draftState.offline
-                ? () => unawaited(checkout.save(invoice))
-                : null,
-          ),
-        ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (s.error case final error?) ...[
-              StatusBanner(message: saleErrorText(l10n, error)),
-              gap,
-            ],
-            _TotalRow(
-              total: PriceText.value(
-                invoice.totals.adjusted.inCurrency(currency),
-                size: PriceSize.large,
-              ),
-              equivalent: l10n.saleEquivalentAndRate(
-                formatter.formatValue(
-                  invoice.totals.adjusted.inCurrency(currency.other),
-                ),
-                formatter.rateValue(invoice.exchangeRate),
-              ),
-            ),
-            gap,
-            _Labelled(
-              label: l10n.paymentTypeLabel,
-              child: SegmentedSwitch<PaymentMode>(
-                selected: s.mode,
-                onChanged: idle
-                    ? (mode) {
-                        checkout.setMode(mode);
-                        if (mode == PaymentMode.debt &&
-                            invoice.customer == null &&
-                            draftState.canEdit) {
-                          widget.onChooseCustomer();
-                        }
-                      }
-                    : null,
-                options: [
-                  SegmentOption(
-                    value: PaymentMode.full,
-                    label: l10n.paymentStatusPaid,
-                  ),
-                  SegmentOption(
-                    value: PaymentMode.debt,
-                    label: l10n.paymentCredit,
-                  ),
-                ],
-              ),
-            ),
-            gap,
-            _Labelled(
-              label: l10n.paymentCurrencyLabel,
-              child: CurrencyToggle(
-                selected: currency,
-                onChanged: idle
-                    ? (c) => checkout.setCurrency(MoneyCurrency.of(c))
-                    : null,
-              ),
-            ),
-            gap,
-            _Labelled(
-              label: l10n.paymentMethodLabel,
-              child: SegmentedSwitch<PaymentMethod>(
-                selected: s.method,
-                onChanged: idle ? checkout.setMethod : null,
-                options: [
-                  SegmentOption(
-                    value: PaymentMethod.cash,
-                    label: l10n.paymentMethodCash,
-                  ),
-                  SegmentOption(
-                    value: PaymentMethod.card,
-                    label: l10n.paymentMethodCard,
-                  ),
-                  SegmentOption(
-                    value: PaymentMethod.bankTransfer,
-                    label: l10n.paymentMethodBank,
-                  ),
-                ],
-              ),
-            ),
-            gap,
-            PaymentCustomerRowWidget(
-              customer: invoice.customer,
-              missing: s.needsCustomer(invoice),
-              onChoose: idle && draftState.canEdit
-                  ? widget.onChooseCustomer
-                  : null,
-              onAdd: idle && draftState.canEdit ? widget.onAddCustomer : null,
-            ),
-            if (s.mode == PaymentMode.debt) ...[
-              gap,
-              _DueDateRow(
-                text: s.dueDate == null ? null : _date.format(s.dueDate!),
-                onPick: idle ? () => unawaited(_pickDueDate(s.dueDate)) : null,
-                onClear: idle && s.dueDate != null
-                    ? () => checkout.setDueDate(null)
-                    : null,
-              ),
-            ],
-          ],
+    return AppBottomSheet(
+      title: l10n.paymentSheetTitle,
+      actions: [
+        AppButton(
+          label: switch (s.mode) {
+            PaymentMode.full => l10n.confirmFullSale,
+            PaymentMode.debt => l10n.confirmCreditSale,
+          },
+          icon: Icons.print_outlined,
+          expand: true,
+          isLoading: s.saving,
+          onPressed: s.canSave(invoice) && !draftState.offline
+              ? () => unawaited(checkout.save(invoice))
+              : null,
         ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (s.error case final error?) ...[
+            StatusBanner(message: saleErrorText(l10n, error)),
+            gap,
+          ],
+          _TotalRow(
+            total: PriceText.value(
+              invoice.totals.adjusted.inCurrency(currency),
+              size: PriceSize.large,
+            ),
+            equivalent: l10n.saleEquivalentAndRate(
+              formatter.formatValue(
+                invoice.totals.adjusted.inCurrency(currency.other),
+              ),
+              formatter.rateValue(invoice.exchangeRate),
+            ),
+          ),
+          gap,
+          _Labelled(
+            label: l10n.paymentTypeLabel,
+            child: SegmentedSwitch<PaymentMode>(
+              selected: s.mode,
+              onChanged: idle
+                  ? (mode) {
+                      checkout.setMode(mode);
+                      if (mode == PaymentMode.debt &&
+                          invoice.customer == null &&
+                          draftState.canEdit) {
+                        widget.onChooseCustomer();
+                      }
+                    }
+                  : null,
+              options: [
+                SegmentOption(
+                  value: PaymentMode.full,
+                  label: l10n.paymentStatusPaid,
+                ),
+                SegmentOption(
+                  value: PaymentMode.debt,
+                  label: l10n.paymentCredit,
+                ),
+              ],
+            ),
+          ),
+          gap,
+          _Labelled(
+            label: l10n.paymentCurrencyLabel,
+            child: CurrencyToggle(
+              selected: currency,
+              onChanged: idle
+                  ? (c) => checkout.setCurrency(MoneyCurrency.of(c))
+                  : null,
+            ),
+          ),
+          gap,
+          _Labelled(
+            label: l10n.paymentMethodLabel,
+            child: SegmentedSwitch<PaymentMethod>(
+              selected: s.method,
+              onChanged: idle ? checkout.setMethod : null,
+              options: [
+                SegmentOption(
+                  value: PaymentMethod.cash,
+                  label: l10n.paymentMethodCash,
+                ),
+                SegmentOption(
+                  value: PaymentMethod.card,
+                  label: l10n.paymentMethodCard,
+                ),
+                SegmentOption(
+                  value: PaymentMethod.bankTransfer,
+                  label: l10n.paymentMethodBank,
+                ),
+              ],
+            ),
+          ),
+          gap,
+          PaymentCustomerRowWidget(
+            customer: invoice.customer,
+            missing: s.needsCustomer(invoice),
+            onChoose: idle && draftState.canEdit
+                ? widget.onChooseCustomer
+                : null,
+            onAdd: idle && draftState.canEdit ? widget.onAddCustomer : null,
+          ),
+          if (s.mode == PaymentMode.debt) ...[
+            gap,
+            _DueDateRow(
+              text: s.dueDate == null ? null : _date.format(s.dueDate!),
+              onPick: idle ? () => unawaited(_pickDueDate(s.dueDate)) : null,
+              onClear: idle && s.dueDate != null
+                  ? () => checkout.setDueDate(null)
+                  : null,
+            ),
+          ],
+        ],
       ),
     );
   }

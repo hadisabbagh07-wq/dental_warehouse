@@ -183,6 +183,24 @@ void main() {
     await shoot(tester, 'sale_discard_dialog_dark');
   });
 
+  testWidgets('sale cancel dialog with a reason (worker)', (tester) async {
+    await withLines(tester);
+    await tester.tap(find.byTooltip('فاتورة جديدة'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).last, 'الزبون ما بدو');
+    await shoot(tester, 'sale_discard_dialog_reason_light');
+  });
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('sale expired $theme', (tester) async {
+      final app = await withLines(tester, dark: dark);
+      await app.sales.cancel(app.drafts.read(workerId.value)!);
+      await tester.tap(find.byTooltip('زيادة الكمية').first);
+      await settle(tester);
+      await shoot(tester, 'sale_expired_$theme');
+    });
+  }
+
   testWidgets('sale offline: read-only', (tester) async {
     final app = await withLines(tester);
     app.sales.offline = true;
