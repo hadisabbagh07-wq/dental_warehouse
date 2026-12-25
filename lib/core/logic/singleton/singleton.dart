@@ -33,6 +33,10 @@ import 'package:dental_warehouse/features/customers/web_services/customers_web_s
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo_impl.dart';
 import 'package:dental_warehouse/features/exchange_rate/web_services/exchange_rate_web_services.dart';
+import 'package:dental_warehouse/features/home/providers/daily_sales/daily_sales_cubit.dart';
+import 'package:dental_warehouse/features/home/repo/daily_sales_repo.dart';
+import 'package:dental_warehouse/features/home/repo/daily_sales_repo_impl.dart';
+import 'package:dental_warehouse/features/home/web_services/daily_sales_web_services.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/providers/customer_account/customer_account_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
@@ -151,6 +155,7 @@ Future<void> setupDI({
   _registerInvoices(real: real);
   _registerScan(real: real);
   _registerPurchases(real: real);
+  _registerHome(real: real);
   if (!real) registerFakeRepos!(sl);
 }
 
@@ -290,6 +295,24 @@ void registerPurchasesCubits(GetIt sl) {
       () => PurchaseProductSearchCubit(sl<CatalogReader>()),
     );
 }
+
+void _registerHome({required bool real}) {
+  sl.registerLazySingleton<DailySalesWebServices>(
+    () => DailySalesWebServices(sl<Dio>()),
+  );
+  if (real) {
+    sl.registerLazySingleton<DailySalesRepo>(
+      () => DailySalesRepoImpl(sl<DailySalesWebServices>()),
+    );
+  }
+  registerHomeCubits(sl);
+}
+
+/// Screen cubits of home. Public so widget tests register exactly what the
+/// app does, over test repos.
+void registerHomeCubits(GetIt sl) => sl.registerFactory<DailySalesCubit>(
+  () => DailySalesCubit(sl<DailySalesRepo>()),
+);
 
 void _registerScan({required bool real}) {
   sl.registerLazySingleton<ScanWebServices>(() => ScanWebServices(sl<Dio>()));

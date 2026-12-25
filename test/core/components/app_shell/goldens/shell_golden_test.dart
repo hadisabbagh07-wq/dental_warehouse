@@ -1,15 +1,23 @@
 @Tags(['golden'])
 library;
 
+import 'dart:async';
+
 import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/features/home/data/models/daily_sales_model.dart';
+import 'package:dental_warehouse/features/home/repo/daily_sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/auth_harness.dart';
+import '../../../../helpers/daily_sales_fakes.dart';
 import '../../../../helpers/pump_component.dart';
 import '../../../../helpers/test_app.dart';
 
-/// Home in the shell for each role: light, dark and text scale 1.3.
+/// Home in the shell for each role (the v14 example of today's sales):
+/// light, dark and text scale 1.3. Then the other states of today's sales.
 /// Generate on Linux only: flutter test --update-goldens --tags golden
 void main() {
   for (final (role, token) in [
@@ -25,13 +33,17 @@ void main() {
         tester.usePhoneScreen();
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        await tester.pumpWidget(
-          testScope(
-            auth: AuthHarness(token: token),
-            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-            child: const App(),
+        final app = testScope(
+          auth: AuthHarness(token: token),
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          child: const App(),
+        );
+        sl.registerSingleton<DailySalesRepo>(
+          ScriptedDailySalesRepo(
+            Success(dailySalesExample(admin: role == 'admin')),
           ),
         );
+        await tester.pumpWidget(app);
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -42,5 +54,33 @@ void main() {
         );
       });
     }
+  }
+
+  for (final (state, result) in <(String, ApiResult<DailySalesModel>?)>[
+    ('loading', null),
+    ('empty', Success(noSales(admin: false))),
+    ('error', const Failure(ApiError(ApiErrorType.server))),
+    ('offline', const Failure(ApiError(ApiErrorType.network))),
+  ]) {
+    testWidgets('home sales $state light', (tester) async {
+      tester.usePhoneScreen();
+      final app = testScope(
+        auth: AuthHarness(token: 'fake-token-1'),
+        themeMode: ThemeMode.light,
+        child: const App(),
+      );
+      sl.registerSingleton<DailySalesRepo>(
+        ScriptedDailySalesRepo(result ?? Success(noSales(admin: false)))
+          ..gate = result == null ? Completer<void>() : null,
+      );
+      await tester.pumpWidget(app);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(
+        find.byType(App),
+        matchesGoldenFile('home_sales_${state}_light.png'),
+      );
+    });
   }
 }

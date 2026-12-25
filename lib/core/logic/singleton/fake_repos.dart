@@ -9,6 +9,7 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/home/repo/daily_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -51,6 +52,10 @@ void registerFakeRepos(GetIt sl) {
     // Laravel invoices: plays the server for the signed-in user.
     ..registerLazySingleton<SaleDraftRepo>(
       () => FakeSalesRepo(user: () => sl<SessionCubit>().state.user),
+    )
+    // The same in-memory invoices: a finalized sale counts at once.
+    ..registerLazySingleton<DailySalesRepo>(
+      () => sl<SaleDraftRepo>() as FakeSalesRepo,
     )
     ..registerLazySingleton<PurchasesRepo>(
       () => FakePurchasesRepo(

@@ -16,6 +16,7 @@ import 'package:dental_warehouse/features/customers/repo/customers_repo.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/exchange_rate_repo.dart';
 import 'package:dental_warehouse/features/exchange_rate/repo/fake_exchange_rate_repo.dart';
+import 'package:dental_warehouse/features/home/repo/daily_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -139,6 +140,7 @@ final class AuthHarness {
       ..registerSingleton<SaleDraftRepo>(sales)
       ..registerSingleton<InvoiceReader>(sales)
       ..registerSingleton<ReturnsRepo>(sales)
+      ..registerSingleton<DailySalesRepo>(sales)
       ..registerSingleton<DebtsRepo>(sales)
       // Scan: image similarity over the same fake catalog, no latency.
       ..registerSingleton<RecognitionRepo>(
@@ -167,6 +169,7 @@ final class AuthHarness {
     registerInvoiceCubits(sl, clock: () => DateTime.utc(2026, 12, 9, 10, 15));
     registerScanCubits(sl);
     registerPurchasesCubits(sl);
+    registerHomeCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),

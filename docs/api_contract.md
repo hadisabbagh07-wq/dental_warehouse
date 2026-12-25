@@ -96,7 +96,7 @@ place (`core/logic/business/permissions/`); the server stays the authority.
 | Invoices | own only | all |
 | Returns (tap items, reissue) | no | yes |
 | "تسديد دين" (`POST /invoices/{id}/payments`) | no | yes |
-| Daily sales (app: PR 64) | own total | total and a row per seller |
+| Daily sales | own total | total and a row per seller |
 | Payment status (paid / debt) | no | yes |
 | Customers: list, add | yes | yes |
 | Customers: edit, delete, account | no | yes |
@@ -642,7 +642,7 @@ product opens on its page and joins the device cache.
   credit or a refund. After reissue the app shows the settlement from
   `GET /invoices/{old_id}/returns`.
 
-### Daily sales (app: PR 64)
+### Daily sales
 
 | Method | Path | `data` |
 | --- | --- | --- |
@@ -651,6 +651,9 @@ product opens on its page and joins the device cache.
 - `revenue` is a MoneyPair, shown as sent. An admin gets every seller, a
   worker only their own sales. `date` (`YYYY-MM-DD`) defaults to the server's
   day (follow-up 2).
+- Home asks without `date`, and again on a pull and every time it comes back
+  on screen (another tab, a page above it such as a sale). It shows the
+  `date` the server sent. Nothing is cached.
 
 ### Debts (admin)
 

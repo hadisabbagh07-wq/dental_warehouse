@@ -11,6 +11,8 @@ import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
+import 'package:dental_warehouse/features/home/data/models/daily_sales_model.dart';
+import 'package:dental_warehouse/features/home/repo/daily_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/data/models/customer_account_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
@@ -33,7 +35,12 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 /// Stand-in for the cost check: a price below half the list price is
 /// `422 below_cost`.
 final class FakeSalesRepo
-    implements SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo {
+    implements
+        SaleDraftRepo,
+        InvoiceReader,
+        ReturnsRepo,
+        DebtsRepo,
+        DailySalesRepo {
   new({
     required this._user,
     List<ProductModel>? catalog,
@@ -1049,6 +1056,56 @@ final class FakeSalesRepo
         ),
     ],
   );
+
+  // ---------------------------------------------------------- daily sales
+
+  /// Final invoices of the UTC day, like the server today
+  /// (docs/api_contract.md follow-up 2), best seller first.
+  @override
+  Future<ApiResult<DailySalesModel>> today() async {
+    if (await _call() case final failure?) return Failure(failure);
+    final now = _now().toUtc();
+    final day = DateTime(now.year, now.month, now.day);
+    bool isToday(DateTime? at) {
+      final utc = at?.toUtc();
+      return utc != null && DateTime(utc.year, utc.month, utc.day) == day;
+    }
+
+    final bySeller = <int, List<_Invoice>>{};
+    for (final i in _invoices.values) {
+      if (i.status == InvoiceStatus.finalized &&
+          isToday(i.finalizedAt) &&
+          (_isAdmin || i.sellerId == _user()!.id.value)) {
+        (bySeller[i.sellerId] ??= []).add(i);
+      }
+    }
+    int units(Iterable<_Invoice> all) =>
+        all.expand((i) => i.items).fold(0, (sum, l) => sum + l.quantity);
+    MoneyPair revenue(Iterable<_Invoice> all) =>
+        all.map((i) => i.adjustedTotal).fold(_zero, _plus);
+    final everything = bySeller.values.expand((i) => i);
+    return Success(
+      DailySalesModel(
+        date: day,
+        scope: _isAdmin ? SalesScope.all : SalesScope.own,
+        total: SalesTotalModel(
+          invoicesCount: everything.length,
+          unitsSold: units(everything),
+          revenue: revenue(everything),
+        ),
+        sellers: [
+          for (final MapEntry(key: id, value: sales) in bySeller.entries)
+            SellerSalesModel(
+              sellerId: id,
+              sellerName: sales.first.sellerName,
+              invoicesCount: sales.length,
+              unitsSold: units(sales),
+              revenue: revenue(sales),
+            ),
+        ]..sort((a, b) => b.revenue.usd.units.compareTo(a.revenue.usd.units)),
+      ),
+    );
+  }
 
   // ----------------------------------------------------------------- seed
 
