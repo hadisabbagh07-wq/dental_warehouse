@@ -11,6 +11,12 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/fake_repos.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
+import 'package:dental_warehouse/core/services/printing/invoice_printer.dart';
+import 'package:dental_warehouse/core/services/printing/print_job.dart';
+import 'package:dental_warehouse/core/services/printing/print_result.dart';
+import 'package:dental_warehouse/core/services/printing/receipt_renderer.dart';
+import 'package:dental_warehouse/core/services/printing/usb/channel_usb_printer_port.dart';
+import 'package:dental_warehouse/core/services/printing/usb/usb_printer_port.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -302,4 +308,21 @@ void main() {
     },
     timeout: const Timeout(Duration(seconds: 10)),
   );
+
+  test('prints on the printer of the device, also with fake data', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await setupDI(
+      registerFakeRepos: registerFakeRepos,
+      config: config(fake: true),
+      cacheDirectory: dir.path,
+      isOnline: () async => true,
+    );
+    expect(sl<UsbPrinterPort>(), isA<ChannelUsbPrinterPort>());
+    expect(sl<ReceiptRenderer>(), isA<WidgetReceiptRenderer>());
+    // None is chosen yet.
+    expect(
+      await sl<InvoicePrinter>().print(const TestPagePrintJob()),
+      const PrintFailed(PrintFailure.printerNotFound),
+    );
+  });
 }

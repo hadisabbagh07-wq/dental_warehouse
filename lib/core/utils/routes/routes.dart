@@ -23,6 +23,9 @@ abstract final class Routes {
   /// worker with `403`).
   static const customerAccount = '/customers/:id/account';
   static const settings = '/settings';
+
+  /// "الطابعة": this device's printer. Everyone who sells prints.
+  static const printerSettings = '/settings/printer';
   static const newSale = '/invoices/new';
 
   /// The seller's open drafts, over the shell. Declared before
@@ -81,6 +84,7 @@ abstract final class Routes {
   static const customerEditName = 'customerEdit';
   static const customerAccountName = 'customerAccount';
   static const settingsName = 'settings';
+  static const printerSettingsName = 'printerSettings';
   static const newSaleName = 'newSale';
   static const openDraftsName = 'openDrafts';
   static const saleReceiptName = 'saleReceipt';

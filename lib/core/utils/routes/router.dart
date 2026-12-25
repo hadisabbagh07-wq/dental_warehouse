@@ -33,6 +33,7 @@ import 'package:dental_warehouse/features/purchases/ui/screens/purchases_screen.
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:dental_warehouse/features/scan/ui/screens/photo_recognition_screen.dart';
 import 'package:dental_warehouse/features/scan/ui/screens/scan_screen.dart';
+import 'package:dental_warehouse/features/settings/ui/screens/printer_settings_screen.dart';
 import 'package:dental_warehouse/features/settings/ui/screens/settings_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,6 +136,11 @@ final class AppRouter {
           path: Routes.settings,
           name: Routes.settingsName,
           builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: Routes.printerSettings,
+          name: Routes.printerSettingsName,
+          builder: (context, state) => const PrinterSettingsScreen(),
         ),
         GoRoute(
           path: Routes.newSale,

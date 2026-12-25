@@ -2404,5 +2404,117 @@
         "type": "String"
       }
     }
+  },
+  "printing": "الطباعة",
+  "@printing": {
+    "description": "Settings: section title"
+  },
+  "printerTitle": "الطابعة",
+  "@printerTitle": {
+    "description": "Printer settings page"
+  },
+  "printerHint": "الاتصال والورق ودرج النقود",
+  "@printerHint": {
+    "description": "Settings row under the printer title"
+  },
+  "printerUsbSection": "طابعة USB (كابل)",
+  "@printerUsbSection": {
+    "description": "Printer settings: USB printers"
+  },
+  "printerUsbUnnamed": "طابعة USB",
+  "@printerUsbUnnamed": {
+    "description": "A USB printer that gives no name"
+  },
+  "printerConnected": "موصولة",
+  "@printerConnected": {
+    "description": "The printer is plugged in"
+  },
+  "printerNotConnected": "غير موصولة الآن",
+  "@printerNotConnected": {
+    "description": "The chosen printer is not plugged in"
+  },
+  "printerNoneTitle": "لا توجد طابعة موصولة",
+  "@printerNoneTitle": {
+    "description": "No USB printer found"
+  },
+  "printerNoneMessage": "شغّل الطابعة وصِل كابلها بالهاتف عبر محوّل OTG. تظهر هنا تلقائياً.",
+  "@printerNoneMessage": {
+    "description": "No USB printer found: what to do"
+  },
+  "printerPermissionHint": "إذا سألك الهاتف عن فتح التطبيق للطابعة، فعّل خيار «دائماً» ثم اضغط «موافق».",
+  "@printerPermissionHint": {
+    "description": "Android's USB dialog: always use for this device"
+  },
+  "printerPaperSection": "عرض الورق",
+  "@printerPaperSection": {
+    "description": "Printer settings: paper width"
+  },
+  "printerPaper80": "80 مم",
+  "@printerPaper80": {
+    "description": "80 mm paper"
+  },
+  "printerPaper58": "58 مم",
+  "@printerPaper58": {
+    "description": "58 mm paper"
+  },
+  "printerDrawerLabel": "فتح درج النقود بعد الطباعة",
+  "@printerDrawerLabel": {
+    "description": "Cash drawer switch"
+  },
+  "printerDrawerHint": "يُفتح عند قبض مبلغ نقداً فقط، ولا يُفتح عند إعادة الطباعة.",
+  "@printerDrawerHint": {
+    "description": "When the drawer opens"
+  },
+  "printerPrintTest": "طباعة صفحة تجربة",
+  "@printerPrintTest": {
+    "description": "Print a test page"
+  },
+  "printerChooseFirst": "اختر الطابعة أولاً لطباعة صفحة تجربة.",
+  "@printerChooseFirst": {
+    "description": "Why the test button is disabled"
+  },
+  "printerTestSent": "أُرسلت صفحة التجربة إلى الطابعة",
+  "@printerTestSent": {
+    "description": "The test page was sent"
+  },
+  "printErrorPermission": "لم يُسمح للتطبيق باستخدام الطابعة. أعد المحاولة واختر «موافق» عندما يسألك الهاتف.",
+  "@printErrorPermission": {
+    "description": "Print failed: access refused"
+  },
+  "printErrorNotFound": "الطابعة غير موصولة. تأكد من الكابل ومن أن الطابعة تعمل.",
+  "@printErrorNotFound": {
+    "description": "Print failed: no printer"
+  },
+  "printErrorBluetoothOff": "البلوتوث مغلق. شغّله ثم أعد المحاولة.",
+  "@printErrorBluetoothOff": {
+    "description": "Print failed: Bluetooth off"
+  },
+  "printErrorNoWifi": "الهاتف غير متصل بشبكة Wi-Fi. اتصل بالشبكة ثم أعد المحاولة.",
+  "@printErrorNoWifi": {
+    "description": "Print failed: no Wi-Fi"
+  },
+  "printErrorTimeout": "الطابعة لا تستجيب. أطفئها وشغّلها ثم أعد المحاولة.",
+  "@printErrorTimeout": {
+    "description": "Print failed: no answer"
+  },
+  "printErrorBusy": "الطابعة مشغولة الآن. انتظر قليلاً ثم أعد المحاولة.",
+  "@printErrorBusy": {
+    "description": "Print failed: busy"
+  },
+  "printErrorNoPaper": "انتهى ورق الطابعة. ضع لفة جديدة ثم أعد المحاولة.",
+  "@printErrorNoPaper": {
+    "description": "Print failed: out of paper"
+  },
+  "printErrorCoverOpen": "غطاء الطابعة مفتوح. أغلقه ثم أعد المحاولة.",
+  "@printErrorCoverOpen": {
+    "description": "Print failed: cover open"
+  },
+  "printErrorInterrupted": "توقفت الطباعة قبل أن تكتمل. تأكد من توصيل الطابعة ثم أعد المحاولة.",
+  "@printErrorInterrupted": {
+    "description": "Print failed half way"
+  },
+  "printErrorUnknown": "تعذرت الطباعة. تأكد من الطابعة ثم أعد المحاولة.",
+  "@printErrorUnknown": {
+    "description": "Print failed: unknown reason"
   }
 }

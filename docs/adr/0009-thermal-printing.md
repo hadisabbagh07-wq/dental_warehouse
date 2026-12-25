@@ -32,6 +32,13 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    chips. `flutter_thermal_printer` 3.0.0 speaks BLE, not SPP.
    `unified_esc_pos_printer` 3.4.0 is the fallback if the channel becomes a
    burden; it reports no paper or cover status.
+   The channel only moves bytes: it opens the printer, writes, reads and
+   closes. What the bytes mean, and which message a failure gets, is Dart and
+   tested. Transfers run on a worker thread while the app is on screen, with
+   no service: MIUI may stop background work in the middle of a receipt.
+   The manifest names USB printers (class 7), so Android offers "always use
+   for this device" when the cable goes in; when it did not, the app asks
+   before printing. The printer is remembered by vendor and product id.
 5. **Network** uses `Socket` from `dart:io`, port 9100.
 6. **Packages to add with the PRs that use them:** `qr` 3.0.3 (`pdf` does not
    accept version 4), `pdf` 3.14.0 and `printing` 6.0.0. None imports
@@ -54,4 +61,7 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
 - USB and Bluetooth printing are Android only. iPhones get network and PDF.
 - The app targets API 36. When it moves to 37, network printing also needs
   the runtime permission `ACCESS_LOCAL_NETWORK`.
+- Before and after a receipt the app asks the printer for its status (the USB
+  port status, then `DLE EOT 2` and `4`). A printer that stays silent is
+  asked once per print.
 - When a printer answers no status, "sent" is all the app can know.
