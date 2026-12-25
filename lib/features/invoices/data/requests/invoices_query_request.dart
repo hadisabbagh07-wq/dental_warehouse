@@ -14,6 +14,7 @@ part 'invoices_query_request.g.dart';
 final class InvoicesQueryRequest {
   const new({
     this.status,
+    this.sellerId,
     this.customerName,
     this.search,
     this.dateFrom,
@@ -25,6 +26,9 @@ final class InvoicesQueryRequest {
   static const defaultPerPage = 15;
 
   final InvoiceStatus? status;
+
+  /// One seller's invoices, for an admin; ignored for a worker.
+  final int? sellerId;
 
   /// Matches the customer's name and shop name.
   final String? customerName;

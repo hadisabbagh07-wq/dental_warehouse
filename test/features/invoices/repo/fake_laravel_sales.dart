@@ -67,6 +67,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
               'final' => InvoiceStatus.finalized,
               final s => InvoiceStatus.values.byName(s),
             },
+            sellerId: int.tryParse(q['seller_id'] ?? ''),
             customerName: q['customer_name'],
             search: q['search'],
             dateFrom: _date(q['date_from']),

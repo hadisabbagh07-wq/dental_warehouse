@@ -589,12 +589,16 @@ product opens on its page and joins the device cache.
 
 | Method | Path | `data` |
 | --- | --- | --- |
-| GET | `/invoices?status=&customer_name=&search=&date_from=&date_to=&per_page=&page=` | `PageData<Invoice>` (no items / payments), newest first |
+| GET | `/invoices?status=&seller_id=&customer_name=&search=&date_from=&date_to=&per_page=&page=` | `PageData<Invoice>` (no items / payments), newest first |
 | GET | `/invoices/{id}` | `Invoice` |
 | GET | `/invoices/number/{invoice_number}` | `Invoice` (404 `not_found`) |
 
 - Workers get only their own invoices (any `seller_id` is ignored). Admins
-  get all.
+  get all, or one seller's with `seller_id`.
+- "المسودات" (`/invoices/drafts` in the app) is `?status=draft&seller_id=<own
+  id>&per_page=100`: a seller's own open drafts, for an admin too. Rows have
+  no lines, so opening one reads `GET /invoices/{id}` and makes it the
+  current sale. The sale open before stays on the server until it expires.
 - `customer_name` matches customer name and shop name; `search` also matches
   the invoice number.
 - A worker opening another worker's invoice gets `403 forbidden`: the app

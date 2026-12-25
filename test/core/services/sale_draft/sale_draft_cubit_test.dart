@@ -9,6 +9,7 @@ import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
@@ -525,6 +526,91 @@ void main() {
       await cubit.discardAndStartNew();
       expect(ready(cubit).invoice.id, isNot(old));
       expect(ready(cubit).error, isNull);
+    });
+  });
+
+  group('switchTo', () {
+    Future<int> other() async =>
+        (await server.open(const OpenDraftRequest())).dataOrNull!.id;
+
+    test('the draft becomes the current sale and is kept', () async {
+      final cubit = build();
+      await cubit.start();
+      final before = ready(cubit).invoice.id;
+      final id = await other();
+      expect(await cubit.switchTo(id), isNull);
+      expect(ready(cubit).invoice.id, id);
+      expect(ids.read(user.id.value), id);
+      // The sale open before is still open on the server.
+      expect((await server.draft(before)).dataOrNull?.isDraft, isTrue);
+    });
+
+    test('works with no sale open', () async {
+      final cubit = build();
+      final id = await other();
+      expect(await cubit.switchTo(id), isNull);
+      expect(ready(cubit).invoice.id, id);
+    });
+
+    test('a failed read keeps the current sale', () async {
+      final cubit = build();
+      await cubit.start();
+      final before = cubit.state;
+      final id = await other();
+      server.offline = true;
+      expect((await cubit.switchTo(id))?.type, ApiErrorType.network);
+      expect(cubit.state, before);
+      expect(ids.read(user.id.value), ready(cubit).invoice.id);
+    });
+
+    test('a cancelled or finalized one is gone', () async {
+      final cubit = build();
+      await cubit.start();
+      final before = cubit.state;
+      final cancelled = await other();
+      await server.cancel(cancelled);
+      expect((await cubit.switchTo(cancelled))?.code, ApiCodes.draftNotFound);
+      final sold = await other();
+      await server.addItem(sold, const AddItemRequest.product(1, quantity: 1));
+      await server.finalize(
+        sold,
+        const FinalizeRequest(
+          paymentMode: PaymentMode.full,
+          paymentCurrency: MoneyCurrency.usd,
+        ),
+      );
+      expect((await cubit.switchTo(sold))?.code, ApiCodes.draftNotFound);
+      expect(cubit.state, before);
+    });
+
+    test('waits for a change on its way to the sale open before', () async {
+      final cubit = build();
+      await cubit.start();
+      final before = ready(cubit).invoice.id;
+      final id = await other();
+      final adding = cubit.addProduct(1);
+      await cubit.switchTo(id);
+      await adding;
+      expect(ready(cubit).invoice.id, id);
+      expect(ready(cubit).invoice.items, isEmpty);
+      expect((await server.draft(before)).dataOrNull?.items, hasLength(1));
+    });
+
+    test('an answer for the seller who signed out is dropped', () async {
+      final sellers = StreamController<int?>.broadcast(sync: true);
+      addTearDown(sellers.close);
+      final cubit = SaleDraftCubit(
+        server,
+        ids,
+        userId: user.id.value,
+        sellers: sellers.stream,
+      );
+      final id = await other();
+      final switching = cubit.switchTo(id);
+      sellers.add(null);
+      await switching;
+      expect(cubit.state, const SaleDraftState.none());
+      expect(ids.read(user.id.value), isNull);
     });
   });
 

@@ -15,6 +15,7 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
@@ -29,7 +30,7 @@ import 'package:material_ui/material_ui.dart';
 /// an admin (the server decides). The search finds an invoice by number or
 /// customer (name or shop), to start a return or a debt payment; another
 /// seller's invoice number says so. An optional date range. A row opens
-/// the invoice.
+/// the invoice; "المسودات" lists the seller's open drafts.
 class InvoicesScreen extends StatelessWidget {
   const new({super.key});
 
@@ -72,6 +73,12 @@ class _InvoicesViewState extends State<_InvoicesView> {
     if (mounted) unawaited(_cubit.refresh());
   }
 
+  /// A draft may be sold or cancelled from its list.
+  Future<void> _openDrafts() async {
+    await context.pushNamed<Object?>(Routes.openDraftsName);
+    if (mounted) unawaited(_cubit.refresh());
+  }
+
   Future<void> _pickRange() async {
     final today = _cubit.today;
     final query = _cubit.state.query;
@@ -103,7 +110,23 @@ class _InvoicesViewState extends State<_InvoicesView> {
     final cubit = _cubit;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navInvoices)),
+      appBar: AppBar(
+        title: Text(l10n.navInvoices),
+        actions: [
+          if (canSell)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: KSpacing.s8),
+              child: TextButton.icon(
+                onPressed: () => unawaited(_openDrafts()),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.primaryStrong,
+                ),
+                icon: const Icon(Icons.edit_note_rounded),
+                label: Text(l10n.draftsTitle),
+              ),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

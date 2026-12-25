@@ -426,5 +426,10 @@
   "saleExpiresAt": "Expires {time}",
   "saleExpiredTitle": "This invoice has expired",
   "saleExpiredMessage": "Its products went back to stock. Start a new invoice and add the products again.",
-  "cancelReasonOptional": "Cancellation reason (optional)"
+  "cancelReasonOptional": "Cancellation reason (optional)",
+  "draftsTitle": "Drafts",
+  "draftsEmptyTitle": "No drafts",
+  "draftsEmptyMessage": "An invoice you start and do not save stays here until it expires.",
+  "draftsLoadError": "Could not load the drafts",
+  "draftCurrent": "Current"
 }
