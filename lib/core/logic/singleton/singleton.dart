@@ -42,6 +42,7 @@ import 'package:dental_warehouse/features/invoices/providers/customer_account/cu
 import 'package:dental_warehouse/features/invoices/providers/debt_payment/debt_payment_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/open_drafts/open_drafts_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
@@ -389,6 +390,14 @@ void registerInvoiceCubits(
   sl
     ..registerFactory<InvoicesListCubit>(
       () => InvoicesListCubit(sl<InvoiceReader>(), clock: clock),
+    )
+    // The param is the signed-in seller's id.
+    ..registerFactoryParam<OpenDraftsCubit, int, void>(
+      (sellerId, _) => OpenDraftsCubit(
+        sl<InvoiceReader>(),
+        sl<SaleDraftCubit>(),
+        sellerId: sellerId,
+      ),
     )
     // The param is the invoice id.
     ..registerFactoryParam<InvoiceDetailsCubit, int, void>(

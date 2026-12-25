@@ -19,6 +19,7 @@ import 'package:dental_warehouse/features/invoices/ui/screens/debt_payment_scree
 import 'package:dental_warehouse/features/invoices/ui/screens/invoice_details_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/open_drafts_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/payment_receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/payment_status_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
@@ -139,6 +140,11 @@ final class AppRouter {
           path: Routes.newSale,
           name: Routes.newSaleName,
           builder: (context, state) => const NewSaleScreen(),
+        ),
+        GoRoute(
+          path: Routes.openDrafts,
+          name: Routes.openDraftsName,
+          builder: (context, state) => const OpenDraftsScreen(),
         ),
         GoRoute(
           path: Routes.saleReceipt,

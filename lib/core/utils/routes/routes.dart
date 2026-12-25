@@ -25,6 +25,10 @@ abstract final class Routes {
   static const settings = '/settings';
   static const newSale = '/invoices/new';
 
+  /// The seller's open drafts, over the shell. Declared before
+  /// [invoiceDetails] so `drafts` is never read as an id.
+  static const openDrafts = '/invoices/drafts';
+
   /// Purchase invoices (admin), over the shell. `new` comes before `:id`.
   static const purchases = '/purchases';
   static const purchaseDetails = '/purchases/:id';
@@ -78,6 +82,7 @@ abstract final class Routes {
   static const customerAccountName = 'customerAccount';
   static const settingsName = 'settings';
   static const newSaleName = 'newSale';
+  static const openDraftsName = 'openDrafts';
   static const saleReceiptName = 'saleReceipt';
   static const invoiceDetailsName = 'invoiceDetails';
   static const saleReturnName = 'saleReturn';
@@ -100,6 +105,7 @@ abstract final class Routes {
     customerEdit: Permission.editCustomer,
     customerAccount: Permission.viewDebts,
     newSale: Permission.createSalesInvoice,
+    openDrafts: Permission.createSalesInvoice,
     saleReturn: Permission.createReturn,
     debtPayment: Permission.recordPayment,
     paymentReceipt: Permission.recordPayment,

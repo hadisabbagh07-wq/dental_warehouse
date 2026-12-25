@@ -444,6 +444,10 @@ final class FakeSalesRepo
               (i) =>
                   (_isAdmin || i.sellerId == _user()!.id.value) &&
                   (query.status == null || i.status == query.status) &&
+                  !(i.status == InvoiceStatus.draft && _expired(i)) &&
+                  (!_isAdmin ||
+                      query.sellerId == null ||
+                      i.sellerId == query.sellerId) &&
                   (has(i.customer?.name, query.customerName) ||
                       has(i.customer?.shopName, query.customerName)) &&
                   (has(i.customer?.name, query.search) ||

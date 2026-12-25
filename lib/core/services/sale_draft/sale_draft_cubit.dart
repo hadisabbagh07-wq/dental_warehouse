@@ -197,6 +197,38 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     _answer(result, SaleAction.add, s);
   }
 
+  /// Makes the open draft [id] the current sale, from the drafts list. It is
+  /// read first: when that fails the current sale stays, and the answer
+  /// says why (`draft_not_found` when it is no longer a draft). The sale
+  /// open before stays on the server until it expires.
+  Future<ApiError?> switchTo(int id) async {
+    await idle();
+    if (state case SaleDraftReady(:final invoice) when invoice.id == id) {
+      return null;
+    }
+    final seller = _seller;
+    final result = await _repo.draft(id);
+    // A change sent meanwhile belongs to the sale open before.
+    await idle();
+    final userId = _userId;
+    if (_dropped(seller) || userId == null) return null;
+    switch (result) {
+      case Success(:final data) when data.isDraft:
+        emit(SaleDraftState.ready(invoice: data));
+        await _ids.save(userId, id);
+        return null;
+      case Success():
+        return _gone;
+      case Failure(:final error):
+        return _isGone(result) ? _gone : error;
+    }
+  }
+
+  static const _gone = ApiError(
+    ApiErrorType.notFound,
+    code: ApiCodes.draftNotFound,
+  );
+
   /// Adds [quantity] of a product; a product already on the sale gets the
   /// quantity added to its line.
   Future<void> addProduct(int productId, {int quantity = 1}) {

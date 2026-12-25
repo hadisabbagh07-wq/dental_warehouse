@@ -2329,5 +2329,25 @@
   "cancelReasonOptional": "سبب الإلغاء (اختياري)",
   "@cancelReasonOptional": {
     "description": "Cancel-draft dialog: optional reason field"
+  },
+  "draftsTitle": "المسودات",
+  "@draftsTitle": {
+    "description": "Open drafts list: title, and the action on the invoices tab"
+  },
+  "draftsEmptyTitle": "لا توجد مسودات",
+  "@draftsEmptyTitle": {
+    "description": "Open drafts list: empty"
+  },
+  "draftsEmptyMessage": "الفاتورة التي تبدأها ولا تحفظها تبقى هنا حتى تنتهي صلاحيتها.",
+  "@draftsEmptyMessage": {
+    "description": "Open drafts list: what will appear here"
+  },
+  "draftsLoadError": "تعذّر تحميل المسودات",
+  "@draftsLoadError": {
+    "description": "Open drafts list: error title"
+  },
+  "draftCurrent": "الحالية",
+  "@draftCurrent": {
+    "description": "Open drafts list: the sale open now on this device"
   }
 }

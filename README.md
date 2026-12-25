@@ -131,7 +131,7 @@ lib/
     customers/                    list, details, add/edit; repo CustomersRepo (impl + fake)
     exchange_rate/                GET /exchange-rates/current, cached in Hive
     products/                     CatalogReader (impl + fake, cached in Hive), catalog, filter sheet, details (/products/:id)
-    invoices/                     SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo (SalesRepoImpl / FakeSalesRepo); the sale on the server draft (/invoices/new) + receipt, invoices list and search, details (/invoices/:id), returns (/invoices/:id/return), "تسديد دين" (/invoices/:id/pay) + payment receipt, customer account (/customers/:id/account, admin)
+    invoices/                     SaleDraftRepo, InvoiceReader, ReturnsRepo, DebtsRepo (SalesRepoImpl / FakeSalesRepo); the sale on the server draft (/invoices/new) + receipt, invoices list and search, open drafts (/invoices/drafts), details (/invoices/:id), returns (/invoices/:id/return), "تسديد دين" (/invoices/:id/pay) + payment receipt, customer account (/customers/:id/account, admin)
     scan/                         barcode scanner (/scan), photo recognition (/scan/photo) via RecognitionPipeline and POST /products/identify
     home/, purchases/, settings/  home and settings; purchases is a placeholder
     gallery/                      dev-only component gallery

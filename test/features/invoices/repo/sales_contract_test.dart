@@ -428,6 +428,35 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(drafts.items, isEmpty);
       });
 
+      test('open drafts: own ones, without lines, until they expire', () async {
+        Future<List<int>> drafts({int? seller}) async {
+          final page = _ok(
+            await h.reader.invoices(
+              InvoicesQueryRequest(
+                status: InvoiceStatus.draft,
+                sellerId: seller,
+              ),
+            ),
+          );
+          expect(page.items.every((i) => i.isDraft && i.items.isEmpty), isTrue);
+          return [for (final i in page.items) i.id];
+        }
+
+        final theirs = _ok(await h.sale.open(const OpenDraftRequest()));
+        await h.sale.addItem(
+          theirs.id,
+          const AddItemRequest.product(_p1, quantity: 1),
+        );
+        // A worker gets their own whatever seller is asked for.
+        expect(await drafts(seller: admin.id.value), [theirs.id]);
+        h.signIn(admin);
+        final own = _ok(await h.sale.open(const OpenDraftRequest()));
+        expect(await drafts(), unorderedEquals([own.id, theirs.id]));
+        expect(await drafts(seller: admin.id.value), [own.id]);
+        h.wait(const Duration(minutes: 120));
+        expect(await drafts(), isEmpty);
+      });
+
       test("another worker's invoice is 403", () async {
         h.signIn(admin);
         final others = _ok(
