@@ -246,8 +246,8 @@ of these that is there:
 - `price_currency`: `usd` (SYP follows the exchange rate) or `syp` (SYP is
   fixed, USD is calculated).
 - `missing_prices`: the tiers with no price yet, `["second"]`. Such a price is
-  sent as **0** and cannot be sold (`price_missing`). The app shows "غير محدد"
-  from PR 68 on; until then it shows 0 and the server's message.
+  sent as **0** and cannot be sold (`price_missing`). The app shows "غير محدد",
+  starts a line on the other price and never offers the missing one.
 - `first_max_discount_percent`, `second_max_discount_percent`: 0 to 100,
   `null` = no limit. `min_prices`: the resulting lowest price for workers and
   admins, a MoneyPair or `null` (app: PR 69).

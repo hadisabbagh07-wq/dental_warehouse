@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/catalog_app.dart';
 import '../../../../helpers/customers_app.dart' show settle;
+import '../../../../helpers/missing_prices.dart';
 import '../../../../helpers/pump_component.dart';
 
 const _a2 = 'كومبوزيت ضوئي فيلتك Z350 XT لون A2';
@@ -130,5 +131,19 @@ void main() {
     await _tap(tester, add);
     expect(find.byType(CartBarWidget), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a product with no price at all cannot be added; one with a '
+      'single price can', (tester) async {
+    await pumpCatalogApp(tester, seed: [bothMissing, firstMissing]);
+    final none = _card(bothMissing.name);
+    expect(_in(none, find.text('غير محدد')), findsNWidgets(2));
+    final button = _in(none, find.byType(AddButton));
+    expect(tester.widget<AddButton>(button).onPressed, isNull);
+
+    final second = _card(firstMissing.name);
+    expect(_in(second, find.text('غير محدد')), findsOneWidget);
+    final add = _in(second, find.byType(AddButton));
+    expect(tester.widget<AddButton>(add).onPressed, isNotNull);
   });
 }

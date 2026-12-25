@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../helpers/catalog_app.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
+import '../../../../../helpers/missing_prices.dart';
 import '../../../../../helpers/photo_fakes.dart';
 import '../../../../../helpers/server_names.dart';
 
@@ -51,6 +52,18 @@ void main() {
   Future<void> scrollToEnd(WidgetTester tester) async {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
     await settle(tester);
+  }
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('a price not set yet $theme', (tester) async {
+      await golden(
+        tester,
+        'details_missing_price_$theme',
+        id: secondMissing.id,
+        dark: dark,
+        seed: missingPriceProducts,
+      );
+    });
   }
 
   for (final (theme, dark) in [('light', false), ('dark', true)]) {

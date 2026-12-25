@@ -1,7 +1,7 @@
 import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
-import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
@@ -208,6 +208,7 @@ final class InvoiceItemModel {
     this.priceTier,
     this.categoryKey,
     this.productPriceNames,
+    this.missingPrices = const {},
     this.realUnitPrice,
     this.realLineTotal,
     this.returnedQuantity = 0,
@@ -241,6 +242,11 @@ final class InvoiceItemModel {
   /// fills them from the cached catalog (lines carry only [categoryKey]).
   @JsonKey(includeFromJson: false, includeToJson: false)
   final PriceNames? productPriceNames;
+
+  /// The prices the product does not have yet, when the device knows it:
+  /// the line cannot be switched to them.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final Set<PriceTier> missingPrices;
   final int returnedQuantity;
   final int returnableQuantity;
   final MoneyPair? realUnitPrice;
@@ -258,19 +264,20 @@ final class InvoiceItemModel {
         table: KPriceLabels.byMainKey,
       );
 
-  /// This line named by its product's [category]. A [categoryKey] the
-  /// server sent stays.
-  InvoiceItemModel namedBy(CategoryModel category) => InvoiceItemModel(
+  /// This line with what the device knows of its [product]: the names of
+  /// its prices and the missing ones. A [categoryKey] the server sent stays.
+  InvoiceItemModel describedBy(ProductModel product) => InvoiceItemModel(
     id: id,
     productId: productId,
     productName: productName,
     quantity: quantity,
     priceTier: priceTier,
-    categoryKey: categoryKey ?? category.mainKey,
-    productPriceNames: switch (category.priceLabels) {
+    categoryKey: categoryKey ?? product.category.mainKey,
+    productPriceNames: switch (product.priceLabels) {
       final ServerPriceNames names => names,
       _ => null,
     },
+    missingPrices: product.missingPrices,
     returnedQuantity: returnedQuantity,
     returnableQuantity: returnableQuantity,
     realUnitPrice: realUnitPrice,

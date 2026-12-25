@@ -13,6 +13,7 @@ abstract final class ApiCodes {
   static const draftNotFound = 'draft_not_found';
   static const insufficientStock = 'insufficient_stock';
   static const belowCost = 'below_cost';
+  static const priceMissing = 'price_missing';
   static const customerRequired = 'customer_required';
   static const invoiceEmpty = 'invoice_empty';
   static const invoiceHasPayments = 'invoice_has_payments';

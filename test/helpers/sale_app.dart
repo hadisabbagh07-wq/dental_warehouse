@@ -122,7 +122,11 @@ Future<SaleApp> pumpSaleApp(
       ..registerSingleton<DebtsRepo>(sales);
   }
   final lookup = ScriptedCatalogRepo(
-    FakeCatalogRepo(latency: Duration.zero, cachedIds: cachedIds),
+    FakeCatalogRepo(
+      seed: [...fakeCatalog, ...extraProducts],
+      latency: Duration.zero,
+      cachedIds: cachedIds,
+    ),
   );
   sl.registerSingleton<CatalogReader>(lookup);
   final sale = (

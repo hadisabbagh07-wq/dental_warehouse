@@ -102,6 +102,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
           _ => AddItemRequest.product(
             body['product_id']! as int,
             quantity: body['quantity']! as int,
+            priceTier: _tier(body['price_tier']),
           ),
         }),
       ),

@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/components/price_not_set_text.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
@@ -6,12 +7,12 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One price on the details page: its tier name and the server's amount in
-/// the chosen currency (display only).
+/// the chosen currency (display only), or "غير محدد" when [value] is null.
 class TierPriceCardWidget extends StatelessWidget {
   const new({required this.label, required this.value, super.key});
 
   final String label;
-  final MoneyValue value;
+  final MoneyValue? value;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +34,10 @@ class TierPriceCardWidget extends StatelessWidget {
           runSpacing: KSpacing.s8,
           children: [
             Text(label, style: typo.bodyStrong.copyWith(color: colors.ink)),
-            PriceText.value(value, size: PriceSize.large),
+            switch (value) {
+              final value? => PriceText.value(value, size: PriceSize.large),
+              null => const PriceNotSetText(),
+            },
           ],
         ),
       ),

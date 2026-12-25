@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
@@ -19,6 +20,7 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/dio_for.dart';
+import '../../../helpers/missing_prices.dart';
 import 'fake_laravel_sales.dart';
 
 final worker = AppUserModel(
@@ -60,17 +62,21 @@ const _student = CustomerId(3);
 MoneyValue _usd(String v) => MoneyValue.parse(v, Currency.usd);
 MoneyValue _syp(String v) => MoneyValue.parse(v, Currency.syp);
 
-SalesHarness _harness({required bool overHttp}) {
+SalesHarness _harness({required bool overHttp, List<ProductModel>? catalog}) {
   var user = worker;
   var now = DateTime.utc(2026, 12, 13, 9);
   final fake = FakeSalesRepo(
     user: () => user,
+    catalog: catalog,
     now: () => now,
     latency: Duration.zero,
   );
   final server = FakeLaravelSales(fake);
   final impl = overHttp
-      ? SalesRepoImpl(SalesWebServices(dioFor(server)))
+      ? SalesRepoImpl(
+          SalesWebServices(dioFor(server)),
+          cachedProducts: catalog == null ? null : () => catalog,
+        )
       : null;
   return (
     sale: impl ?? fake,
@@ -99,6 +105,60 @@ void main() {
   runSalesContract('SalesRepoImpl', () => _harness(overHttp: true));
   runLinePricesContract('FakeSalesRepo', () => _harness(overHttp: false));
   runLinePricesContract('SalesRepoImpl', () => _harness(overHttp: true));
+  for (final (name, overHttp) in [
+    ('FakeSalesRepo', false),
+    ('SalesRepoImpl', true),
+  ]) {
+    runMissingPricesContract(
+      name,
+      () => _harness(overHttp: overHttp, catalog: missingPriceProducts),
+    );
+  }
+}
+
+/// v14: a tier in `missing_prices` cannot be sold (ADR-0008).
+void runMissingPricesContract(String name, SalesHarness Function() create) {
+  group('$name contract, missing prices', () {
+    late SalesHarness h;
+    late int draft;
+
+    setUp(() async {
+      h = create();
+      draft = _ok(await h.sale.open(const OpenDraftRequest())).id;
+    });
+
+    Future<ApiResult<InvoiceModel>> add(ProductModel p, [PriceTier? tier]) =>
+        h.sale.addItem(
+          draft,
+          AddItemRequest.product(p.id, quantity: 1, priceTier: tier),
+        );
+
+    test('a line can start on the second price', () async {
+      final line = _ok(await add(firstMissing, PriceTier.second)).items.single;
+      expect(line.priceTier, PriceTier.second);
+      expect(line.adjustedUnitPrice, firstMissing.prices.second);
+      expect(line.missingPrices, {PriceTier.first});
+    });
+
+    test('selling at a missing price is refused', () async {
+      expect(_err(await add(firstMissing)).code, ApiCodes.priceMissing);
+      expect(
+        _err(await add(bothMissing, PriceTier.second)).code,
+        ApiCodes.priceMissing,
+      );
+      final line = _ok(await add(secondMissing)).items.single;
+      final error = _err(
+        await h.sale.changeLineTier(draft, line.id, PriceTier.second),
+      );
+      expect(error.type, ApiErrorType.validation);
+      expect(error.code, ApiCodes.priceMissing);
+      expect(error.message, isNotEmpty);
+      expect(
+        _ok(await h.sale.draft(draft)).items.single.priceTier,
+        PriceTier.first,
+      );
+    });
+  });
 }
 
 void runSalesContract(String name, SalesHarness Function() create) {

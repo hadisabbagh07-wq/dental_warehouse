@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 /// The "+" of a catalog card. Once the product is on the open invoice it is
 /// a "− quantity +" stepper; "−" at 1 takes the product off.
 ///
+/// "+" is off when the product is out of stock or has no price at all.
 /// [enabled] is false while the list comes from the device (offline).
 class CartQuantityWidget extends StatelessWidget {
   const new({required this.product, required this.enabled, super.key});
@@ -27,7 +28,8 @@ class CartQuantityWidget extends StatelessWidget {
         unawaited(context.read<CatalogCartCubit>().setQuantity(product, value));
     if (quantity == 0) {
       return AddButton(
-        onPressed: editable && product.stockQuantity > 0
+        onPressed:
+            editable && product.stockQuantity > 0 && product.startTier != null
             ? () => change(1)
             : null,
       );

@@ -431,5 +431,7 @@
   "draftsEmptyTitle": "No drafts",
   "draftsEmptyMessage": "An invoice you start and do not save stays here until it expires.",
   "draftsLoadError": "Could not load the drafts",
-  "draftCurrent": "Current"
+  "draftCurrent": "Current",
+  "priceNotSet": "Not set",
+  "tierNotSet": "{tier}: not set"
 }

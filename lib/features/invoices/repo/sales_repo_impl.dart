@@ -39,10 +39,10 @@ final class SalesRepoImpl
   InvoiceModel _named(InvoiceModel invoice) {
     final cached = _cachedProducts;
     if (cached == null || invoice.items.isEmpty) return invoice;
-    final categories = {for (final p in cached()) p.id: p.category};
+    final products = {for (final p in cached()) p.id: p};
     return invoice.withItems([
       for (final i in invoice.items)
-        if (categories[i.productId] case final c?) i.namedBy(c) else i,
+        if (products[i.productId] case final p?) i.describedBy(p) else i,
     ]);
   }
 

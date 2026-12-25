@@ -6,9 +6,11 @@ import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/api_fixtures.dart';
+import '../../../helpers/missing_prices.dart';
 
 Map<String, Object?> _product() => Map.of(
   apiData('04_products_stock/show_product__success_200')!
@@ -77,6 +79,8 @@ void main() {
     expect(p.prices.second.usd.isZero, isTrue);
     expect(p.categoryKey, isNull);
     expect(p.toJson()['missing_prices'], ['second']);
+    // Never shown as 0: there is no price to show.
+    expect(p.shownPrices.map((s) => s.price), [p.prices.first, null]);
     expect(ProductModel.fromJson(p.toJson()), p);
   });
 
@@ -271,5 +275,12 @@ void main() {
     expect(sub.key, isNull);
     expect(sub.parentId, 7);
     expect(sub.subcategories, isEmpty);
+  });
+
+  test('a new line starts on the first price the product has', () {
+    expect(fakeCatalog.first.startTier, PriceTier.first);
+    expect(secondMissing.startTier, PriceTier.first);
+    expect(firstMissing.startTier, PriceTier.second);
+    expect(bothMissing.startTier, isNull);
   });
 }

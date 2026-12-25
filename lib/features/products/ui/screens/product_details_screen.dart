@@ -137,7 +137,7 @@ class _Details extends StatelessWidget {
           const SizedBox(height: KSpacing.s12),
           TierPriceCardWidget(
             label: l10n.tierLong(p.priceLabels, price.tier),
-            value: price.price.inCurrency(currency),
+            value: price.price?.inCurrency(currency),
           ),
         ],
         const SizedBox(height: KSpacing.s24),

@@ -16,6 +16,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fake_caching_services.dart';
 import '../../../helpers/fake_connection.dart';
+import '../../../helpers/missing_prices.dart';
 import '../../invoices/repo/sales_contract_test.dart' show admin;
 
 class _MockSaleRepo extends Mock implements SaleDraftRepo;
@@ -206,6 +207,27 @@ void main() {
     );
     await cart.setQuantity(_product(2), 1);
     expect(cart.state.quantityOf(2), 1);
+  });
+
+  test('the first price is missing: the line starts on the second', () async {
+    server = FakeSalesRepo(
+      user: () => admin,
+      catalog: missingPriceProducts,
+      latency: Duration.zero,
+    );
+    build();
+    await cart.setQuantity(firstMissing, 1);
+    await cart.setQuantity(secondMissing, 1);
+    expect(cart.state.invoice!.items.map((i) => i.priceTier), [
+      PriceTier.second,
+      PriceTier.first,
+    ]);
+    // `first` is the server's own start, so it is not sent.
+    final requests = verify(() => repo.addItem(any(), captureAny())).captured;
+    expect(
+      [for (final r in requests.cast<AddItemRequest>()) r.priceTier],
+      [PriceTier.second, null],
+    );
   });
 
   group('offline', () {
