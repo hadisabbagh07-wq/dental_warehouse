@@ -668,17 +668,17 @@
   "@lineBelowCost": {
     "description": "Sale screen: The price is below the allowed minimum"
   },
-  "discardSaleTitle": "بدء فاتورة جديدة؟",
+  "discardSaleTitle": "إلغاء هذه الفاتورة؟",
   "@discardSaleTitle": {
-    "description": "Sale screen: Start a new invoice?"
+    "description": "Sale screen: Cancel this invoice?"
   },
   "discardSaleMessage": "ستُحذف المنتجات في الفاتورة الحالية ولن تُحفظ.",
   "@discardSaleMessage": {
     "description": "Sale screen: The products on the current invoice will be removed and not saved."
   },
-  "discardSaleConfirm": "حذف",
+  "discardSaleConfirm": "إلغاء الفاتورة",
   "@discardSaleConfirm": {
-    "description": "Sale screen: Discard and start again"
+    "description": "Sale screen: Cancel the open invoice"
   },
   "keepSale": "متابعة الفاتورة",
   "@keepSale": {

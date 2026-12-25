@@ -43,6 +43,8 @@ class _CancelDraftDialogWidgetState extends State<CancelDraftDialogWidget> {
       message: l10n.discardSaleMessage,
       confirmLabel: l10n.discardSaleConfirm,
       cancelLabel: l10n.keepSale,
+      // The label needs the whole button.
+      confirmIcon: null,
       onConfirm: _confirm,
       onCancel: () => Navigator.pop(context),
       child: AppTextField(

@@ -343,7 +343,7 @@ void main() {
     await settle(tester);
     expect(find.text('سبب الإلغاء (اختياري)'), findsOneWidget);
     await tester.enterText(find.byType(EditableText).last, ' الزبون ما بدو ');
-    await tester.tap(find.text('حذف'));
+    await tester.tap(find.text('إلغاء الفاتورة'));
     await settle(tester);
     expect(app.sales.cancelReasons, {old: 'الزبون ما بدو'});
     expect(sale(tester).invoice.id, isNot(old));
@@ -406,8 +406,8 @@ void main() {
     );
     await tester.tap(find.byTooltip('فاتورة جديدة'));
     await settle(tester);
-    expect(find.text('بدء فاتورة جديدة؟'), findsOneWidget);
-    await tester.tap(find.text('حذف'));
+    expect(find.text('إلغاء هذه الفاتورة؟'), findsOneWidget);
+    await tester.tap(find.text('إلغاء الفاتورة'));
     await settle(tester);
     expect(find.text('إلغاء الفاتورة غير متاح لحسابك حالياً'), findsOneWidget);
     expect(find.text(_a2), findsOneWidget);
@@ -419,7 +419,7 @@ void main() {
     final old = sale(tester).invoice.id;
     await tester.tap(find.byTooltip('فاتورة جديدة'));
     await settle(tester);
-    await tester.tap(find.text('حذف'));
+    await tester.tap(find.text('إلغاء الفاتورة'));
     await settle(tester);
     expect(sale(tester).invoice.id, isNot(old));
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
