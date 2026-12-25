@@ -795,22 +795,9 @@
   "@receiptTitle": {
     "description": "Sale payment / receipt: Receipt"
   },
-  "receiptNumber": "فاتورة رقم {number}",
-  "@receiptNumber": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    },
-    "description": "Sale payment / receipt: Invoice {number}"
-  },
   "receiptSeller": "البائع",
   "@receiptSeller": {
     "description": "Sale payment / receipt: Seller"
-  },
-  "receiptEquivalent": "يعادل",
-  "@receiptEquivalent": {
-    "description": "Sale payment / receipt: Equivalent"
   },
   "receiptRate": "سعر الصرف",
   "@receiptRate": {
@@ -820,25 +807,93 @@
   "@receiptPaid": {
     "description": "Sale payment / receipt: Paid"
   },
-  "receiptRemaining": "المتبقي",
-  "@receiptRemaining": {
-    "description": "Receipt: remaining debt, always in USD"
+  "receiptWalkIn": "زبون عابر",
+  "@receiptWalkIn": {
+    "description": "Receipt only: a sale without a customer"
   },
-  "receiptLineDetail": "{quantity} × {price}",
-  "@receiptLineDetail": {
+  "receiptKindSale": "مبيعات",
+  "@receiptKindSale": {
+    "description": "Receipt: what the paper is"
+  },
+  "receiptKindReturn": "مرتجع",
+  "@receiptKindReturn": {
+    "description": "Receipt: the invoice written after a return"
+  },
+  "receiptKindPayment": "تسديد دين",
+  "@receiptKindPayment": {
+    "description": "Receipt: a debt payment"
+  },
+  "receiptReplaces": "بدل الفاتورة رقم {number}",
+  "@receiptReplaces": {
     "placeholders": {
-      "quantity": {
-        "type": "int"
-      },
-      "price": {
+      "number": {
         "type": "String"
       }
     },
-    "description": "Sale payment / receipt: {quantity} × {price}"
+    "description": "Receipt after a return: the old invoice"
   },
-  "receiptThanks": "شكراً لتعاملكم",
-  "@receiptThanks": {
-    "description": "Sale payment / receipt: Thank you"
+  "receiptCustomer": "السيد: {name}",
+  "@receiptCustomer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: customer"
+  },
+  "receiptDate": "التاريخ: {date}",
+  "@receiptDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: date"
+  },
+  "receiptNote": "البيان: {note}",
+  "@receiptNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: the note of the invoice"
+  },
+  "receiptColumnItem": "الصنف",
+  "@receiptColumnItem": {
+    "description": "Receipt table: product name"
+  },
+  "receiptColumnQuantity": "الكمية",
+  "@receiptColumnQuantity": {
+    "description": "Receipt table: quantity"
+  },
+  "receiptColumnUnitPrice": "الإفرادي",
+  "@receiptColumnUnitPrice": {
+    "description": "Receipt table: unit price"
+  },
+  "receiptColumnTotal": "الإجمالي",
+  "@receiptColumnTotal": {
+    "description": "Receipt table: line total"
+  },
+  "receiptSum": "المجموع",
+  "@receiptSum": {
+    "description": "Receipt totals: sum of the lines"
+  },
+  "receiptNet": "الصافي",
+  "@receiptNet": {
+    "description": "Receipt totals: what the customer owes"
+  },
+  "receiptDebtLeft": "الباقي",
+  "@receiptDebtLeft": {
+    "description": "Receipt totals: remaining debt, always in USD"
+  },
+  "receiptTestTitle": "صفحة تجربة",
+  "@receiptTestTitle": {
+    "description": "Printer test page: title"
+  },
+  "receiptTestMessage": "إذا كانت الحروف والأرقام واضحة فالطابعة جاهزة.",
+  "@receiptTestMessage": {
+    "description": "Printer test page: what to look for"
   },
   "printReceipt": "طباعة",
   "@printReceipt": {
@@ -1685,19 +1740,6 @@
   "paymentReceiptTitle": "إيصال دفعة",
   "@paymentReceiptTitle": {
     "description": "Payment receipt screen title"
-  },
-  "paymentReceiptNumber": "دفعة رقم {id}",
-  "@paymentReceiptNumber": {
-    "description": "Payment receipt header",
-    "placeholders": {
-      "id": {
-        "type": "int"
-      }
-    }
-  },
-  "paymentReceiptInvoice": "الفاتورة",
-  "@paymentReceiptInvoice": {
-    "description": "Payment receipt: invoice number label"
   },
   "paymentReceiptPaidOff": "سُدّدت الفاتورة بالكامل",
   "@paymentReceiptPaidOff": {

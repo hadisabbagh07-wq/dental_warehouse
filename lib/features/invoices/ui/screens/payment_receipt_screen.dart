@@ -8,6 +8,7 @@ import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_receipt_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_paper_widget.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,9 +54,11 @@ class PaymentReceiptScreen extends StatelessWidget {
                   StatusBanner.notice(message: l10n.printComingSoon),
                   const SizedBox(height: KSpacing.s16),
                   Center(
-                    child: PaymentReceiptWidget(
-                      payment: r.payment,
-                      invoice: r.invoice,
+                    child: ReceiptPaperWidget(
+                      child: PaymentReceiptWidget(
+                        payment: r.payment,
+                        invoice: r.invoice,
+                      ),
                     ),
                   ),
                 ],

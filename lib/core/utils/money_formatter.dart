@@ -44,6 +44,13 @@ final class MoneyFormatter {
     };
   }
 
+  /// As [formatValue] without the SYP suffix (`3,150`, `$24.50`), for the
+  /// columns of a printed receipt, whose words name the currency.
+  String formatFigures(MoneyValue value) => switch (value.currency) {
+    Currency.usd => formatValue(value),
+    Currency.syp => formatValue(value).replaceFirst(' $sypSuffix', ''),
+  };
+
   /// As [formatValue], for an amount inside Arabic text: a dollar amount
   /// is kept left to right (`يعادل $135.00`, not `يعادل 135.00$`).
   String formatValueInText(MoneyValue value) => switch (value.currency) {
