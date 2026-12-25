@@ -47,6 +47,9 @@ abstract final class EndPoints {
   static const purchases = '/purchases';
   static const purchase = '/purchases/{id}';
 
+  // Today's sales on home: an admin sees every seller, a worker their own.
+  static const dailySales = '/reports/daily-sales';
+
   // Exchange rate set by the Super Admin (dashboard).
   static const exchangeRateCurrent = '/exchange-rates/current';
 

@@ -235,13 +235,47 @@
   "@newPurchaseInvoice": {
     "description": "Creates a purchase invoice (admin)."
   },
-  "homeEmptyTitle": "ملخص اليوم سيظهر هنا",
+  "homeEmptyTitle": "لا مبيعات اليوم بعد",
   "@homeEmptyTitle": {
-    "description": "Home placeholder title."
+    "description": "Home: nothing sold today, title."
   },
-  "homeEmptyMessage": "بعد إنشاء أول فاتورة اليوم سترى هنا المبيعات والديون. ابدأ من زر الإضافة في الأسفل.",
+  "homeEmptyMessage": "أنشئ فاتورة من زر الإضافة في الأسفل، وستظهر مبيعات اليوم هنا.",
   "@homeEmptyMessage": {
-    "description": "Home placeholder message."
+    "description": "Home: nothing sold today, what to do."
+  },
+  "dailySalesTitle": "مبيعات اليوم",
+  "@dailySalesTitle": {
+    "description": "Home, admin: every seller's sales on the server's day."
+  },
+  "dailySalesOwnTitle": "مبيعاتي اليوم",
+  "@dailySalesOwnTitle": {
+    "description": "Home, worker: only their own sales."
+  },
+  "dailySalesLoadError": "تعذّر تحميل مبيعات اليوم",
+  "@dailySalesLoadError": {
+    "description": "Home: the daily sales could not be loaded."
+  },
+  "salesBySeller": "حسب البائع",
+  "@salesBySeller": {
+    "description": "Home, admin: header above one row per seller."
+  },
+  "salesInvoicesCount": "{count, plural, =0{لا فواتير} =1{فاتورة واحدة} =2{فاتورتان} few{{count} فواتير} many{{count} فاتورة} other{{count} فاتورة}}",
+  "@salesInvoicesCount": {
+    "description": "How many invoices were sold today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "salesUnitsCount": "{count, plural, =0{لا قطع} =1{قطعة واحدة} =2{قطعتان} few{{count} قطع} many{{count} قطعة} other{{count} قطعة}}",
+  "@salesUnitsCount": {
+    "description": "How many pieces were sold today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "invoicesEmptyMessage": "ستظهر هنا فواتير المبيع بعد إنشائها. أنشئ فاتورة من زر الإضافة في الأسفل.",
   "@invoicesEmptyMessage": {
