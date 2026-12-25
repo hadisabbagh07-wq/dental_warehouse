@@ -51,6 +51,7 @@
   "roleAdmin": "Admin",
   "roleSuperAdmin": "Super admin",
   "dashboardOnlyAccount": "This account is for the web dashboard",
+  "accountDisabled": "This account has been disabled",
   "quickActions": "Quick actions",
   "newSaleInvoice": "New sales invoice",
   "newPurchaseInvoice": "New purchase invoice",

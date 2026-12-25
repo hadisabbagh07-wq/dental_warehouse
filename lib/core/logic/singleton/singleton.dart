@@ -133,7 +133,7 @@ Future<void> setupDI({
         config: config,
         tokens: sl<TokenService>(),
         log: kDebugMode ? debugPrint : null,
-        onUnauthorized: sl<SessionExpiry>().notify,
+        onSessionEnded: sl<SessionExpiry>().notify,
         isOnline: sl<ConnectivityCheck>(),
       ),
       dispose: (dio) => dio.close(),

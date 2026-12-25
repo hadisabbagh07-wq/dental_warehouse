@@ -34,6 +34,9 @@ final class FakeLaravelAuth implements HttpClientAdapter {
   final List<FakeAccount> accounts;
   final Map<String, AppUserModel> _tokens = {};
   bool offline = false;
+
+  /// Emails of the accounts the dashboard stopped.
+  final Set<String> disabled = {};
   int _next = 0;
   final List<RequestOptions> requests = [];
 
@@ -61,7 +64,11 @@ final class FakeLaravelAuth implements HttpClientAdapter {
     return switch ((options.method, options.path)) {
       ('POST', '/auth/login') => _login(options.data as Map<String, Object?>),
       ('GET', '/auth/me') =>
-        user == null ? _unauthenticated() : _json(200, userJson(user)),
+        user == null
+            ? _unauthenticated()
+            : disabled.contains(user.email)
+            ? _accountDisabled()
+            : _json(200, userJson(user)),
       ('POST', '/auth/logout') => _logout(bearer),
       _ => _json(404, {'error_code': 'not_found'}, message: 'Not found'),
     };
@@ -79,6 +86,7 @@ final class FakeLaravelAuth implements HttpClientAdapter {
         'error_code': 'invalid_credentials',
       }, message: FakeAuthRepo.wrongCredentialsMessage);
     }
+    if (disabled.contains(account.user.email)) return _accountDisabled();
     final token = '${++_next}|sanctum';
     _tokens[token] = account.user;
     return _json(200, {
@@ -95,6 +103,10 @@ final class FakeLaravelAuth implements HttpClientAdapter {
     revoked.add(bearer);
     return _json(200, null);
   }
+
+  static ResponseBody _accountDisabled() => _json(403, {
+    'error_code': 'account_disabled',
+  }, message: FakeAuthRepo.accountDisabledMessage);
 
   static ResponseBody _unauthenticated() => _json(401, {
     'error_code': 'unauthenticated',

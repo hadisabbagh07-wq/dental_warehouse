@@ -149,7 +149,7 @@ service, Dio, repos and cubits) → `runApp`. Network rules: one Dio; only
 POST / PUT / PATCH / DELETE are never retried, by the app or for the user:
 the backend has no `Idempotency-Key` yet, so a retry could create a
 duplicate invoice, payment or return. Never a 4xx; offline fails fast; a
-401 on an authenticated call ends the session.
+401 or `403 account_disabled` on an authenticated call ends the session.
 
 `tool/check.sh` enforces: `core/logic/business` imports only pure Dart; no
 Riverpod, Provider or GetX; no feature imports another feature's `ui/` or
@@ -168,7 +168,8 @@ equals `tool/test_count_floor.txt`.
 - Tabs come from `navDestinationsFor(user)`; screens check
   `user.can(Permission.x)`, never the role. The server stays the authority.
 - `SessionCubit` is the single source of who is signed in. A 401 on any
-  authenticated request signs the user out (`SessionExpiry`).
+  authenticated request signs the user out (`SessionExpiry`); so does
+  `403 account_disabled`, and the login screen then says why.
 
 Decisions are recorded in [docs/adr](docs/adr). The backend contract the app
 expects is in [docs/api_contract.md](docs/api_contract.md).

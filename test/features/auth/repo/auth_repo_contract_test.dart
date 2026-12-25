@@ -19,6 +19,7 @@ typedef Harness = ({
   AuthRepo repo,
   TokenService tokens,
   void Function({required bool offline}) setOffline,
+  void Function(String email) disable,
 });
 
 Credentials creds(String email, String password) =>
@@ -32,6 +33,7 @@ void main() {
       repo: repo,
       tokens: tokens,
       setOffline: ({required offline}) => repo.offline = offline,
+      disable: repo.disabled.add,
     );
   });
 
@@ -51,6 +53,7 @@ void main() {
       repo: AuthRepoImpl(AuthWebServices(dio), tokens),
       tokens: tokens,
       setOffline: ({required offline}) => server.offline = offline,
+      disable: server.disabled.add,
     );
   });
 }
@@ -105,6 +108,27 @@ void runContract(String name, Harness Function() create) {
       expect(result.errorOrNull, AuthRepo.dashboardOnlyError);
       expect(await h.tokens.read(), isNull);
       expect((await h.repo.currentUser()).dataOrNull, isNull);
+    });
+
+    test('a stopped account cannot sign in: account_disabled', () async {
+      h.disable(DemoAccounts.workerEmail);
+      final error = (await h.repo.login(
+        creds(DemoAccounts.workerEmail, DemoAccounts.workerPassword),
+      )).errorOrNull!;
+      expect(error.type, ApiErrorType.permission);
+      expect(error.code, ApiCodes.accountDisabled);
+      expect(await h.tokens.read(), isNull);
+    });
+
+    test('an account stopped later: restore fails, token cleared', () async {
+      await h.repo.login(
+        creds(DemoAccounts.workerEmail, DemoAccounts.workerPassword),
+      );
+      h.disable(DemoAccounts.workerEmail);
+      final error = (await h.repo.currentUser()).errorOrNull!;
+      expect(error.code, ApiCodes.accountDisabled);
+      expect(await h.tokens.read(), isNull);
+      expect((await h.repo.currentUser()).isSuccess, isTrue);
     });
 
     test('signing out ends the session', () async {

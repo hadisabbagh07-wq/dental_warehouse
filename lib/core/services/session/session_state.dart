@@ -12,7 +12,9 @@ sealed class SessionState with _$SessionState {
 
   const factory signedIn(AppUserModel user) = SessionSignedInState;
 
-  const factory signedOut() = SessionSignedOutState;
+  /// [reason]: why the server ended the session, for the login screen to
+  /// say (`account_disabled`). Null after a normal sign-out or a 401.
+  const factory signedOut({ApiError? reason}) = SessionSignedOutState;
 
   /// The stored session could not be checked (for example offline); the
   /// splash offers a retry.

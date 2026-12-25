@@ -1,6 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
@@ -131,6 +132,39 @@ void main() {
       LoginState.failure(error: AuthRepo.dashboardOnlyError),
     ],
     verify: (_) => expect(session.state.user, isNull),
+  );
+
+  blocTest<LoginCubit, LoginState>(
+    'a stopped account is a form-level failure and no session',
+    setUp: () => repo.disabled.add(DemoAccounts.workerEmail),
+    build: build,
+    act: (cubit) => cubit.submit(
+      email: DemoAccounts.workerEmail,
+      password: DemoAccounts.workerPassword,
+    ),
+    expect: () => [
+      const LoginState.submitting(),
+      isA<LoginFailure>().having(
+        (s) => s.error?.code,
+        'code',
+        ApiCodes.accountDisabled,
+      ),
+    ],
+    verify: (_) => expect(session.state.user, isNull),
+  );
+
+  blocTest<LoginCubit, LoginState>(
+    'opens on the reason the session ended; editing clears it',
+    setUp: () async {
+      session.signedIn(DemoAccounts.all.first.user);
+      await session.expire(SessionEnd.accountDisabled);
+    },
+    build: build,
+    act: (cubit) {
+      expect(cubit.state.error, AuthRepo.accountDisabledError);
+      cubit.edited(Credentials.emailField);
+    },
+    expect: () => const [LoginState.initial()],
   );
 
   blocTest<LoginCubit, LoginState>(

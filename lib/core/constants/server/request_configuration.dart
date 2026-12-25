@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
 import 'package:dental_warehouse/core/logic/interceptors/safe_log_interceptor.dart';
+import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dio/dio.dart';
 
@@ -12,15 +13,15 @@ abstract final class RequestConfiguration {
   static const sendTimeout = Duration(seconds: 30);
   static const receiveTimeout = Duration(seconds: 30);
 
-  /// Interceptor order: [AppInterceptor] (auth, locale, offline, 401), then
-  /// [RetryInterceptor] (GET only), then safe
-  /// logging (dev only). Repos map failures with `ErrorHandler.guard`.
+  /// Interceptor order: [AppInterceptor] (auth, locale, offline, session
+  /// end), then [RetryInterceptor] (GET only), then safe logging (dev only).
+  /// Repos map failures with `ErrorHandler.guard`.
   static Dio createDio({
     required AppConfig config,
     required TokenService tokens,
     void Function(String line)? log,
     HttpClientAdapter? adapter,
-    void Function()? onUnauthorized,
+    void Function(SessionEnd why)? onSessionEnded,
     ConnectivityCheck? isOnline,
     Duration retryBackoff = RetryInterceptor.defaultBackoff,
   }) {
@@ -38,7 +39,7 @@ abstract final class RequestConfiguration {
       ..add(
         AppInterceptor(
           tokens,
-          onUnauthorized: onUnauthorized,
+          onSessionEnded: onSessionEnded,
           isOnline: isOnline,
         ),
       )
