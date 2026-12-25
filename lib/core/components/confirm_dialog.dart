@@ -45,6 +45,7 @@ class ConfirmDialog extends StatelessWidget {
     required this.onCancel,
     this.confirmIcon = Icons.delete_outline_rounded,
     this.confirmVariant = AppButtonVariant.danger,
+    this.child,
     super.key,
   });
 
@@ -59,52 +60,66 @@ class ConfirmDialog extends StatelessWidget {
   final IconData? confirmIcon;
   final AppButtonVariant confirmVariant;
 
+  /// Under the message, for example an optional reason.
+  final Widget? child;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typo = context.typo;
+    final content = Padding(
+      padding: const EdgeInsetsDirectional.all(KSpacing.s24),
+      child: _content(context),
+    );
     return Dialog(
       backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(borderRadius: KRadii.heroAll),
       insetPadding: const EdgeInsets.all(KSpacing.s24),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(KSpacing.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      // A field opens the keyboard: the rest must stay reachable.
+      child: child == null ? content : SingleChildScrollView(child: content),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typo;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(title, style: typo.title.copyWith(color: colors.ink)),
+        ),
+        const SizedBox(height: KSpacing.s12),
+        Text(message, style: typo.body.copyWith(color: colors.muted)),
+        if (child case final child?) ...[
+          const SizedBox(height: KSpacing.s16),
+          child,
+        ],
+        const SizedBox(height: KSpacing.s24),
+        Row(
           children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: typo.title.copyWith(color: colors.ink)),
+            Expanded(
+              child: AppButton(
+                label: confirmLabel,
+                icon: confirmIcon,
+                variant: confirmVariant,
+                expand: true,
+                onPressed: onConfirm,
+              ),
             ),
-            const SizedBox(height: KSpacing.s12),
-            Text(message, style: typo.body.copyWith(color: colors.muted)),
-            const SizedBox(height: KSpacing.s24),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    label: confirmLabel,
-                    icon: confirmIcon,
-                    variant: confirmVariant,
-                    expand: true,
-                    onPressed: onConfirm,
-                  ),
-                ),
-                const SizedBox(width: KSpacing.s12),
-                Expanded(
-                  child: AppButton(
-                    label: cancelLabel,
-                    variant: AppButtonVariant.secondary,
-                    expand: true,
-                    onPressed: onCancel,
-                  ),
-                ),
-              ],
+            const SizedBox(width: KSpacing.s12),
+            Expanded(
+              child: AppButton(
+                label: cancelLabel,
+                variant: AppButtonVariant.secondary,
+                expand: true,
+                onPressed: onCancel,
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

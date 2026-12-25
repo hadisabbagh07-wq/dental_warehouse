@@ -23,8 +23,8 @@ enum Permission {
   /// Change a line's unit price on a draft (25% warning). Admin.
   editPrices,
 
-  /// Cancel a draft ("فاتورة جديدة" cancels the open one). Admin, drafts
-  /// only: nobody cancels a final invoice in the app.
+  /// Cancel their own draft ("فاتورة جديدة" cancels the open one). Every
+  /// role, drafts only: nobody cancels a final invoice in the app.
   cancelDraft,
 
   /// Return items from a final invoice and reissue it. Admin.

@@ -5,9 +5,11 @@ import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-/// Top of the sale: the currency prices are shown in and the customer
+/// Top of the sale: the currency prices are shown in, when the draft
+/// expires, and the customer
 /// ("زبون نقدي" until one is picked). Each line has its own price switch
 /// (`SaleLineWidget`). Null callbacks show the controls disabled (offline,
 /// or a change on its way).
@@ -17,6 +19,7 @@ class SaleHeaderWidget extends StatelessWidget {
     required this.customer,
     required this.onCurrency,
     this.onCustomer,
+    this.expiresAt,
     super.key,
   });
 
@@ -27,27 +30,39 @@ class SaleHeaderWidget extends StatelessWidget {
   /// Picks a customer; null shows the chip without an action.
   final VoidCallback? onCustomer;
 
+  /// When the server drops the draft; shown in the device's time.
+  final DateTime? expiresAt;
+
+  static final _time = DateFormat('HH:mm', 'en');
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final label = context.typo.label.copyWith(color: colors.muted);
-    Widget labelled(String text, Widget child) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(text, style: label),
-        const SizedBox(height: KSpacing.s4),
-        child,
-      ],
-    );
     final name = customer?.name ?? l10n.walkInCustomer;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        labelled(
-          l10n.saleShowPricesIn,
-          CurrencyToggle(selected: currency, onChanged: onCurrency),
+        Row(
+          children: [
+            Expanded(child: Text(l10n.saleShowPricesIn, style: label)),
+            if (expiresAt case final at?) ...[
+              Icon(
+                Icons.schedule_rounded,
+                size: KSpacing.s16,
+                color: colors.muted,
+              ),
+              const SizedBox(width: KSpacing.s4),
+              Text(
+                l10n.saleExpiresAt(_time.format(at.toLocal())),
+                style: label,
+              ),
+            ],
+          ],
         ),
+        const SizedBox(height: KSpacing.s4),
+        CurrencyToggle(selected: currency, onChanged: onCurrency),
         const SizedBox(height: KSpacing.s12),
         Semantics(
           button: onCustomer != null,

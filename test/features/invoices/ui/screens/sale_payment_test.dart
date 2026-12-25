@@ -1,7 +1,9 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +51,26 @@ void main() {
     expect(find.text('المتبقي'), findsNothing);
     // The sale is done: no draft id is kept any more.
     expect(app.drafts.read(workerId.value), isNull);
+  });
+
+  testWidgets('the draft expired while paying: the sheet closes and the sale '
+      'says so', (tester) async {
+    final app = await openSheet(tester);
+    await app.sales.cancel(app.drafts.read(workerId.value)!);
+    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+    expect(find.byType(PaymentSheetWidget), findsNothing);
+    expect(find.byType(ReceiptScreen), findsNothing);
+    expect(find.text('انتهت صلاحية هذه الفاتورة'), findsOneWidget);
+  });
+
+  testWidgets('the draft expired while changing the customer: the sheet '
+      'closes too', (tester) async {
+    final app = await openSheet(tester);
+    await app.sales.cancel(app.drafts.read(workerId.value)!);
+    await saleCubit(tester).setCustomer(fakeCustomers.first);
+    await settle(tester);
+    expect(find.byType(PaymentSheetWidget), findsNothing);
+    expect(find.text('انتهت صلاحية هذه الفاتورة'), findsOneWidget);
   });
 
   testWidgets('only "مدفوعة" or "دين": no partial payment, no paid amount', (

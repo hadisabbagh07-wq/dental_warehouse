@@ -144,3 +144,18 @@ String? dateJson(DateTime? date) => date == null
     : '${date.year.toString().padLeft(4, '0')}-'
           '${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
+
+/// `POST /invoices/{id}/cancel` on a draft: [reason] is left out when the
+/// seller gave none.
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
+final class CancelDraftRequest {
+  const new(this.reason);
+
+  final String? reason;
+
+  Map<String, Object?> toJson() => _$CancelDraftRequestToJson(this);
+}

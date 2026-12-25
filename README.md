@@ -70,7 +70,7 @@ tool/check.sh --skip-goldens  # on macOS/Windows: goldens are generated and chec
 flutter test --update-goldens --tags golden   # regenerate goldens (Linux only)
 ```
 
-CI runs `tool/check.sh` and builds the dev debug APK on every pull request (`.github/workflows/check.yml`).
+CI runs `tool/check.sh` on every pull request (`.github/workflows/check.yml`), and builds the dev debug APK on main and on pull requests that touch `android/` or the packages (`.github/workflows/android.yml`). Docs-only changes skip both.
 
 ## Design system
 

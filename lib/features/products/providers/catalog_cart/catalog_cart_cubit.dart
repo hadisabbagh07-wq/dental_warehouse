@@ -15,7 +15,8 @@ export 'package:dental_warehouse/features/products/providers/catalog_cart/catalo
 /// taps: one request at a time, and several taps on one product become one
 /// request with the last quantity.
 ///
-/// Browsing never opens a draft: the first product added does.
+/// Browsing never opens a draft: the first product added does. When the
+/// draft expired the seller is told once, and the next product opens one.
 class CatalogCartCubit extends Cubit<CatalogCartState> {
   new(this._sale, this._connection) : super(_from(_sale.state)) {
     _saleSubscription = _sale.stream.listen((s) => _emit(_follow(state, s)));
@@ -82,6 +83,10 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
               error,
               SaleAction.add,
             ),
+            SaleDraftExpired() => const CatalogCartNotice.refused(
+              _expired,
+              SaleAction.add,
+            ),
             _ => null,
           },
         ),
@@ -107,7 +112,7 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     };
     if (isClosed) return;
     final after = _sale.state;
-    final refused = _refusal(before, after);
+    final refused = _refusal(after);
     final next = _follow(state, after);
     if (refused != null) {
       // Back to the server's quantity. A refusal is the catalog's to tell;
@@ -133,16 +138,18 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     );
   }
 
+  static const _expired = ApiError(
+    ApiErrorType.notFound,
+    code: ApiCodes.draftNotFound,
+  );
+
   /// Why the change did not happen; null when it did.
-  static ApiError? _refusal(SaleDraftReady before, SaleDraftState after) =>
-      switch (after) {
-        SaleDraftReady(:final error?) => error,
-        SaleDraftFailure(:final error) => error,
-        // The draft was gone, and a new empty one took its place.
-        SaleDraftReady(:final invoice) when invoice.id != before.invoice.id =>
-          const ApiError(ApiErrorType.notFound, code: ApiCodes.draftNotFound),
-        SaleDraftReady() || SaleDraftNone() || SaleDraftStarting() => null,
-      };
+  static ApiError? _refusal(SaleDraftState after) => switch (after) {
+    SaleDraftReady(:final error?) => error,
+    SaleDraftFailure(:final error) => error,
+    SaleDraftExpired() => _expired,
+    SaleDraftReady() || SaleDraftNone() || SaleDraftStarting() => null,
+  };
 
   Map<int, int> _without(int productId) => {
     for (final e in state.wanted.entries)
@@ -162,7 +169,8 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
           invoice: null,
           draftOffline: error.isOffline,
         ),
-        SaleDraftNone() => cart.copyWith(invoice: null, draftOffline: false),
+        SaleDraftNone() ||
+        SaleDraftExpired() => cart.copyWith(invoice: null, draftOffline: false),
         SaleDraftStarting() => cart,
       };
 

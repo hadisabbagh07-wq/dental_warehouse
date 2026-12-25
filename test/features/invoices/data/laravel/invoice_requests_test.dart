@@ -67,6 +67,14 @@ void main() {
     });
   });
 
+  test('cancel a draft: the reason only when there is one', () {
+    expect(
+      const CancelDraftRequest('الزبون ما بدو').toJson(),
+      _body('$_sale/cancel_own_draft__success_200'),
+    );
+    expect(const CancelDraftRequest(null).toJson(), isEmpty);
+  });
+
   test('switch one line to its other price', () {
     expect(
       const LinePriceTierRequest(PriceTier.second).toJson(),

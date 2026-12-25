@@ -576,7 +576,12 @@ product opens on its page and joins the device cache.
   `below_cost`, `below_min_price`, `invoice_empty`, `draft_not_found`, `customer_required`, `invoice_edit_forbidden`.
 - The device stores only the draft id (Hive, per user). Offline: the sale is
   read-only.
-- Cancel is shown to admins on a draft only, never on a final invoice.
+- Every seller can cancel their own open draft ("فاتورة جديدة", reason
+  optional), never a final invoice. The app does not offer cancelling another
+  seller's draft.
+- The sale shows `expires_at` in local time ("تنتهي 14:05"). After `404
+  draft_not_found` it says "انتهت صلاحية هذه الفاتورة" and opens a new draft
+  only when asked.
 - `POST /invoices` (whole invoice in one request) exists; the app uses the
   draft flow only.
 

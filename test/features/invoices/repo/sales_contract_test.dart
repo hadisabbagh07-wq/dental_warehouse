@@ -367,6 +367,12 @@ void runSalesContract(String name, SalesHarness Function() create) {
           _err(await h.sale.removeItem(draft.id, draft.items.single.id)).code,
           ApiCodes.draftNotFound,
         );
+        // Reading it and cancelling it too.
+        expect(_err(await h.sale.draft(draft.id)).code, ApiCodes.draftNotFound);
+        expect(
+          _err(await h.sale.cancel(draft.id, reason: 'تأخر')).code,
+          ApiCodes.draftNotFound,
+        );
       });
 
       test('finalizing a draft without items is invoice_empty', () async {

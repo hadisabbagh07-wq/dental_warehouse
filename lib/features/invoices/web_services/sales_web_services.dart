@@ -60,7 +60,10 @@ abstract class SalesWebServices {
   );
 
   @POST(EndPoints.invoiceCancel)
-  Future<BaseResponse<InvoiceModel>> cancel(@Path('id') int id);
+  Future<BaseResponse<InvoiceModel>> cancel(
+    @Path('id') int id,
+    @Body() Map<String, dynamic> body,
+  );
 
   @GET(EndPoints.invoices)
   Future<BaseResponse<PageData<InvoiceModel>>> invoices(

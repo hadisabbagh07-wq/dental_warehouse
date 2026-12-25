@@ -92,9 +92,9 @@
   "restoreOriginalPrice": "Restore the original price",
   "removeLine": "Remove {name} from the invoice",
   "lineBelowCost": "The price is below the allowed minimum",
-  "discardSaleTitle": "Start a new invoice?",
+  "discardSaleTitle": "Cancel this invoice?",
   "discardSaleMessage": "The products on the current invoice will be removed and not saved.",
-  "discardSaleConfirm": "Discard",
+  "discardSaleConfirm": "Cancel invoice",
   "keepSale": "Keep this invoice",
   "saveAndPrint": "Save and print",
   "largeDiscountTitle": "Large discount",
@@ -422,5 +422,9 @@
   "productPhotoRemove": "Remove the photo",
   "productPhotoPreview": "Photo {index} of {count}",
   "photoAccessDenied": "The camera or photos are not allowed. Allow them in the phone's settings.",
-  "photoFailed": "Could not get the photo. Try again."
+  "photoFailed": "Could not get the photo. Try again.",
+  "saleExpiresAt": "Expires {time}",
+  "saleExpiredTitle": "This invoice has expired",
+  "saleExpiredMessage": "Its products went back to stock. Start a new invoice and add the products again.",
+  "cancelReasonOptional": "Cancellation reason (optional)"
 }
