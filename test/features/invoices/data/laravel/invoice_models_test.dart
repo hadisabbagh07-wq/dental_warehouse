@@ -137,82 +137,17 @@ void main() {
     test('an unknown tier value is null, not a crash', () {
       expect(item({'price_tier': 'third'}).priceTier, isNull);
     });
-
-    test('every line with its own tier: per-line prices', () {
-      final draft = InvoiceModel.fromJson(
-        _data('$_sale/2_add_product__success_201'),
-      );
-      final target = draft.withItems([
-        item({'price_tier': 'second', 'category_key': 'dental'}),
-        item({'price_tier': 'first', 'category_key': 'human'}),
-      ]);
-      expect(target.hasLinePrices, isTrue);
-      expect(target.items.map(target.tierOf), [
-        PriceTier.second,
-        PriceTier.first,
-      ]);
-      expect(target.newLineTier, PriceTier.first);
-    });
-
-    test('one line without a tier: still the invoice price', () {
-      final draft = InvoiceModel.fromJson(
-        _data('$_sale/2_add_product__success_201'),
-      );
-      final mixed = draft.withItems([
-        item({'price_tier': 'first'}),
-        item(const {}),
-      ]);
-      expect(mixed.hasLinePrices, isFalse);
-    });
   });
 
-  group('the price of the lines', () {
-    test('one line switched: only that line is on second', () {
-      final invoice = InvoiceModel.fromJson(
-        _data('$_sale/6_change_the_price_of_one_line__success_200'),
-      );
-      expect(invoice.hasLinePrices, isTrue);
-      expect(invoice.priceTier, PriceTier.first);
-      expect(invoice.items.map(invoice.tierOf), [
-        PriceTier.second,
-        PriceTier.first,
-        PriceTier.second,
-      ]);
-      expect(invoice.newLineTier, PriceTier.first);
-    });
-
-    test('price_tier on the invoice moves every line', () {
-      final all = InvoiceModel.fromJson(
-        _data('$_sale/8_change_the_price_of_all_lines__success_200'),
-      );
-      expect(all.items.map(all.tierOf).toSet(), {PriceTier.first});
-    });
-
-    test('a server before v14: every line is sold at the invoice price', () {
-      final second = InvoiceModel.fromJson({
-        ..._beforeV14(),
-        'price_tier': 'second',
-      });
-      expect(second.hasLinePrices, isFalse);
-      expect(second.items.map(second.tierOf).toSet(), {PriceTier.second});
-      expect(second.newLineTier, PriceTier.second);
-    });
-
-    test('an empty draft has no line prices', () {
-      final empty = InvoiceModel.fromJson(
-        _data('$_sale/1_open_invoice_worker__success_201'),
-      );
-      expect(empty.hasLinePrices, isFalse);
-    });
-
-    test('an unknown value is null, not a crash', () {
-      final odd = InvoiceModel.fromJson({
-        ..._beforeV14(),
-        'price_tier': 'third',
-      });
-      expect(odd.priceTier, isNull);
-      expect(odd.newLineTier, PriceTier.first);
-    });
+  test('one line switched: only that line is on second', () {
+    final invoice = InvoiceModel.fromJson(
+      _data('$_sale/6_change_the_price_of_one_line__success_200'),
+    );
+    expect(invoice.items.map((i) => i.priceTier), [
+      PriceTier.second,
+      PriceTier.first,
+      PriceTier.second,
+    ]);
   });
 
   test('admins get no list prices: real_* are optional', () {

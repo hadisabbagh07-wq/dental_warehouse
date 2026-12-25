@@ -214,15 +214,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     (id) => _repo.update(id, UpdateDraftRequest(customerId: customer.id.value)),
   );
 
-  /// Sells the whole invoice at its other price. The server re-prices the
-  /// lines still on their list price.
-  Future<void> setInvoiceTier(PriceTier tier) => _change(
-    SaleAction.tier,
-    (id) => _repo.update(id, UpdateDraftRequest(priceTier: tier)),
-  );
-
-  /// Sells one line at its other price ("طبيب" ↔ "طالب"…), when the
-  /// server prices each line (`InvoiceModel.hasLinePrices`).
+  /// Sells one line at its other price ("طبيب" ↔ "طالب"…).
   Future<void> setLineTier(int itemId, PriceTier tier) =>
       _change(SaleAction.tier, (id) => _repo.changeLineTier(id, itemId, tier));
 
@@ -233,10 +225,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// carry none. When it cannot be read the answer is null: the warning
   /// never blocks a sale.
   Future<int?> largeDiscountFor(InvoiceItemModel item, MoneyValue price) async {
-    final tier = switch (state) {
-      SaleDraftReady(:final invoice) => invoice.tierOf(item),
-      _ => item.priceTier,
-    };
+    final tier = item.priceTier;
     final catalog = _catalog;
     if (tier == null || catalog == null) return null;
     return switch (await catalog.product(item.productId)) {

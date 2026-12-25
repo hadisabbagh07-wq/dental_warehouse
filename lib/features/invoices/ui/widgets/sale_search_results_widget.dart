@@ -26,7 +26,6 @@ class SaleSearchResultsWidget extends StatelessWidget {
   const new({
     required this.state,
     required this.currency,
-    required this.tier,
     required this.onAdd,
     required this.onRetry,
     super.key,
@@ -34,9 +33,6 @@ class SaleSearchResultsWidget extends StatelessWidget {
 
   final SaleProductSearchState state;
   final Currency currency;
-
-  /// The price a new line will start on (`InvoiceModel.newLineTier`).
-  final PriceTier tier;
 
   /// The product id to add.
   final ValueChanged<int> onAdd;
@@ -48,8 +44,8 @@ class SaleSearchResultsWidget extends StatelessWidget {
     const gap = SizedBox(height: KSpacing.s8);
     ({String label, MoneyValue value}) priceOf(ProductHit hit) => switch (hit) {
       KnownProductHit(:final product) => (
-        label: l10n.tierShort(product.priceLabels, tier),
-        value: product.prices.of(tier).inCurrency(currency),
+        label: l10n.tierShort(product.priceLabels, PriceTier.first),
+        value: product.prices.first.inCurrency(currency),
       ),
       SearchOnlyHit(:final item) => (
         label: l10n.tierShort(PriceLabelSet.fallback, item.price.tier),

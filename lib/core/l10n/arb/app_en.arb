@@ -80,7 +80,6 @@
   "saleSearchHint": "Search for a product to add",
   "walkInCustomer": "Walk-in customer",
   "saleCustomerLabel": "Customer",
-  "salePriceTierLabel": "Price tier",
   "saleEmptyTitle": "The invoice is empty",
   "saleEmptyMessage": "Search for a product by name, code or barcode, then tap it to add it to the invoice.",
   "saleLinesTitle": "Products on the invoice",

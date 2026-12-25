@@ -49,18 +49,4 @@ extension PriceTierLabels on AppLocalizations {
     (PriceLabelSet.pharmacistPublic, PriceTier.second) => priceTierPublicLong,
     (PriceLabelSet.fallback, _) => _tierFallback(tier),
   };
-
-  /// The name of [tier] for a whole invoice whose lines are named by
-  /// [lines] (the invoice price switch): each different name once, in a
-  /// fixed order, e.g. "طبيب / صيدلي". The "سعر 1" / "سعر 2" fallback shows
-  /// only when no line has a known name.
-  String tierNames(Iterable<PriceNames> lines, PriceTier tier) {
-    final known = [
-      for (final set in PriceLabelSet.values)
-        for (final names in lines)
-          if (names.set == set && names != PriceLabelSet.fallback) names,
-    ];
-    if (known.isEmpty) return tierShort(PriceLabelSet.fallback, tier);
-    return {for (final names in known) tierShort(names, tier)}.join(' / ');
-  }
 }

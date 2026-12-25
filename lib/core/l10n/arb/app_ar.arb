@@ -602,10 +602,6 @@
   "@saleCustomerLabel": {
     "description": "Sale screen: Customer"
   },
-  "salePriceTierLabel": "فئة السعر",
-  "@salePriceTierLabel": {
-    "description": "Sale screen: Price tier"
-  },
   "saleEmptyTitle": "الفاتورة فارغة",
   "@saleEmptyTitle": {
     "description": "Sale screen: The invoice is empty"

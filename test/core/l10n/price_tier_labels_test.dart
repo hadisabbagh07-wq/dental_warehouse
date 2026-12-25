@@ -43,49 +43,6 @@ void main() {
     expect(l10n.tierShort(names, PriceTier.second), 'طالب');
     expect(l10n.tierLong(names, PriceTier.second), 'سعر الطالب');
     expect(l10n.tierInSentence(names, PriceTier.second), 'سعر الطالب');
-    expect(
-      l10n.tierNames(const [
-        PriceLabelSet.pharmacistPublic,
-        names,
-        PriceLabelSet.fallback,
-      ], PriceTier.first),
-      'عيادة / صيدلي',
-    );
-  });
-
-  // The invoice price switch (a server before v14) names the prices of all
-  // its lines.
-  group('tierNames, one switch for lines of several categories', () {
-    (String, String) names(Iterable<PriceLabelSet> sets) => (
-      l10n.tierNames(sets, PriceTier.first),
-      l10n.tierNames(sets, PriceTier.second),
-    );
-    const human = PriceLabelSet.doctorPublic;
-    const dental = PriceLabelSet.doctorStudent;
-    const pharmacy = PriceLabelSet.pharmacistPublic;
-    const unknown = PriceLabelSet.fallback;
-
-    test('one category: its own names', () {
-      expect(names([dental]), ('طبيب', 'طالب'));
-      expect(names([pharmacy, pharmacy]), ('صيدلي', 'عموم'));
-    });
-
-    test('mixed: every different name once', () {
-      expect(names([dental, pharmacy]), ('طبيب / صيدلي', 'طالب / عموم'));
-      expect(names([human, dental]), ('طبيب', 'عموم / طالب'));
-      expect(names([human, pharmacy]), ('طبيب / صيدلي', 'عموم'));
-      expect(names([human, dental, pharmacy]), ('طبيب / صيدلي', 'عموم / طالب'));
-    });
-
-    test('the order of the lines does not change the names', () {
-      expect(names([pharmacy, dental]), names([dental, pharmacy]));
-    });
-
-    test('"سعر 1" / "سعر 2" only when no line has a known category', () {
-      expect(names([unknown]), ('سعر 1', 'سعر 2'));
-      expect(names([unknown, dental]), ('طبيب', 'طالب'));
-      expect(names(const []), ('سعر 1', 'سعر 2'));
-    });
   });
 
   test('no name is ever the generic "السعر الأول" / "السعر الثاني"', () {

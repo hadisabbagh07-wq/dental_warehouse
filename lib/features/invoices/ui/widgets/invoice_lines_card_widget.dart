@@ -23,17 +23,16 @@ class InvoiceLinesCardWidget extends StatelessWidget {
     children: [
       for (final (i, line) in invoice.items.indexed) ...[
         if (i > 0) Divider(color: context.colors.border),
-        _Line(line: line, tier: invoice.tierOf(line), currency: currency),
+        _Line(line: line, currency: currency),
       ],
     ],
   );
 }
 
 class _Line extends StatelessWidget {
-  const new({required this.line, required this.tier, required this.currency});
+  const new({required this.line, required this.currency});
 
   final InvoiceItemModel line;
-  final PriceTier? tier;
   final Currency currency;
 
   @override
@@ -64,7 +63,7 @@ class _Line extends StatelessWidget {
             spacing: KSpacing.s8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (tier case final tier?)
+              if (line.priceTier case final tier?)
                 Text(
                   l10n.tierShort(line.priceLabels, tier),
                   style: typo.label.copyWith(color: colors.primaryStrong),

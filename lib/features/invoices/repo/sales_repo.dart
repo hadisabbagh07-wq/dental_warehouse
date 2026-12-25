@@ -46,9 +46,7 @@ abstract interface class SaleDraftRepo {
   /// The quantity goes back to stock.
   Future<ApiResult<InvoiceModel>> removeItem(int id, int itemId);
 
-  /// Customer, notes and the invoice's price tier: a new tier
-  /// re-prices the lines still on their list price; a price edited by
-  /// hand stays.
+  /// Customer and notes. Never changes a price.
   Future<ApiResult<InvoiceModel>> update(int id, UpdateDraftRequest request);
 
   Future<ApiResult<InvoiceModel>> editPrices(int id, EditPricesRequest request);

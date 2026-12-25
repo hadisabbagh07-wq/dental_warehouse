@@ -74,6 +74,9 @@ void main() {
     await _tap(tester, find.text('عرض الفاتورة'));
     expect(find.byType(NewSaleScreen), findsOneWidget);
     expect(find.text(_a2), findsWidgets);
+    // The "added" message still covers the stepper: scroll it clear.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+    await settle(tester);
     await _tap(tester, find.byTooltip('زيادة الكمية').first);
     await tester.binding.handlePopRoute();
     await settle(tester);

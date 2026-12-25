@@ -8,10 +8,9 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Top of the sale: the currency prices are shown in and the customer
-/// ("زبون نقدي" until one is picked). The price switch is
-/// with the lines (`SalePriceSwitchWidget` or `SaleLineWidget`).
-/// Null callbacks show the controls disabled (offline, or a change on its
-/// way).
+/// ("زبون نقدي" until one is picked). Each line has its own price switch
+/// (`SaleLineWidget`). Null callbacks show the controls disabled (offline,
+/// or a change on its way).
 class SaleHeaderWidget extends StatelessWidget {
   const new({
     required this.currency,

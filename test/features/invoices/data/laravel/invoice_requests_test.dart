@@ -59,20 +59,9 @@ void main() {
     expect(const UpdateDraftRequest(notes: 'تسليم بكرا').toJson(), {
       'notes': 'تسليم بكرا',
     });
-    expect(
-      const UpdateDraftRequest(
-        customerId: 4,
-        priceTier: PriceTier.second,
-      ).toJson(),
-      {'customer_id': 4, 'price_tier': 'second'},
-    );
-    expect(
-      const UpdateDraftRequest(
-        priceTier: PriceTier.first,
-        notes: 'تسليم بكرا',
-      ).toJson(),
-      _body('$_sale/8_change_the_price_of_all_lines__success_200'),
-    );
+    expect(const UpdateDraftRequest(customerId: 4).toJson(), {
+      'customer_id': 4,
+    });
     expect(const OpenDraftRequest(priceTier: PriceTier.first).toJson(), {
       'price_tier': 'first',
     });

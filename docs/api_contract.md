@@ -540,7 +540,7 @@ product opens on its page and joins the device cache.
 | Switch a line's price | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{price_tier}` |
 | Remove item | DELETE | `/invoices/draft/{id}/items/{item_id}` | |
 | Change customer / notes | PATCH | `/invoices/{id}` | `{customer_id?, notes?}` |
-| Price of **all** lines | PATCH | `/invoices/{id}` | `{price_tier}` |
+| Price of **all** lines (the app never sends it) | PATCH | `/invoices/{id}` | `{price_tier}` |
 | Edit prices (admin) | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` (per unit, in `currency`) |
 | Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode: "full"\|"debt", payment_currency, payment_method, due_date?}` |
 | Cancel a draft | POST | `/invoices/{id}/cancel` | `{reason?}` |
@@ -552,9 +552,6 @@ product opens on its page and joins the device cache.
   starts on `first`, whoever the customer is; its switch sends `PATCH
   /invoices/draft/{id}/items/{item_id} {price_tier}` and the server
   recalculates the line and the totals. `404 not_found` for an unknown item.
-- When a server sends no `price_tier` on the lines (older than v14), the app
-  shows one switch above them that sends `PATCH /invoices/{id}
-  {price_tier}`. PR 65 removes it.
 - **Customer.** `PATCH /invoices/{id} {customer_id}` never changes a price.
   The app **never** sends `price_tier` with it: the server would move every
   line to that price.
