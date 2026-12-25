@@ -30,8 +30,13 @@ abstract final class KSpacing {
   /// The QR code on a receipt: about 23 mm on paper.
   static const double receiptQr = 104;
 
-  /// Size of the app mark on login and splash.
+  /// Height of the Sahli mark on login and splash.
   static const double appMark = 64;
+
+  /// Height of the mark above the shop name on a receipt: about 9 mm.
+  /// With the 8 points under it, a whole number of dots on both rolls, so
+  /// the lines below stay sharp.
+  static const double receiptMark = 42;
 
   /// Widest the scanner's aiming window grows (tablets); on phones it is
   /// a share of the screen width.
