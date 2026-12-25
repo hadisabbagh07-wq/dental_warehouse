@@ -12,8 +12,8 @@
       "invoice_number": "INV-202612-00006",
       "status": "final",
       "status_label": "نهائية",
-      "price_tier": "second",
-      "price_tier_label": "السعر الثاني",
+      "price_tier": "first",
+      "price_tier_label": "السعر الأول",
       "exchange_rate": 150,
       "customer": {
         "id": 4,
@@ -29,30 +29,33 @@
       },
       "totals": {
         "adjusted": {
-          "usd": 60,
-          "syp": 9000
+          "usd": 82.3,
+          "syp": 12220
         }
       },
+      "payment_status": "partial",
+      "payment_status_label": "مدفوعة جزئياً",
       "payment": {
         "status": "partial",
+        "status_label": "مدفوعة جزئياً",
         "paid": {
-          "usd": 20,
+          "usd": 20.2,
           "syp": 3000
         },
         "due": {
-          "usd": 40,
-          "syp": 6000
+          "usd": 62.1,
+          "syp": 9220
         },
-        "summary": "دفع 20 من 60 $ (3000 من 9000 ل.س)",
-        "due_date": "2026-12-27",
+        "summary": "دفع 20.2 من 82.3 $ (3000 من 12220 ل.س)",
+        "due_date": "2027-01-03",
         "is_overdue": false
       },
       "returns": {
         "window_days": 30,
-        "deadline": "2027-01-13T23:59:59+00:00",
+        "deadline": "2027-01-20T23:59:59+00:00",
         "is_window_open": true,
         "returned": {
-          "usd": 0,
+          "usd": 0.0,
           "syp": 0
         }
       },
@@ -69,15 +72,17 @@
           "product_id": 15,
           "product_name": "سرنغات 5 مل (علبة 100)",
           "quantity": 4,
+          "price_tier": "first",
+          "category_key": "human",
           "returned_quantity": 0,
           "returnable_quantity": 4,
           "adjusted_unit_price": {
-            "usd": 5,
-            "syp": 750
+            "usd": 6.2,
+            "syp": 930
           },
           "adjusted_line_total": {
-            "usd": 20,
-            "syp": 3000
+            "usd": 24.8,
+            "syp": 3720
           }
         },
         {
@@ -85,15 +90,17 @@
           "product_id": 16,
           "product_name": "كانيولا وريدية G22",
           "quantity": 50,
+          "price_tier": "first",
+          "category_key": "human",
           "returned_quantity": 0,
           "returnable_quantity": 50,
           "adjusted_unit_price": {
-            "usd": 0.4,
-            "syp": 60
+            "usd": 0.55,
+            "syp": 80
           },
           "adjusted_line_total": {
-            "usd": 20,
-            "syp": 3000
+            "usd": 27.5,
+            "syp": 4000
           }
         },
         {
@@ -101,15 +108,17 @@
           "product_id": 14,
           "product_name": "كمامات طبية 3 طبقات (علبة 50)",
           "quantity": 10,
+          "price_tier": "first",
+          "category_key": "human",
           "returned_quantity": 0,
           "returnable_quantity": 10,
           "adjusted_unit_price": {
-            "usd": 2,
-            "syp": 300
+            "usd": 3.0,
+            "syp": 450
           },
           "adjusted_line_total": {
-            "usd": 20,
-            "syp": 3000
+            "usd": 30.0,
+            "syp": 4500
           }
         }
       ],
@@ -117,18 +126,20 @@
         {
           "payment_id": 5,
           "amount": {
-            "usd": 20,
+            "usd": 20.2,
             "syp": 3000
           },
           "currency": "syp",
           "original_amount": 3000,
           "method": "cash",
-          "paid_at": "2026-12-17T21:57:04+00:00",
+          "paid_at": "2026-12-24T18:55:09+00:00",
           "is_voided": false
         }
       ],
-      "finalized_at": "2026-12-14T13:15:00+00:00",
-      "created_at": "2026-12-14T13:15:00+00:00"
+      "history": [],
+      "expires_at": null,
+      "finalized_at": "2026-12-21T13:15:00+00:00",
+      "created_at": "2026-12-21T13:15:00+00:00"
     }
   }
 }

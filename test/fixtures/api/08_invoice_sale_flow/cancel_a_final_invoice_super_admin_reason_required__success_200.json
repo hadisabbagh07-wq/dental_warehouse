@@ -1,0 +1,122 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{final_invoice_id}}/cancel",
+  "request_body": {
+    "reason": "انعملت بالغلط"
+  },
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تمت العملية بنجاح.",
+    "data": {
+      "id": 17,
+      "invoice_number": "INV-202612-00017",
+      "status": "cancelled",
+      "status_label": "ملغاة",
+      "price_tier": "first",
+      "price_tier_label": "السعر الأول",
+      "exchange_rate": 133,
+      "customer": {
+        "id": 2,
+        "name": "د. منى حداد",
+        "shop_name": "مستوصف الأمل",
+        "price_tier": "first",
+        "price_tier_label": "السعر الأول",
+        "phone": "0500000001"
+      },
+      "seller": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "totals": {
+        "real": {
+          "usd": 1.15,
+          "syp": 150
+        },
+        "adjusted": {
+          "usd": 1.15,
+          "syp": 150
+        }
+      },
+      "payment_status": "unpaid",
+      "payment_status_label": "دين",
+      "payment": {
+        "status": "unpaid",
+        "status_label": "دين",
+        "paid": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "due": {
+          "usd": 1.15,
+          "syp": 150
+        },
+        "summary": "دفع 0 من 1.15 $ (0 من 150 ل.س)",
+        "due_date": null,
+        "is_overdue": false
+      },
+      "returns": {
+        "window_days": 30,
+        "deadline": "2027-01-23T23:59:59+00:00",
+        "is_window_open": false,
+        "returned": {
+          "usd": 0.0,
+          "syp": 0
+        }
+      },
+      "reissue": {
+        "reason": null,
+        "reason_label": null,
+        "replaces": null,
+        "replaced_by": null
+      },
+      "notes": null,
+      "items": [
+        {
+          "id": 39,
+          "product_id": 3,
+          "product_name": "سيتامول شراب أطفال 120 مل",
+          "quantity": 1,
+          "price_tier": "first",
+          "category_key": "human",
+          "returned_quantity": 0,
+          "returnable_quantity": 1,
+          "real_unit_price": {
+            "usd": 1.15,
+            "syp": 150
+          },
+          "adjusted_unit_price": {
+            "usd": 1.15,
+            "syp": 150
+          },
+          "real_line_total": {
+            "usd": 1.15,
+            "syp": 150
+          },
+          "adjusted_line_total": {
+            "usd": 1.15,
+            "syp": 150
+          }
+        }
+      ],
+      "payments": [],
+      "history": [
+        {
+          "action": "cancel",
+          "action_label": "إلغاء الفاتورة",
+          "reason": "انعملت بالغلط",
+          "user": {
+            "id": 1,
+            "name": "Super Admin"
+          },
+          "payment_id": null,
+          "at": "2026-12-24T18:55:14+00:00"
+        }
+      ],
+      "expires_at": null,
+      "finalized_at": "2026-12-24T18:55:14+00:00",
+      "created_at": "2026-12-24T18:55:14+00:00"
+    }
+  }
+}

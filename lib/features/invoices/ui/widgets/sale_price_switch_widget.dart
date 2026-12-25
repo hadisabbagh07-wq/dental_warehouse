@@ -6,8 +6,8 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The one price of the whole sale (v12), named by the categories of its
-/// lines: "طبيب" / "طالب", or "طبيب / صيدلي" when they are mixed. Not used
+/// The one price of the whole sale (a server before v14), named by the
+/// categories of its lines: "طبيب" / "طالب", or "طبيب / صيدلي" when they are mixed. Not used
 /// when the server prices each line (`InvoiceModel.hasLinePrices`): each
 /// line then has its own switch.
 class SalePriceSwitchWidget extends StatelessWidget {

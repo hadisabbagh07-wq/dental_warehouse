@@ -14,6 +14,7 @@
         "product_code": "MED-003",
         "manufacturer": "Unipharma",
         "barcode": "6291000000127",
+        "category_key": "human",
         "image_url": "http://127.0.0.1:8000/images/products/med-003.jpg",
         "price": {
           "tier": "second",
@@ -21,6 +22,9 @@
           "usd": 0.9,
           "syp": 120
         },
+        "price_currency": "usd",
+        "price_missing": false,
+        "min_price": null,
         "stock_quantity": 147,
         "is_low_stock": false,
         "is_active": true

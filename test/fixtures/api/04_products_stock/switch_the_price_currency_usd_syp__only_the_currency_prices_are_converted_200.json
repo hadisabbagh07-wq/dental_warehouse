@@ -1,0 +1,79 @@
+{
+  "method": "PATCH",
+  "path": "/products/{{new_product_id}}",
+  "request_body": {
+    "price_currency": "syp",
+    "first_price": 1455,
+    "second_price": 1187
+  },
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم التعديل بنجاح.",
+    "data": {
+      "id": 31,
+      "name": "حليب نان 1 (400 غ)",
+      "product_code": "BABY-001",
+      "manufacturer": "Nestle",
+      "barcode": "6291000009990",
+      "description": "حليب للرضّع من عمر يوم",
+      "image_url": "http://127.0.0.1:8000/storage/products/FfYXXdhDYVcJ7ndB3QtIaIBFDsLXhlXZCafXG7X6.jpg",
+      "images": [
+        {
+          "id": 27,
+          "url": "http://127.0.0.1:8000/storage/products/FfYXXdhDYVcJ7ndB3QtIaIBFDsLXhlXZCafXG7X6.jpg",
+          "sort_order": 0,
+          "is_primary": true
+        },
+        {
+          "id": 28,
+          "url": "http://127.0.0.1:8000/storage/products/KTSVgW6F16IuHXJ2dqeV8YwphvRDFgXAWG9la0FJ.jpg",
+          "sort_order": 1,
+          "is_primary": false
+        }
+      ],
+      "category_key": "dental",
+      "category": {
+        "id": 3,
+        "key": "dental",
+        "name": "أسنان",
+        "parent": null
+      },
+      "price_currency": "usd",
+      "prices": {
+        "cost": {
+          "usd": 7.2,
+          "syp": 960
+        },
+        "first": {
+          "usd": 10.94,
+          "syp": 1460
+        },
+        "second": {
+          "usd": 8.92,
+          "syp": 1190
+        }
+      },
+      "missing_prices": [],
+      "cost_missing": false,
+      "first_max_discount_percent": 10,
+      "second_max_discount_percent": 5,
+      "min_prices": {
+        "first": {
+          "usd": 9.85,
+          "syp": 1310
+        },
+        "second": {
+          "usd": 8.47,
+          "syp": 1130
+        }
+      },
+      "stock_quantity": 40,
+      "min_stock_alert": 5,
+      "is_low_stock": false,
+      "is_active": true,
+      "created_at": "2026-12-24T18:55:12+00:00"
+    }
+  }
+}

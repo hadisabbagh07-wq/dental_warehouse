@@ -10,75 +10,49 @@
     "data": {
       "items": [
         {
-          "id": 10,
+          "id": 11,
           "received_by": {
             "id": 2,
             "name": "ريم (الريسبشن)"
           },
-          "currency": "usd",
-          "amount": 5,
+          "currency": "syp",
+          "amount": 1000,
           "value": {
-            "usd": 5,
-            "syp": 665
+            "usd": 7.53,
+            "syp": 1000
           },
           "exchange_rate": 133,
           "method": "cash",
           "note": null,
-          "paid_at": "2026-12-17T21:57:14+00:00",
+          "paid_at": "2026-12-24T18:55:15+00:00",
           "is_voided": false,
           "voided_at": null,
           "void_reason": null,
           "allocations": [
             {
-              "invoice_id": 16,
-              "invoice_number": "INV-202612-00016",
-              "amount_usd": 5
-            }
-          ]
-        },
-        {
-          "id": 9,
-          "received_by": {
-            "id": 4,
-            "name": "لين (وركر)"
-          },
-          "currency": "syp",
-          "amount": 2000,
-          "value": {
-            "usd": 15.0649,
-            "syp": 2000
-          },
-          "exchange_rate": 132.758621,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:13+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 16,
-              "invoice_number": "INV-202612-00016",
-              "amount_usd": 15.0649
+              "invoice_id": 19,
+              "invoice_number": "INV-202612-00019",
+              "amount_usd": 7.53,
+              "amount_syp": 1000
             }
           ]
         },
         {
           "id": 3,
           "received_by": {
-            "id": 4,
-            "name": "لين (وركر)"
+            "id": 2,
+            "name": "ريم (الريسبشن)"
           },
           "currency": "usd",
-          "amount": 20,
+          "amount": 20.0,
           "value": {
-            "usd": 20,
+            "usd": 20.0,
             "syp": 3000
           },
           "exchange_rate": 150,
           "method": "cash",
           "note": null,
-          "paid_at": "2026-12-17T21:57:04+00:00",
+          "paid_at": "2026-12-24T18:55:09+00:00",
           "is_voided": false,
           "voided_at": null,
           "void_reason": null,
@@ -86,7 +60,8 @@
             {
               "invoice_id": 3,
               "invoice_number": "INV-202612-00003",
-              "amount_usd": 20
+              "amount_usd": 20.0,
+              "amount_syp": 3000
             }
           ]
         }
@@ -95,7 +70,7 @@
         "current_page": 1,
         "last_page": 1,
         "per_page": 15,
-        "total": 3
+        "total": 2
       }
     }
   }

@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{final_invoice_id}}/cancel",
+  "request_body": {
+    "reason": "انعملت بالغلط"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "إلغاء الفاتورة بعد إنهائها للسوبر أدمن بس.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

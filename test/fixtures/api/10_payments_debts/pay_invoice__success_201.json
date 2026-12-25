@@ -2,8 +2,8 @@
   "method": "POST",
   "path": "/invoices/{{reissued_invoice_id}}/payments",
   "request_body": {
-    "amount": 5,
-    "currency": "usd",
+    "amount": 1000,
+    "currency": "syp",
     "method": "cash"
   },
   "status": 201,
@@ -12,25 +12,26 @@
     "code": 201,
     "message": "تمت الإضافة بنجاح.",
     "data": {
-      "id": 10,
-      "currency": "usd",
-      "amount": 5,
+      "id": 11,
+      "currency": "syp",
+      "amount": 1000,
       "value": {
-        "usd": 5,
-        "syp": 665
+        "usd": 7.53,
+        "syp": 1000
       },
       "exchange_rate": 133,
       "method": "cash",
       "note": null,
-      "paid_at": "2026-12-17T21:57:14+00:00",
+      "paid_at": "2026-12-24T18:55:15+00:00",
       "is_voided": false,
       "voided_at": null,
       "void_reason": null,
       "allocations": [
         {
-          "invoice_id": 16,
-          "invoice_number": "INV-202612-00016",
-          "amount_usd": 5
+          "invoice_id": 19,
+          "invoice_number": "INV-202612-00019",
+          "amount_usd": 7.53,
+          "amount_syp": 1000
         }
       ]
     }

@@ -1,0 +1,77 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{direct_invoice_id}}/returns",
+  "request_body": {
+    "items": [
+      {
+        "product_id": 1,
+        "quantity": 1
+      }
+    ],
+    "reason": "علبة مفتوحة"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تم تسجيل المرتجع RET-202612-00004 وإعادة الكمية للمخزون.",
+    "data": {
+      "id": 4,
+      "return_number": "RET-202612-00004",
+      "invoice": {
+        "id": 21,
+        "invoice_number": "INV-202612-00021"
+      },
+      "customer": {
+        "id": 3,
+        "name": "د. سامي يوسف"
+      },
+      "processed_by": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "total": {
+        "usd": 0.95,
+        "syp": 130
+      },
+      "settlement": {
+        "debt_reduced": {
+          "usd": 0.95,
+          "syp": 130
+        },
+        "store_credit": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "refund": {
+          "usd": 0.0,
+          "currency": null,
+          "amount": null,
+          "method": null
+        }
+      },
+      "deferred": false,
+      "reissued_invoice_id": null,
+      "reason": "علبة مفتوحة",
+      "window_overridden": false,
+      "returned_at": "2026-12-24T18:55:15+00:00",
+      "items": [
+        {
+          "invoice_item_id": 46,
+          "product_id": 1,
+          "product_name": "بانادول 500 ملغ (24 مضغوطة)",
+          "quantity": 1,
+          "restocked": true,
+          "unit_price": {
+            "usd": 0.95,
+            "syp": 130
+          },
+          "line_total": {
+            "usd": 0.95,
+            "syp": 130
+          }
+        }
+      ]
+    }
+  }
+}

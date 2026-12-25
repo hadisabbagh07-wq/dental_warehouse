@@ -2,8 +2,8 @@
   "method": "POST",
   "path": "/invoices/{{reissued_invoice_id}}/payments",
   "request_body": {
-    "amount": 5,
-    "currency": "usd",
+    "amount": 1000,
+    "currency": "syp",
     "method": "cash"
   },
   "status": 403,

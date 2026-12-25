@@ -1,27 +1,21 @@
 {
   "method": "POST",
-  "path": "/invoices/{{return_invoice_id}}/returns",
+  "path": "/invoices/{{direct_invoice_id}}/returns",
   "request_body": {
     "items": [
       {
-        "invoice_item_id": "{{return_item_id}}",
+        "product_id": 1,
         "quantity": 1
       }
-    ],
-    "settlement": "refund"
+    ]
   },
   "status": 422,
   "response": {
     "success": false,
     "code": 422,
-    "message": "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة، رجّع من الفاتورة الجديدة.",
+    "message": "انتهت مدة الإرجاع (30 يوماً) بتاريخ 2026-12-13.",
     "data": {
-      "error_code": "validation_failed",
-      "errors": {
-        "invoice": [
-          "هي الفاتورة انلغت وطلعت بدالها فاتورة جديدة، رجّع من الفاتورة الجديدة."
-        ]
-      }
+      "error_code": "return_window_closed"
     }
   }
 }

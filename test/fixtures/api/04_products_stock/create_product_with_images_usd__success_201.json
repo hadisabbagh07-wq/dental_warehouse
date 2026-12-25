@@ -1,0 +1,80 @@
+{
+  "method": "POST",
+  "path": "/products",
+  "request_body": {
+    "name": "حليب نان 1 (400 غ)",
+    "product_code": "BABY-001",
+    "manufacturer": "Nestle",
+    "category_id": "{{subcategory_id}}",
+    "barcode": "6291000009990",
+    "price_currency": "usd",
+    "cost_price": "7.2",
+    "first_price": "10.5",
+    "second_price": "8.7",
+    "min_stock_alert": "5",
+    "initial_stock": "40"
+  },
+  "status": 201,
+  "response": {
+    "success": true,
+    "code": 201,
+    "message": "تمت الإضافة بنجاح.",
+    "data": {
+      "id": 31,
+      "name": "حليب نان 1 (400 غ)",
+      "product_code": "BABY-001",
+      "manufacturer": "Nestle",
+      "barcode": "6291000009990",
+      "description": null,
+      "image_url": "http://127.0.0.1:8000/storage/products/FfYXXdhDYVcJ7ndB3QtIaIBFDsLXhlXZCafXG7X6.jpg",
+      "images": [
+        {
+          "id": 27,
+          "url": "http://127.0.0.1:8000/storage/products/FfYXXdhDYVcJ7ndB3QtIaIBFDsLXhlXZCafXG7X6.jpg",
+          "sort_order": 0,
+          "is_primary": true
+        },
+        {
+          "id": 28,
+          "url": "http://127.0.0.1:8000/storage/products/KTSVgW6F16IuHXJ2dqeV8YwphvRDFgXAWG9la0FJ.jpg",
+          "sort_order": 1,
+          "is_primary": false
+        }
+      ],
+      "category_key": null,
+      "category": {
+        "id": 8,
+        "key": null,
+        "name": "حليب أطفال وأغذية",
+        "parent": {
+          "id": 7,
+          "key": null,
+          "name": "مستحضرات أطفال"
+        }
+      },
+      "price_currency": "usd",
+      "prices": {
+        "first": {
+          "usd": 10.5,
+          "syp": 1400
+        },
+        "second": {
+          "usd": 8.7,
+          "syp": 1160
+        }
+      },
+      "missing_prices": [],
+      "first_max_discount_percent": null,
+      "second_max_discount_percent": null,
+      "min_prices": {
+        "first": null,
+        "second": null
+      },
+      "stock_quantity": 40,
+      "min_stock_alert": 5,
+      "is_low_stock": false,
+      "is_active": true,
+      "created_at": "2026-12-24T18:55:12+00:00"
+    }
+  }
+}

@@ -105,7 +105,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
           ),
         }),
       ),
-      ('PATCH', ['invoices', final i, 'items', final item]) => _send(
+      ('PATCH', ['invoices', 'draft', final i, 'items', final item]) => _send(
         200,
         switch (body['price_tier']) {
           // Target contract: one line switched to its other price.
@@ -121,7 +121,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
           ),
         },
       ),
-      ('DELETE', ['invoices', final i, 'items', final item]) => _send(
+      ('DELETE', ['invoices', 'draft', final i, 'items', final item]) => _send(
         200,
         await server.removeItem(id(i), id(item)),
       ),

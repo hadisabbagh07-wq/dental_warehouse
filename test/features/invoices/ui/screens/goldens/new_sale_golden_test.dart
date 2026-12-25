@@ -76,7 +76,7 @@ void main() {
   // category with no key.
   const mixed = [(901, 1), (1, 1), (61, 1), (902, 1)];
 
-  // v12: one switch for the invoice, named by the lines; each line shows
+  // Before v14: one switch for the invoice, named by the lines; each line shows
   // its own price name.
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
     testWidgets('sale invoice price, mixed categories $theme', (tester) async {

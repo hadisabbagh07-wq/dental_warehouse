@@ -1,6 +1,6 @@
 {
   "method": "GET",
-  "path": "/stock-movements?product_id={{new_product_id}}&per_page=15",
+  "path": "/stock-movements?per_page=15&product_id={{new_product_id}}",
   "request_body": null,
   "status": 200,
   "response": {
@@ -10,11 +10,30 @@
     "data": {
       "items": [
         {
-          "id": 60,
+          "id": 62,
           "product": {
             "id": 31,
             "name": "حليب نان 1 (400 غ)",
-            "stock_quantity": 50
+            "stock_quantity": 60
+          },
+          "user": {
+            "id": 1,
+            "name": "Super Admin"
+          },
+          "quantity": 10,
+          "type": "import",
+          "source": "manual",
+          "invoice_id": null,
+          "purchase_invoice_id": null,
+          "note": "استيراد ملف stock.xlsx",
+          "created_at": "2026-12-24T18:55:13+00:00"
+        },
+        {
+          "id": 61,
+          "product": {
+            "id": 31,
+            "name": "حليب نان 1 (400 غ)",
+            "stock_quantity": 60
           },
           "user": {
             "id": 2,
@@ -26,14 +45,14 @@
           "invoice_id": null,
           "purchase_invoice_id": null,
           "note": "شحنة جديدة",
-          "created_at": "2026-12-17T21:57:10+00:00"
+          "created_at": "2026-12-24T18:55:13+00:00"
         },
         {
           "id": 58,
           "product": {
             "id": 31,
             "name": "حليب نان 1 (400 غ)",
-            "stock_quantity": 50
+            "stock_quantity": 60
           },
           "user": {
             "id": 2,
@@ -45,14 +64,14 @@
           "invoice_id": null,
           "purchase_invoice_id": null,
           "note": "رصيد افتتاحي",
-          "created_at": "2026-12-17T21:57:10+00:00"
+          "created_at": "2026-12-24T18:55:12+00:00"
         }
       ],
       "pagination": {
         "current_page": 1,
         "last_page": 1,
         "per_page": 15,
-        "total": 2
+        "total": 3
       }
     }
   }

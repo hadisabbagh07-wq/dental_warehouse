@@ -11,7 +11,7 @@ String paymentMethodLabel(AppLocalizations l10n, PaymentMethod method) =>
       PaymentMethod.cash || PaymentMethod.unknown => l10n.paymentMethodCash,
     };
 
-/// The v12 payment methods: cash (default), card, bank transfer.
+/// The payment methods: cash (default), card, bank transfer.
 class PaymentMethodSwitchWidget extends StatelessWidget {
   const new({required this.selected, required this.onChanged, super.key});
 

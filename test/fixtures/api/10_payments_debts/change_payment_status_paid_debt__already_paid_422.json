@@ -12,7 +12,7 @@
     "code": 422,
     "message": "الفاتورة مدفوعة بالكامل أصلاً.",
     "data": {
-      "error_code": "validation_failed",
+      "error_code": "already_paid",
       "errors": {
         "payment_status": [
           "الفاتورة مدفوعة بالكامل أصلاً."

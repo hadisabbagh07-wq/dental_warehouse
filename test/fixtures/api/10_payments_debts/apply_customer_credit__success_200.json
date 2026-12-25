@@ -9,7 +9,7 @@
     "message": "تمت العملية بنجاح.",
     "data": {
       "applied": {
-        "usd": 0,
+        "usd": 0.0,
         "syp": 0
       },
       "invoices_touched": 0

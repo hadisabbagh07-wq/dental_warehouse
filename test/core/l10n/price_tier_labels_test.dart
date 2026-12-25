@@ -53,7 +53,8 @@ void main() {
     );
   });
 
-  // The invoice price switch (v12) names the prices of all its lines.
+  // The invoice price switch (a server before v14) names the prices of all
+  // its lines.
   group('tierNames, one switch for lines of several categories', () {
     (String, String) names(Iterable<PriceLabelSet> sets) => (
       l10n.tierNames(sets, PriceTier.first),

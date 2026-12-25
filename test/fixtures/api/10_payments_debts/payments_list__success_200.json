@@ -10,7 +10,7 @@
     "data": {
       "items": [
         {
-          "id": 11,
+          "id": 12,
           "customer": {
             "id": 11,
             "name": "د. ياسر عبد الله"
@@ -22,13 +22,13 @@
           "currency": "syp",
           "amount": 1000,
           "value": {
-            "usd": 7.5188,
+            "usd": 7.58,
             "syp": 1000
           },
           "exchange_rate": 133,
           "method": "cash",
           "note": null,
-          "paid_at": "2026-12-17T21:57:14+00:00",
+          "paid_at": "2026-12-24T18:55:15+00:00",
           "is_voided": false,
           "voided_at": null,
           "void_reason": null,
@@ -36,317 +36,78 @@
             {
               "invoice_id": 13,
               "invoice_number": "INV-202612-00013",
-              "amount_usd": 2.8
+              "amount_usd": 3.45,
+              "amount_syp": 460
+            },
+            {
+              "invoice_id": 22,
+              "invoice_number": "INV-202612-00022",
+              "amount_usd": 3.45,
+              "amount_syp": 450
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "customer": {
+            "id": 2,
+            "name": "د. منى حداد"
+          },
+          "received_by": {
+            "id": 2,
+            "name": "ريم (الريسبشن)"
+          },
+          "currency": "syp",
+          "amount": 1000,
+          "value": {
+            "usd": 7.53,
+            "syp": 1000
+          },
+          "exchange_rate": 133,
+          "method": "cash",
+          "note": null,
+          "paid_at": "2026-12-24T18:55:15+00:00",
+          "is_voided": false,
+          "voided_at": null,
+          "void_reason": null,
+          "allocations": [
+            {
+              "invoice_id": 19,
+              "invoice_number": "INV-202612-00019",
+              "amount_usd": 7.53,
+              "amount_syp": 1000
             }
           ]
         },
         {
           "id": 10,
           "customer": {
-            "id": 2,
-            "name": "د. منى حداد"
+            "id": 3,
+            "name": "د. سامي يوسف"
           },
           "received_by": {
             "id": 2,
             "name": "ريم (الريسبشن)"
           },
           "currency": "usd",
-          "amount": 5,
+          "amount": 0.95,
           "value": {
-            "usd": 5,
-            "syp": 665
+            "usd": 0.95,
+            "syp": 130
           },
           "exchange_rate": 133,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:14+00:00",
+          "method": "return_credit",
+          "note": "مرتجع RET-202612-00005",
+          "paid_at": "2026-12-24T18:55:15+00:00",
           "is_voided": false,
           "voided_at": null,
           "void_reason": null,
           "allocations": [
             {
-              "invoice_id": 16,
-              "invoice_number": "INV-202612-00016",
-              "amount_usd": 5
-            }
-          ]
-        },
-        {
-          "id": 9,
-          "customer": {
-            "id": 2,
-            "name": "د. منى حداد"
-          },
-          "received_by": {
-            "id": 4,
-            "name": "لين (وركر)"
-          },
-          "currency": "syp",
-          "amount": 2000,
-          "value": {
-            "usd": 15.0649,
-            "syp": 2000
-          },
-          "exchange_rate": 132.758621,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:13+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 16,
-              "invoice_number": "INV-202612-00016",
-              "amount_usd": 15.0649
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "customer": {
-            "id": 11,
-            "name": "د. ياسر عبد الله"
-          },
-          "received_by": {
-            "id": 3,
-            "name": "سامر (وركر)"
-          },
-          "currency": "syp",
-          "amount": 7710,
-          "value": {
-            "usd": 57.8556,
-            "syp": 7710
-          },
-          "exchange_rate": 133.262813,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:12+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 13,
-              "invoice_number": "INV-202612-00013",
-              "amount_usd": 57.8556
-            }
-          ]
-        },
-        {
-          "id": 7,
-          "customer": {
-            "id": 10,
-            "name": "سعاد قاسم"
-          },
-          "received_by": {
-            "id": 3,
-            "name": "سامر (وركر)"
-          },
-          "currency": "usd",
-          "amount": 49.95,
-          "value": {
-            "usd": 49.95,
-            "syp": 7492.5
-          },
-          "exchange_rate": 150,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:04+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 11,
-              "invoice_number": "INV-202612-00011",
-              "amount_usd": 36.45
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "customer": {
-            "id": 6,
-            "name": "د. هبة النجار"
-          },
-          "received_by": {
-            "id": 2,
-            "name": "ريم (الريسبشن)"
-          },
-          "currency": "syp",
-          "amount": 6150,
-          "value": {
-            "usd": 41,
-            "syp": 6150
-          },
-          "exchange_rate": 150,
-          "method": "cash",
-          "note": "تسديد كامل الدين",
-          "paid_at": "2026-12-17T21:57:04+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 9,
-              "invoice_number": "INV-202612-00009",
-              "amount_usd": 41
-            }
-          ]
-        },
-        {
-          "id": 5,
-          "customer": {
-            "id": 4,
-            "name": "د. رنا الخطيب"
-          },
-          "received_by": {
-            "id": 2,
-            "name": "ريم (الريسبشن)"
-          },
-          "currency": "syp",
-          "amount": 3000,
-          "value": {
-            "usd": 20,
-            "syp": 3000
-          },
-          "exchange_rate": 150,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:04+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 17,
-              "invoice_number": "INV-202612-00017",
-              "amount_usd": 20
-            }
-          ]
-        },
-        {
-          "id": 4,
-          "customer": {
-            "id": 9,
-            "name": "محمود درويش"
-          },
-          "received_by": {
-            "id": 4,
-            "name": "لين (وركر)"
-          },
-          "currency": "usd",
-          "amount": 11.8,
-          "value": {
-            "usd": 11.8,
-            "syp": 1770
-          },
-          "exchange_rate": 150,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:04+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 5,
-              "invoice_number": "INV-202612-00005",
-              "amount_usd": 11.8
-            }
-          ]
-        },
-        {
-          "id": 3,
-          "customer": {
-            "id": 2,
-            "name": "د. منى حداد"
-          },
-          "received_by": {
-            "id": 4,
-            "name": "لين (وركر)"
-          },
-          "currency": "usd",
-          "amount": 20,
-          "value": {
-            "usd": 20,
-            "syp": 3000
-          },
-          "exchange_rate": 150,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:04+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 3,
-              "invoice_number": "INV-202612-00003",
-              "amount_usd": 20
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "customer": {
-            "id": 7,
-            "name": "أحمد السيد"
-          },
-          "received_by": {
-            "id": 3,
-            "name": "سامر (وركر)"
-          },
-          "currency": "syp",
-          "amount": 1630,
-          "value": {
-            "usd": 10.9,
-            "syp": 1630
-          },
-          "exchange_rate": 149.541284,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:04+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 2,
-              "invoice_number": "INV-202612-00002",
-              "amount_usd": 10.9
-            }
-          ]
-        },
-        {
-          "id": 1,
-          "customer": {
-            "id": 1,
-            "name": "د. خالد العلي"
-          },
-          "received_by": {
-            "id": 3,
-            "name": "سامر (وركر)"
-          },
-          "currency": "usd",
-          "amount": 38.6,
-          "value": {
-            "usd": 38.6,
-            "syp": 5790
-          },
-          "exchange_rate": 150,
-          "method": "cash",
-          "note": null,
-          "paid_at": "2026-12-17T21:57:03+00:00",
-          "is_voided": false,
-          "voided_at": null,
-          "void_reason": null,
-          "allocations": [
-            {
-              "invoice_id": 1,
-              "invoice_number": "INV-202612-00001",
-              "amount_usd": 38.6
+              "invoice_id": 21,
+              "invoice_number": "INV-202612-00021",
+              "amount_usd": 0.95,
+              "amount_syp": 130
             }
           ]
         }
@@ -355,7 +116,7 @@
         "current_page": 1,
         "last_page": 1,
         "per_page": 15,
-        "total": 11
+        "total": 12
       }
     }
   }

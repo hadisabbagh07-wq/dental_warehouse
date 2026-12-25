@@ -1,0 +1,31 @@
+{
+  "method": "POST",
+  "path": "/products",
+  "request_body": {
+    "name": "حليب نان 1 (400 غ)",
+    "product_code": "BABY-001",
+    "manufacturer": "Nestle",
+    "category_id": "{{subcategory_id}}",
+    "barcode": "6291000009990",
+    "price_currency": "usd",
+    "cost_price": "7.2",
+    "first_price": "10.5",
+    "second_price": "8.7",
+    "min_stock_alert": "5",
+    "initial_stock": "40"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "المنتج بيقبل 6 صور كحد أقصى.",
+    "data": {
+      "error_code": "too_many_images",
+      "errors": {
+        "images": [
+          "المنتج بيقبل 6 صور كحد أقصى."
+        ]
+      }
+    }
+  }
+}

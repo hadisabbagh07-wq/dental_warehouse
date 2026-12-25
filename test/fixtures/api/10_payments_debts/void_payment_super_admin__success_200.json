@@ -10,7 +10,7 @@
     "code": 200,
     "message": "تمت العملية بنجاح.",
     "data": {
-      "id": 10,
+      "id": 11,
       "customer": {
         "id": 2,
         "name": "د. منى حداد"
@@ -19,24 +19,25 @@
         "id": 2,
         "name": "ريم (الريسبشن)"
       },
-      "currency": "usd",
-      "amount": 5,
+      "currency": "syp",
+      "amount": 1000,
       "value": {
-        "usd": 5,
-        "syp": 665
+        "usd": 7.53,
+        "syp": 1000
       },
       "exchange_rate": 133,
       "method": "cash",
       "note": null,
-      "paid_at": "2026-12-17T21:57:14+00:00",
+      "paid_at": "2026-12-24T18:55:15+00:00",
       "is_voided": true,
-      "voided_at": "2026-12-17T21:57:14+00:00",
+      "voided_at": "2026-12-24T18:55:15+00:00",
       "void_reason": "خطأ بالإدخال",
       "allocations": [
         {
-          "invoice_id": 16,
-          "invoice_number": "INV-202612-00016",
-          "amount_usd": 5
+          "invoice_id": 19,
+          "invoice_number": "INV-202612-00019",
+          "amount_usd": 7.53,
+          "amount_syp": 1000
         }
       ]
     }

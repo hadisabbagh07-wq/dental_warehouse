@@ -1,0 +1,63 @@
+{
+  "method": "GET",
+  "path": "/reports/stagnant-products?per_page=15&days=7",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "product_id": 6,
+          "name": "أوغمنتين 1 غ (14 حبة)",
+          "product_code": "MED-006",
+          "category_key": "human",
+          "stock_quantity": 58,
+          "stock_value": {
+            "usd": 261.0,
+            "syp": 34710
+          },
+          "cost_missing": false,
+          "last_sold_at": "2026-12-17T17:15:00+00:00",
+          "days_without_sale": 7
+        },
+        {
+          "product_id": 13,
+          "name": "قفازات طبية نتريل (علبة 100)",
+          "product_code": "SUP-001",
+          "category_key": "human",
+          "stock_quantity": 76,
+          "stock_value": {
+            "usd": 228.0,
+            "syp": 30320
+          },
+          "cost_missing": false,
+          "last_sold_at": "2026-12-15T11:15:00+00:00",
+          "days_without_sale": 9
+        },
+        {
+          "product_id": 17,
+          "name": "شاش معقم 10×10 (علبة 100)",
+          "product_code": "SUP-005",
+          "category_key": "human",
+          "stock_quantity": 65,
+          "stock_value": {
+            "usd": 162.5,
+            "syp": 21610
+          },
+          "cost_missing": false,
+          "last_sold_at": "2026-11-29T11:15:00+00:00",
+          "days_without_sale": 25
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 7
+      }
+    }
+  }
+}

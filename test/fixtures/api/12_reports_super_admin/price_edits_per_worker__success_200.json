@@ -1,0 +1,33 @@
+{
+  "method": "GET",
+  "path": "/reports/price-edits?from=2026-12-01&to=2026-12-31",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "seller_id": 3,
+        "seller_name": "سامر (وركر)",
+        "invoices_count": 1,
+        "edited_lines": 1,
+        "increased_lines": 1,
+        "decreased_lines": 0,
+        "increase": {
+          "usd": 2.1,
+          "syp": 300
+        },
+        "decrease": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "net": {
+          "usd": 2.1,
+          "syp": 300
+        }
+      }
+    ]
+  }
+}

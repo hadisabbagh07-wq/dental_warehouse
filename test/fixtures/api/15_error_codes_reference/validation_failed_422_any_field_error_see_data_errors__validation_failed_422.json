@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/customers",
+  "request_body": {
+    "phone": "0999000000"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "اسم الزبون مطلوب.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "name": [
+          "اسم الزبون مطلوب."
+        ]
+      }
+    }
+  }
+}

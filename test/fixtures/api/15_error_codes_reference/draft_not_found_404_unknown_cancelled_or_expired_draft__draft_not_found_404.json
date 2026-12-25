@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{cancel_invoice_id}}/items",
+  "request_body": {
+    "product_id": 1,
+    "quantity": 1
+  },
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "هي المسودة انلغت، افتح فاتورة جديدة.",
+    "data": {
+      "error_code": "draft_not_found"
+    }
+  }
+}

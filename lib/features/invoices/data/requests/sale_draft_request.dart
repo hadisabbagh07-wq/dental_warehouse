@@ -9,7 +9,7 @@ part 'sale_draft_request.g.dart';
 /// the user typed are sent as their decimal text's number, never computed.
 
 /// `POST /invoices/draft`. The app always sends [priceTier] `first`: left
-/// out, v12 takes the tier stored on the customer.
+/// out, an older server takes the tier stored on the customer.
 @JsonSerializable(
   createFactory: false,
   includeIfNull: false,
@@ -45,7 +45,7 @@ final class AddItemRequest {
   Map<String, Object?> toJson() => _$AddItemRequestToJson(this);
 }
 
-/// `PATCH /invoices/{id}/items/{item_id}`, and the `quantity` of an item
+/// `PATCH /invoices/draft/{id}/items/{item_id}`, and the `quantity` of an item
 /// return.
 @JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
 final class QuantityRequest {
@@ -56,8 +56,8 @@ final class QuantityRequest {
   Map<String, Object?> toJson() => _$QuantityRequestToJson(this);
 }
 
-/// `PATCH /invoices/{id}/items/{item_id} {price_tier}` (target contract,
-/// not in v12 yet): sells one line at its other price.
+/// `PATCH /invoices/draft/{id}/items/{item_id} {price_tier}`: sells one
+/// line at its other price.
 @JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
 final class LinePriceTierRequest {
   const new(this.priceTier);
@@ -67,8 +67,9 @@ final class LinePriceTierRequest {
   Map<String, Object?> toJson() => _$LinePriceTierRequestToJson(this);
 }
 
-/// `PATCH /invoices/{id}`: only the keys that change are sent. On v12
-/// [priceTier] re-prices every line still on its list price.
+/// `PATCH /invoices/{id}`: only the keys that change are sent.
+/// [priceTier] moves **every** line to that price, so it is never sent
+/// along with another change.
 @JsonSerializable(
   createFactory: false,
   includeIfNull: false,

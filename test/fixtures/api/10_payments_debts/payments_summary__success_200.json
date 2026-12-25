@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/payments/summary?from=2026-12-01&to=2026-12-31",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "by_method": [
+        {
+          "method": "cash",
+          "currency": "syp",
+          "payments_count": 6,
+          "amount": 14050,
+          "amount_usd": 96.36
+        },
+        {
+          "method": "cash",
+          "currency": "usd",
+          "payments_count": 4,
+          "amount": 130.25,
+          "amount_usd": 130.25
+        }
+      ],
+      "refunds": [],
+      "net_by_method": [
+        {
+          "method": "cash",
+          "currency": "syp",
+          "amount": 14050,
+          "amount_usd": 96.36
+        },
+        {
+          "method": "cash",
+          "currency": "usd",
+          "amount": 130.25,
+          "amount_usd": 130.25
+        }
+      ],
+      "by_day": [
+        {
+          "day": "2026-12-24",
+          "payments_count": 10,
+          "amount_usd": 226.61
+        }
+      ]
+    }
+  }
+}

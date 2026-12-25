@@ -91,7 +91,7 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
   }
 
   /// What `GET /products/search` sends for [p]: the price of [tier]
-  /// (default first), no category.
+  /// (default first) and the main category key.
   static ProductSearchItemModel searchItemOf(
     ProductModel p, [
     PriceTier tier = PriceTier.first,
@@ -102,6 +102,7 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
     manufacturer: p.manufacturer,
     barcode: p.barcode,
     imageUrl: p.imageUrl,
+    categoryKey: p.categoryKey,
     price: SearchPriceModel(
       tier: tier,
       tierLabel: switch (tier) {
@@ -111,6 +112,9 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
       usd: p.prices.of(tier).usd,
       syp: p.prices.of(tier).syp,
     ),
+    priceCurrency: p.priceCurrency,
+    priceMissing: p.missingPrices.contains(tier),
+    minPrice: p.minPrices.of(tier),
     stockQuantity: p.stockQuantity,
     isLowStock: p.isLowStock,
     isActive: p.isActive,
@@ -184,7 +188,7 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
     }
     final id = _products.fold(0, (m, p) => p.id > m ? p.id : m) + 1;
     final stock = request.initialStock ?? 0;
-    // The target contract: every photo is kept, in the order sent.
+    // Every photo is kept, in the order sent.
     final images = [
       for (final (i, photo) in request.images.indexed)
         ProductImageModel(
@@ -194,6 +198,7 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
             mimeType: 'image/jpeg',
           ).toString(),
           sortOrder: i,
+          isPrimary: i == 0,
         ),
     ];
     final alert = request.minStockAlert ?? 0;
@@ -209,6 +214,8 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
       imageUrl: images.firstOrNull?.url,
       images: images,
       category: category,
+      categoryKey: category.mainKey,
+      priceCurrency: request.firstPrice.currency,
       prices: ProductPricesModel(
         first: _pair(request.firstPrice),
         second: _pair(request.secondPrice),

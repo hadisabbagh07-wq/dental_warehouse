@@ -251,8 +251,8 @@ void main() {
       expect(usdOf(cubit), second);
     });
 
-    test('open and customer change send the tier to v12, which would '
-        "otherwise use the customer's", () async {
+    test('a customer change never sends price_tier: the server would '
+        'move every line to it', () async {
       final repo = _MockSaleRepo();
       when(() => repo.open(any())).thenAnswer(
         (i) => server.open(i.positionalArguments.first as OpenDraftRequest),
@@ -274,7 +274,7 @@ void main() {
       final sent = verify(() => repo.update(any(), captureAny())).captured;
       expect(sent.map((r) => (r as UpdateDraftRequest).toJson()), [
         {'price_tier': 'second'},
-        {'customer_id': 2, 'price_tier': 'second'},
+        {'customer_id': 2},
       ]);
     });
 
@@ -463,17 +463,35 @@ void main() {
       expect(ids.read(user.id.value), s.invoice.id);
     });
 
-    test('a worker gets 403: the message names the cancel', () async {
+    test('a worker cancels their own draft too', () async {
       final cubit = build();
       await cubit.start();
       await cubit.addProduct(1);
       final old = ready(cubit).invoice.id;
       await cubit.discardAndStartNew();
-      final s = ready(cubit);
-      expect(s.invoice.id, old);
-      expect(s.failedAction, SaleAction.cancel);
-      expect(s.error?.type, ApiErrorType.permission);
+      expect(ready(cubit).invoice.id, isNot(old));
+      expect(ready(cubit).invoice.items, isEmpty);
     });
+
+    test(
+      'a refused cancel (403) keeps the draft and names the cancel',
+      () async {
+        final cubit = build();
+        await cubit.start();
+        await cubit.addProduct(1);
+        final old = ready(cubit).invoice.id;
+        server.failure = const ApiError(
+          ApiErrorType.permission,
+          statusCode: 403,
+          code: ApiCodes.forbidden,
+        );
+        await cubit.discardAndStartNew();
+        final s = ready(cubit);
+        expect(s.invoice.id, old);
+        expect(s.failedAction, SaleAction.cancel);
+        expect(s.error?.type, ApiErrorType.permission);
+      },
+    );
   });
 
   test('a draft the server dropped is replaced by a new one', () async {

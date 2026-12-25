@@ -1,0 +1,118 @@
+{
+  "method": "GET",
+  "path": "/reports/sellers?from=2026-12-01&to=2026-12-31",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "seller_id": 4,
+        "seller_name": "لين (وركر)",
+        "sales_share_percent": 37.56,
+        "invoices_count": 4,
+        "units_sold": 21,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 124.8,
+          "syp": 18240
+        },
+        "list_revenue": {
+          "usd": 124.8,
+          "syp": 18240
+        },
+        "cost": {
+          "usd": 71.8,
+          "syp": 10480
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 53.0,
+            "syp": 7760
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 53.0,
+            "syp": 7760
+          }
+        },
+        "margin_percent": 42.47
+      },
+      {
+        "seller_id": 3,
+        "seller_name": "سامر (وركر)",
+        "sales_share_percent": 36.95,
+        "invoices_count": 5,
+        "units_sold": 78,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 122.75,
+          "syp": 18140
+        },
+        "list_revenue": {
+          "usd": 120.65,
+          "syp": 17840
+        },
+        "cost": {
+          "usd": 75.8,
+          "syp": 11260
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 44.85,
+            "syp": 6580
+          },
+          "from_price_adjustments": {
+            "usd": 2.1,
+            "syp": 300
+          },
+          "total": {
+            "usd": 46.95,
+            "syp": 6880
+          }
+        },
+        "margin_percent": 38.25
+      },
+      {
+        "seller_id": 2,
+        "seller_name": "ريم (الريسبشن)",
+        "sales_share_percent": 25.49,
+        "invoices_count": 4,
+        "units_sold": 71,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 84.7,
+          "syp": 12430
+        },
+        "list_revenue": {
+          "usd": 84.7,
+          "syp": 12430
+        },
+        "cost": {
+          "usd": 47.15,
+          "syp": 6980
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 37.55,
+            "syp": 5450
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 37.55,
+            "syp": 5450
+          }
+        },
+        "margin_percent": 44.33
+      }
+    ]
+  }
+}

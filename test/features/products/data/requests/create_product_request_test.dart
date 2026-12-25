@@ -25,14 +25,14 @@ void main() {
       categoryId: 12,
       barcode: '6291000009990',
       priceCurrency: MoneyCurrency.usd,
-      costPrice: MoneyValue.parse('7.5', Currency.usd),
-      firstPrice: MoneyValue.parse('10', Currency.usd),
-      secondPrice: MoneyValue.parse('8.6', Currency.usd),
+      costPrice: MoneyValue.parse('7.2', Currency.usd),
+      firstPrice: MoneyValue.parse('10.5', Currency.usd),
+      secondPrice: MoneyValue.parse('8.7', Currency.usd),
       initialStock: 40,
       minStockAlert: 5,
     );
     expect(request.toFields(), {
-      ..._fields('create_product_usd__success_201'),
+      ..._fields('create_product_with_images_usd__success_201'),
       'category_id': '12',
     });
   });

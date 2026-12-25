@@ -20,6 +20,21 @@ Map<String, Object?> _data(String name) =>
 MoneyValue _usd(String text) => MoneyValue.parse(text, Currency.usd);
 MoneyValue _syp(String text) => MoneyValue.parse(text, Currency.syp);
 
+/// The draft as a server before v14 sends it: the lines have no price or
+/// category key of their own.
+Map<String, Object?> _beforeV14() {
+  final json = _data('$_sale/2_add_product__success_201');
+  return {
+    ...json,
+    'items': [
+      for (final line in json['items']! as List<Object?>)
+        {...line! as Map<String, Object?>}
+          ..remove('price_tier')
+          ..remove('category_key'),
+    ],
+  };
+}
+
 bool _isInvoice(Object? data) =>
     data is Map && data.containsKey('invoice_number') && data['totals'] != null;
 
@@ -65,31 +80,37 @@ void main() {
     expect(draft.isDraft, isTrue);
     expect(draft.statusLabel, 'مسودة');
     expect(draft.exchangeRate, _syp('133'));
-    expect(draft.customer?.shopName, 'صيدلية الحياة الجديدة');
+    expect(draft.customer?.shopName, 'صيدلية الحياة');
     expect(draft.seller?.name, 'سامر (وركر)');
-    expect(draft.totals.adjusted.syp, _syp('570'));
+    expect(draft.totals.adjusted.syp, _syp('690'));
     expect(draft.totals.real, isNull);
     expect(draft.payment.status, PaymentStatus.unpaid);
     expect(draft.returns.deadline, isNull);
     expect(draft.returns.isWindowOpen, isFalse);
     final line = draft.items.single;
     expect(line.quantity, 3);
-    expect(line.adjustedUnitPrice.usd, _usd('1.4'));
+    expect(line.adjustedUnitPrice.usd, _usd('1.75'));
     expect(line.realUnitPrice, isNull);
     expect(line.isPriceEdited, isFalse);
+    expect(line.priceTier, PriceTier.first);
+    expect(line.categoryKey, 'human');
+    expect(line.priceLabels, PriceLabelSet.doctorPublic);
+    expect(draft.paymentStatus, PaymentStatus.unpaid);
+    expect(draft.expiresAt, DateTime.utc(2026, 12, 24, 20, 55, 13));
+    final copy = draft.withItems(const []);
+    expect(copy.expiresAt, draft.expiresAt);
+    expect(copy.paymentStatus, draft.paymentStatus);
   });
 
-  test('v12 lines have no price_tier or category_key: both null', () {
-    final draft = InvoiceModel.fromJson(
-      _data('$_sale/2_add_product__success_201'),
-    );
+  test('a server before v14: no price_tier or category_key on lines', () {
+    final draft = InvoiceModel.fromJson(_beforeV14());
     final line = draft.items.single;
     expect(line.priceTier, isNull);
     expect(line.categoryKey, isNull);
     expect(line.priceLabels, PriceLabelSet.fallback);
   });
 
-  group('target contract: items[].price_tier and category_key', () {
+  group('items[].price_tier and category_key', () {
     InvoiceItemModel item(Map<String, Object?> extra) =>
         InvoiceItemModel.fromJson({
           'id': 7,
@@ -118,10 +139,10 @@ void main() {
     });
 
     test('every line with its own tier: per-line prices', () {
-      final v12 = InvoiceModel.fromJson(
+      final draft = InvoiceModel.fromJson(
         _data('$_sale/2_add_product__success_201'),
       );
-      final target = v12.withItems([
+      final target = draft.withItems([
         item({'price_tier': 'second', 'category_key': 'dental'}),
         item({'price_tier': 'first', 'category_key': 'human'}),
       ]);
@@ -134,10 +155,10 @@ void main() {
     });
 
     test('one line without a tier: still the invoice price', () {
-      final v12 = InvoiceModel.fromJson(
+      final draft = InvoiceModel.fromJson(
         _data('$_sale/2_add_product__success_201'),
       );
-      final mixed = v12.withItems([
+      final mixed = draft.withItems([
         item({'price_tier': 'first'}),
         item(const {}),
       ]);
@@ -145,17 +166,34 @@ void main() {
     });
   });
 
-  group('v12: one price_tier for the whole invoice', () {
-    test('every line is sold at it', () {
-      final first = InvoiceModel.fromJson(
-        _data('$_sale/6_change_price_tier_reprices_items__success_200'),
+  group('the price of the lines', () {
+    test('one line switched: only that line is on second', () {
+      final invoice = InvoiceModel.fromJson(
+        _data('$_sale/6_change_the_price_of_one_line__success_200'),
       );
-      expect(first.priceTier, PriceTier.first);
-      expect(first.hasLinePrices, isFalse);
-      expect(first.items.map(first.tierOf).toSet(), {PriceTier.first});
-      final second = InvoiceModel.fromJson(
-        _data('$_sale/7_back_to_the_customer_s_price_tier__success_200'),
+      expect(invoice.hasLinePrices, isTrue);
+      expect(invoice.priceTier, PriceTier.first);
+      expect(invoice.items.map(invoice.tierOf), [
+        PriceTier.second,
+        PriceTier.first,
+        PriceTier.second,
+      ]);
+      expect(invoice.newLineTier, PriceTier.first);
+    });
+
+    test('price_tier on the invoice moves every line', () {
+      final all = InvoiceModel.fromJson(
+        _data('$_sale/8_change_the_price_of_all_lines__success_200'),
       );
+      expect(all.items.map(all.tierOf).toSet(), {PriceTier.first});
+    });
+
+    test('a server before v14: every line is sold at the invoice price', () {
+      final second = InvoiceModel.fromJson({
+        ..._beforeV14(),
+        'price_tier': 'second',
+      });
+      expect(second.hasLinePrices, isFalse);
       expect(second.items.map(second.tierOf).toSet(), {PriceTier.second});
       expect(second.newLineTier, PriceTier.second);
     });
@@ -169,7 +207,7 @@ void main() {
 
     test('an unknown value is null, not a crash', () {
       final odd = InvoiceModel.fromJson({
-        ..._data('$_sale/2_add_product__success_201'),
+        ..._beforeV14(),
         'price_tier': 'third',
       });
       expect(odd.priceTier, isNull);
@@ -177,9 +215,9 @@ void main() {
     });
   });
 
-  test('admins get no list prices: real_* are optional (v12)', () {
+  test('admins get no list prices: real_* are optional', () {
     final admin = InvoiceModel.fromJson(
-      _data('$_sale/8_adjust_prices_admin__success_200'),
+      _data('$_sale/10_adjust_prices_admin__success_200'),
     );
     expect(admin.totals.real, isNull);
     expect(admin.items.every((i) => i.realUnitPrice == null), isTrue);
@@ -188,21 +226,20 @@ void main() {
 
   test('the super admin example still parses its real_* amounts', () {
     final invoice = InvoiceModel.fromJson(
-      _data(
-        '$_sale/10b_invoice_as_admin_vs_super_admin__'
-        'super_admin_before_and_after_increase_200',
-      ),
+      _data('$_sale/12b_invoice_as_admin_vs_super_admin__success_200'),
     );
-    expect(invoice.totals.real?.usd, _usd('57.8'));
-    expect(invoice.items.first.realUnitPrice?.syp, _syp('190'));
+    expect(invoice.totals.real?.usd, _usd('9.8'));
+    expect(invoice.items.first.realUnitPrice?.syp, _syp('230'));
   });
 
-  test('a final invoice: payments, window and 4-decimal USD', () {
+  test('a final invoice: payments, window, no expiry', () {
     final invoice = InvoiceModel.fromJson(
-      _data('$_sale/9_finalize_full_syp__success_200'),
+      _data('$_sale/11_finalize_full_syp__success_200'),
     );
     expect(invoice.status, InvoiceStatus.finalized);
     expect(invoice.payment.status, PaymentStatus.paid);
+    expect(invoice.paymentStatus, PaymentStatus.paid);
+    expect(invoice.expiresAt, isNull);
     expect(invoice.returns.isWindowOpen, isTrue);
     expect(invoice.returns.deadline, isNotNull);
     expect(invoice.payments, isNotEmpty);
@@ -258,8 +295,8 @@ void main() {
     expect(tap.returned.returnNumber, 'RET-202612-00002');
     expect(tap.returned.items.single.quantity, 1);
     expect(tap.returned.settlement.refund.amount, isNull);
-    expect(tap.invoice.payment.status, PaymentStatus.partial);
-    expect(tap.invoice.payment.paid.usd, _usd('15.0649'));
+    expect(tap.invoice.payment.status, PaymentStatus.unpaid);
+    expect(tap.invoice.returns.returned.usd, _usd('2.8'));
   });
 
   test('returns of an invoice carry their settlement', () {
@@ -291,10 +328,10 @@ void main() {
     final payment = PaymentModel.fromJson(
       _data('$_debts/pay_invoice__success_201'),
     );
-    expect(payment.currency, MoneyCurrency.usd);
-    expect(payment.amount, _usd('5'));
-    expect(payment.value.syp, _syp('665'));
-    expect(payment.allocations.single.amountUsd, _usd('5'));
+    expect(payment.currency, MoneyCurrency.syp);
+    expect(payment.amount, _syp('1000'));
+    expect(payment.value.usd, _usd('7.53'));
+    expect(payment.allocations.single.amountUsd, _usd('7.53'));
   });
 
   test('the customer account: balances and open invoices', () {
@@ -302,10 +339,10 @@ void main() {
       _data('$_debts/customer_account__success_200'),
     );
     expect(account.customer.name, 'د. منى حداد');
-    expect(account.outstandingDebt.usd, _usd('29.14'));
+    expect(account.outstandingDebt.usd, _usd('44.47'));
     expect(account.openInvoicesCount, 2);
     expect(account.openInvoices.first.paymentStatus, PaymentStatus.partial);
-    expect(account.openInvoices.first.dueDate, DateTime.parse('2027-01-06'));
+    expect(account.openInvoices.first.dueDate, DateTime.parse('2027-01-13'));
   });
 
   test('bad data is an error, never a silent zero', () {

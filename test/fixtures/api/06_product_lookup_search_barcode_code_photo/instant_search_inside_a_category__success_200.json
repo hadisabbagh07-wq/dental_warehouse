@@ -1,6 +1,6 @@
 {
   "method": "GET",
-  "path": "/products/search?q=جهاز&category_id=6&limit=5",
+  "path": "/products/search?q=جهاز&category_key=medical_devices&limit=5",
   "request_body": null,
   "status": 200,
   "response": {
@@ -14,6 +14,7 @@
         "product_code": "DEV-002",
         "manufacturer": "Accu-Chek",
         "barcode": "6291000000264",
+        "category_key": "medical_devices",
         "image_url": "http://127.0.0.1:8000/images/products/dev-002.jpg",
         "price": {
           "tier": "first",
@@ -21,6 +22,9 @@
           "usd": 19.5,
           "syp": 2590
         },
+        "price_currency": "usd",
+        "price_missing": false,
+        "min_price": null,
         "stock_quantity": 19,
         "is_low_stock": false,
         "is_active": true
@@ -31,13 +35,17 @@
         "product_code": "DEV-001",
         "manufacturer": "Omron",
         "barcode": "6291000000028",
+        "category_key": "medical_devices",
         "image_url": "http://127.0.0.1:8000/images/products/dev-001.jpg",
         "price": {
           "tier": "first",
           "tier_label": "السعر الأول",
-          "usd": 28,
+          "usd": 28.0,
           "syp": 3720
         },
+        "price_currency": "usd",
+        "price_missing": false,
+        "min_price": null,
         "stock_quantity": 24,
         "is_low_stock": false,
         "is_active": true

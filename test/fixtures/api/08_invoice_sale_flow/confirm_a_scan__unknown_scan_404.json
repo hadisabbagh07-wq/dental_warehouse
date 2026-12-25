@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{scan_invoice_id}}/scan/{{scan_id}}/confirm",
+  "request_body": {
+    "product_id": 1,
+    "quantity": 1,
+    "price_tier": "first"
+  },
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "عملية المسح غير موجودة.",
+    "data": {
+      "error_code": "not_found"
+    }
+  }
+}

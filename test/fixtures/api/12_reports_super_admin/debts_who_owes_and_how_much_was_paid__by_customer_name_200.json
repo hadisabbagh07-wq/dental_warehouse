@@ -1,0 +1,74 @@
+{
+  "method": "GET",
+  "path": "/reports/debts?per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "summary": {
+        "invoices_count": 1,
+        "debtors_count": 1,
+        "unpaid_count": 0,
+        "partial_count": 1,
+        "total": {
+          "usd": 76.1,
+          "syp": 11290
+        },
+        "paid": {
+          "usd": 20.2,
+          "syp": 3000
+        },
+        "remaining": {
+          "usd": 55.9,
+          "syp": 8290
+        },
+        "summary": "مدفوع 20.2 من 76.1 $ (3000 من 11290 ل.س)"
+      },
+      "invoices": {
+        "items": [
+          {
+            "invoice_id": 20,
+            "invoice_number": "INV-202612-00020",
+            "customer": {
+              "id": 4,
+              "name": "د. رنا الخطيب",
+              "shop_name": "صيدلية الياسمين",
+              "phone": "0944111222"
+            },
+            "seller": {
+              "id": 2,
+              "name": "ريم (الريسبشن)"
+            },
+            "payment_status": "partial",
+            "payment_status_label": "مدفوعة جزئياً",
+            "total": {
+              "usd": 76.1,
+              "syp": 11290
+            },
+            "paid": {
+              "usd": 20.2,
+              "syp": 3000
+            },
+            "remaining": {
+              "usd": 55.9,
+              "syp": 8290
+            },
+            "summary": "دفع 20.2 من 76.1 $ (3000 من 11290 ل.س)",
+            "due_date": "2027-01-03",
+            "is_overdue": false,
+            "finalized_at": "2026-12-21T13:15:00+00:00"
+          }
+        ],
+        "pagination": {
+          "current_page": 1,
+          "last_page": 1,
+          "per_page": 15,
+          "total": 1
+        }
+      }
+    }
+  }
+}

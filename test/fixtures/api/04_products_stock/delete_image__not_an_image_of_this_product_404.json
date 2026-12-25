@@ -1,0 +1,14 @@
+{
+  "method": "DELETE",
+  "path": "/products/{{new_product_id}}/images/{{image_id}}",
+  "request_body": null,
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "الصورة غير موجودة.",
+    "data": {
+      "error_code": "not_found"
+    }
+  }
+}

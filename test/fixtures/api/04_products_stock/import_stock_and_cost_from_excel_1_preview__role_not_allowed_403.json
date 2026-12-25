@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "path": "/products/import?type=stock",
+  "request_body": {},
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

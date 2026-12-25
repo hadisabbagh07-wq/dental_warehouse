@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "path": "/products/import?type=stock",
+  "request_body": {
+    "dry_run": "0"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "في 2 سطر غلط بالملف وما انحفظ شي. صلّحهم وجرّب مرة تانية.",
+    "data": {
+      "error_code": "import_has_errors",
+      "errors": {
+        "rows.3.product_code": [
+          "ما في منتج بهالرمز."
+        ],
+        "rows.4.quantity": [
+          "الكمية «-3» لازم تكون رقم صحيح من صفر وطالع."
+        ]
+      }
+    }
+  }
+}

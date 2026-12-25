@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/categories",
+  "request_body": {
+    "name": "مستحضرات أطفال",
+    "description": "حليب وحفاضات وعناية",
+    "sort_order": 7,
+    "first_price_label": "صيدلي",
+    "second_price_label": "عموم"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "اكتب اسم السعر الثاني كمان.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "second_price_label": [
+          "اكتب اسم السعر الثاني كمان."
+        ]
+      }
+    }
+  }
+}

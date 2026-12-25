@@ -6,7 +6,7 @@
   "response": {
     "success": false,
     "code": 404,
-    "message": "العنصر المطلوب غير موجود.",
+    "message": "فاتورة الشراء غير موجودة.",
     "data": {
       "error_code": "not_found"
     }

@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{invoice_id}}/finalize",
+  "request_body": {
+    "payment_mode": "full",
+    "payment_currency": "syp",
+    "payment_method": "cash"
+  },
+  "status": 404,
+  "response": {
+    "success": false,
+    "code": 404,
+    "message": "يمكن إنهاء المسودات فقط.",
+    "data": {
+      "error_code": "draft_not_found"
+    }
+  }
+}

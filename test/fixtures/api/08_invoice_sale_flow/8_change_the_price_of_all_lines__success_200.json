@@ -1,0 +1,117 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/{{invoice_id}}",
+  "request_body": {
+    "price_tier": "first",
+    "notes": "تسليم بكرا"
+  },
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم التعديل بنجاح.",
+    "data": {
+      "id": 13,
+      "invoice_number": "INV-202612-00013",
+      "status": "draft",
+      "status_label": "مسودة",
+      "price_tier": "first",
+      "price_tier_label": "السعر الأول",
+      "exchange_rate": 133,
+      "customer": {
+        "id": 11,
+        "name": "د. ياسر عبد الله",
+        "shop_name": "صيدلية الحياة",
+        "price_tier": "second",
+        "price_tier_label": "السعر الثاني",
+        "phone": "0944999777"
+      },
+      "seller": {
+        "id": 3,
+        "name": "سامر (وركر)"
+      },
+      "totals": {
+        "adjusted": {
+          "usd": 9.8,
+          "syp": 1300
+        }
+      },
+      "payment_status": "unpaid",
+      "payment_status_label": "دين",
+      "payment": {
+        "status": "unpaid",
+        "status_label": "دين",
+        "paid": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "due": {
+          "usd": 9.8,
+          "syp": 1300
+        },
+        "summary": "دفع 0 من 9.8 $ (0 من 1300 ل.س)",
+        "due_date": null,
+        "is_overdue": false
+      },
+      "returns": {
+        "window_days": 30,
+        "deadline": null,
+        "is_window_open": false,
+        "returned": {
+          "usd": 0.0,
+          "syp": 0
+        }
+      },
+      "reissue": {
+        "reason": null,
+        "reason_label": null,
+        "replaces": null,
+        "replaced_by": null
+      },
+      "notes": "تسليم بكرا",
+      "items": [
+        {
+          "id": 33,
+          "product_id": 4,
+          "product_name": "أموكسيسيلين 500 ملغ (16 كبسولة)",
+          "quantity": 4,
+          "price_tier": "first",
+          "category_key": "human",
+          "returned_quantity": 0,
+          "returnable_quantity": 4,
+          "adjusted_unit_price": {
+            "usd": 1.75,
+            "syp": 230
+          },
+          "adjusted_line_total": {
+            "usd": 7.0,
+            "syp": 920
+          }
+        },
+        {
+          "id": 34,
+          "product_id": 2,
+          "product_name": "بروفين 400 ملغ (30 حبة)",
+          "quantity": 2,
+          "price_tier": "first",
+          "category_key": "human",
+          "returned_quantity": 0,
+          "returnable_quantity": 2,
+          "adjusted_unit_price": {
+            "usd": 1.4,
+            "syp": 190
+          },
+          "adjusted_line_total": {
+            "usd": 2.8,
+            "syp": 380
+          }
+        }
+      ],
+      "payments": [],
+      "history": [],
+      "expires_at": "2026-12-24T20:55:13+00:00",
+      "finalized_at": null,
+      "created_at": "2026-12-24T18:55:13+00:00"
+    }
+  }
+}

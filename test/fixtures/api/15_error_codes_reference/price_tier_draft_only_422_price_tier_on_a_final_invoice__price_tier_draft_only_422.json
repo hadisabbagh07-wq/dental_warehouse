@@ -1,0 +1,21 @@
+{
+  "method": "PATCH",
+  "path": "/invoices/{{invoice_id}}",
+  "request_body": {
+    "price_tier": "second"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "تبديل السعر بين الأول والثاني بالمسودة بس. بالفاتورة النهائية عدّل السعر نفسه.",
+    "data": {
+      "error_code": "price_tier_draft_only",
+      "errors": {
+        "price_tier": [
+          "تبديل السعر بين الأول والثاني بالمسودة بس. بالفاتورة النهائية عدّل السعر نفسه."
+        ]
+      }
+    }
+  }
+}

@@ -1,7 +1,9 @@
 {
   "method": "POST",
   "path": "/purchases/{{purchase2_id}}/cancel",
-  "request_body": null,
+  "request_body": {
+    "reason": "انكتبت مرتين"
+  },
   "status": 200,
   "response": {
     "success": true,
@@ -14,13 +16,13 @@
       "status_label": "ملغاة",
       "supplier_name": "مستودع الشام",
       "supplier_invoice_number": null,
-      "purchased_at": "2026-12-17",
+      "purchased_at": "2026-12-24",
       "currency": "syp",
       "exchange_rate": 133,
       "items_count": 1,
       "total_quantity": 24,
       "total": {
-        "usd": 21.6552,
+        "usd": 21.6,
         "syp": 2880
       },
       "notes": null,
@@ -32,7 +34,8 @@
         "id": 1,
         "name": "Super Admin"
       },
-      "cancelled_at": "2026-12-17T21:57:11+00:00",
+      "cancelled_at": "2026-12-24T18:55:13+00:00",
+      "cancel_reason": "انكتبت مرتين",
       "items": [
         {
           "id": 3,
@@ -43,16 +46,16 @@
           "quantity": 24,
           "stock_quantity_now": 150,
           "unit_cost": {
-            "usd": 0.9023,
+            "usd": 0.9,
             "syp": 120
           },
           "line_total": {
-            "usd": 21.6552,
+            "usd": 21.6,
             "syp": 2880
           }
         }
       ],
-      "created_at": "2026-12-17T21:57:10+00:00"
+      "created_at": "2026-12-24T18:55:13+00:00"
     }
   }
 }

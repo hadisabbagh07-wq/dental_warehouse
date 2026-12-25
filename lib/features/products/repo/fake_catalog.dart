@@ -10,7 +10,7 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 /// inactive products the app must hide. Plausible names and prices, not a
 /// real price list. Fake data may compute: SYP = USD × [fakeUsdToSyp].
 ///
-/// The main categories carry the v12 fixed keys (`dental`, `pharmacists`),
+/// The main categories carry the fixed keys (`dental`, `pharmacists`),
 /// so the price names follow `KPriceLabels`; subcategories have no key.
 const fakeUsdToSyp = 13000;
 
@@ -1079,6 +1079,8 @@ ProductModel _p(
       name: _subcategories[subcategory]!,
       parent: CategoryModel(id: mainId, key: key, name: mainName),
     ),
+    categoryKey: key,
+    priceCurrency: Currency.usd,
     // dental: first = doctor, second = student; pharmacists: first =
     // pharmacist, second = public (KPriceLabels).
     prices: ProductPricesModel(

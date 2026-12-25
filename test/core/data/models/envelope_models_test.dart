@@ -15,7 +15,7 @@ void main() {
   group('BaseResponse (the collection examples)', () {
     test('every example has exactly success, code, message, data', () {
       final fixtures = allApiFixtures();
-      expect(fixtures, hasLength(151));
+      expect(fixtures, hasLength(249));
       for (final f in fixtures) {
         expect(f.response.keys.toSet(), {
           'success',
@@ -54,7 +54,7 @@ void main() {
         asMap(apiData('07_customers/list_customers__success_200')),
         asMap,
       );
-      expect(page.items, hasLength(4));
+      expect(page.items, hasLength(3));
       expect(page.items.first['shop_name'], 'صيدلية النور');
       final p = page.pagination;
       expect(
@@ -84,12 +84,12 @@ void main() {
   group('MoneyPair', () {
     test('reads both sides exactly as sent', () {
       final invoice = asMap(
-        apiData('08_invoice_sale_flow/9_finalize_full_syp__success_200'),
+        apiData('08_invoice_sale_flow/11_finalize_full_syp__success_200'),
       );
       final totals = asMap(invoice['totals']);
       final adjusted = MoneyPair.fromJson(asMap(totals['adjusted']));
-      expect(adjusted.usd, MoneyValue.parse('57.8556', Currency.usd));
-      expect(adjusted.syp, MoneyValue.parse(7710, Currency.syp));
+      expect(adjusted.usd, MoneyValue.parse('9.26', Currency.usd));
+      expect(adjusted.syp, MoneyValue.parse(1220, Currency.syp));
       expect(adjusted.inCurrency(Currency.syp), adjusted.syp);
       expect(adjusted.inCurrency(Currency.usd), adjusted.usd);
     });

@@ -31,7 +31,7 @@ final class CustomerRequest {
 
   final String name;
 
-  /// v12 keeps a price tier on every customer. The app always sends
+  /// The server keeps a price tier on every customer. The app always sends
   /// `first` and never shows it: the seller picks the price on each sale
   /// (docs/api_contract.md "Customer").
   final PriceTier priceTier = PriceTier.first;

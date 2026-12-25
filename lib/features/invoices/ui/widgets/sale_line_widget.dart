@@ -53,7 +53,7 @@ class SaleLineWidget extends StatefulWidget {
   final PriceTier? tier;
 
   /// Sells the line at its other price. Null when the invoice has one
-  /// price for all lines (v12): the name is then plain text.
+  /// price for all lines (a server before v14): the name is then plain text.
   final ValueChanged<PriceTier>? onTier;
   final bool enabled;
 

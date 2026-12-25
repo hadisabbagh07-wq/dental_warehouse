@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/reports/inventory",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "products_total": 32,
+      "products_active": 32,
+      "low_stock_count": 0,
+      "out_of_stock_count": 0,
+      "products_without_cost": 1,
+      "stock_value": {
+        "at_cost": {
+          "usd": 5704.8,
+          "syp": 758740
+        },
+        "at_first_price": {
+          "usd": 9329.89,
+          "syp": 1240880
+        },
+        "at_second_price": {
+          "usd": 7263.89,
+          "syp": 966100
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "method": "GET",
+  "path": "/invoices?status=draft&per_page=15",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "items": [
+        {
+          "id": 13,
+          "invoice_number": "INV-202612-00013",
+          "status": "draft",
+          "status_label": "مسودة",
+          "price_tier": "first",
+          "price_tier_label": "السعر الأول",
+          "exchange_rate": 133,
+          "customer": {
+            "id": 11,
+            "name": "د. ياسر عبد الله",
+            "shop_name": "صيدلية الحياة",
+            "price_tier": "second",
+            "price_tier_label": "السعر الثاني",
+            "phone": "0944999777"
+          },
+          "seller": {
+            "id": 3,
+            "name": "سامر (وركر)"
+          },
+          "totals": {
+            "adjusted": {
+              "usd": 9.8,
+              "syp": 1300
+            }
+          },
+          "payment_status": "unpaid",
+          "payment_status_label": "دين",
+          "payment": {
+            "status": "unpaid",
+            "status_label": "دين",
+            "paid": {
+              "usd": 0.0,
+              "syp": 0
+            },
+            "due": {
+              "usd": 9.8,
+              "syp": 1300
+            },
+            "summary": "دفع 0 من 9.8 $ (0 من 1300 ل.س)",
+            "due_date": null,
+            "is_overdue": false
+          },
+          "returns": {
+            "window_days": 30,
+            "deadline": null,
+            "is_window_open": false,
+            "returned": {
+              "usd": 0.0,
+              "syp": 0
+            }
+          },
+          "reissue": {
+            "reason": null,
+            "reason_label": null
+          },
+          "notes": "تسليم بكرا",
+          "expires_at": "2026-12-24T20:55:13+00:00",
+          "finalized_at": null,
+          "created_at": "2026-12-24T18:55:13+00:00"
+        }
+      ],
+      "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 1
+      }
+    }
+  }
+}

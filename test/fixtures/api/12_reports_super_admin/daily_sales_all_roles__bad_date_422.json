@@ -1,0 +1,19 @@
+{
+  "method": "GET",
+  "path": "/reports/daily-sales",
+  "request_body": null,
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "حقل التاريخ يجب أن يكون تاريخاً صحيحاً.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "date": [
+          "حقل التاريخ يجب أن يكون تاريخاً صحيحاً."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/users",
+  "request_body": {
+    "name": "باسل (وركر)",
+    "email": "worker3@example.com",
+    "password": "test-password",
+    "phone": "0933000009",
+    "role": "worker"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "الدور غير صالح.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "role": [
+          "الدور غير صالح."
+        ]
+      }
+    }
+  }
+}

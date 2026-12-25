@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "path": "/payments/{{payment_id}}/void",
+  "request_body": {
+    "reason": "خطأ بالإدخال"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "هذه الدفعة مُبطلة مسبقاً.",
+    "data": {
+      "error_code": "payment_already_voided",
+      "errors": {
+        "payment": [
+          "هذه الدفعة مُبطلة مسبقاً."
+        ]
+      }
+    }
+  }
+}

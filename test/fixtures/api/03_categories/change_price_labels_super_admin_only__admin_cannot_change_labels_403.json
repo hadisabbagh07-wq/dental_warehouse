@@ -1,0 +1,20 @@
+{
+  "method": "PUT",
+  "path": "/categories/{{category_id}}",
+  "request_body": {
+    "name": "مستحضرات أطفال",
+    "description": "حليب وحفاضات وعناية",
+    "sort_order": 7,
+    "first_price_label": "صيدلي",
+    "second_price_label": "أهل"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "إضافة فئة رئيسية أو تغيير أسماء أسعارها للسوبر أدمن بس.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

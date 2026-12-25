@@ -1,0 +1,115 @@
+{
+  "method": "GET",
+  "path": "/reports/top-products?from=2026-12-01&to=2026-12-31&sort=profit&limit=10",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": [
+      {
+        "product_id": 19,
+        "product_name": "جهاز قياس ضغط ديجيتال",
+        "invoices_count": 2,
+        "units_sold": 2,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 56.0,
+          "syp": 7920
+        },
+        "list_revenue": {
+          "usd": 56.0,
+          "syp": 7920
+        },
+        "cost": {
+          "usd": 30.0,
+          "syp": 4250
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 26.0,
+            "syp": 3670
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 26.0,
+            "syp": 3670
+          }
+        },
+        "margin_percent": 46.43
+      },
+      {
+        "product_id": 14,
+        "product_name": "كمامات طبية 3 طبقات (علبة 50)",
+        "invoices_count": 2,
+        "units_sold": 14,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 42.0,
+          "syp": 6300
+        },
+        "list_revenue": {
+          "usd": 42.0,
+          "syp": 6300
+        },
+        "cost": {
+          "usd": 21.0,
+          "syp": 3150
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 21.0,
+            "syp": 3150
+          },
+          "from_price_adjustments": {
+            "usd": 0.0,
+            "syp": 0
+          },
+          "total": {
+            "usd": 21.0,
+            "syp": 3150
+          }
+        },
+        "margin_percent": 50
+      },
+      {
+        "product_id": 4,
+        "product_name": "أموكسيسيلين 500 ملغ (16 كبسولة)",
+        "invoices_count": 2,
+        "units_sold": 16,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 30.1,
+          "syp": 4280
+        },
+        "list_revenue": {
+          "usd": 28.0,
+          "syp": 3980
+        },
+        "cost": {
+          "usd": 17.6,
+          "syp": 2530
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 10.4,
+            "syp": 1450
+          },
+          "from_price_adjustments": {
+            "usd": 2.1,
+            "syp": 300
+          },
+          "total": {
+            "usd": 12.5,
+            "syp": 1750
+          }
+        },
+        "margin_percent": 41.53
+      }
+    ]
+  }
+}

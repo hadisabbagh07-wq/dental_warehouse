@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/invoices/{{invoice_id}}/finalize",
+  "request_body": {
+    "payment_mode": "full",
+    "payment_currency": "syp",
+    "payment_method": "cash"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "عند البيع الدفع كامل (full) أو دين (debt) بس. الدفعة الجزئية بتتسجّل بعد البيع على الفاتورة.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "payment_mode": [
+          "عند البيع الدفع كامل (full) أو دين (debt) بس. الدفعة الجزئية بتتسجّل بعد البيع على الفاتورة."
+        ]
+      }
+    }
+  }
+}

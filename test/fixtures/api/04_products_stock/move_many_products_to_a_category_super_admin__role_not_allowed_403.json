@@ -1,0 +1,20 @@
+{
+  "method": "PATCH",
+  "path": "/products/bulk",
+  "request_body": {
+    "product_ids": [
+      "{{new_product_id}}",
+      "{{unpriced_product_id}}"
+    ],
+    "category_id": "{{subcategory_id}}"
+  },
+  "status": 403,
+  "response": {
+    "success": false,
+    "code": 403,
+    "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "data": {
+      "error_code": "forbidden"
+    }
+  }
+}

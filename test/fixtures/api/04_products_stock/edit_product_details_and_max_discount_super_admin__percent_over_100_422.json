@@ -1,0 +1,26 @@
+{
+  "method": "PATCH",
+  "path": "/products/{{new_product_id}}",
+  "request_body": {
+    "category_id": 3,
+    "description": "حليب للرضّع من عمر يوم",
+    "manufacturer": "Nestle",
+    "barcode": "6291000009990",
+    "first_max_discount_percent": 10,
+    "second_max_discount_percent": 5
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "حقل أقصى خصم على السعر الأول يجب ألا يكون أكبر من 100.",
+    "data": {
+      "error_code": "validation_failed",
+      "errors": {
+        "first_max_discount_percent": [
+          "حقل أقصى خصم على السعر الأول يجب ألا يكون أكبر من 100."
+        ]
+      }
+    }
+  }
+}

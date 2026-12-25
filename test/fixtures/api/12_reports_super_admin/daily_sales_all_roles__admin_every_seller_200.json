@@ -1,0 +1,55 @@
+{
+  "method": "GET",
+  "path": "/reports/daily-sales",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "date": "2026-12-24",
+      "scope": "all",
+      "total": {
+        "invoices_count": 5,
+        "units_sold": 16,
+        "revenue": {
+          "usd": 52.0,
+          "syp": 6910
+        }
+      },
+      "sellers": [
+        {
+          "seller_id": 4,
+          "seller_name": "لين (وركر)",
+          "invoices_count": 1,
+          "units_sold": 2,
+          "revenue": {
+            "usd": 30.8,
+            "syp": 4090
+          }
+        },
+        {
+          "seller_id": 3,
+          "seller_name": "سامر (وركر)",
+          "invoices_count": 1,
+          "units_sold": 6,
+          "revenue": {
+            "usd": 12.6,
+            "syp": 1680
+          }
+        },
+        {
+          "seller_id": 2,
+          "seller_name": "ريم (الريسبشن)",
+          "invoices_count": 3,
+          "units_sold": 8,
+          "revenue": {
+            "usd": 8.6,
+            "syp": 1140
+          }
+        }
+      ]
+    }
+  }
+}

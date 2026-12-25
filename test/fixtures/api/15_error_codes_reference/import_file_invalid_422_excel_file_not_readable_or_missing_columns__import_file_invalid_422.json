@@ -1,0 +1,19 @@
+{
+  "method": "POST",
+  "path": "/products/import?type=stock",
+  "request_body": {},
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "أعمدة ناقصة بالملف: product_code، quantity، cost",
+    "data": {
+      "error_code": "import_file_invalid",
+      "errors": {
+        "file": [
+          "أعمدة ناقصة بالملف: product_code، quantity، cost"
+        ]
+      }
+    }
+  }
+}

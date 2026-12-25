@@ -1,0 +1,69 @@
+{
+  "method": "GET",
+  "path": "/returns/{{return_id}}",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "id": 2,
+      "return_number": "RET-202612-00002",
+      "invoice": {
+        "id": 14,
+        "invoice_number": "INV-202612-00014"
+      },
+      "customer": {
+        "id": 2,
+        "name": "د. منى حداد"
+      },
+      "processed_by": {
+        "id": 2,
+        "name": "ريم (الريسبشن)"
+      },
+      "total": {
+        "usd": 2.8,
+        "syp": 370
+      },
+      "settlement": {
+        "debt_reduced": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "store_credit": {
+          "usd": 0.0,
+          "syp": 0
+        },
+        "refund": {
+          "usd": 0.0,
+          "currency": null,
+          "amount": null,
+          "method": null
+        }
+      },
+      "deferred": false,
+      "reissued_invoice_id": 19,
+      "reason": null,
+      "window_overridden": false,
+      "returned_at": "2026-12-24T18:55:14+00:00",
+      "items": [
+        {
+          "invoice_item_id": 37,
+          "product_id": 9,
+          "product_name": "فيتامين سي 1000 ملغ فوار (20 قرص)",
+          "quantity": 1,
+          "restocked": true,
+          "unit_price": {
+            "usd": 2.8,
+            "syp": 370
+          },
+          "line_total": {
+            "usd": 2.8,
+            "syp": 370
+          }
+        }
+      ]
+    }
+  }
+}

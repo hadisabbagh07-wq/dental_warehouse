@@ -1,0 +1,14 @@
+{
+  "method": "PUT",
+  "path": "/auth/login",
+  "request_body": {},
+  "status": 405,
+  "response": {
+    "success": false,
+    "code": 405,
+    "message": "طريقة الطلب غير مدعومة لهذا الرابط.",
+    "data": {
+      "error_code": "method_not_allowed"
+    }
+  }
+}

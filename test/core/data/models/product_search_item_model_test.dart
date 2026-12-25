@@ -40,6 +40,10 @@ void main() {
     expect(item.price.usd, MoneyValue.parse('1.75', Currency.usd));
     expect(item.price.pair.syp, MoneyValue.parse('230', Currency.syp));
     expect(item.stockStatus, StockStatus.inStock);
+    expect(item.categoryKey, 'human');
+    expect(item.priceCurrency, Currency.usd);
+    expect(item.priceMissing, isFalse);
+    expect(item.minPrice, isNull);
     expect(ProductSearchItemModel.fromJson(item.toJson()), item);
   });
 
@@ -55,7 +59,27 @@ void main() {
     expect(_results('instant_search_no_results__success_200'), isEmpty);
   });
 
-  test('the search result has no category (backend follow-up 8)', () {
+  test('a missing price and a lowest price are read as sent', () {
+    final row =
+        (apiData('$_folder/instant_search_arabic_prefix__success_200')!
+                    as List<Object?>)
+                .single!
+            as Map<String, Object?>;
+    final item = ProductSearchItemModel.fromJson({
+      ...row,
+      'price_missing': true,
+      'min_price': const {'usd': 9.45, 'syp': 1309.5},
+    });
+    expect(item.priceMissing, isTrue);
+    expect(item.minPrice?.syp, MoneyValue.parse('1309.5', Currency.syp));
+    expect(ProductSearchItemModel.fromJson(item.toJson()), item);
+    expect(
+      ProductSearchItemModel.fromJson(item.toJson()).hashCode,
+      item.hashCode,
+    );
+  });
+
+  test('the search result has only the category key, no category', () {
     final row =
         (apiData('$_folder/instant_search_arabic_prefix__success_200')!
                     as List<Object?>)

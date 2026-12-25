@@ -48,7 +48,7 @@ final class FakeLaravelIdentify implements HttpClientAdapter {
     if (busy) {
       return _json(
         503,
-        apiResponse('$_folder/identify_by_photo_ai__gemini_busy_503'),
+        apiResponse('$_folder/identify_by_photo_ai__service_busy_503'),
       );
     }
     final form = options.data as FormData;
@@ -175,14 +175,14 @@ void main() {
     });
 
     test('collection photo answer: the ranked matches', () async {
-      // v12's photo example was answered from the barcode on the box.
       server.body = apiResponse('$_folder/identify_by_photo_ai__success_200');
       final found = (await identify()).dataOrNull!;
       expect(found, [
         const RecognitionCandidate(
           productId: 1,
-          score: 1,
+          score: 0.93,
           source: RecognitionSource.similarity,
+          reason: 'اسم المنتج والتركيز ظاهرين على العلبة.',
         ),
       ]);
     });
@@ -309,7 +309,7 @@ void runContract(String name, Harness Function() create) {
       )).errorOrNull!;
       expect(error.statusCode, 503);
       expect(error.code, ApiCodes.serviceBusy);
-      expect(error.message, 'خدمة Gemini مضغوطة حالياً، حاول بعد قليل.');
+      expect(error.message, isNotEmpty);
     });
 
     test('offline is a network error', () async {

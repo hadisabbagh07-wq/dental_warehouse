@@ -207,24 +207,15 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> removeItem(int itemId) =>
       _change(SaleAction.remove, (id) => _repo.removeItem(id, itemId));
 
-  /// Never changes the prices: v12 would otherwise move the invoice to the
-  /// tier stored on the customer, so the current one is sent along.
+  /// Never changes the prices. `price_tier` is left out on purpose: the
+  /// server moves every line to a tier it is sent (ADR-0008).
   Future<void> setCustomer(CustomerModel customer) => _change(
     SaleAction.customer,
-    (id) => _repo.update(
-      id,
-      UpdateDraftRequest(
-        customerId: customer.id.value,
-        priceTier: switch (state) {
-          SaleDraftReady(:final invoice) => invoice.priceTier,
-          _ => null,
-        },
-      ),
-    ),
+    (id) => _repo.update(id, UpdateDraftRequest(customerId: customer.id.value)),
   );
 
-  /// v12: sells the whole invoice at its other price. The server re-prices
-  /// the lines still on their list price.
+  /// Sells the whole invoice at its other price. The server re-prices the
+  /// lines still on their list price.
   Future<void> setInvoiceTier(PriceTier tier) => _change(
     SaleAction.tier,
     (id) => _repo.update(id, UpdateDraftRequest(priceTier: tier)),

@@ -1,0 +1,162 @@
+{
+  "method": "GET",
+  "path": "/reports/margin?from=2026-12-01&to=2026-12-31",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "from": "2026-12-01",
+      "to": "2026-12-31",
+      "total": {
+        "invoices_count": 13,
+        "units_sold": 170,
+        "units_without_cost": 0,
+        "revenue": {
+          "usd": 332.25,
+          "syp": 48810
+        },
+        "list_revenue": {
+          "usd": 330.15,
+          "syp": 48510
+        },
+        "cost": {
+          "usd": 194.75,
+          "syp": 28720
+        },
+        "profit": {
+          "from_list_prices": {
+            "usd": 135.4,
+            "syp": 19790
+          },
+          "from_price_adjustments": {
+            "usd": 2.1,
+            "syp": 300
+          },
+          "total": {
+            "usd": 137.5,
+            "syp": 20090
+          }
+        },
+        "margin_percent": 41.38
+      },
+      "by_category": [
+        {
+          "category_id": 1,
+          "category_key": "human",
+          "category_name": "بشري",
+          "invoices_count": 10,
+          "units_sold": 152,
+          "units_without_cost": 0,
+          "revenue": {
+            "usd": 198.35,
+            "syp": 29200
+          },
+          "list_revenue": {
+            "usd": 196.25,
+            "syp": 28900
+          },
+          "cost": {
+            "usd": 114.55,
+            "syp": 16980
+          },
+          "profit": {
+            "from_list_prices": {
+              "usd": 81.7,
+              "syp": 11920
+            },
+            "from_price_adjustments": {
+              "usd": 2.1,
+              "syp": 300
+            },
+            "total": {
+              "usd": 83.8,
+              "syp": 12220
+            }
+          },
+          "margin_percent": 42.25
+        },
+        {
+          "category_id": 6,
+          "category_key": "medical_devices",
+          "category_name": "أجهزة طبية",
+          "invoices_count": 4,
+          "units_sold": 5,
+          "units_without_cost": 0,
+          "revenue": {
+            "usd": 92.5,
+            "syp": 13410
+          },
+          "list_revenue": {
+            "usd": 92.5,
+            "syp": 13410
+          },
+          "cost": {
+            "usd": 53.0,
+            "syp": 7700
+          },
+          "profit": {
+            "from_list_prices": {
+              "usd": 39.5,
+              "syp": 5710
+            },
+            "from_price_adjustments": {
+              "usd": 0.0,
+              "syp": 0
+            },
+            "total": {
+              "usd": 39.5,
+              "syp": 5710
+            }
+          },
+          "margin_percent": 42.7
+        },
+        {
+          "category_id": 3,
+          "category_key": "dental",
+          "category_name": "أسنان",
+          "invoices_count": 2,
+          "units_sold": 8,
+          "units_without_cost": 0,
+          "revenue": {
+            "usd": 20.9,
+            "syp": 3170
+          },
+          "list_revenue": {
+            "usd": 20.9,
+            "syp": 3170
+          },
+          "cost": {
+            "usd": 13.4,
+            "syp": 2010
+          },
+          "profit": {
+            "from_list_prices": {
+              "usd": 7.5,
+              "syp": 1160
+            },
+            "from_price_adjustments": {
+              "usd": 0.0,
+              "syp": 0
+            },
+            "total": {
+              "usd": 7.5,
+              "syp": 1160
+            }
+          },
+          "margin_percent": 35.89
+        }
+      ],
+      "excluded_without_cost": {
+        "products_count": 0,
+        "units_sold": 0,
+        "revenue": {
+          "usd": 0.0,
+          "syp": 0
+        }
+      }
+    }
+  }
+}

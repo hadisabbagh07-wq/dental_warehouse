@@ -2,20 +2,20 @@
   "method": "POST",
   "path": "/invoices/{{reissued_invoice_id}}/payments",
   "request_body": {
-    "amount": 5,
-    "currency": "usd",
+    "amount": 1000,
+    "currency": "syp",
     "method": "cash"
   },
   "status": 422,
   "response": {
     "success": false,
     "code": 422,
-    "message": "المبلغ أكبر من المتبقي على الفاتورة (7.94 $ = 1,054.23 ل.س).",
+    "message": "المبلغ أكبر من المتبقي على الفاتورة (23.27 $ = 3,090 ل.س).",
     "data": {
-      "error_code": "validation_failed",
+      "error_code": "amount_exceeds_due",
       "errors": {
         "amount": [
-          "المبلغ أكبر من المتبقي على الفاتورة (7.94 $ = 1,054.23 ل.س)."
+          "المبلغ أكبر من المتبقي على الفاتورة (23.27 $ = 3,090 ل.س)."
         ]
       }
     }

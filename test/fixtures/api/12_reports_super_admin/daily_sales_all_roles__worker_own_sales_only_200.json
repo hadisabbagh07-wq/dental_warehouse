@@ -1,0 +1,35 @@
+{
+  "method": "GET",
+  "path": "/reports/daily-sales",
+  "request_body": null,
+  "status": 200,
+  "response": {
+    "success": true,
+    "code": 200,
+    "message": "تم جلب البيانات بنجاح.",
+    "data": {
+      "date": "2026-12-24",
+      "scope": "own",
+      "total": {
+        "invoices_count": 1,
+        "units_sold": 6,
+        "revenue": {
+          "usd": 12.6,
+          "syp": 1680
+        }
+      },
+      "sellers": [
+        {
+          "seller_id": 3,
+          "seller_name": "سامر (وركر)",
+          "invoices_count": 1,
+          "units_sold": 6,
+          "revenue": {
+            "usd": 12.6,
+            "syp": 1680
+          }
+        }
+      ]
+    }
+  }
+}

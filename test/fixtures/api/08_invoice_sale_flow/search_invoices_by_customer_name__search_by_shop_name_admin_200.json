@@ -14,16 +14,16 @@
           "invoice_number": "INV-202612-00013",
           "status": "final",
           "status_label": "نهائية",
-          "price_tier": "second",
-          "price_tier_label": "السعر الثاني",
+          "price_tier": "first",
+          "price_tier_label": "السعر الأول",
           "exchange_rate": 133,
           "customer": {
             "id": 11,
             "name": "د. ياسر عبد الله",
-            "shop_name": "صيدلية الحياة الجديدة",
+            "shop_name": "صيدلية الحياة",
             "price_tier": "second",
             "price_tier_label": "السعر الثاني",
-            "phone": "0944999888"
+            "phone": "0944999777"
           },
           "seller": {
             "id": 3,
@@ -31,30 +31,33 @@
           },
           "totals": {
             "adjusted": {
-              "usd": 60.6556,
-              "syp": 8090
+              "usd": 12.6,
+              "syp": 1680
             }
           },
+          "payment_status": "partial",
+          "payment_status_label": "مدفوعة جزئياً",
           "payment": {
             "status": "partial",
+            "status_label": "مدفوعة جزئياً",
             "paid": {
-              "usd": 57.8556,
-              "syp": 7716.55
+              "usd": 9.15,
+              "syp": 1220
             },
             "due": {
-              "usd": 2.8,
-              "syp": 373.45
+              "usd": 3.45,
+              "syp": 460
             },
-            "summary": "دفع 57.86 من 60.66 $ (7716.55 من 8090 ل.س)",
+            "summary": "دفع 9.15 من 12.6 $ (1220 من 1680 ل.س)",
             "due_date": null,
             "is_overdue": false
           },
           "returns": {
             "window_days": 30,
-            "deadline": "2027-01-16T23:59:59+00:00",
+            "deadline": "2027-01-23T23:59:59+00:00",
             "is_window_open": true,
             "returned": {
-              "usd": 0,
+              "usd": 0.0,
               "syp": 0
             }
           },
@@ -63,16 +66,17 @@
             "reason_label": null
           },
           "notes": "تسليم بكرا",
-          "finalized_at": "2026-12-17T21:57:12+00:00",
-          "created_at": "2026-12-17T21:57:12+00:00"
+          "expires_at": null,
+          "finalized_at": "2026-12-24T18:55:14+00:00",
+          "created_at": "2026-12-24T18:55:13+00:00"
         },
         {
           "id": 6,
           "invoice_number": "INV-202612-00006",
           "status": "final",
           "status_label": "نهائية",
-          "price_tier": "second",
-          "price_tier_label": "السعر الثاني",
+          "price_tier": "first",
+          "price_tier_label": "السعر الأول",
           "exchange_rate": 150,
           "customer": {
             "id": 4,
@@ -88,30 +92,33 @@
           },
           "totals": {
             "adjusted": {
-              "usd": 60,
-              "syp": 9000
+              "usd": 82.3,
+              "syp": 12220
             }
           },
+          "payment_status": "partial",
+          "payment_status_label": "مدفوعة جزئياً",
           "payment": {
             "status": "partial",
+            "status_label": "مدفوعة جزئياً",
             "paid": {
-              "usd": 20,
+              "usd": 20.2,
               "syp": 3000
             },
             "due": {
-              "usd": 40,
-              "syp": 6000
+              "usd": 62.1,
+              "syp": 9220
             },
-            "summary": "دفع 20 من 60 $ (3000 من 9000 ل.س)",
-            "due_date": "2026-12-27",
+            "summary": "دفع 20.2 من 82.3 $ (3000 من 12220 ل.س)",
+            "due_date": "2027-01-03",
             "is_overdue": false
           },
           "returns": {
             "window_days": 30,
-            "deadline": "2027-01-13T23:59:59+00:00",
+            "deadline": "2027-01-20T23:59:59+00:00",
             "is_window_open": true,
             "returned": {
-              "usd": 0,
+              "usd": 0.0,
               "syp": 0
             }
           },
@@ -120,16 +127,17 @@
             "reason_label": null
           },
           "notes": "[تجريبي]",
-          "finalized_at": "2026-12-14T13:15:00+00:00",
-          "created_at": "2026-12-14T13:15:00+00:00"
+          "expires_at": null,
+          "finalized_at": "2026-12-21T13:15:00+00:00",
+          "created_at": "2026-12-21T13:15:00+00:00"
         },
         {
           "id": 4,
           "invoice_number": "INV-202612-00004",
           "status": "final",
           "status_label": "نهائية",
-          "price_tier": "second",
-          "price_tier_label": "السعر الثاني",
+          "price_tier": "first",
+          "price_tier_label": "السعر الأول",
           "exchange_rate": 150,
           "customer": {
             "id": 5,
@@ -145,30 +153,33 @@
           },
           "totals": {
             "adjusted": {
-              "usd": 73,
-              "syp": 10950
+              "usd": 90.5,
+              "syp": 13650
             }
           },
+          "payment_status": "unpaid",
+          "payment_status_label": "دين",
           "payment": {
             "status": "unpaid",
+            "status_label": "دين",
             "paid": {
-              "usd": 0,
+              "usd": 0.0,
               "syp": 0
             },
             "due": {
-              "usd": 73,
-              "syp": 10950
+              "usd": 90.5,
+              "syp": 13650
             },
-            "summary": "دفع 0 من 73 $ (0 من 10950 ل.س)",
-            "due_date": "2026-12-14",
+            "summary": "دفع 0 من 90.5 $ (0 من 13650 ل.س)",
+            "due_date": "2026-12-21",
             "is_overdue": true
           },
           "returns": {
             "window_days": 30,
-            "deadline": "2026-12-22T23:59:59+00:00",
+            "deadline": "2026-12-29T23:59:59+00:00",
             "is_window_open": true,
             "returned": {
-              "usd": 0,
+              "usd": 0.0,
               "syp": 0
             }
           },
@@ -177,65 +188,9 @@
             "reason_label": null
           },
           "notes": "[تجريبي]",
-          "finalized_at": "2026-11-22T11:15:00+00:00",
-          "created_at": "2026-11-22T11:15:00+00:00"
-        },
-        {
-          "id": 1,
-          "invoice_number": "INV-202612-00001",
-          "status": "final",
-          "status_label": "نهائية",
-          "price_tier": "second",
-          "price_tier_label": "السعر الثاني",
-          "exchange_rate": 150,
-          "customer": {
-            "id": 1,
-            "name": "د. خالد العلي",
-            "shop_name": "صيدلية النور",
-            "price_tier": "second",
-            "price_tier_label": "السعر الثاني",
-            "phone": "0500000000"
-          },
-          "seller": {
-            "id": 3,
-            "name": "سامر (وركر)"
-          },
-          "totals": {
-            "adjusted": {
-              "usd": 38.6,
-              "syp": 5800
-            }
-          },
-          "payment": {
-            "status": "paid",
-            "paid": {
-              "usd": 38.6,
-              "syp": 5800
-            },
-            "due": {
-              "usd": 0,
-              "syp": 0
-            },
-            "summary": "دفع 38.6 من 38.6 $ (5800 من 5800 ل.س)",
-            "due_date": null,
-            "is_overdue": false
-          },
-          "returns": {
-            "window_days": 30,
-            "deadline": "2027-01-04T23:59:59+00:00",
-            "is_window_open": true,
-            "returned": {
-              "usd": 0,
-              "syp": 0
-            }
-          },
-          "reissue": {
-            "reason": null,
-            "reason_label": null
-          },
-          "notes": "[تجريبي]",
-          "finalized_at": "2026-12-05T14:15:00+00:00",
-          "created_at": "2026-12-05T14:15:00+00:00"
+          "expires_at": null,
+          "finalized_at": "2026-11-29T11:15:00+00:00",
+          "created_at": "2026-11-29T11:15:00+00:00"
         }
       ],
       "pagination": {

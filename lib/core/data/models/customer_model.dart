@@ -20,8 +20,8 @@ final class CustomerIdConverter implements JsonConverter<CustomerId, int> {
 
 /// The `customer` object of the API, as sent (docs/api_contract.md).
 /// Shared because the customers screens and the sale (customer picker,
-/// inline add) both use it. No credit limit: Laravel has none. v12's
-/// `price_tier` is not read: the seller picks the price on each sale.
+/// inline add) both use it. No credit limit: Laravel has none. The
+/// server's `price_tier` is not read: the seller picks the price on each sale.
 @immutable
 @JsonSerializable(fieldRename: FieldRename.snake)
 final class CustomerModel {

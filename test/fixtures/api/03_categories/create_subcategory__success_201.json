@@ -22,11 +22,13 @@
         "name": "مستحضرات أطفال"
       },
       "description": null,
+      "first_price_label": "صيدلي",
+      "second_price_label": "عموم",
       "sort_order": 0,
       "is_active": true,
       "products_count": 0,
       "subcategories": [],
-      "created_at": "2026-12-17T21:57:09+00:00"
+      "created_at": "2026-12-24T18:55:12+00:00"
     }
   }
 }

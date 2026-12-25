@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/invoices",
+  "request_body": {
+    "items": [
+      {
+        "product_id": "{{unpriced_product_id}}",
+        "quantity": 1,
+        "price_tier": "second"
+      }
+    ],
+    "payment_mode": "full"
+  },
+  "status": 422,
+  "response": {
+    "success": false,
+    "code": 422,
+    "message": "المنتج «مطاط لاسكود» ما إلو السعر الثاني، فما فيك تبيعو فيه. بيعو بالسعر الموجود أو خلي السوبر أدمن يحدد الناقص.",
+    "data": {
+      "error_code": "price_missing",
+      "errors": {
+        "items.0.price_tier": [
+          "المنتج «مطاط لاسكود» ما إلو السعر الثاني، فما فيك تبيعو فيه. بيعو بالسعر الموجود أو خلي السوبر أدمن يحدد الناقص."
+        ]
+      }
+    }
+  }
+}
