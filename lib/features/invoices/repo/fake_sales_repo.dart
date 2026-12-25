@@ -297,14 +297,13 @@ final class FakeSalesRepo
     return Success(draft);
   });
 
-  static ApiError _priceMissing(
-    ProductModel product,
-    PriceTier tier,
-  ) => _invalid(
-    'price_tier',
-    'المنتج «${product.name}» بلا سعر محدد هنا. يحدده المدير العام من لوحة التحكم.',
-    code: ApiCodes.priceMissing,
-  );
+  static ApiError _priceMissing(ProductModel product, PriceTier tier) =>
+      _invalid(
+        'price_tier',
+        'المنتج «${product.name}» بلا سعر محدد هنا. '
+            'يحدده المدير العام من لوحة التحكم.',
+        code: ApiCodes.priceMissing,
+      );
 
   ApiError _noStock(ProductModel product) => _invalid(
     'quantity',
