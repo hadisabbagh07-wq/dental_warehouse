@@ -109,7 +109,8 @@ approval, then run `flutter test --update-goldens --tags golden` and
 ## Architecture
 
 CLAUDE.md v2: Cubit (flutter_bloc) + get_it + Retrofit + Hive (ADR-0004);
-the Laravel contract and server-side money in ADR-0005.
+the Laravel contract and server-side money in ADR-0005; thermal printing in
+ADR-0009.
 
 ```
 lib/
