@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:dental_warehouse/features/auth/ui/screens/login_screen.dart';
 import 'package:dental_warehouse/features/gallery/gallery_route.dart';
@@ -206,9 +207,29 @@ void main() {
     await _settle(tester);
     expect(_location(tester), '/');
 
-    _h.expiry.notify();
+    _h.expiry.notify(SessionEnd.expired);
     await _settle(tester);
     expect(_location(tester), '/login');
+  });
+
+  testWidgets('a stopped account goes to login, which says so', (tester) async {
+    await _pumpApp(tester, token: _workerToken);
+    await _settle(tester);
+
+    _h.expiry.notify(SessionEnd.accountDisabled);
+    await _settle(tester);
+    expect(_location(tester), '/login');
+    expect(find.text('تم إيقاف هذا الحساب'), findsOneWidget);
+    expect(await _h.tokens.read(), isNull);
+  });
+
+  testWidgets('a stopped account at start-up: login says so', (tester) async {
+    final harness = AuthHarness(token: _workerToken)
+      ..repo.disabled.add('worker@demo.local');
+    await _pumpApp(tester, harness: harness);
+    await _settle(tester);
+    expect(_location(tester), '/login');
+    expect(find.text('تم إيقاف هذا الحساب'), findsOneWidget);
   });
 
   testWidgets('offline at start-up: splash error, retry goes home', (

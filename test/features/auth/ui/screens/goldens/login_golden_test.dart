@@ -10,7 +10,8 @@ import '../../../../../helpers/pump_component.dart';
 import '../../../../../helpers/test_app.dart';
 
 /// Login screen at phone size: light, dark, text scale 1.3, and with
-/// field errors. Generate on Linux only:
+/// field errors; and after the dashboard stopped the account. Generate on
+/// Linux only:
 /// flutter test --update-goldens --tags golden
 void main() {
   for (final (variant, dark, scale, withErrors) in [
@@ -46,4 +47,21 @@ void main() {
       );
     });
   }
+
+  testWidgets('login account_disabled_light', (tester) async {
+    tester.usePhoneScreen();
+    final auth = AuthHarness(token: 'fake-token-1')
+      ..repo.disabled.add('worker@demo.local');
+    await tester.pumpWidget(
+      testScope(auth: auth, child: const SizedBox.shrink()),
+    );
+    // The restore runs after the first frame and ends the session.
+    await tester.pump();
+    await tester.pumpWidget(screenHost(const LoginScreen()));
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byType(LoginScreen),
+      matchesGoldenFile('login_account_disabled_light.png'),
+    );
+  });
 }

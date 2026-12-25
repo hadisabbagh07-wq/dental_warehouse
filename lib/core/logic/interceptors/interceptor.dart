@@ -1,4 +1,6 @@
 import 'package:dental_warehouse/core/constants/server/end_points.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
+import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
 import 'package:dio/dio.dart';
 
@@ -11,20 +13,20 @@ typedef ConnectivityCheck = Future<bool> Function();
 /// - `Accept-Language` from `locale` (Arabic by default);
 /// - fails fast with a connection error when `isOnline` says the device is
 ///   offline, instead of waiting for a timeout;
-/// - calls `onUnauthorized` when the server answers 401 to an authenticated
-///   call outside the sign-in flow ([EndPoints.sessionPaths]): a wrong
-///   password is a 422, and a 401 on logout or `me` is handled by the auth
-///   repo itself.
+/// - calls `onSessionEnded` when the server answers 401 or
+///   `403 account_disabled` to an authenticated call outside the sign-in
+///   flow ([EndPoints.sessionPaths]): login, logout and `me` are handled by
+///   the auth repo itself.
 final class AppInterceptor extends QueuedInterceptor {
   new(
     this._tokens, {
-    this._onUnauthorized,
+    this._onSessionEnded,
     this._isOnline,
     this._locale = _arabic,
   });
 
   final TokenService _tokens;
-  final void Function()? _onUnauthorized;
+  final void Function(SessionEnd why)? _onSessionEnded;
   final ConnectivityCheck? _isOnline;
   final String Function() _locale;
 
@@ -56,19 +58,24 @@ final class AppInterceptor extends QueuedInterceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final hadToken = err.requestOptions.headers.containsKey('Authorization');
-    if (err.response?.statusCode == 401 &&
-        hadToken &&
-        !_isWrongCredentials(err.response?.data) &&
-        !EndPoints.sessionPaths.contains(err.requestOptions.path)) {
-      _onUnauthorized?.call();
+    if (hadToken && !EndPoints.sessionPaths.contains(err.requestOptions.path)) {
+      if (_sessionEnd(err.response) case final why?) _onSessionEnded?.call(why);
     }
     handler.next(err);
   }
 
-  /// `401 invalid_credentials` is a wrong email or password on login, not
-  /// an expired session (docs/api_contract.md).
-  static bool _isWrongCredentials(Object? body) =>
-      body is Map &&
-      body['data'] is Map &&
-      (body['data'] as Map)['error_code'] == 'invalid_credentials';
+  /// Null when the answer does not end the session. `401
+  /// invalid_credentials` is a wrong email or password on login, and every
+  /// other 403 is about one action (docs/api_contract.md).
+  static SessionEnd? _sessionEnd(Response<Object?>? response) {
+    final code = switch (response?.data) {
+      {'data': {'error_code': final Object? code}} => code,
+      _ => null,
+    };
+    return switch (response?.statusCode) {
+      401 when code != ApiCodes.invalidCredentials => SessionEnd.expired,
+      403 when code == ApiCodes.accountDisabled => SessionEnd.accountDisabled,
+      _ => null,
+    };
+  }
 }

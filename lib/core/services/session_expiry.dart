@@ -1,14 +1,23 @@
 import 'dart:async';
 
-/// Signals that the server rejected the token (HTTP 401) on a normal
-/// request. The session listens and signs the user out, so the network
-/// layer never depends on the auth feature.
+/// Why the server ended the session.
+enum SessionEnd {
+  /// HTTP 401: the token is missing, expired or revoked.
+  expired,
+
+  /// `403 account_disabled`: the dashboard stopped this account.
+  accountDisabled,
+}
+
+/// Signals that the server ended the session on a normal request. The
+/// session listens and signs the user out, so the network layer never
+/// depends on the auth feature.
 final class SessionExpiry {
-  final _events = StreamController<void>.broadcast(sync: true);
+  final _events = StreamController<SessionEnd>.broadcast(sync: true);
 
-  Stream<void> get events => _events.stream;
+  Stream<SessionEnd> get events => _events.stream;
 
-  void notify() => _events.add(null);
+  void notify(SessionEnd why) => _events.add(why);
 
   Future<void> dispose() => _events.close();
 }

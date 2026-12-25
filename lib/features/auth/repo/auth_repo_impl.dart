@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -66,6 +67,7 @@ final class AuthRepoImpl implements AuthRepo {
         await _tokens.clear();
         return const Success(null);
       case Failure(:final error):
+        if (error.code == ApiCodes.accountDisabled) await _tokens.clear();
         return Failure(error);
       case Success(:final data):
         final user = await ErrorHandler.guard(() async => data.toAppUser());

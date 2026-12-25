@@ -5,6 +5,7 @@ abstract final class ApiCodes {
   static const validationFailed = 'validation_failed';
   static const invalidCredentials = 'invalid_credentials';
   static const unauthenticated = 'unauthenticated';
+  static const accountDisabled = 'account_disabled';
   static const forbidden = 'forbidden';
   static const invoiceEditForbidden = 'invoice_edit_forbidden';
   static const notFound = 'not_found';
@@ -14,6 +15,8 @@ abstract final class ApiCodes {
   static const belowCost = 'below_cost';
   static const customerRequired = 'customer_required';
   static const invoiceEmpty = 'invoice_empty';
+  static const invoiceHasPayments = 'invoice_has_payments';
+  static const priceTierDraftOnly = 'price_tier_draft_only';
   static const invoiceReplaced = 'invoice_replaced';
   static const returnQuantityExceeded = 'return_quantity_exceeded';
   static const amountExceedsDue = 'amount_exceeds_due';

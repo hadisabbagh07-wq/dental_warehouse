@@ -82,6 +82,17 @@ final class FakeAuthRepo implements AuthRepo {
   /// `invalid_credentials`).
   static const wrongCredentialsMessage = 'بيانات الدخول غير صحيحة.';
 
+  /// The message Laravel sends for a stopped account (403,
+  /// `account_disabled`).
+  static const accountDisabledMessage = 'هذا الحساب موقوف، راجع المدير.';
+
+  static const _accountDisabled = ApiError(
+    ApiErrorType.permission,
+    statusCode: 403,
+    message: accountDisabledMessage,
+    code: ApiCodes.accountDisabled,
+  );
+
   final TokenService _tokens;
   final List<FakeAccount> _accounts;
 
@@ -90,6 +101,9 @@ final class FakeAuthRepo implements AuthRepo {
 
   /// When true every server call fails with [ApiErrorType.network].
   bool offline = false;
+
+  /// Emails of the accounts the dashboard stopped.
+  final Set<String> disabled = {};
 
   Future<ApiError?> _network() async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
@@ -118,6 +132,9 @@ final class FakeAuthRepo implements AuthRepo {
         ),
       );
     }
+    if (disabled.contains(account.user.email)) {
+      return const Failure(_accountDisabled);
+    }
     if (!account.user.role.usesApp) {
       return const Failure(AuthRepo.dashboardOnlyError);
     }
@@ -142,6 +159,10 @@ final class FakeAuthRepo implements AuthRepo {
         .where((u) => _tokenFor(u) == token)
         .firstOrNull;
     if (user == null) await _tokens.clear();
+    if (disabled.contains(user?.email)) {
+      await _tokens.clear();
+      return const Failure(_accountDisabled);
+    }
     return Success(user);
   }
 }

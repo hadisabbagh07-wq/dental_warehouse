@@ -3,14 +3,22 @@ import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
+import 'package:dental_warehouse/core/services/session/session_state.dart';
 import 'package:dental_warehouse/features/auth/providers/login/login_state.dart';
 import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The login form: validates locally (pure business rule), then calls the
-/// repo, then tells the session. A factory in `setupDI()`.
+/// repo, then tells the session. A factory in `setupDI()`. Opens on the
+/// reason the server ended the session, when there is one.
 class LoginCubit extends Cubit<LoginState> {
-  new(this._repo, this._session) : super(const LoginState.initial());
+  new(this._repo, this._session)
+    : super(switch (_session.state) {
+        SessionSignedOutState(:final reason?) => LoginState.failure(
+          error: reason,
+        ),
+        _ => const LoginState.initial(),
+      });
 
   final AuthRepo _repo;
   final SessionCubit _session;

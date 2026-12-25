@@ -1,11 +1,13 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
+import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_state.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
+import 'package:dental_warehouse/features/auth/repo/auth_repo.dart';
 import 'package:dental_warehouse/features/auth/repo/fake_auth_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,7 +106,7 @@ void main() {
     build: build,
     act: (cubit) async {
       await cubit.restore();
-      expiry.notify();
+      expiry.notify(SessionEnd.expired);
       await Future<void>.delayed(Duration.zero);
     },
     expect: () => [
@@ -116,12 +118,51 @@ void main() {
   );
 
   blocTest<SessionCubit, SessionState>(
+    'a stopped account signs the user out and says why; a 401 that comes '
+    'with it changes nothing',
+    setUp: () => withToken('fake-token-2'),
+    build: build,
+    act: (cubit) async {
+      await cubit.restore();
+      expiry
+        ..notify(SessionEnd.accountDisabled)
+        ..notify(SessionEnd.expired);
+      await Future<void>.delayed(Duration.zero);
+    },
+    expect: () => [
+      const SessionState.restoring(),
+      SessionState.signedIn(_admin),
+      const SessionState.signedOut(reason: AuthRepo.accountDisabledError),
+    ],
+    verify: (_) async => expect(await tokens.read(), isNull),
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'a stopped account at start-up: signed out with the reason, no retry',
+    setUp: () {
+      withToken('fake-token-1');
+      repo.disabled.add(DemoAccounts.workerEmail);
+    },
+    build: build,
+    act: (cubit) => cubit.restore(),
+    expect: () => [
+      const SessionState.restoring(),
+      isA<SessionSignedOutState>().having(
+        (s) => s.reason?.code,
+        'reason',
+        ApiCodes.accountDisabled,
+      ),
+    ],
+    verify: (_) async => expect(await tokens.read(), isNull),
+  );
+
+  blocTest<SessionCubit, SessionState>(
     'a 401 while signed out does nothing',
     setUp: () => withToken(null),
     build: build,
     act: (cubit) async {
       await cubit.restore();
-      await cubit.expire();
+      await cubit.expire(SessionEnd.expired);
     },
     expect: () => const [SessionState.restoring(), SessionState.signedOut()],
   );
@@ -131,7 +172,7 @@ void main() {
     final cubit = build();
     await cubit.restore();
     await cubit.close();
-    expiry.notify();
+    expiry.notify(SessionEnd.expired);
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.user, isA<AppUserModel>());
   });

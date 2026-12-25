@@ -15,56 +15,83 @@ void main() {
     useFakeData: false,
   );
 
-  Future<int> callsAfter401(
+  Map<String, Object?> envelope(int status, String code) => {
+    'success': false,
+    'code': status,
+    'message': 'm',
+    'data': {'error_code': code},
+  };
+
+  Future<List<SessionEnd>> endsAfter(
     String path, {
+    int status = 401,
     String? token,
     Object? body = const {'message': 'x'},
   }) async {
-    var calls = 0;
+    final ends = <SessionEnd>[];
     final dio = RequestConfiguration.createDio(
       config: config,
       tokens: InMemoryTokenService(token),
-      adapter: FakeAdapter(status: 401, body: body),
-      onUnauthorized: () => calls++,
+      adapter: FakeAdapter(status: status, body: body),
+      onSessionEnded: ends.add,
     );
     await expectLater(dio.get<void>(path), throwsA(isA<DioException>()));
-    return calls;
+    return ends;
   }
 
   test('a 401 on a normal authenticated call reports expiry', () async {
-    expect(await callsAfter401('/customers', token: '1|t'), 1);
+    expect(await endsAfter('/customers', token: '1|t'), [SessionEnd.expired]);
   });
 
   test('401 invalid_credentials is wrong credentials, not expiry', () async {
-    Map<String, Object?> envelope(String code) => {
-      'success': false,
-      'code': 401,
-      'message': 'm',
-      'data': {'error_code': code},
-    };
     expect(
-      await callsAfter401(
+      await endsAfter(
         '/customers',
         token: '1|t',
-        body: envelope('invalid_credentials'),
+        body: envelope(401, 'invalid_credentials'),
       ),
-      0,
+      isEmpty,
     );
     expect(
-      await callsAfter401(
+      await endsAfter(
         '/customers',
         token: '1|t',
-        body: envelope('unauthenticated'),
+        body: envelope(401, 'unauthenticated'),
       ),
-      1,
+      [SessionEnd.expired],
     );
   });
 
+  test('403 account_disabled ends the session; other 403s do not', () async {
+    expect(
+      await endsAfter(
+        '/customers',
+        status: 403,
+        token: '1|t',
+        body: envelope(403, 'account_disabled'),
+      ),
+      [SessionEnd.accountDisabled],
+    );
+    for (final body in [envelope(403, 'forbidden'), null, 'text']) {
+      expect(
+        await endsAfter('/customers', status: 403, token: '1|t', body: body),
+        isEmpty,
+        reason: '$body',
+      );
+    }
+  });
+
   test('session endpoints and anonymous calls are ignored', () async {
-    expect(await callsAfter401('/auth/login', token: '1|t'), 0);
-    expect(await callsAfter401('/auth/logout', token: '1|t'), 0);
-    expect(await callsAfter401('/auth/me', token: '1|t'), 0);
-    expect(await callsAfter401('/customers'), 0);
+    final disabled = envelope(403, 'account_disabled');
+    for (final path in ['/auth/login', '/auth/logout', '/auth/me']) {
+      expect(await endsAfter(path, token: '1|t'), isEmpty);
+      expect(
+        await endsAfter(path, status: 403, token: '1|t', body: disabled),
+        isEmpty,
+      );
+    }
+    expect(await endsAfter('/customers'), isEmpty);
+    expect(await endsAfter('/customers', status: 403, body: disabled), isEmpty);
   });
 
   test('sends Accept-Language from the locale (Arabic by default)', () async {
@@ -111,12 +138,12 @@ void main() {
 
   test('SessionExpiry broadcasts to listeners', () async {
     final expiry = SessionExpiry();
-    var heard = 0;
-    expiry.events.listen((_) => heard++);
+    final heard = <SessionEnd>[];
+    expiry.events.listen(heard.add);
     expiry
-      ..notify()
-      ..notify();
-    expect(heard, 2);
+      ..notify(SessionEnd.expired)
+      ..notify(SessionEnd.accountDisabled);
+    expect(heard, SessionEnd.values);
     await expiry.dispose();
   });
 }

@@ -118,7 +118,7 @@ is `message`. Bodies are never logged.
 | 401 | `invalid_credentials` | Wrong email/password on `POST /auth/login` | Login form error; **not** a session expiry |
 | 401 | `unauthenticated` | Missing, expired or revoked token | Clear the session, go to login |
 | 403 | `forbidden` | Role not allowed | Message; specific texts below |
-| 403 | `account_disabled` | The account was deactivated | Sign out, "تم إيقاف هذا الحساب" (app: PR 63) |
+| 403 | `account_disabled` | The account was deactivated | On login, at app start or on any other request: clear the session, login screen with "تم إيقاف هذا الحساب" |
 | 403 | `invoice_edit_forbidden` | Editing a final invoice (super admin only) | "لا يمكن تعديل فاتورة نهائية" |
 | 404 | `not_found` | Missing record or route (message names it) | Not-found state |
 | 404 | `product_not_found` | Unknown product id, barcode or code; unknown purchase line barcode (`errors["items.N.barcode"]`) | "Search by name" offer on scan; line error on a purchase |

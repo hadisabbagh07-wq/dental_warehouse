@@ -219,6 +219,10 @@
   "@dashboardOnlyAccount": {
     "description": "Login error: a super_admin account uses the web dashboard, not the app."
   },
+  "accountDisabled": "تم إيقاف هذا الحساب",
+  "@accountDisabled": {
+    "description": "Login screen: the dashboard stopped this account (403 account_disabled)."
+  },
   "quickActions": "إجراءات سريعة",
   "@quickActions": {
     "description": "Home section title."
