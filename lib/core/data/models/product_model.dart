@@ -14,8 +14,9 @@ export 'package:dental_warehouse/core/data/models/product_prices_model.dart';
 
 part 'product_model.g.dart';
 
-/// One price to show: its tier and the server's amounts.
-typedef TierPrice = ({PriceTier tier, MoneyPair price});
+/// One price to show: its tier and the server's amounts; null when the
+/// product has no price at that tier.
+typedef TierPrice = ({PriceTier tier, MoneyPair? price});
 
 /// The `product` object of the API, as sent (docs/api_contract.md).
 /// Shared by the catalog, the sale and the scanner.
@@ -131,8 +132,18 @@ final class ProductModel {
 
   /// The prices shown for this product, in display order: first, second.
   List<TierPrice> get shownPrices => [
-    for (final tier in PriceTier.values) (tier: tier, price: prices.of(tier)),
+    for (final tier in PriceTier.values)
+      (
+        tier: tier,
+        price: missingPrices.contains(tier) ? null : prices.of(tier),
+      ),
   ];
+
+  /// The price a new line starts on: the first, or the second when only the
+  /// first is missing (ADR-0008, D1). Null when the product has no price at
+  /// all and cannot be sold.
+  PriceTier? get startTier =>
+      PriceTier.values.where((t) => !missingPrices.contains(t)).firstOrNull;
 
   /// The list price for [tier] (display only; the server prices the sale).
   MoneyPair priceFor(PriceTier tier) => prices.of(tier);

@@ -54,7 +54,7 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
   Future<void> setQuantity(ProductModel product, int quantity) async {
     if (!state.canEdit || quantity < 0) return;
     _emit(state.copyWith(wanted: {...state.wanted, product.id: quantity}));
-    _names[product.id] = product.name;
+    _products[product.id] = product;
     if (_sending) return;
     _sending = true;
     while (!isClosed && state.wanted.isNotEmpty) {
@@ -64,8 +64,9 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     _sending = false;
   }
 
-  /// Names for the "added" notice, by product id.
-  final _names = <int, String>{};
+  /// What the seller tapped, by id: the name for the "added" notice and the
+  /// price a new line starts on.
+  final _products = <int, ProductModel>{};
 
   Future<void> _send(int productId, int quantity) async {
     await _sale.idle();
@@ -106,7 +107,11 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
       _ => SaleAction.quantity,
     };
     await switch (line) {
-      null => _sale.addProduct(productId, quantity: quantity),
+      null => _sale.addProduct(
+        productId,
+        quantity: quantity,
+        tier: _products[productId]?.startTier,
+      ),
       final line when quantity == 0 => _sale.removeItem(line.id),
       final line => _sale.setQuantity(line.id, quantity),
     };
@@ -132,7 +137,7 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
             ? _without(productId)
             : state.wanted,
         notice: line == null
-            ? CatalogCartNotice.added(_names[productId] ?? '')
+            ? CatalogCartNotice.added(_products[productId]?.name ?? '')
             : null,
       ),
     );

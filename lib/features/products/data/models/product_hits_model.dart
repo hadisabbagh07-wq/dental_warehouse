@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:meta/meta.dart';
 
 /// One type-ahead result (`GET /products/search`).
@@ -18,6 +19,9 @@ sealed class ProductHit {
   String get productCode;
   int get stockQuantity;
   String? get imageUrl;
+
+  /// The price a new line starts on; null when the product cannot be sold.
+  PriceTier? get startTier;
 }
 
 final class KnownProductHit extends ProductHit {
@@ -35,6 +39,8 @@ final class KnownProductHit extends ProductHit {
   int get stockQuantity => product.stockQuantity;
   @override
   String? get imageUrl => product.imageUrl;
+  @override
+  PriceTier? get startTier => product.startTier;
 
   @override
   bool operator ==(Object other) =>
@@ -59,6 +65,13 @@ final class SearchOnlyHit extends ProductHit {
   int get stockQuantity => item.stockQuantity;
   @override
   String? get imageUrl => item.imageUrl;
+
+  /// The server sent one price. When it is missing the other one is tried:
+  /// the server refuses it when that is missing too.
+  @override
+  PriceTier get startTier => !item.priceMissing
+      ? item.price.tier
+      : PriceTier.values.firstWhere((t) => t != item.price.tier);
 
   @override
   bool operator ==(Object other) =>

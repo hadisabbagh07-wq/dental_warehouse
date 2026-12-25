@@ -36,6 +36,7 @@ import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widg
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_search_results_widget.dart';
+import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -288,13 +289,19 @@ class _SaleBodyState extends State<_SaleBody> {
     );
     if (outcome == null || !mounted) return;
     for (final line in outcome.added) {
-      await cubit.addProduct(line.product.id, quantity: line.quantity);
+      await cubit.addProduct(
+        line.product.id,
+        quantity: line.quantity,
+        tier: line.product.startTier,
+      );
     }
     if (outcome.searchByName && mounted) _searchFocus.requestFocus();
   }
 
-  void _add(int productId) {
-    unawaited(context.read<SaleDraftCubit>().addProduct(productId));
+  void _add(ProductHit hit) {
+    unawaited(
+      context.read<SaleDraftCubit>().addProduct(hit.id, tier: hit.startTier),
+    );
     _search.clear();
     context.read<SaleProductSearchCubit>().clear();
   }

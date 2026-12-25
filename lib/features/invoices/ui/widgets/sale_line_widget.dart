@@ -206,7 +206,8 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
   }
 
   /// The two price names of the product's category; the selected one is
-  /// the price this line is sold at.
+  /// the price this line is sold at. A price the product does not have says
+  /// "غير محدد" and cannot be chosen.
   Widget _tierSwitch(BuildContext context, PriceTier tier) {
     final l10n = context.l10n;
     final labels = widget.item.priceLabels;
@@ -226,7 +227,14 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 : null,
             options: [
               for (final t in PriceTier.values)
-                SegmentOption(value: t, label: l10n.tierShort(labels, t)),
+                if (widget.item.missingPrices.contains(t))
+                  SegmentOption(
+                    value: t,
+                    label: l10n.tierNotSet(l10n.tierShort(labels, t)),
+                    enabled: false,
+                  )
+                else
+                  SegmentOption(value: t, label: l10n.tierShort(labels, t)),
             ],
           ),
         ),

@@ -2,12 +2,16 @@
 library;
 
 import 'package:dental_warehouse/core/app.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
+import '../../../../../helpers/missing_prices.dart';
 import '../../../../../helpers/sale_app.dart';
 
 /// The sale on the server draft for each role, light and dark, plus every
@@ -92,6 +96,40 @@ void main() {
       }
     });
   }
+
+  // One price each: the other one says "غير محدد" and cannot be chosen.
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('sale missing prices $theme', (tester) async {
+      await pumpSaleApp(
+        tester,
+        dark: dark,
+        extraProducts: missingPriceProducts,
+      );
+      await sl<SaleDraftCubit>().addProduct(secondMissing.id);
+      await sl<SaleDraftCubit>().addProduct(
+        firstMissing.id,
+        tier: PriceTier.second,
+      );
+      await settle(tester);
+      await scrollTo(tester, find.text('طبيب: غير محدد'));
+      await shoot(tester, 'sale_missing_prices_$theme');
+    });
+  }
+
+  testWidgets('sale: the server refuses a missing price', (tester) async {
+    await pumpSaleApp(tester, extraProducts: missingPriceProducts);
+    await sl<SaleDraftCubit>().addProduct(secondMissing.id);
+    await sl<SaleDraftCubit>().addProduct(bothMissing.id);
+    await settle(tester);
+    await shoot(tester, 'sale_price_missing_light');
+  });
+
+  testWidgets('sale search: prices not set yet', (tester) async {
+    await pumpSaleApp(tester, extraProducts: missingPriceProducts);
+    await tester.enterText(find.byType(EditableText).first, 'MISS');
+    await settle(tester);
+    await shoot(tester, 'sale_search_missing_light');
+  });
 
   testWidgets('sale total and equivalent', (tester) async {
     await withLines(tester);

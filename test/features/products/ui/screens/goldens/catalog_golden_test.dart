@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../helpers/catalog_app.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, networkError, serverError, settle, workerToken;
+import '../../../../../helpers/missing_prices.dart';
 import '../../../../../helpers/server_names.dart';
 
 /// The catalog for each role, light and dark, plus every state, the
@@ -69,6 +70,17 @@ void main() {
         );
       });
     }
+  }
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('prices not set yet $theme', (tester) async {
+      await golden(
+        tester,
+        'catalog_missing_prices_$theme',
+        dark: dark,
+        seed: [...missingPriceProducts, fakeCatalog.first],
+      );
+    });
   }
 
   testWidgets('products the app could not read', (tester) async {

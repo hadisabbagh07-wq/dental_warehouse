@@ -230,8 +230,9 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   );
 
   /// Adds [quantity] of a product; a product already on the sale gets the
-  /// quantity added to its line.
-  Future<void> addProduct(int productId, {int quantity = 1}) {
+  /// quantity added to its line. A new line starts on [tier]; it is sent only
+  /// when it is not the first price, which the server starts on.
+  Future<void> addProduct(int productId, {int quantity = 1, PriceTier? tier}) {
     final s = state;
     if (s is SaleDraftReady) {
       for (final item in s.invoice.items) {
@@ -244,7 +245,11 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
       SaleAction.add,
       (id) => _repo.addItem(
         id,
-        AddItemRequest.product(productId, quantity: quantity),
+        AddItemRequest.product(
+          productId,
+          quantity: quantity,
+          priceTier: tier == PriceTier.first ? null : tier,
+        ),
       ),
     );
   }

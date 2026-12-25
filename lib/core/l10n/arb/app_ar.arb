@@ -2349,5 +2349,18 @@
   "draftCurrent": "الحالية",
   "@draftCurrent": {
     "description": "Open drafts list: the sale open now on this device"
+  },
+  "priceNotSet": "غير محدد",
+  "@priceNotSet": {
+    "description": "A price the product does not have yet"
+  },
+  "tierNotSet": "{tier}: غير محدد",
+  "@tierNotSet": {
+    "description": "Sale line switch: a price that cannot be chosen",
+    "placeholders": {
+      "tier": {
+        "type": "String"
+      }
+    }
   }
 }

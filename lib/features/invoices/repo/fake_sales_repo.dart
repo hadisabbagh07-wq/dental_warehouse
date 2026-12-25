@@ -246,10 +246,12 @@ final class FakeSalesRepo
         if (stockOf(product.id) < request.quantity) {
           return Failure(_noStock(product));
         }
+        final tier = request.priceTier ?? PriceTier.first;
+        if (product.missingPrices.contains(tier)) {
+          return Failure(_priceMissing(product, tier));
+        }
         _stock[product.id] = stockOf(product.id) - request.quantity;
-        draft.items.add(
-          _newLine(_nextItem++, product, request.quantity, PriceTier.first),
-        );
+        draft.items.add(_newLine(_nextItem++, product, request.quantity, tier));
         return Success(draft);
       });
 
@@ -282,14 +284,26 @@ final class FakeSalesRepo
   ) => _onDraft(id, (draft) {
     final line = draft.items.where((i) => i.id == itemId).firstOrNull;
     if (line == null) return const Failure(_notFound);
+    final product = _products[line.productId]!;
+    if (product.missingPrices.contains(tier)) {
+      return Failure(_priceMissing(product, tier));
+    }
     // Switching drops a hand-edited price: the line takes the new list
     // price.
     line
       ..tier = tier
-      ..real = _products[line.productId]!.prices.of(tier)
+      ..real = product.prices.of(tier)
       ..adjusted = line.real;
     return Success(draft);
   });
+
+  static ApiError _priceMissing(ProductModel product, PriceTier tier) =>
+      _invalid(
+        'price_tier',
+        'المنتج «${product.name}» بلا سعر محدد هنا. '
+            'يحدده المدير العام من لوحة التحكم.',
+        code: ApiCodes.priceMissing,
+      );
 
   ApiError _noStock(ProductModel product) => _invalid(
     'quantity',
@@ -974,6 +988,8 @@ final class FakeSalesRepo
                   priceTier: line.tier,
                   categoryKey: line.categoryKey,
                   productPriceNames: line.names,
+                  missingPrices:
+                      _products[line.productId]?.missingPrices ?? const {},
                   returnedQuantity: line.returned,
                   returnableQuantity: i.status == InvoiceStatus.finalized
                       ? line.returnable

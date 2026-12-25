@@ -20,8 +20,8 @@ import 'package:material_ui/material_ui.dart';
 /// only: the draft prices the line). A product the device knows shows the
 /// price a new line starts on, under its category's price name; a search
 /// result alone shows the one price the server sent, under the generic
-/// name. Tapping one (or its "+") adds it; an out-of-stock product cannot
-/// be added.
+/// name. Tapping one (or its "+") adds it; a product that is out of stock or
+/// has no price cannot be added.
 class SaleSearchResultsWidget extends StatelessWidget {
   const new({
     required this.state,
@@ -34,24 +34,32 @@ class SaleSearchResultsWidget extends StatelessWidget {
   final SaleProductSearchState state;
   final Currency currency;
 
-  /// The product id to add.
-  final ValueChanged<int> onAdd;
+  final ValueChanged<ProductHit> onAdd;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     const gap = SizedBox(height: KSpacing.s8);
-    ({String label, MoneyValue value}) priceOf(ProductHit hit) => switch (hit) {
-      KnownProductHit(:final product) => (
-        label: l10n.tierShort(product.priceLabels, PriceTier.first),
-        value: product.prices.first.inCurrency(currency),
-      ),
-      SearchOnlyHit(:final item) => (
-        label: l10n.tierShort(PriceLabelSet.fallback, item.price.tier),
-        value: item.price.pair.inCurrency(currency),
-      ),
-    };
+    ({String label, MoneyValue? value}) priceOf(ProductHit hit) =>
+        switch (hit) {
+          KnownProductHit(:final product) => (
+            label: l10n.tierShort(
+              product.priceLabels,
+              product.startTier ?? PriceTier.first,
+            ),
+            value: switch (product.startTier) {
+              final tier? => product.prices.of(tier).inCurrency(currency),
+              null => null,
+            },
+          ),
+          SearchOnlyHit(:final item) => (
+            label: l10n.tierShort(PriceLabelSet.fallback, item.price.tier),
+            value: item.priceMissing
+                ? null
+                : item.price.pair.inCurrency(currency),
+          ),
+        };
     int tintOf(ProductHit hit) => switch (hit) {
       KnownProductHit(:final product) => product.category.id,
       SearchOnlyHit(:final item) => item.id,
@@ -76,7 +84,7 @@ class SaleSearchResultsWidget extends StatelessWidget {
           if (fromCache) ...[const StatusBanner.offline(), gap],
           for (final p in hits) ...[
             Semantics(
-              label: p.stockQuantity > 0 ? l10n.addProductToSale(p.name) : null,
+              label: _canAdd(p) ? l10n.addProductToSale(p.name) : null,
               child: ProductCard(
                 name: p.name,
                 code: p.productCode,
@@ -85,8 +93,9 @@ class SaleSearchResultsWidget extends StatelessWidget {
                 stockQuantity: p.stockQuantity > 0 ? p.stockQuantity : null,
                 tintIndex: tintOf(p),
                 image: ProductThumb.imageFor(p.imageUrl),
-                onTap: p.stockQuantity > 0 ? () => onAdd(p.id) : null,
-                onAdd: () => onAdd(p.id),
+                onTap: _canAdd(p) ? () => onAdd(p) : null,
+                onAdd: () => onAdd(p),
+                canAdd: _canAdd(p),
               ),
             ),
             gap,
@@ -96,6 +105,8 @@ class SaleSearchResultsWidget extends StatelessWidget {
     };
   }
 }
+
+bool _canAdd(ProductHit hit) => hit.stockQuantity > 0 && hit.startTier != null;
 
 StockStatus _stockOf(ProductHit hit) => switch (hit) {
   KnownProductHit(:final product) => product.stockStatus,

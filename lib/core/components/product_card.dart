@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/components/add_button.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
+import 'package:dental_warehouse/core/components/price_not_set_text.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/product_thumb.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
@@ -14,8 +15,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Everything it shows is decided by the caller (price tier, stock level);
 /// the card only lays it out. [onAdd] shows a "+" button, disabled when the
-/// product is out of stock; [action] goes at the bottom end instead, beside
-/// the stock badge.
+/// product is out of stock or [canAdd] is false; [action] goes at the bottom
+/// end instead, beside the stock badge.
 class ProductCard extends StatelessWidget {
   const new({
     required this.name,
@@ -33,6 +34,7 @@ class ProductCard extends StatelessWidget {
     this.onTap,
     this.onAdd,
     this.action,
+    this.canAdd = true,
     super.key,
   }) : assert(onAdd == null || action == null, 'one way to add'),
        assert(
@@ -47,8 +49,9 @@ class ProductCard extends StatelessWidget {
   final Money? price;
 
   /// Server prices with their tier names, shown side by side; the first in
-  /// the price colour. Used instead of [price] by the catalog.
-  final List<({String label, MoneyValue value})>? tierPrices;
+  /// the price colour. A null value is a price not set yet ("غير محدد").
+  /// Used instead of [price] by the catalog.
+  final List<({String label, MoneyValue? value})>? tierPrices;
 
   /// Set when the price was overridden; shown struck through.
   final Money? originalPrice;
@@ -68,6 +71,7 @@ class ProductCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onAdd;
   final Widget? action;
+  final bool canAdd;
 
   /// Loading placeholder with the same shape.
   static const Widget skeleton = ProductCardSkeleton();
@@ -125,10 +129,13 @@ class ProductCard extends StatelessWidget {
                               for (final (i, t) in tiers.indexed)
                                 _TierPrice(
                                   label: t.label,
-                                  child: PriceText.value(
-                                    t.value,
-                                    color: i == 0 ? null : colors.ink,
-                                  ),
+                                  child: switch (t.value) {
+                                    final value? => PriceText.value(
+                                      value,
+                                      color: i == 0 ? null : colors.ink,
+                                    ),
+                                    null => const PriceNotSetText(),
+                                  },
                                 )
                             else if (price case final price?)
                               if (priceLabel case final label?)
@@ -164,7 +171,9 @@ class ProductCard extends StatelessWidget {
                   if (onAdd != null) ...[
                     const SizedBox(width: KSpacing.s8),
                     AddButton(
-                      onPressed: stockLevel == StockLevel.out ? null : onAdd,
+                      onPressed: stockLevel == StockLevel.out || !canAdd
+                          ? null
+                          : onAdd,
                     ),
                   ],
                 ],

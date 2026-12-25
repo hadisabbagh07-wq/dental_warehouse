@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart' show adminToken, settle;
+import '../../../../helpers/missing_prices.dart';
 import '../../../../helpers/sale_app.dart';
 
 const _a2 = 'كومبوزيت ضوئي فيلتك Z350 XT لون A2';
@@ -431,5 +432,59 @@ void main() {
     await tester.tap(find.text('دولار'));
     await settle(tester);
     expect(find.textContaining(r'$45.00', findRichText: true), findsWidgets);
+  });
+
+  group('prices not set yet', () {
+    testWidgets('a missing price is named and cannot be chosen', (
+      tester,
+    ) async {
+      await pumpSaleApp(tester, extraProducts: missingPriceProducts);
+      await saleCubit(tester).addProduct(secondMissing.id);
+      await settle(tester);
+      expect(find.text('طالب: غير محدد'), findsOneWidget);
+      await tester.tap(find.text('طالب: غير محدد'), warnIfMissed: false);
+      await settle(tester);
+      expect(sale(tester).invoice.items.single.priceTier, PriceTier.first);
+    });
+
+    testWidgets('search: a line starts on the second price when the first is '
+        'missing; no price, no adding', (tester) async {
+      await pumpSaleApp(tester, extraProducts: missingPriceProducts);
+      await search(tester, bothMissing.name);
+      await tester.tap(find.text(bothMissing.name).last, warnIfMissed: false);
+      await settle(tester);
+      expect(
+        saleCubit(tester).state,
+        isNot(
+          isA<SaleDraftReady>().having(
+            (s) => s.invoice.items,
+            'items',
+            isNotEmpty,
+          ),
+        ),
+      );
+      await search(tester, firstMissing.name);
+      await tester.tap(find.text(firstMissing.name).last);
+      await settle(tester);
+      expect(sale(tester).invoice.items.single.priceTier, PriceTier.second);
+      expect(find.text('طبيب: غير محدد'), findsOneWidget);
+    });
+
+    testWidgets('the server refuses: its message shows', (tester) async {
+      await pumpSaleApp(tester, extraProducts: missingPriceProducts);
+      await saleCubit(tester).addProduct(bothMissing.id);
+      await settle(tester);
+      expect(find.textContaining('بلا سعر محدد هنا'), findsOneWidget);
+      expect(
+        saleCubit(tester).state,
+        isNot(
+          isA<SaleDraftReady>().having(
+            (s) => s.invoice.items,
+            'items',
+            isNotEmpty,
+          ),
+        ),
+      );
+    });
   });
 }

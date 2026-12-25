@@ -32,15 +32,22 @@ final class OpenDraftRequest {
   fieldRename: FieldRename.snake,
 )
 final class AddItemRequest {
-  const new product(int this.productId, {required this.quantity})
-    : barcode = null;
+  const new product(
+    int this.productId, {
+    required this.quantity,
+    this.priceTier,
+  }) : barcode = null;
 
   const new barcode(String this.barcode, {required this.quantity})
-    : productId = null;
+    : productId = null,
+      priceTier = null;
 
   final int? productId;
   final String? barcode;
   final int quantity;
+
+  /// The price the line starts on; left out it is the first.
+  final PriceTier? priceTier;
 
   Map<String, Object?> toJson() => _$AddItemRequestToJson(this);
 }
