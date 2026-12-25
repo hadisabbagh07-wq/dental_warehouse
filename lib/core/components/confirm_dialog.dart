@@ -8,13 +8,14 @@ import 'package:material_ui/material_ui.dart';
 /// what is affected ("حذف د. ليلى حداد؟"); [confirmLabel] is the action
 /// ("حذف"), shown in the danger style unless [confirmVariant] says
 /// otherwise (a final step that is not a delete). Resolves to true only
-/// when the user confirms; cancel, back or a tap outside is "no".
+/// when the user confirms; cancel, back or a tap outside is "no". With no
+/// [cancelLabel] there is a single button.
 Future<bool> showConfirmDialog({
   required BuildContext context,
   required String title,
   required String message,
   required String confirmLabel,
-  required String cancelLabel,
+  String? cancelLabel,
   IconData? confirmIcon = Icons.delete_outline_rounded,
   AppButtonVariant confirmVariant = AppButtonVariant.danger,
 }) async {
@@ -40,9 +41,9 @@ class ConfirmDialog extends StatelessWidget {
     required this.title,
     required this.message,
     required this.confirmLabel,
-    required this.cancelLabel,
     required this.onConfirm,
     required this.onCancel,
+    this.cancelLabel,
     this.confirmIcon = Icons.delete_outline_rounded,
     this.confirmVariant = AppButtonVariant.danger,
     this.child,
@@ -52,7 +53,9 @@ class ConfirmDialog extends StatelessWidget {
   final String title;
   final String message;
   final String confirmLabel;
-  final String cancelLabel;
+
+  /// Null for a single button: nothing to choose.
+  final String? cancelLabel;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
 
@@ -108,15 +111,17 @@ class ConfirmDialog extends StatelessWidget {
                 onPressed: onConfirm,
               ),
             ),
-            const SizedBox(width: KSpacing.s12),
-            Expanded(
-              child: AppButton(
-                label: cancelLabel,
-                variant: AppButtonVariant.secondary,
-                expand: true,
-                onPressed: onCancel,
+            if (cancelLabel case final cancelLabel?) ...[
+              const SizedBox(width: KSpacing.s12),
+              Expanded(
+                child: AppButton(
+                  label: cancelLabel,
+                  variant: AppButtonVariant.secondary,
+                  expand: true,
+                  onPressed: onCancel,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ],

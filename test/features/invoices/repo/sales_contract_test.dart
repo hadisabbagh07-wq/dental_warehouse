@@ -20,6 +20,7 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/dio_for.dart';
+import '../../../helpers/max_discount.dart';
 import '../../../helpers/missing_prices.dart';
 import 'fake_laravel_sales.dart';
 
@@ -113,7 +114,46 @@ void main() {
       name,
       () => _harness(overHttp: overHttp, catalog: missingPriceProducts),
     );
+    runMinPriceContract(
+      name,
+      () => _harness(overHttp: overHttp, catalog: [maxDiscountProduct]),
+    );
   }
+}
+
+/// v14: a price under the product's lowest price is refused (ADR-0008).
+void runMinPriceContract(String name, SalesHarness Function() create) {
+  test('$name contract: a price under the lowest allowed is refused, the '
+      'lowest itself is not', () async {
+    final h = create()..signIn(admin);
+    final draft = _ok(await h.sale.open(const OpenDraftRequest())).id;
+    final line = _ok(
+      await h.sale.addItem(
+        draft,
+        AddItemRequest.product(maxDiscountProduct.id, quantity: 1),
+      ),
+    ).items.single;
+    Future<ApiResult<InvoiceModel>> edit(int syp) => h.sale.editPrices(
+      draft,
+      EditPricesRequest(
+        currency: MoneyCurrency.syp,
+        items: [
+          EditedPriceRequest(
+            id: line.id,
+            adjustedUnitPrice: MoneyValue.parse(syp, Currency.syp),
+          ),
+        ],
+      ),
+    );
+    final error = _err(await edit(526499));
+    expect(error.type, ApiErrorType.validation);
+    expect(error.code, ApiCodes.belowMinPrice);
+    expect(error.message, isNotEmpty);
+    expect(
+      _ok(await edit(526500)).items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(526500, Currency.syp),
+    );
+  });
 }
 
 /// v14: a tier in `missing_prices` cannot be sold (ADR-0008).

@@ -18,6 +18,7 @@ import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
 import 'package:dental_warehouse/core/l10n/sale_error_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/discount_warning.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
@@ -306,33 +307,56 @@ class _SaleBodyState extends State<_SaleBody> {
     context.read<SaleProductSearchCubit>().clear();
   }
 
-  /// An admin's new unit price: more than 25% below the line's list
-  /// price asks first ("خصم كبير"); "تعديل" keeps the price field open.
+  /// An admin's new unit price. Below the lowest price the product allows
+  /// it is not sent; more than 25% below the list price asks first ("خصم
+  /// كبير"). "تعديل" keeps the price field open.
   Future<bool> _setPrice(InvoiceItemModel item, MoneyValue price) async {
     final cubit = context.read<SaleDraftCubit>();
-    final percent = await cubit.largeDiscountFor(item, price);
+    final warning = await cubit.priceWarningFor(item, price);
     if (!mounted) return false;
-    if (percent != null) {
-      final l10n = context.l10n;
-      final confirmed = await showConfirmDialog(
-        context: context,
-        title: l10n.largeDiscountTitle,
-        message: l10n.largeDiscountMessage(
-          l10n.tierInSentence(
-            item.priceLabels,
-            item.priceTier ?? PriceTier.first,
-          ),
-          percent,
-        ),
-        confirmLabel: l10n.largeDiscountConfirm,
-        cancelLabel: l10n.largeDiscountEdit,
-        confirmIcon: null,
-        confirmVariant: AppButtonVariant.primary,
-      );
-      if (!confirmed || !mounted) return false;
-    }
+    if (warning != null && !await _confirmPrice(item, warning)) return false;
     unawaited(cubit.setPrice(item.id, price));
     return true;
+  }
+
+  /// Whether the price is sent despite [warning].
+  Future<bool> _confirmPrice(
+    InvoiceItemModel item,
+    PriceWarning warning,
+  ) async {
+    final l10n = context.l10n;
+    final priceName = l10n.tierInSentence(
+      item.priceLabels,
+      item.priceTier ?? PriceTier.first,
+    );
+    switch (warning) {
+      case BelowMinPrice(:final min, :final maxPercent):
+        await showConfirmDialog(
+          context: context,
+          title: l10n.belowMinPriceTitle,
+          message: l10n.belowMinPriceMessage(
+            priceName,
+            maxPercent == maxPercent.truncate()
+                ? '${maxPercent.truncate()}'
+                : '$maxPercent',
+            const MoneyFormatter().formatLowestInText(min),
+          ),
+          confirmLabel: l10n.largeDiscountEdit,
+          confirmIcon: null,
+          confirmVariant: AppButtonVariant.primary,
+        );
+        return false;
+      case LargeDiscount(:final percent):
+        return await showConfirmDialog(
+          context: context,
+          title: l10n.largeDiscountTitle,
+          message: l10n.largeDiscountMessage(priceName, percent),
+          confirmLabel: l10n.largeDiscountConfirm,
+          cancelLabel: l10n.largeDiscountEdit,
+          confirmIcon: null,
+          confirmVariant: AppButtonVariant.primary,
+        );
+    }
   }
 
   @override

@@ -13,6 +13,9 @@ abstract final class ApiCodes {
   static const draftNotFound = 'draft_not_found';
   static const insufficientStock = 'insufficient_stock';
   static const belowCost = 'below_cost';
+
+  /// Under the lowest price the product's maximum discount allows.
+  static const belowMinPrice = 'below_min_price';
   static const priceMissing = 'price_missing';
   static const customerRequired = 'customer_required';
   static const invoiceEmpty = 'invoice_empty';
