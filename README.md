@@ -65,6 +65,45 @@ Demo accounts with `USE_FAKE_DATA=true`:
 | Admin | `admin@demo.local` | `Admin123!` |
 | Super admin (refused: dashboard only) | `super@demo.local` | `Super123!` |
 
+## Release APK
+
+The "Build release APK" workflow (`.github/workflows/release-apk.yml`) builds
+and signs the prod APK for arm64 phones on GitHub, so no local Android setup
+is needed.
+
+One-time setup, in the repository's Settings > Secrets and variables > Actions:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `PROD_API_BASE_URL` | the Laravel API root, `https://…/api/v1` |
+| Secret | `ANDROID_KEYSTORE_BASE64` | the keystore file as base64 (below) |
+| Secret | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| Secret | `ANDROID_KEY_ALIAS` | `sahli` |
+| Secret | `ANDROID_KEY_PASSWORD` | the key password (the same as the keystore password for a PKCS12 keystore) |
+
+To copy the keystore as base64 on Windows, in PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\sahli.jks")) | Set-Clipboard
+```
+
+Paste it as the secret's value. Never commit the keystore, and keep a backup
+of it and its passwords: Android only installs an update signed with the same key.
+
+To build and install:
+
+1. Raise `version` in `pubspec.yaml` (`0.1.0+1` to `0.1.1+2`) and merge it.
+2. Actions > Build release APK > Run workflow, on `main`.
+3. When the run is green, open it and download `sahli-<version>-<short sha>.apk`
+   from Artifacts at the bottom. It is kept for 7 days. The repository is
+   public, so anyone signed in to GitHub can download it too.
+4. Copy it to the phone and open it.
+
+Without the `ANDROID_*` values, `flutter build apk --release` on your own
+machine still works and signs with the debug key (use JDK 21, as Android
+Studio does: Android lint crashes on 17). A phone that has a build
+signed with another key must uninstall it first.
+
 ## Quality gates
 
 ```sh

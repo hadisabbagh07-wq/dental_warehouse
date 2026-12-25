@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The debug and profile manifests add this for Flutter's tools only; the
+         release app needs it to reach the server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Phase 5: barcode scanning and product photos. Asked in context
          with an Arabic explanation first (CLAUDE.md section 9). -->
     <uses-permission android:name="android.permission.CAMERA" />
