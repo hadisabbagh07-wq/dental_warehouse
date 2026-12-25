@@ -87,7 +87,6 @@ final class FakeLaravelSales implements HttpClientAdapter {
           id(i),
           UpdateDraftRequest(
             customerId: body['customer_id'] as int?,
-            priceTier: _tier(body['price_tier']),
             notes: body['notes'] as String?,
           ),
         ),
@@ -108,7 +107,7 @@ final class FakeLaravelSales implements HttpClientAdapter {
       ('PATCH', ['invoices', 'draft', final i, 'items', final item]) => _send(
         200,
         switch (body['price_tier']) {
-          // Target contract: one line switched to its other price.
+          // One line switched to its other price.
           final String tier => await server.changeLineTier(
             id(i),
             id(item),

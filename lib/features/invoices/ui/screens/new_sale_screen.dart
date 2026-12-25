@@ -33,7 +33,6 @@ import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sh
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
-import 'package:dental_warehouse/features/invoices/ui/widgets/sale_price_switch_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_search_results_widget.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -298,7 +297,7 @@ class _SaleBodyState extends State<_SaleBody> {
         message: l10n.largeDiscountMessage(
           l10n.tierInSentence(
             item.priceLabels,
-            widget.state.invoice.tierOf(item) ?? PriceTier.first,
+            item.priceTier ?? PriceTier.first,
           ),
           percent,
         ),
@@ -356,9 +355,8 @@ class _SaleBodyState extends State<_SaleBody> {
           hintText: l10n.saleSearchHint,
           enabled: editable,
           scanEnabled: editable,
-          onChanged: (text) => context
-              .read<SaleProductSearchCubit>()
-              .textChanged(text, tier: invoice.newLineTier),
+          onChanged: (text) =>
+              context.read<SaleProductSearchCubit>().textChanged(text),
           onScan: () => unawaited(_scan()),
         ),
         gap,
@@ -366,7 +364,6 @@ class _SaleBodyState extends State<_SaleBody> {
           SaleSearchResultsWidget(
             state: search,
             currency: currency,
-            tier: invoice.newLineTier,
             onAdd: _add,
             onRetry: () =>
                 unawaited(context.read<SaleProductSearchCubit>().retry()),
@@ -380,17 +377,6 @@ class _SaleBodyState extends State<_SaleBody> {
         else ...[
           SectionHeader(title: l10n.saleLinesTitle),
           const SizedBox(height: KSpacing.s8),
-          if (invoice.priceTier case final tier?
-              when !invoice.hasLinePrices) ...[
-            SalePriceSwitchWidget(
-              items: invoice.items,
-              tier: tier,
-              onTier: editable
-                  ? (t) => unawaited(cubit.setInvoiceTier(t))
-                  : null,
-            ),
-            const SizedBox(height: KSpacing.s12),
-          ],
           for (final item in invoice.items) ...[
             SaleLineWidget(
               key: ValueKey(item.id),
@@ -400,10 +386,7 @@ class _SaleBodyState extends State<_SaleBody> {
               onQuantity: (q) => unawaited(cubit.setQuantity(item.id, q)),
               onPrice: canEditPrices ? (p) => _setPrice(item, p) : null,
               onRemove: () => unawaited(cubit.removeItem(item.id)),
-              tier: invoice.tierOf(item),
-              onTier: invoice.hasLinePrices
-                  ? (t) => unawaited(cubit.setLineTier(item.id, t))
-                  : null,
+              onTier: (t) => unawaited(cubit.setLineTier(item.id, t)),
             ),
             const SizedBox(height: KSpacing.s12),
           ],

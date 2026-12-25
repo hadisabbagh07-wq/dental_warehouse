@@ -72,44 +72,12 @@ void main() {
     }
   }
 
-  // Saleh, 2026-12-22: both servers. Lines of labs, dental, pharmacy and a
-  // category with no key.
-  const mixed = [(901, 1), (1, 1), (61, 1), (902, 1)];
-
-  // Before v14: one switch for the invoice, named by the lines; each line shows
-  // its own price name.
-  for (final (theme, dark) in [('light', false), ('dark', true)]) {
-    testWidgets('sale invoice price, mixed categories $theme', (tester) async {
-      await pumpSaleApp(tester, dark: dark, extraProducts: priceNameProducts);
-      await seedSale(tester, items: mixed, customer: 7);
-      await shoot(tester, 'sale_invoice_price_mixed_$theme');
-    });
-  }
-
-  testWidgets('sale invoice price switched to the second', (tester) async {
-    await withLines(tester);
-    await tester.tap(find.text('طالب'));
-    await settle(tester);
-    await shoot(tester, 'sale_invoice_price_second_light');
-  });
-
-  testWidgets('sale invoice price, mixed, at 1.3x text', (tester) async {
-    await pumpSaleApp(tester, textScale: 1.3, extraProducts: priceNameProducts);
-    await seedSale(tester, items: mixed, customer: 7);
-    await shoot(tester, 'sale_invoice_price_mixed_light_text130');
-  });
-
-  // Target: the server prices each line, so each line has its own switch
-  // and the invoice has none. The dental line comes
-  // first and is switched to "طالب".
+  // Each line has its own switch, named by its category: labs, dental,
+  // pharmacy and a category with no key. The dental line comes first and is
+  // switched to "طالب".
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
     testWidgets('sale line price names $theme', (tester) async {
-      await pumpSaleApp(
-        tester,
-        dark: dark,
-        extraProducts: priceNameProducts,
-        linePrices: true,
-      );
+      await pumpSaleApp(tester, dark: dark, extraProducts: priceNameProducts);
       await seedSale(
         tester,
         items: [(1, 1), (901, 1), (61, 1), (902, 1)],

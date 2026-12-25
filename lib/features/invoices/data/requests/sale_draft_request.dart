@@ -68,18 +68,16 @@ final class LinePriceTierRequest {
 }
 
 /// `PATCH /invoices/{id}`: only the keys that change are sent.
-/// [priceTier] moves **every** line to that price, so it is never sent
-/// along with another change.
+/// `price_tier` is never sent: the server would move **every** line to it.
 @JsonSerializable(
   createFactory: false,
   includeIfNull: false,
   fieldRename: FieldRename.snake,
 )
 final class UpdateDraftRequest {
-  const new({this.customerId, this.priceTier, this.notes});
+  const new({this.customerId, this.notes});
 
   final int? customerId;
-  final PriceTier? priceTier;
   final String? notes;
 
   Map<String, Object?> toJson() => _$UpdateDraftRequestToJson(this);

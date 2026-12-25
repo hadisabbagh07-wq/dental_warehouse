@@ -88,7 +88,6 @@ Future<SaleApp> pumpSaleApp(
   double textScale = 1,
   FutureOr<void> Function(SaleApp app)? setup,
   List<ProductModel> extraProducts = const [],
-  bool linePrices = false,
   Set<int>? cachedIds,
 }) async {
   tester.usePhoneScreen();
@@ -102,16 +101,14 @@ Future<SaleApp> pumpSaleApp(
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     child: const App(),
   );
-  if (extraProducts.isNotEmpty || linePrices) {
-    // The fake server over the catalog plus [extraProducts], with one price
-    // per invoice (before v14) or per line ([linePrices], v14).
+  if (extraProducts.isNotEmpty) {
+    // The fake server over the catalog plus [extraProducts].
     final customers = sl<CustomersRepo>() as FakeCustomersRepo;
     final sales = FakeSalesRepo(
       user: () => harness.session.state.user,
       customer: customers.peek,
       catalog: [...fakeCatalog, ...extraProducts],
       latency: Duration.zero,
-      linePrices: linePrices,
       now: () => DateTime.utc(2026, 12, 9, 10, 15),
     );
     await sl.unregister<SaleDraftRepo>();

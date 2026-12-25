@@ -34,7 +34,6 @@ final class InvoiceModel {
     required this.returns,
     required this.reissue,
     this.statusLabel,
-    this.priceTier,
     this.customer,
     this.seller,
     this.notes,
@@ -56,13 +55,6 @@ final class InvoiceModel {
   @JsonKey(unknownEnumValue: InvoiceStatus.unknown)
   final InvoiceStatus status;
   final String? statusLabel;
-
-  /// The price set for the whole invoice. `PATCH /invoices/{id}
-  /// {price_tier}` moves **every** line to it, so it is sent only when the
-  /// seller asks for that. Each line's own price is
-  /// [InvoiceItemModel.priceTier].
-  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
-  final PriceTier? priceTier;
 
   /// SYP per USD the server used for this invoice.
   @SypValueConverter()
@@ -91,25 +83,11 @@ final class InvoiceModel {
 
   bool get isDraft => status == InvoiceStatus.draft;
 
-  /// Every line carries its own price: the seller switches lines one by
-  /// one. False on an empty draft and on a server before v14.
-  bool get hasLinePrices =>
-      items.isNotEmpty && items.every((i) => i.priceTier != null);
-
-  /// The price [item] is sold at: its own, else the invoice's.
-  PriceTier? tierOf(InvoiceItemModel item) => item.priceTier ?? priceTier;
-
-  /// The price a new line starts on: first, or the invoice's on a server
-  /// before v14.
-  PriceTier get newLineTier =>
-      hasLinePrices ? PriceTier.first : priceTier ?? PriceTier.first;
-
   InvoiceModel withItems(List<InvoiceItemModel> items) => InvoiceModel(
     id: id,
     invoiceNumber: invoiceNumber,
     status: status,
     statusLabel: statusLabel,
-    priceTier: priceTier,
     exchangeRate: exchangeRate,
     customer: customer,
     seller: seller,
@@ -248,9 +226,9 @@ final class InvoiceItemModel {
 
   /// Which of the product's two prices this line is sold at. A new line
   /// starts on `first`; the seller switches it with
-  /// `PATCH /invoices/draft/{id}/items/{item} {price_tier}`. Null from a server
-  /// before v14: the invoice's own tier applies
-  /// ([InvoiceModel.tierOf]).
+  /// `PATCH /invoices/draft/{id}/items/{item} {price_tier}`. Null when
+  /// the server sends a value the app does not know: the line then shows
+  /// neither a price name nor a switch.
   @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
   final PriceTier? priceTier;
 

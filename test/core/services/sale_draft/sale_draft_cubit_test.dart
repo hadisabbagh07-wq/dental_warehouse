@@ -210,47 +210,7 @@ void main() {
     });
   });
 
-  group('v12: one price for the invoice', () {
-    MoneyValue usdOf(SaleDraftCubit cubit) =>
-        ready(cubit).invoice.items.first.adjustedUnitPrice.usd;
-
-    test('a sale starts on the first price, for every category', () async {
-      final cubit = build();
-      await cubit.start();
-      await cubit.addProduct(1);
-      await cubit.addProduct(61);
-      final invoice = ready(cubit).invoice;
-      expect(invoice.priceTier, PriceTier.first);
-      expect(invoice.hasLinePrices, isFalse);
-      expect(invoice.items.map(invoice.tierOf).toSet(), {PriceTier.first});
-    });
-
-    test('the seller switches every line and back', () async {
-      final cubit = build();
-      await cubit.start();
-      await cubit.addProduct(1);
-      final first = usdOf(cubit);
-      await cubit.setInvoiceTier(PriceTier.second);
-      expect(ready(cubit).invoice.priceTier, PriceTier.second);
-      expect(usdOf(cubit), isNot(first));
-      await cubit.setInvoiceTier(PriceTier.first);
-      expect(usdOf(cubit), first);
-    });
-
-    test('choosing or changing the customer keeps the price', () async {
-      final cubit = build();
-      await cubit.start();
-      await cubit.addProduct(1);
-      await cubit.setCustomer(_customer(3));
-      expect(ready(cubit).invoice.priceTier, PriceTier.first);
-      await cubit.setInvoiceTier(PriceTier.second);
-      final second = usdOf(cubit);
-      await cubit.setCustomer(_customer(2));
-      expect(ready(cubit).invoice.customer?.id, const CustomerId(2));
-      expect(ready(cubit).invoice.priceTier, PriceTier.second);
-      expect(usdOf(cubit), second);
-    });
-
+  group('the price of a line', () {
     test('a customer change never sends price_tier: the server would '
         'move every line to it', () async {
       final repo = _MockSaleRepo();
@@ -269,35 +229,26 @@ void main() {
           verify(() => repo.open(captureAny())).captured.single
               as OpenDraftRequest;
       expect(opened.toJson(), {'price_tier': 'first'});
-      await cubit.setInvoiceTier(PriceTier.second);
       await cubit.setCustomer(_customer(2));
       final sent = verify(() => repo.update(any(), captureAny())).captured;
       expect(sent.map((r) => (r as UpdateDraftRequest).toJson()), [
-        {'price_tier': 'second'},
         {'customer_id': 2},
       ]);
     });
 
-    test('switching while offline makes the sale read-only', () async {
+    test('a line goes to its other price and back', () async {
       final cubit = build();
       await cubit.start();
       await cubit.addProduct(1);
-      server.offline = true;
-      await cubit.setInvoiceTier(PriceTier.second);
-      expect(ready(cubit).offline, isTrue);
-      expect(ready(cubit).failedAction, SaleAction.tier);
-      expect(ready(cubit).invoice.priceTier, PriceTier.first);
+      MoneyValue usd() =>
+          ready(cubit).invoice.items.single.adjustedUnitPrice.usd;
+      final id = ready(cubit).invoice.items.single.id;
+      final first = usd();
+      await cubit.setLineTier(id, PriceTier.second);
+      expect(usd(), isNot(first));
+      await cubit.setLineTier(id, PriceTier.first);
+      expect(usd(), first);
     });
-  });
-
-  group('a server with per-line prices', () {
-    setUp(
-      () => server = FakeSalesRepo(
-        user: () => user,
-        latency: Duration.zero,
-        linePrices: true,
-      ),
-    );
 
     test('lines start on first and switch one by one; a new customer '
         'changes none', () async {
@@ -308,7 +259,6 @@ void main() {
       List<PriceTier?> tiers() => [
         for (final i in ready(cubit).invoice.items) i.priceTier,
       ];
-      expect(ready(cubit).invoice.hasLinePrices, isTrue);
       expect(tiers(), [PriceTier.first, PriceTier.first]);
       await cubit.setLineTier(
         ready(cubit).invoice.items.last.id,
@@ -400,7 +350,10 @@ void main() {
         final cubit = withCatalog();
         await cubit.start();
         await cubit.addProduct(1);
-        await cubit.setInvoiceTier(PriceTier.second);
+        await cubit.setLineTier(
+          ready(cubit).invoice.items.single.id,
+          PriceTier.second,
+        );
         final item = ready(cubit).invoice.items.single;
         final second = (await catalog.product(1)).dataOrNull!.prices.second.syp;
         expect(await cubit.largeDiscountFor(item, second), isNull);
