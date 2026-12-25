@@ -755,3 +755,6 @@ USD, photos). Still open:
 8. `Idempotency-Key` on money POSTs (finalize, payments, payment status,
    returns, reissue, purchases). Until then the app never retries POST / PUT /
    PATCH / DELETE.
+9. Invoices carry no discount an admin or a worker may see (`totals.real` goes to
+   super admins only), so the printed receipt cannot show "الخصم". Send a
+   ready-made `totals.discount` (a money pair, 0 when there is none).

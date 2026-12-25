@@ -51,6 +51,9 @@ flutter run -t lib/main_prod.dart --release --dart-define=API_BASE_URL=https://e
 | `USE_FAKE_DATA` | `true` swaps every repository for its in-memory fake |
 | `API_BASE_URL` | Laravel API root; required unless `USE_FAKE_DATA=true`; prod requires https |
 
+The shop details on the printed receipt (name, phone, address, return policy)
+are in `lib/core/constants/design/receipt_branding.dart`.
+
 The dev build adds a `/gallery` route with every design-system component
 (open it from Settings > أدوات المطوّر).
 

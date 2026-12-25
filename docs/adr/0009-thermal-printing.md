@@ -40,6 +40,12 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    taken, never on a reprint.
 8. **Damascus time** is a fixed UTC+3 (no daylight saving since 2022), not a
    time zone package.
+9. **The receipt** follows the shop's paper receipt (Saleh, 2026-12-25). What
+   it says about the shop is one file, `ReceiptBranding`. It never prints the
+   seller, a price name, the exchange rate, the payment method or a cost. The
+   amount in words (`amountInWords`) reads the digits shown next to it; it
+   computes nothing. A 58 mm roll is laid out 256 points wide, so its text is
+   a little smaller.
 
 ## Consequences
 
