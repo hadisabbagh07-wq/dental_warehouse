@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/data/models/app_user_model.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/discount_warning.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -323,7 +324,7 @@ void main() {
     });
   });
 
-  group('25% warning (largeDiscountFor)', () {
+  group('25% warning (priceWarningFor)', () {
     late FakeCatalogRepo catalog;
     SaleDraftCubit withCatalog() =>
         SaleDraftCubit(server, ids, userId: user.id.value, catalog: catalog);
@@ -341,15 +342,18 @@ void main() {
       await cubit.addProduct(1);
       final item = ready(cubit).invoice.items.single;
       // Product 1 on "طبيب" (first): 585,000 ل.س.
-      expect(await cubit.largeDiscountFor(item, syp(400000)), 31);
-      expect(await cubit.largeDiscountFor(item, syp(450000)), isNull);
-      expect(await cubit.largeDiscountFor(item, syp(438750)), isNull);
-      expect(await cubit.largeDiscountFor(item, syp(438740)), 25);
       expect(
-        await cubit.largeDiscountFor(
-          item,
-          MoneyValue.parse('30', Currency.usd),
-        ),
+        await cubit.priceWarningFor(item, syp(400000)),
+        const LargeDiscount(31),
+      );
+      expect(await cubit.priceWarningFor(item, syp(450000)), isNull);
+      expect(await cubit.priceWarningFor(item, syp(438750)), isNull);
+      expect(
+        await cubit.priceWarningFor(item, syp(438740)),
+        const LargeDiscount(25),
+      );
+      expect(
+        await cubit.priceWarningFor(item, MoneyValue.parse('30', Currency.usd)),
         isNotNull,
         reason: 'compared in the currency the price was typed in',
       );
@@ -367,10 +371,10 @@ void main() {
         );
         final item = ready(cubit).invoice.items.single;
         final second = (await catalog.product(1)).dataOrNull!.prices.second.syp;
-        expect(await cubit.largeDiscountFor(item, second), isNull);
+        expect(await cubit.priceWarningFor(item, second), isNull);
         expect(
-          await cubit.largeDiscountFor(item, syp(1)),
-          (second.units - syp(1).units) * 100 ~/ second.units,
+          await cubit.priceWarningFor(item, syp(1)),
+          LargeDiscount((second.units - syp(1).units) * 100 ~/ second.units),
         );
       },
     );
@@ -383,9 +387,9 @@ void main() {
         await cubit.addProduct(1);
         final item = ready(cubit).invoice.items.single;
         catalog.offline = true;
-        expect(await cubit.largeDiscountFor(item, syp(1)), isNull);
+        expect(await cubit.priceWarningFor(item, syp(1)), isNull);
         final bare = build();
-        expect(await bare.largeDiscountFor(item, syp(1)), isNull);
+        expect(await bare.priceWarningFor(item, syp(1)), isNull);
         await bare.close();
       },
     );

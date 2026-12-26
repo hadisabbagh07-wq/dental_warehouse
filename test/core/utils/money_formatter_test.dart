@@ -66,4 +66,13 @@ void main() {
     expect(f.rateValue(MoneyValue.parse(13000, Currency.syp)), '13,000');
     expect(f.rateValue(MoneyValue.parse('13250.5', Currency.syp)), '13,251');
   });
+
+  test('the lowest price allowed: hidden decimals count up', () {
+    String lowest(String v, Currency c) =>
+        const MoneyFormatter().formatLowestInText(MoneyValue.parse(v, c));
+    expect(lowest('1309.25', Currency.syp), '1,310 ل.س');
+    expect(lowest('526500', Currency.syp), '526,500 ل.س');
+    expect(lowest('9.8501', Currency.usd), contains(r'$9.86'));
+    expect(lowest('9.85', Currency.usd), contains(r'$9.85'));
+  });
 }

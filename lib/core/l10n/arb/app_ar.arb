@@ -713,6 +713,28 @@
   "@largeDiscountEdit": {
     "description": "Large discount dialog: go back to the price field."
   },
+  "belowMinPriceTitle": "السعر أقل من المسموح",
+  "@belowMinPriceTitle": {
+    "description": "Admin price edit: dialog title when the new unit price is below the product's lowest allowed price."
+  },
+  "belowMinPriceMessage": "أقصى خصم على {price} هو {percent}%، وأقل سعر مسموح {lowest}.",
+  "@belowMinPriceMessage": {
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "سعر الطبيب"
+      },
+      "percent": {
+        "type": "String",
+        "example": "10"
+      },
+      "lowest": {
+        "type": "String",
+        "example": "526,500 ل.س"
+      }
+    },
+    "description": "Below the lowest price: {price} is the line's price name (long form), {percent} the product's maximum discount, {lowest} the lowest price allowed."
+  },
   "saleSearchNoResults": "لا منتجات مطابقة لـ «{query}»",
   "@saleSearchNoResults": {
     "placeholders": {

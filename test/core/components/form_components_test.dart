@@ -223,6 +223,21 @@ void main() {
   });
 
   group('showConfirmDialog', () {
+    testWidgets('no cancel label: a single button', (tester) async {
+      await tester.pumpComponent(
+        ConfirmDialog(
+          title: 'السعر أقل من المسموح',
+          message: 'أقل سعر مسموح 526,500 ل.س.',
+          confirmLabel: 'تعديل',
+          confirmIcon: null,
+          onConfirm: () {},
+          onCancel: () {},
+        ),
+      );
+      expect(find.byType(AppButton), findsOneWidget);
+      await tester.expectAccessible();
+    });
+
     testWidgets('names the target; حذف is true, إلغاء and outside are false', (
       tester,
     ) async {

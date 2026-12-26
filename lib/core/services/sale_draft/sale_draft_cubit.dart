@@ -41,7 +41,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   final SaleDraftRepo _repo;
   final SaleDraftIdStore _ids;
 
-  /// Reads a line's list price for the 25% warning ([largeDiscountFor]).
+  /// Reads a line's list price for the discount warning ([priceWarningFor]).
   final CatalogReader? _catalog;
 
   /// The seller, null when signed out: one open draft per user on this
@@ -273,19 +273,23 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> setLineTier(int itemId, PriceTier tier) =>
       _change(SaleAction.tier, (id) => _repo.changeLineTier(id, itemId, tier));
 
-  /// How far [price] lies below [item]'s list price for its current price
-  /// name, in whole percent, when that is more than 25% ("خصم كبير");
-  /// otherwise null. The list price comes from the product
-  /// (`GET /products/{id}`, the cached catalog offline): invoice lines
-  /// carry none. When it cannot be read the answer is null: the warning
-  /// never blocks a sale.
-  Future<int?> largeDiscountFor(InvoiceItemModel item, MoneyValue price) async {
+  /// What to tell the admin before [price] becomes [item]'s unit price
+  /// ([priceWarning]); null sends it at once. The list price and the lowest
+  /// price come from the product (`GET /products/{id}`, the cached catalog
+  /// offline): invoice lines carry neither. When it cannot be read the
+  /// answer is null: the server still decides.
+  Future<PriceWarning?> priceWarningFor(
+    InvoiceItemModel item,
+    MoneyValue price,
+  ) async {
     final tier = item.priceTier;
     final catalog = _catalog;
     if (tier == null || catalog == null) return null;
     return switch (await catalog.product(item.productId)) {
-      Success(:final data) => largeDiscountPercent(
+      Success(:final data) => priceWarning(
         list: data.prices.of(tier).inCurrency(price.currency),
+        min: data.minPrices.of(tier)?.inCurrency(price.currency),
+        maxPercent: data.maxDiscountPercent(tier),
         price: price,
       ),
       Failure() => null,

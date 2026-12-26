@@ -107,6 +107,11 @@ final class ProductModel {
     }
   }
 
+  num? maxDiscountPercent(PriceTier tier) => switch (tier) {
+    PriceTier.first => firstMaxDiscountPercent,
+    PriceTier.second => secondMaxDiscountPercent,
+  };
+
   /// Out at 0 or below; low when the server says so; otherwise in stock.
   StockStatus get stockStatus => stockQuantity <= 0
       ? StockStatus.out

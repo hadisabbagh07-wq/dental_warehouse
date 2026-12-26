@@ -33,7 +33,8 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 /// returns, another worker's invoice or draft and customer accounts. A
 /// draft expires [draftLifetime] after it was opened.
 /// Stand-in for the cost check: a price below half the list price is
-/// `422 below_cost`.
+/// `422 below_cost`, and one under the product's lowest price
+/// `422 below_min_price`.
 final class FakeSalesRepo
     implements
         SaleDraftRepo,
@@ -374,6 +375,21 @@ final class FakeSalesRepo
       if (price.usd.units * 2 < line.real.usd.units) {
         return Failure(
           _invalid('items', 'السعر أقل من التكلفة.', code: ApiCodes.belowCost),
+        );
+      }
+      final product = _products[line.productId];
+      final min = product?.minPrices.of(line.tier);
+      if (product != null &&
+          min != null &&
+          edit.adjustedUnitPrice.isLessThan(min.inCurrency(currency))) {
+        return Failure(
+          _invalid(
+            'items',
+            'أقل سعر مسموح للمنتج «${product.name}» هو '
+                '${min.usd.toDecimalString()}\$ '
+                '(${min.syp.toDecimalString()} ل.س).',
+            code: ApiCodes.belowMinPrice,
+          ),
         );
       }
       changes[line] = price;
