@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:dental_warehouse/core/logic/business/printing/paper_width.dart';
 import 'package:dental_warehouse/core/services/printing/print_result.dart';
 import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
+import 'package:dental_warehouse/features/settings/ui/screens/printer_settings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/auth_harness.dart';
-import '../../../helpers/customers_app.dart' show settle;
+import '../../../helpers/customers_app.dart'
+    show appRouter, settle, workerToken;
 import '../../../helpers/print_fakes.dart';
 import '../../../helpers/printer_settings_app.dart';
 import '../../../helpers/pump_component.dart';
@@ -20,11 +22,31 @@ Future<void> _chosen(AuthHarness h) async {
 }
 
 void main() {
-  testWidgets('a worker opens it from the settings', (tester) async {
+  testWidgets('an admin opens it from the settings', (tester) async {
     await pumpSettingsApp(tester, location: '/settings');
     await tester.tap(find.text('الطابعة'));
     await settle(tester);
     expect(find.text('طابعة USB (كابل)'), findsOneWidget);
+  });
+
+  testWidgets('a worker sees nothing of it, on a set up device too', (
+    tester,
+  ) async {
+    final h = await pumpSettingsApp(
+      tester,
+      token: workerToken,
+      location: '/settings',
+      setup: _chosen,
+    );
+    expect(find.text('مظهر التطبيق'), findsOneWidget);
+    expect(find.text('الطابعة'), findsNothing);
+    expect(find.text('الطباعة'), findsNothing);
+
+    appRouter(tester).go('/settings/printer');
+    await settle(tester);
+    expect(find.byType(PrinterSettingsScreen), findsNothing);
+    // What the admin saved is untouched.
+    expect(h.printerStore.read().usb, counterPrinter);
   });
 
   testWidgets('no printer: says what to do, then lists one plugged in', (

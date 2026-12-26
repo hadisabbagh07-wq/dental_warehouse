@@ -72,6 +72,13 @@ void main() {
       expect(go('/purchases/new', admin), isNull);
     });
 
+    test('only an admin opens the printer settings', () {
+      expect(go('/settings/printer', worker), '/');
+      expect(go('/login?from=/settings/printer', worker), '/');
+      expect(go('/settings/printer', admin), isNull);
+      expect(go('/settings', worker), isNull);
+    });
+
     test('permission, not role, decides', () {
       final noCustomers = SessionSignedIn(
         userWith(Role.admin, {Permission.createSalesInvoice}),

@@ -30,7 +30,9 @@ dependencies:
   meta: any
   mobile_scanner: ^7.5.0
   path_provider: ^2.1.6
+  pdf: ^3.14.0
   permission_handler: ^13.1.1
+  printing: ^6.0.0
   qr: ^3.0.3
   retrofit: ^4.10.0
 dev_dependencies:

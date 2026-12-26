@@ -17,6 +17,7 @@ import 'package:dental_warehouse/core/services/photo/image_picker_photo_picker.d
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/core/services/printing/device_printer.dart';
 import 'package:dental_warehouse/core/services/printing/invoice_printer.dart';
+import 'package:dental_warehouse/core/services/printing/pdf_share_printer.dart';
 import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/core/services/printing/receipt_renderer.dart';
 import 'package:dental_warehouse/core/services/printing/usb/channel_usb_printer_port.dart';
@@ -51,6 +52,7 @@ import 'package:dental_warehouse/features/invoices/providers/invoice_details/inv
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/open_drafts/open_drafts_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_cubit.dart';
+import 'package:dental_warehouse/features/invoices/providers/receipt_share/receipt_share_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_customer_picker/sale_customer_picker_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_product_search/sale_product_search_cubit.dart';
@@ -354,6 +356,13 @@ void _registerPrinting() {
           openDrawer: settings.openDrawer,
         );
       }),
+    )
+    ..registerLazySingleton<InvoicePrinter>(
+      () => PdfSharePrinter(
+        renderer: sl<ReceiptRenderer>(),
+        paper: () => sl<PrinterSettingsStore>().read().paper,
+      ),
+      instanceName: PdfSharePrinter.instanceName,
     );
   registerPrintingCubits(sl);
 }
@@ -442,6 +451,12 @@ void registerInvoiceCubits(
   DateTime Function() clock = DateTime.now,
 }) {
   sl
+    ..registerFactory<ReceiptShareCubit>(
+      () => ReceiptShareCubit(
+        sl<PrinterSettingsStore>(),
+        sl<InvoicePrinter>(instanceName: PdfSharePrinter.instanceName),
+      ),
+    )
     ..registerFactory<InvoicesListCubit>(
       () => InvoicesListCubit(sl<InvoiceReader>(), clock: clock),
     )

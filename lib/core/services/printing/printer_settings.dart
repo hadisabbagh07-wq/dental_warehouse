@@ -34,6 +34,9 @@ final class PrinterSettings {
   final PaperWidth paper;
   final bool openDrawer;
 
+  /// Whether an admin chose a printer for this device.
+  bool get printerSet => usb != null;
+
   PrinterSettings copyWith({
     UsbPrinterId? usb,
     PaperWidth? paper,

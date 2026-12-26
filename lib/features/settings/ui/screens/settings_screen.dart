@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
@@ -15,7 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Account, theme mode, the printer and sign out.
+/// Account, theme mode, the printer (admin) and sign out.
 class SettingsScreen extends StatelessWidget {
   const new({super.key});
 
@@ -75,15 +76,17 @@ class SettingsScreen extends StatelessWidget {
             selected: mode,
             onChanged: context.read<ThemeCubit>().select,
           ),
-          const SizedBox(height: KSpacing.s24),
-          SectionHeader(title: l10n.printing),
-          const SizedBox(height: KSpacing.s8),
-          SettingsRowWidget(
-            icon: Icons.print_rounded,
-            title: l10n.printerTitle,
-            subtitle: l10n.printerHint,
-            onTap: () => context.pushNamed(Routes.printerSettingsName),
-          ),
+          if (user?.can(Permission.managePrinter) ?? false) ...[
+            const SizedBox(height: KSpacing.s24),
+            SectionHeader(title: l10n.printing),
+            const SizedBox(height: KSpacing.s8),
+            SettingsRowWidget(
+              icon: Icons.print_rounded,
+              title: l10n.printerTitle,
+              subtitle: l10n.printerHint,
+              onTap: () => context.pushNamed(Routes.printerSettingsName),
+            ),
+          ],
           const SizedBox(height: KSpacing.s32),
           AppButton(
             key: const Key('settings.signOut'),

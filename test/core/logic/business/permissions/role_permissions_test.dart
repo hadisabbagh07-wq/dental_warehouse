@@ -31,6 +31,7 @@ void main() {
         Permission.addProduct,
         Permission.managePurchases,
         Permission.viewAllInvoices,
+        Permission.managePrinter,
       ]) {
         expect(worker, isNot(contains(p)), reason: p.name);
       }

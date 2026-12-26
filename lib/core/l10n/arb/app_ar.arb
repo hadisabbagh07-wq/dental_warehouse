@@ -907,6 +907,18 @@
   "@newInvoice": {
     "description": "Sale payment / receipt: New invoice"
   },
+  "printerAskAdmin": "لم يتم إعداد الطابعة، اطلب من المدير إعدادها",
+  "@printerAskAdmin": {
+    "description": "Receipt, for a user who may not set up the printer: no printer is set on this device"
+  },
+  "sharePdf": "مشاركة PDF",
+  "@sharePdf": {
+    "description": "Receipt: share it as a PDF file when there is no printer"
+  },
+  "sharePdfFailed": "تعذرت مشاركة ملف PDF. حاول مرة أخرى.",
+  "@sharePdfFailed": {
+    "description": "Receipt: the PDF could not be shared"
+  },
   "receiptDone": "تم",
   "@receiptDone": {
     "description": "Sale payment / receipt: Done"

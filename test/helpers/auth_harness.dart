@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/services/camera_permission/camera_permissi
 import 'package:dental_warehouse/core/services/connection/connection_service.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/core/services/printing/invoice_printer.dart';
+import 'package:dental_warehouse/core/services/printing/pdf_share_printer.dart';
 import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/core/services/printing/usb/usb_printer_port.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
@@ -95,6 +96,9 @@ final class AuthHarness {
   /// results.
   final FakeUsbPort usb = FakeUsbPort();
   final FakePrinter printer = FakePrinter();
+
+  /// "مشاركة PDF".
+  final FakePrinter pdf = FakePrinter();
   final PrinterSettingsStore printerStore = PrinterSettingsStore(
     FakeCachingServices(),
   );
@@ -170,6 +174,10 @@ final class AuthHarness {
       // answers what a test says.
       ..registerSingleton<UsbPrinterPort>(usb)
       ..registerSingleton<InvoicePrinter>(printer)
+      ..registerSingleton<InvoicePrinter>(
+        pdf,
+        instanceName: PdfSharePrinter.instanceName,
+      )
       ..registerSingleton<PrinterSettingsStore>(printerStore)
       ..registerSingleton<OcrCatalogSource>(const FakeOcrCatalog())
       // Purchases (admin): the server's 403 for a worker comes from the

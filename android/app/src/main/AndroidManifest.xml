@@ -7,7 +7,7 @@
          can still use the app. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <application
-        android:label="dental_warehouse"
+        android:label="SAHLI"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

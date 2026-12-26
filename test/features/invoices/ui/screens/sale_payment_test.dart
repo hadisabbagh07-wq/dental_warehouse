@@ -1,5 +1,8 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/core/services/printing/print_job.dart';
+import 'package:dental_warehouse/core/services/printing/print_result.dart';
+import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
@@ -9,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart'
     show adminToken, appRouter, settle, workerToken;
+import '../../../../helpers/print_fakes.dart';
 import '../../../../helpers/sale_app.dart';
 
 Finder _button(String label) => find.widgetWithText(AppButton, label);
@@ -201,6 +205,65 @@ void main() {
     await tap(tester, _button('فاتورة جديدة'));
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
     expect(app.drafts.read(workerId.value), isNotNull);
+  });
+
+  group('no printer set', () {
+    const ask = 'لم يتم إعداد الطابعة، اطلب من المدير إعدادها';
+
+    Future<SaleApp> receipt(
+      WidgetTester tester, {
+      String token = workerToken,
+      bool printerSet = false,
+    }) async {
+      final app = await pumpSaleApp(tester, token: token);
+      if (printerSet) {
+        await app.harness.printerStore.save(
+          const PrinterSettings(usb: counterPrinter),
+        );
+      }
+      await seedSale(tester, items: [(1, 1)]);
+      await tap(tester, _button('حفظ وطباعة'));
+      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      return app;
+    }
+
+    testWidgets('a worker is told to ask the admin, and shares a PDF', (
+      tester,
+    ) async {
+      final app = await receipt(tester);
+      expect(find.text(ask), findsOneWidget);
+      expect(_button('طباعة'), findsNothing);
+      await tap(tester, _button('مشاركة PDF'));
+      final job = app.harness.pdf.jobs.single as InvoicePrintJob;
+      expect(job.invoice.items, hasLength(1));
+      expect(app.harness.printer.jobs, isEmpty);
+    });
+
+    testWidgets('a PDF that could not be shared: says so, with a retry', (
+      tester,
+    ) async {
+      final app = await receipt(tester);
+      app.harness.pdf.result = const PrintFailed(PrintFailure.unknown);
+      await tap(tester, _button('مشاركة PDF'));
+      expect(find.textContaining('تعذرت مشاركة ملف PDF'), findsOneWidget);
+      app.harness.pdf.result = const PrintDone();
+      await tap(tester, find.text('إعادة المحاولة'));
+      expect(find.textContaining('تعذرت مشاركة ملف PDF'), findsNothing);
+      expect(app.harness.pdf.jobs, hasLength(2));
+    });
+
+    testWidgets('not shown to a worker once the admin set a printer', (
+      tester,
+    ) async {
+      await receipt(tester, printerSet: true);
+      expect(find.text(ask), findsNothing);
+      expect(_button('طباعة'), findsOneWidget);
+    });
+
+    testWidgets('an admin is not told to ask the admin', (tester) async {
+      await receipt(tester, token: adminToken);
+      expect(find.text(ask), findsNothing);
+    });
   });
 
   testWidgets('a receipt link without its invoice shows the empty state', (
