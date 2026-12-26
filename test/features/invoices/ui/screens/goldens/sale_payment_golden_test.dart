@@ -30,7 +30,7 @@ void main() {
   /// Scrolls the receipt to its totals (the end of the receipt card).
   Future<void> scrollToEnd(WidgetTester tester) async {
     await tester.scrollUntilVisible(
-      find.text('شكراً لتعاملكم'),
+      find.text('SAHLI'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -129,7 +129,7 @@ void main() {
     await tap(tester, find.text('دين'));
     await tap(tester, button('حفظ كدين وطباعة'));
     await scrollToEnd(tester);
-    // "المتبقي" right after "المدفوع": the server's remaining, in USD.
+    // "الباقي" right after "المدفوع": the server's remaining, in USD.
     await shoot(tester, 'receipt_debt_light');
   });
 

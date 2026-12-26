@@ -18,13 +18,25 @@ abstract final class KSpacing {
   static const double bottomNavClearance = 96;
   static const double cartBar = 60;
 
-  /// On-screen width of the receipt preview: an 80 mm thermal roll
-  /// (72 mm printable, 576 dots). Phase 6 renders this widget to a bitmap
-  /// at 576 / 320 = 1.8 pixels per point.
+  /// Width a receipt is laid out at: an 80 mm thermal roll (72 mm
+  /// printable, 576 dots). `ReceiptRenderer` prints it at 576 / 320 = 1.8
+  /// dots per point.
   static const double receiptWidth = 320;
 
-  /// Size of the app mark on login and splash.
+  /// The same for a 58 mm roll (384 dots, 1.5 per point): text is a little
+  /// smaller there, so the table still has room for product names.
+  static const double receiptWidthNarrow = 256;
+
+  /// The QR code on a receipt: about 23 mm on paper.
+  static const double receiptQr = 104;
+
+  /// Height of the Sahli mark on login and splash.
   static const double appMark = 64;
+
+  /// Height of the mark above the shop name on a receipt: about 9 mm.
+  /// With the 8 points under it, a whole number of dots on both rolls, so
+  /// the lines below stay sharp.
+  static const double receiptMark = 42;
 
   /// Widest the scanner's aiming window grows (tablets); on phones it is
   /// a share of the screen width.
