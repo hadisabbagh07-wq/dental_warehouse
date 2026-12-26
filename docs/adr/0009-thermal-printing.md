@@ -53,6 +53,12 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    amount in words (`amountInWords`) reads the digits shown next to it; it
    computes nothing. A 58 mm roll is laid out 256 points wide, so its text is
    a little smaller.
+10. **Everyone connects, an admin configures** (Saleh, 2026-12-26):
+   `connectPrinter` (every role) opens "الطابعة", chooses the printer and
+   prints a test page; `managePrinter` (admin) shows the paper width and the
+   cash drawer. All of it belongs to the device, not to the user. Without a
+   printer, the receipt is shared as a PDF (`PdfSharePrinter`: the printer's
+   own image on one page).
 
 ## Consequences
 

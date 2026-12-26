@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/auth_harness.dart';
-import '../../../../helpers/customers_app.dart' show settle;
+import '../../../../helpers/customers_app.dart' show settle, workerToken;
 import '../../../../helpers/print_fakes.dart';
 import '../../../../helpers/printer_settings_app.dart';
 
@@ -25,13 +25,33 @@ void main() {
     final theme = dark ? 'dark' : 'light';
 
     testWidgets('settings $theme', (tester) async {
-      await pumpSettingsApp(tester, location: '/settings', dark: dark);
+      await pumpSettingsApp(
+        tester,
+        token: workerToken,
+        location: '/settings',
+        dark: dark,
+      );
       await shot('settings_$theme');
+    });
+
+    testWidgets('settings admin $theme', (tester) async {
+      await pumpSettingsApp(tester, location: '/settings', dark: dark);
+      await shot('settings_admin_$theme');
     });
 
     testWidgets('printer chosen $theme', (tester) async {
       await pumpSettingsApp(tester, dark: dark, setup: _chosen);
       await shot('printer_chosen_$theme');
+    });
+
+    testWidgets('printer chosen worker $theme', (tester) async {
+      await pumpSettingsApp(
+        tester,
+        token: workerToken,
+        dark: dark,
+        setup: _chosen,
+      );
+      await shot('printer_chosen_worker_$theme');
     });
 
     testWidgets('no printer $theme', (tester) async {

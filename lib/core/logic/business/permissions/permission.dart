@@ -45,6 +45,12 @@ enum Permission {
   /// See every seller's invoices (the server sends a worker only their
   /// own). Admin.
   viewAllInvoices,
+
+  /// Choose the printer of this device and print a test page. Every role.
+  connectPrinter,
+
+  /// Change the paper width and the cash drawer of this device. Admin.
+  managePrinter,
 }
 
 /// Reads the signed-in user's permissions. Fake repos use it to answer

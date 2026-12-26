@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/components/segmented_switch.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/role.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
@@ -75,15 +76,19 @@ class SettingsScreen extends StatelessWidget {
             selected: mode,
             onChanged: context.read<ThemeCubit>().select,
           ),
-          const SizedBox(height: KSpacing.s24),
-          SectionHeader(title: l10n.printing),
-          const SizedBox(height: KSpacing.s8),
-          SettingsRowWidget(
-            icon: Icons.print_rounded,
-            title: l10n.printerTitle,
-            subtitle: l10n.printerHint,
-            onTap: () => context.pushNamed(Routes.printerSettingsName),
-          ),
+          if (user != null && user.can(Permission.connectPrinter)) ...[
+            const SizedBox(height: KSpacing.s24),
+            SectionHeader(title: l10n.printing),
+            const SizedBox(height: KSpacing.s8),
+            SettingsRowWidget(
+              icon: Icons.print_rounded,
+              title: l10n.printerTitle,
+              subtitle: user.can(Permission.managePrinter)
+                  ? l10n.printerHint
+                  : l10n.printerConnectHint,
+              onTap: () => context.pushNamed(Routes.printerSettingsName),
+            ),
+          ],
           const SizedBox(height: KSpacing.s32),
           AppButton(
             key: const Key('settings.signOut'),

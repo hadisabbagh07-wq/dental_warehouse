@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -5,15 +7,21 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/printing/print_job.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/providers/receipt_share/receipt_share_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_paper_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_widget.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shown right after a sale is saved: the receipt as it will print.
-/// Printing arrives in Phase 6, so "طباعة" is disabled for now.
+/// Printing a sale arrives in its own slice, so "طباعة" is disabled for
+/// now. With no printer set, it says where to choose one and shares the
+/// receipt as a PDF instead.
 /// [receipt] (the finalized invoice and the currency it was paid in) comes
 /// with the navigation; a reopened link without it shows an empty state.
 class ReceiptScreen extends StatelessWidget {
@@ -25,9 +33,19 @@ class ReceiptScreen extends StatelessWidget {
       context.canPop() ? context.pop() : context.goNamed(Routes.homeName);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => sl<ReceiptShareCubit>(),
+    child: BlocBuilder<ReceiptShareCubit, ReceiptShareState>(builder: _screen),
+  );
+
+  Widget _screen(BuildContext context, ReceiptShareState print) {
     final l10n = context.l10n;
     final r = receipt;
+    void share() => unawaited(
+      context.read<ReceiptShareCubit>().share(
+        InvoicePrintJob(invoice: r!.invoice, currency: r.currency),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.receiptTitle),
@@ -48,7 +66,15 @@ class ReceiptScreen extends StatelessWidget {
             : ListView(
                 padding: const EdgeInsetsDirectional.all(KSpacing.s16),
                 children: [
-                  StatusBanner.notice(message: l10n.printComingSoon),
+                  StatusBanner.notice(
+                    message: print.printerSet
+                        ? l10n.printComingSoon
+                        : l10n.printerNotSet,
+                  ),
+                  if (print.failed) ...[
+                    const SizedBox(height: KSpacing.s8),
+                    StatusBanner(message: l10n.sharePdfFailed, onRetry: share),
+                  ],
                   const SizedBox(height: KSpacing.s16),
                   Center(
                     child: ReceiptPaperWidget(
@@ -75,13 +101,22 @@ class ReceiptScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    AppButton(
-                      label: l10n.printReceipt,
-                      icon: Icons.print_outlined,
-                      expand: true,
-                      // The thermal printer arrives in Phase 6.
-                      onPressed: null,
-                    ),
+                    if (!print.printerSet)
+                      AppButton(
+                        label: l10n.sharePdf,
+                        icon: Icons.share_rounded,
+                        expand: true,
+                        isLoading: print.sharing,
+                        onPressed: share,
+                      )
+                    else
+                      AppButton(
+                        label: l10n.printReceipt,
+                        icon: Icons.print_outlined,
+                        expand: true,
+                        // Printing a sale arrives in its own slice.
+                        onPressed: null,
+                      ),
                     const SizedBox(height: KSpacing.s8),
                     Row(
                       children: [

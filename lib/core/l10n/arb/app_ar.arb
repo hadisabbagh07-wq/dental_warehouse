@@ -929,6 +929,18 @@
   "@newInvoice": {
     "description": "Sale payment / receipt: New invoice"
   },
+  "printerNotSet": "لم يتم إعداد الطابعة. اخترها من الإعدادات ← الطابعة، أو شارك الإيصال كملف PDF.",
+  "@printerNotSet": {
+    "description": "Receipt: no printer is chosen on this device"
+  },
+  "sharePdf": "مشاركة PDF",
+  "@sharePdf": {
+    "description": "Receipt: share it as a PDF file when there is no printer"
+  },
+  "sharePdfFailed": "تعذرت مشاركة ملف PDF. حاول مرة أخرى.",
+  "@sharePdfFailed": {
+    "description": "Receipt: the PDF could not be shared"
+  },
   "receiptDone": "تم",
   "@receiptDone": {
     "description": "Sale payment / receipt: Done"
@@ -2438,6 +2450,10 @@
   "printerHint": "الاتصال والورق ودرج النقود",
   "@printerHint": {
     "description": "Settings row under the printer title"
+  },
+  "printerConnectHint": "اختيار الطابعة وصفحة تجربة",
+  "@printerConnectHint": {
+    "description": "Settings row of the printer, for a user who only connects it"
   },
   "printerUsbSection": "طابعة USB (كابل)",
   "@printerUsbSection": {

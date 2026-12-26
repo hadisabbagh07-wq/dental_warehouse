@@ -37,6 +37,7 @@ Counter phone: Xiaomi Redmi Note 11 Pro, Android 13, MIUI 14.0.3.
 | 8 | Open the cover, then print | "غطاء الطابعة مفتوح" (or another message: note it) |
 | 9 | Take the roll out, close the cover, then print | "انتهى ورق الطابعة" (or another message: note it) |
 | 10 | Close the app, open it again, then الطابعة | The same printer is still chosen |
+| 11 | Sign out, sign in as a worker, open الإعدادات | "الطابعة" shows the printer and the test page, without paper width and cash drawer |
 
 Rows 8 and 9 depend on what the printer reports. A printer that reports
 nothing may show "الطابعة لا تستجيب", or no error at all.

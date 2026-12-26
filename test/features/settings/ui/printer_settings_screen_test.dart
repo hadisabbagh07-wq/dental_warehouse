@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/auth_harness.dart';
-import '../../../helpers/customers_app.dart' show settle;
+import '../../../helpers/customers_app.dart' show settle, workerToken;
 import '../../../helpers/print_fakes.dart';
 import '../../../helpers/printer_settings_app.dart';
 import '../../../helpers/pump_component.dart';
@@ -20,11 +20,38 @@ Future<void> _chosen(AuthHarness h) async {
 }
 
 void main() {
-  testWidgets('a worker opens it from the settings', (tester) async {
+  testWidgets('an admin opens it from the settings', (tester) async {
     await pumpSettingsApp(tester, location: '/settings');
     await tester.tap(find.text('الطابعة'));
     await settle(tester);
     expect(find.text('طابعة USB (كابل)'), findsOneWidget);
+  });
+
+  testWidgets('a worker connects the printer and tries it, but does not see '
+      'the paper width or the cash drawer', (tester) async {
+    const saved = PrinterSettings(paper: PaperWidth.mm58, openDrawer: true);
+    final h = await pumpSettingsApp(
+      tester,
+      token: workerToken,
+      location: '/settings',
+      setup: (h) async {
+        h.usb.plugged.add(counterPrinter);
+        await h.printerStore.save(saved);
+      },
+    );
+    await tester.tap(find.text('الطابعة'));
+    await settle(tester);
+    expect(find.text('عرض الورق'), findsNothing);
+    expect(find.text('58 مم'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+
+    await tester.tap(find.text('USB Printing Support'));
+    await settle(tester);
+    // What the admin saved stays.
+    expect(h.printerStore.read(), saved.copyWith(usb: counterPrinter));
+    await tester.tap(_test);
+    await settle(tester);
+    expect(h.printer.jobs, hasLength(1));
   });
 
   testWidgets('no printer: says what to do, then lists one plugged in', (

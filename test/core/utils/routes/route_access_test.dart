@@ -72,6 +72,13 @@ void main() {
       expect(go('/purchases/new', admin), isNull);
     });
 
+    test('everyone who may connect a printer opens its settings', () {
+      final none = SessionSignedIn(userWith(Role.worker, {}));
+      expect(go('/settings/printer', worker), isNull);
+      expect(go('/settings/printer', none), '/');
+      expect(go('/settings/printer', admin), isNull);
+    });
+
     test('permission, not role, decides', () {
       final noCustomers = SessionSignedIn(
         userWith(Role.admin, {Permission.createSalesInvoice}),

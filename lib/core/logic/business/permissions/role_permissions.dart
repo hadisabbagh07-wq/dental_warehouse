@@ -14,11 +14,12 @@ Set<Permission> defaultPermissionsFor(Role role) => switch (role) {
 
 /// Sell (draft, add, quantity, line price name, finalize full or debt,
 /// cancel their own draft),
-/// list and add customers, their own invoices.
+/// list and add customers, their own invoices, connect the printer.
 final Set<Permission> _worker = Set.unmodifiable({
   Permission.createSalesInvoice,
   Permission.cancelDraft,
   Permission.manageCustomers,
+  Permission.connectPrinter,
 });
 
 /// Everything.

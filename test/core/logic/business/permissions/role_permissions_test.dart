@@ -5,12 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('defaultPermissionsFor', () {
-    test('a worker sells, cancels their own draft and lists/adds customers, '
-        'nothing else', () {
+    test('a worker sells, cancels their own draft, lists/adds customers and '
+        'connects the printer, nothing else', () {
       expect(defaultPermissionsFor(Role.worker), {
         Permission.createSalesInvoice,
         Permission.cancelDraft,
         Permission.manageCustomers,
+        Permission.connectPrinter,
       });
     });
 
@@ -31,6 +32,7 @@ void main() {
         Permission.addProduct,
         Permission.managePurchases,
         Permission.viewAllInvoices,
+        Permission.managePrinter,
       ]) {
         expect(worker, isNot(contains(p)), reason: p.name);
       }

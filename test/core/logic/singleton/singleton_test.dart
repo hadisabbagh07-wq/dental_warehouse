@@ -12,6 +12,7 @@ import 'package:dental_warehouse/core/logic/singleton/fake_repos.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/logic/singleton/statics.dart';
 import 'package:dental_warehouse/core/services/printing/invoice_printer.dart';
+import 'package:dental_warehouse/core/services/printing/pdf_share_printer.dart';
 import 'package:dental_warehouse/core/services/printing/print_job.dart';
 import 'package:dental_warehouse/core/services/printing/print_result.dart';
 import 'package:dental_warehouse/core/services/printing/receipt_renderer.dart';
@@ -319,6 +320,10 @@ void main() {
     );
     expect(sl<UsbPrinterPort>(), isA<ChannelUsbPrinterPort>());
     expect(sl<ReceiptRenderer>(), isA<WidgetReceiptRenderer>());
+    expect(
+      sl<InvoicePrinter>(instanceName: PdfSharePrinter.instanceName),
+      isA<PdfSharePrinter>(),
+    );
     // None is chosen yet.
     expect(
       await sl<InvoicePrinter>().print(const TestPagePrintJob()),
