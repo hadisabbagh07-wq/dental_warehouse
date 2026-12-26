@@ -929,9 +929,13 @@
   "@newInvoice": {
     "description": "Sale payment / receipt: New invoice"
   },
-  "printerNotSet": "لم يتم إعداد الطابعة. اخترها من الإعدادات ← الطابعة، أو شارك الإيصال كملف PDF.",
+  "printerNotSet": "لم يتم إعداد الطابعة بعد. أعدّها الآن، أو شارك الإيصال كملف PDF.",
   "@printerNotSet": {
     "description": "Receipt: no printer is chosen on this device"
+  },
+  "printerSetUp": "إعداد الطابعة",
+  "@printerSetUp": {
+    "description": "Receipt: open the printer settings when no printer is chosen"
   },
   "sharePdf": "مشاركة PDF",
   "@sharePdf": {
@@ -2502,6 +2506,10 @@
   "printerDrawerHint": "يُفتح عند قبض مبلغ نقداً فقط، ولا يُفتح عند إعادة الطباعة.",
   "@printerDrawerHint": {
     "description": "When the drawer opens"
+  },
+  "printerAdminOnly": "يغيّرها المدير",
+  "@printerAdminOnly": {
+    "description": "Printer settings: under a setting a worker sees but cannot change"
   },
   "printerPrintTest": "طباعة صفحة تجربة",
   "@printerPrintTest": {

@@ -7,8 +7,8 @@ import 'customers_app.dart' show adminToken, appRouter, settle;
 import 'pump_component.dart';
 import 'test_app.dart';
 
-/// The whole app signed in with [token] (an admin: only they set the
-/// printer), on [location]. [setup] runs before
+/// The whole app signed in with [token] (an admin unless a
+/// test says otherwise), on [location]. [setup] runs before
 /// the screen loads.
 Future<AuthHarness> pumpSettingsApp(
   WidgetTester tester, {

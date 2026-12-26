@@ -2,14 +2,16 @@ import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:dental_warehouse/features/settings/ui/widgets/admin_only_note_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "فتح درج النقود بعد الطباعة", and when that happens.
+/// "فتح درج النقود بعد الطباعة", and when that happens. Read-only when
+/// [onChanged] is null: it then says that the manager changes it.
 class CashDrawerSwitchWidget extends StatelessWidget {
   const new({required this.value, required this.onChanged, super.key});
 
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +41,10 @@ class CashDrawerSwitchWidget extends StatelessWidget {
                     l10n.printerDrawerHint,
                     style: typo.label.copyWith(color: colors.muted),
                   ),
+                  if (onChanged == null) ...[
+                    const SizedBox(height: KSpacing.s8),
+                    const AdminOnlyNoteWidget(),
+                  ],
                 ],
               ),
             ),

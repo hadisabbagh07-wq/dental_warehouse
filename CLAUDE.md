@@ -14,7 +14,7 @@ The app is **Arabic-first, RTL**. One app, role-based UI:
 | Role | Can do |
 |---|---|
 | Worker (`worker`) | Browse/search/filter products, sell through the server draft flow (add, quantity, switch a line's price, finalize full or debt, cancel their own draft), recognize products by camera, print, connect the printer, list and add customers, see **only their own** invoices |
-| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), returns, debt payments ("تسديد دين"), payment status, add products, purchases, edit/delete customers, a customer's account, the printer's paper width and cash drawer |
+| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), returns, debt payments ("تسديد دين"), payment status, add products, purchases, edit/delete customers, a customer's account, change the printer's paper width and cash drawer |
 | Super Admin (`super_admin`) | Uses the web dashboard only. After login the app revokes the token (`POST /auth/logout`), stores nothing and shows "هذا الحساب مخصص للوحة التحكم" |
 
 The API contract is the backend's Postman collection (v14), written down in `docs/api_contract.md`
@@ -41,7 +41,7 @@ Business rules:
 - Purchases (admin): `POST/GET /purchases`, `GET /purchases/{id}`; lines by product id or barcode, quantity, unit cost, optional new first/second price; `update_cost_price` on by default.
 - Customer fields: name, shop name, phone, address, notes. No credit limit.
 - ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), type-ahead `/products/search` (online, 300 ms debounce, cached catalog offline), or by photo (`/products/identify`).
-- 80 mm thermal printer (ESC/POS), chosen per device: USB (OTG cable, the counter's XP-Q838L), Bluetooth SPP, network (port 9100), or a shared PDF when there is none (ADR-0009). Every seller chooses the printer and prints a test page ("الطابعة", `connectPrinter`); only an admin sees the paper width and the cash drawer (`managePrinter`). With none set, the receipt says so and shares the PDF. A failed print never changes the invoice. Arabic is printed by **rendering the receipt widget to an image** and printing the bitmap.
+- 80 mm thermal printer (ESC/POS), chosen per device: USB (OTG cable, the counter's XP-Q838L), Bluetooth SPP, network (port 9100), or a shared PDF when there is none (ADR-0009). Every seller chooses the printer and prints a test page ("الطابعة", `connectPrinter`); only an admin changes the paper width and the cash drawer (`managePrinter`), a worker sees them read-only with "يغيّرها المدير". With none set, the receipt opens the printer setup or shares the PDF. A failed print never changes the invoice. Arabic is printed by **rendering the receipt widget to an image** and printing the bitmap.
 
 The server is the authority for permissions. Hiding UI is never the security control.
 

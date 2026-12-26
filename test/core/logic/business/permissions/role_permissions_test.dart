@@ -38,6 +38,16 @@ void main() {
       }
     });
 
+    test('every seller connects the printer; only an admin changes its paper '
+        'width and cash drawer', () {
+      final worker = defaultPermissionsFor(Role.worker);
+      final admin = defaultPermissionsFor(Role.admin);
+      expect(worker, contains(Permission.connectPrinter));
+      expect(admin, contains(Permission.connectPrinter));
+      expect(worker, isNot(contains(Permission.managePrinter)));
+      expect(admin, contains(Permission.managePrinter));
+    });
+
     test('a super admin gets nothing in the app', () {
       expect(defaultPermissionsFor(Role.superAdmin), isEmpty);
     });

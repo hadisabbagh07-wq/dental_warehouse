@@ -209,8 +209,7 @@ void main() {
 
   group('no printer set', () {
     const ask =
-        'لم يتم إعداد الطابعة. اخترها من الإعدادات ← الطابعة، أو شارك '
-        'الإيصال كملف PDF.';
+        'لم يتم إعداد الطابعة بعد. أعدّها الآن، أو شارك الإيصال كملف PDF.';
 
     Future<SaleApp> receipt(
       WidgetTester tester, {
@@ -233,9 +232,7 @@ void main() {
       ('worker', workerToken),
       ('admin', adminToken),
     ]) {
-      testWidgets('a $role is told where to choose one, and shares a PDF', (
-        tester,
-      ) async {
+      testWidgets('a $role is told so, and shares a PDF', (tester) async {
         final app = await receipt(tester, token: token);
         expect(find.text(ask), findsOneWidget);
         expect(_button('طباعة'), findsNothing);
@@ -243,6 +240,22 @@ void main() {
         final job = app.harness.pdf.jobs.single as InvoicePrintJob;
         expect(job.invoice.items, hasLength(1));
         expect(app.harness.printer.jobs, isEmpty);
+      });
+
+      testWidgets('a $role sets it up from the receipt, and comes back to it', (
+        tester,
+      ) async {
+        final app = await receipt(tester, token: token);
+        app.harness.usb.plugged.add(counterPrinter);
+        await tap(tester, _button('إعداد الطابعة'));
+        await tap(tester, find.text('USB Printing Support'));
+        expect(app.harness.printerStore.read().usb, counterPrinter);
+        appRouter(tester).pop();
+        await settle(tester);
+        expect(find.byType(ReceiptScreen), findsOneWidget);
+        expect(find.text(ask), findsNothing);
+        expect(_button('إعداد الطابعة'), findsNothing);
+        expect(_button('طباعة'), findsOneWidget);
       });
     }
 
@@ -263,6 +276,8 @@ void main() {
       await receipt(tester, printerSet: true);
       expect(find.text(ask), findsNothing);
       expect(_button('طباعة'), findsOneWidget);
+      // Until the sale prints, the PDF stays within reach.
+      expect(_button('مشاركة PDF'), findsOneWidget);
     });
   });
 

@@ -20,8 +20,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shown right after a sale is saved: the receipt as it will print.
 /// Printing a sale arrives in its own slice, so "طباعة" is disabled for
-/// now. With no printer set, it says where to choose one and shares the
-/// receipt as a PDF instead.
+/// now. With no printer set, "إعداد الطابعة" opens the printer settings. The
+/// receipt can be shared as a PDF either way.
 /// [receipt] (the finalized invoice and the currency it was paid in) comes
 /// with the navigation; a reopened link without it shows an empty state.
 class ReceiptScreen extends StatelessWidget {
@@ -46,6 +46,12 @@ class ReceiptScreen extends StatelessWidget {
         InvoicePrintJob(invoice: r!.invoice, currency: r.currency),
       ),
     );
+    Future<void> setUpPrinter() async {
+      final cubit = context.read<ReceiptShareCubit>();
+      await context.pushNamed<void>(Routes.printerSettingsName);
+      if (!cubit.isClosed) cubit.refreshPrinter();
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.receiptTitle),
@@ -101,22 +107,30 @@ class ReceiptScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (!print.printerSet)
-                      AppButton(
-                        label: l10n.sharePdf,
-                        icon: Icons.share_rounded,
-                        expand: true,
-                        isLoading: print.sharing,
-                        onPressed: share,
-                      )
-                    else
+                    if (print.printerSet)
                       AppButton(
                         label: l10n.printReceipt,
                         icon: Icons.print_outlined,
                         expand: true,
                         // Printing a sale arrives in its own slice.
                         onPressed: null,
+                      )
+                    else
+                      AppButton(
+                        label: l10n.printerSetUp,
+                        icon: Icons.print_outlined,
+                        expand: true,
+                        onPressed: () => unawaited(setUpPrinter()),
                       ),
+                    const SizedBox(height: KSpacing.s8),
+                    AppButton(
+                      label: l10n.sharePdf,
+                      icon: Icons.share_rounded,
+                      variant: AppButtonVariant.secondary,
+                      expand: true,
+                      isLoading: print.sharing,
+                      onPressed: share,
+                    ),
                     const SizedBox(height: KSpacing.s8),
                     Row(
                       children: [

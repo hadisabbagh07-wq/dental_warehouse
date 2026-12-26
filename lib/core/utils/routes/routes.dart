@@ -25,7 +25,7 @@ abstract final class Routes {
   static const settings = '/settings';
 
   /// "الطابعة": this device's printer. Every seller connects it;
-  /// the paper width and the cash drawer show to an admin only.
+  /// only an admin changes the paper width and the cash drawer.
   static const printerSettings = '/settings/printer';
   static const newSale = '/invoices/new';
 

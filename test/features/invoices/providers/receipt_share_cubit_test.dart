@@ -29,6 +29,16 @@ void main() {
   });
 
   blocTest<ReceiptShareCubit, ReceiptShareState>(
+    'a printer chosen meanwhile is known after a refresh',
+    build: build,
+    act: (cubit) async {
+      await store.save(const PrinterSettings(usb: counterPrinter));
+      cubit.refreshPrinter();
+    },
+    expect: () => const [ReceiptShareState(printerSet: true)],
+  );
+
+  blocTest<ReceiptShareCubit, ReceiptShareState>(
     'shares once for two taps',
     build: build,
     act: (cubit) async {

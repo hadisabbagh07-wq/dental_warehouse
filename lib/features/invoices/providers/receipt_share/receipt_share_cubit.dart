@@ -7,12 +7,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:dental_warehouse/features/invoices/providers/receipt_share/receipt_share_state.dart';
 
-/// The receipt on a device without a printer: share it as a PDF.
+/// Whether this device has a printer, and the receipt as a PDF.
 class ReceiptShareCubit extends Cubit<ReceiptShareState> {
-  new(PrinterSettingsStore settings, this._pdf)
-    : super(ReceiptShareState(printerSet: settings.read().printerSet));
+  new(this._settings, this._pdf)
+    : super(ReceiptShareState(printerSet: _settings.read().printerSet));
 
+  final PrinterSettingsStore _settings;
   final InvoicePrinter _pdf;
+
+  /// Back from the printer settings: one may be chosen now.
+  void refreshPrinter() =>
+      emit(state.copyWith(printerSet: _settings.read().printerSet));
 
   Future<void> share(PrintJob job) async {
     if (state.sharing) return;
