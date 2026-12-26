@@ -6,6 +6,9 @@
          with an Arabic explanation first (CLAUDE.md section 9). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- The counter printer, on a USB (OTG) cable. A phone without USB host
+         can still use the app. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <application
         android:label="dental_warehouse"
         android:name="${applicationName}"
@@ -31,6 +34,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Plugging a printer in offers "always use for this device". -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_printers"/>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

@@ -1,0 +1,50 @@
+# Testing a printer
+
+A short check with the real printer. It needs no server: a dev build with
+`USE_FAKE_DATA=true` prints on the real printer too.
+
+```
+flutter build apk --debug -t lib/main_dev.dart --dart-define=USE_FAKE_DATA=true
+```
+
+The APK is `build/app/outputs/flutter-apk/app-debug.apk`.
+
+## 1. OTG on the counter phone (MIUI)
+
+Counter phone: Xiaomi Redmi Note 11 Pro, Android 13, MIUI 14.0.3.
+
+1. Open الإعدادات and search for **OTG**. If there is a switch, turn it on
+   (Xiaomi puts it under Additional settings on some models). If nothing is
+   found, go on: step 2 is the real check.
+2. Put the OTG adapter in the **phone**, then a USB stick or a mouse in the
+   adapter. The stick shows up in the file manager, or a pointer appears on
+   the screen. If neither happens, the adapter or the port is the problem,
+   not the printer.
+3. Swap the stick for the printer's USB cable. The printer has its own power
+   and must be on: it takes none from the phone.
+
+## 2. USB printer (XP-Q838L)
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Install the app and sign in. Turn the printer on and plug it in | Android asks to open the app for the printer. Tick "always", then OK |
+| 2 | الإعدادات ← الطابعة | The printer is listed as "موصولة". Tap it |
+| 3 | "طباعة صفحة تجربة" | Clear Arabic, joined letters, straight borders, 188,500 ل.س, one cut at the end. The QR code scans |
+| 4 | Look at both edges of the paper | Nothing is cut off. If it is, try "58 مم" and note it |
+| 5 | Pull the cable out, then print | "الطابعة غير موصولة" with "إعادة المحاولة" |
+| 6 | Plug it in again, then "إعادة المحاولة" | It prints. Note whether Android asked again |
+| 7 | Android asks and you refuse, then print | The app asks; refuse again: "لم يُسمح للتطبيق باستخدام الطابعة" |
+| 8 | Open the cover, then print | "غطاء الطابعة مفتوح" (or another message: note it) |
+| 9 | Take the roll out, close the cover, then print | "انتهى ورق الطابعة" (or another message: note it) |
+| 10 | Close the app, open it again, then الطابعة | The same printer is still chosen |
+
+Rows 8 and 9 depend on what the printer reports. A printer that reports
+nothing may show "الطابعة لا تستجيب", or no error at all.
+
+The cash drawer opens only after a cash sale, so it is tested once the sale
+prints.
+
+## If something is wrong
+
+Write down the row, the message on the screen, and take a photo of the paper.
+Useful too: does Windows print on the same printer with the same cable?

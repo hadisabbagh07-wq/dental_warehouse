@@ -15,6 +15,13 @@ import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/services/exchange_rate/exchange_rate_cubit.dart';
 import 'package:dental_warehouse/core/services/photo/image_picker_photo_picker.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
+import 'package:dental_warehouse/core/services/printing/device_printer.dart';
+import 'package:dental_warehouse/core/services/printing/invoice_printer.dart';
+import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
+import 'package:dental_warehouse/core/services/printing/receipt_renderer.dart';
+import 'package:dental_warehouse/core/services/printing/usb/channel_usb_printer_port.dart';
+import 'package:dental_warehouse/core/services/printing/usb/usb_printer_port.dart';
+import 'package:dental_warehouse/core/services/printing/usb/usb_thermal_printer.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
@@ -51,6 +58,8 @@ import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_re
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/print_job_receipt_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_paper_widget.dart';
 import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_cart/catalog_cart_cubit.dart';
@@ -87,6 +96,7 @@ import 'package:dental_warehouse/features/scan/repo/recognition_repo_impl.dart';
 import 'package:dental_warehouse/features/scan/ui/widgets/photo_camera_widget.dart';
 import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:dental_warehouse/features/scan/web_services/scan_web_services.dart';
+import 'package:dental_warehouse/features/settings/providers/printer_settings/printer_settings_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -157,6 +167,7 @@ Future<void> setupDI({
   _registerScan(real: real);
   _registerPurchases(real: real);
   _registerHome(real: real);
+  _registerPrinting();
   if (!real) registerFakeRepos!(sl);
 }
 
@@ -314,6 +325,49 @@ void _registerHome({required bool real}) {
 void registerHomeCubits(GetIt sl) => sl.registerFactory<DailySalesCubit>(
   () => DailySalesCubit(sl<DailySalesRepo>()),
 );
+
+/// The real printer also in fake-data builds: that is how a printer is
+/// tried out without a server.
+void _registerPrinting() {
+  sl
+    ..registerLazySingleton<UsbPrinterPort>(() => const ChannelUsbPrinterPort())
+    ..registerLazySingleton<ReceiptRenderer>(
+      () => WidgetReceiptRenderer(
+        receiptOf: (job) => ReceiptPaperWidget(
+          framed: false,
+          child: PrintJobReceiptWidget(job: job),
+        ),
+      ),
+    )
+    ..registerLazySingleton<PrinterSettingsStore>(
+      () => PrinterSettingsStore(sl<CachingServices>()),
+    )
+    ..registerLazySingleton<InvoicePrinter>(
+      () => DevicePrinter(sl<PrinterSettingsStore>(), (settings) {
+        final usb = settings.usb;
+        if (usb == null) return null;
+        return UsbThermalPrinter(
+          port: sl<UsbPrinterPort>(),
+          printer: usb,
+          renderer: sl<ReceiptRenderer>(),
+          paper: settings.paper,
+          openDrawer: settings.openDrawer,
+        );
+      }),
+    );
+  registerPrintingCubits(sl);
+}
+
+/// The printer settings screen. Public so widget tests register exactly
+/// what the app does, over a fake USB port.
+void registerPrintingCubits(GetIt sl) =>
+    sl.registerFactory<PrinterSettingsCubit>(
+      () => PrinterSettingsCubit(
+        sl<PrinterSettingsStore>(),
+        sl<UsbPrinterPort>(),
+        sl<InvoicePrinter>(),
+      ),
+    );
 
 void _registerScan({required bool real}) {
   sl.registerLazySingleton<ScanWebServices>(() => ScanWebServices(sl<Dio>()));

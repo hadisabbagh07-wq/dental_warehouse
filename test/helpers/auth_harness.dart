@@ -6,6 +6,9 @@ import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/connection/connection_service.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
+import 'package:dental_warehouse/core/services/printing/invoice_printer.dart';
+import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
+import 'package:dental_warehouse/core/services/printing/usb/usb_printer_port.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/services/session_expiry.dart';
 import 'package:dental_warehouse/core/services/token_service.dart';
@@ -39,6 +42,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fake_caching_services.dart';
 import 'fake_connection.dart';
 import 'photo_fakes.dart';
+import 'print_fakes.dart';
 import 'scan_fakes.dart';
 import 'test_app.dart';
 
@@ -86,6 +90,14 @@ final class AuthHarness {
 
   /// The product photo (add product): answers a sample photo.
   final FakePhotoPicker photos = FakePhotoPicker();
+
+  /// The USB port and the printer; tests plug printers in and script
+  /// results.
+  final FakeUsbPort usb = FakeUsbPort();
+  final FakePrinter printer = FakePrinter();
+  final PrinterSettingsStore printerStore = PrinterSettingsStore(
+    FakeCachingServices(),
+  );
 
   /// The session of the last [install].
   late SessionCubit session;
@@ -154,6 +166,11 @@ final class AuthHarness {
       ..registerSingleton<PhotoBarcodeReader>(photoCodes)
       ..registerSingleton<PhotoFiles>(photoFiles)
       ..registerSingleton<PhotoPicker>(photos)
+      // Printing: a USB port with no real cable, and a printer that
+      // answers what a test says.
+      ..registerSingleton<UsbPrinterPort>(usb)
+      ..registerSingleton<InvoicePrinter>(printer)
+      ..registerSingleton<PrinterSettingsStore>(printerStore)
       ..registerSingleton<OcrCatalogSource>(const FakeOcrCatalog())
       // Purchases (admin): the server's 403 for a worker comes from the
       // session's permissions.
@@ -170,6 +187,7 @@ final class AuthHarness {
     registerScanCubits(sl);
     registerPurchasesCubits(sl);
     registerHomeCubits(sl);
+    registerPrintingCubits(sl);
     if (restore) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(session.restore()),

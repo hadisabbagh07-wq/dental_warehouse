@@ -10,11 +10,12 @@ import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/theme/theme_cubit.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
+import 'package:dental_warehouse/features/settings/ui/widgets/settings_row_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Account, theme mode and sign out.
+/// Account, theme mode, the printer and sign out.
 class SettingsScreen extends StatelessWidget {
   const new({super.key});
 
@@ -73,6 +74,15 @@ class SettingsScreen extends StatelessWidget {
             ],
             selected: mode,
             onChanged: context.read<ThemeCubit>().select,
+          ),
+          const SizedBox(height: KSpacing.s24),
+          SectionHeader(title: l10n.printing),
+          const SizedBox(height: KSpacing.s8),
+          SettingsRowWidget(
+            icon: Icons.print_rounded,
+            title: l10n.printerTitle,
+            subtitle: l10n.printerHint,
+            onTap: () => context.pushNamed(Routes.printerSettingsName),
           ),
           const SizedBox(height: KSpacing.s32),
           AppButton(

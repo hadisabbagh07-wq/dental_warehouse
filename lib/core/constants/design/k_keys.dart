@@ -27,6 +27,9 @@ abstract final class KKeys {
   /// Currency prices are shown in on this device: `syp` / `usd`.
   static const priceCurrency = 'price_currency';
 
+  /// The printer of this device, its paper and cash drawer (JSON).
+  static const printerSettings = 'printer_settings';
+
   /// Prefix of the open server draft's id (an int, nothing else). One per
   /// user on this device: the key is `sale_draft_id_<userId>`
   /// (`saleDraftOf`).
