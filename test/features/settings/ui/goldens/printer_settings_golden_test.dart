@@ -68,6 +68,16 @@ void main() {
     });
   }
 
+  testWidgets('printer chosen worker, large text', (tester) async {
+    await pumpSettingsApp(
+      tester,
+      token: workerToken,
+      textScale: 1.3,
+      setup: _chosen,
+    );
+    await shot('printer_chosen_worker_scale_1_3');
+  });
+
   testWidgets('no printer, large text', (tester) async {
     await pumpSettingsApp(tester, textScale: 1.3);
     await shot('printer_none_scale_1_3');

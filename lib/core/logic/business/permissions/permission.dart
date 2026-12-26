@@ -49,7 +49,8 @@ enum Permission {
   /// Choose the printer of this device and print a test page. Every role.
   connectPrinter,
 
-  /// Change the paper width and the cash drawer of this device. Admin.
+  /// Change the paper width and the cash drawer of this device. Admin; a
+  /// worker sees both read-only.
   managePrinter,
 }
 

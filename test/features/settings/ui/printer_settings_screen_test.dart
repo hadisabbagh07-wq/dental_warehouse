@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/auth_harness.dart';
-import '../../../helpers/customers_app.dart' show settle, workerToken;
+import '../../../helpers/customers_app.dart'
+    show adminToken, settle, workerToken;
 import '../../../helpers/print_fakes.dart';
 import '../../../helpers/printer_settings_app.dart';
 import '../../../helpers/pump_component.dart';
@@ -27,8 +28,8 @@ void main() {
     expect(find.text('طابعة USB (كابل)'), findsOneWidget);
   });
 
-  testWidgets('a worker connects the printer and tries it, but does not see '
-      'the paper width or the cash drawer', (tester) async {
+  testWidgets('a worker connects the printer and tries it, but only sees the '
+      'paper width and the cash drawer', (tester) async {
     const saved = PrinterSettings(paper: PaperWidth.mm58, openDrawer: true);
     final h = await pumpSettingsApp(
       tester,
@@ -41,9 +42,16 @@ void main() {
     );
     await tester.tap(find.text('الطابعة'));
     await settle(tester);
-    expect(find.text('عرض الورق'), findsNothing);
-    expect(find.text('58 مم'), findsNothing);
-    expect(find.byType(Switch), findsNothing);
+    expect(find.text('عرض الورق'), findsOneWidget);
+    expect(find.text('يغيّرها المدير'), findsNWidgets(2));
+    final drawer = tester.widget<Switch>(find.byType(Switch));
+    expect(drawer.value, isTrue);
+    expect(drawer.onChanged, isNull);
+    // Tapping them changes nothing.
+    await tester.tap(find.text('80 مم'));
+    await tester.tap(find.byType(Switch), warnIfMissed: false);
+    await settle(tester);
+    expect(h.printerStore.read(), saved);
 
     await tester.tap(find.text('USB Printing Support'));
     await settle(tester);
@@ -80,6 +88,7 @@ void main() {
 
   testWidgets('paper width and cash drawer are kept', (tester) async {
     final h = await pumpSettingsApp(tester, setup: _chosen);
+    expect(find.text('يغيّرها المدير'), findsNothing);
     await tester.tap(find.text('58 مم'));
     await tester.tap(find.byType(Switch));
     await settle(tester);
@@ -142,12 +151,17 @@ void main() {
     });
   }
 
-  for (final dark in [false, true]) {
-    testWidgets('accessible, dark: $dark', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpSettingsApp(tester, dark: dark, setup: _chosen);
-      await tester.expectAccessible();
-      semantics.dispose();
-    });
+  for (final (role, token) in [
+    ('admin', adminToken),
+    ('worker', workerToken),
+  ]) {
+    for (final dark in [false, true]) {
+      testWidgets('accessible, $role, dark: $dark', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await pumpSettingsApp(tester, token: token, dark: dark, setup: _chosen);
+        await tester.expectAccessible();
+        semantics.dispose();
+      });
+    }
   }
 }

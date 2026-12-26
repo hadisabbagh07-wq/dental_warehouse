@@ -55,10 +55,11 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    a little smaller.
 10. **Everyone connects, an admin configures** (Saleh, 2026-12-26):
    `connectPrinter` (every role) opens "الطابعة", chooses the printer and
-   prints a test page; `managePrinter` (admin) shows the paper width and the
-   cash drawer. All of it belongs to the device, not to the user. Without a
-   printer, the receipt is shared as a PDF (`PdfSharePrinter`: the printer's
-   own image on one page).
+   prints a test page; `managePrinter` (admin) changes the paper width and
+   the cash drawer, which a worker sees read-only with "يغيّرها المدير". All
+   of it belongs to the device, not to the user. Without a printer, the
+   receipt opens this screen ("إعداد الطابعة") or is shared as a PDF
+   (`PdfSharePrinter`: the printer's own image on one page).
 
 ## Consequences
 

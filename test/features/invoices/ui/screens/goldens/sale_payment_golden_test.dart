@@ -3,6 +3,7 @@ library;
 
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
@@ -12,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart'
     show adminToken, appRouter, settle, workerToken;
+import '../../../../../helpers/print_fakes.dart';
 import '../../../../../helpers/sale_app.dart';
 
 /// The finalize sheet (full, partial, debt, currency, errors) and the
@@ -84,6 +86,15 @@ void main() {
       });
     }
   }
+
+  testWidgets('receipt on a device with a printer', (tester) async {
+    final app = await openSheet(tester);
+    await app.harness.printerStore.save(
+      const PrinterSettings(usb: counterPrinter),
+    );
+    await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
+    await shoot(tester, 'receipt_printer_set_light');
+  });
 
   testWidgets('receipt with a lowered price, totals', (tester) async {
     await openSheet(
