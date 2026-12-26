@@ -7,10 +7,8 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/printing/print_job.dart';
-import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/receipt_share/receipt_share_cubit.dart';
@@ -22,8 +20,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shown right after a sale is saved: the receipt as it will print.
 /// Printing a sale arrives in its own slice, so "طباعة" is disabled for
-/// now. A user who may not set up the printer is told to ask the admin when
-/// none is set, and shares the receipt as a PDF instead.
+/// now. With no printer set, it says where to choose one and shares the
+/// receipt as a PDF instead.
 /// [receipt] (the finalized invoice and the currency it was paid in) comes
 /// with the navigation; a reopened link without it shows an empty state.
 class ReceiptScreen extends StatelessWidget {
@@ -43,9 +41,6 @@ class ReceiptScreen extends StatelessWidget {
   Widget _screen(BuildContext context, ReceiptShareState print) {
     final l10n = context.l10n;
     final r = receipt;
-    final user = context.watch<SessionCubit>().state.user;
-    final askAdmin =
-        !print.printerSet && !(user?.can(Permission.managePrinter) ?? false);
     void share() => unawaited(
       context.read<ReceiptShareCubit>().share(
         InvoicePrintJob(invoice: r!.invoice, currency: r.currency),
@@ -72,9 +67,9 @@ class ReceiptScreen extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.all(KSpacing.s16),
                 children: [
                   StatusBanner.notice(
-                    message: askAdmin
-                        ? l10n.printerAskAdmin
-                        : l10n.printComingSoon,
+                    message: print.printerSet
+                        ? l10n.printComingSoon
+                        : l10n.printerNotSet,
                   ),
                   if (print.failed) ...[
                     const SizedBox(height: KSpacing.s8),
@@ -106,7 +101,7 @@ class ReceiptScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (askAdmin)
+                    if (!print.printerSet)
                       AppButton(
                         label: l10n.sharePdf,
                         icon: Icons.share_rounded,

@@ -6,7 +6,7 @@ part 'receipt_share_state.freezed.dart';
 @freezed
 abstract class ReceiptShareState with _$ReceiptShareState {
   const factory({
-    /// An admin chose a printer for this device.
+    /// A printer is chosen on this device.
     required bool printerSet,
 
     /// The PDF is being made.

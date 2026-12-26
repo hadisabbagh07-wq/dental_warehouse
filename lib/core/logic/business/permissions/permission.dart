@@ -46,8 +46,10 @@ enum Permission {
   /// own). Admin.
   viewAllInvoices,
 
-  /// Set up the printer of this device: connection, paper, cash drawer.
-  /// Admin; everyone prints with what the admin saved.
+  /// Choose the printer of this device and print a test page. Every role.
+  connectPrinter,
+
+  /// Change the paper width and the cash drawer of this device. Admin.
   managePrinter,
 }
 

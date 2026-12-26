@@ -7,9 +7,11 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/print_failure_text.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/printing/paper_width.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/printing/print_result.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/settings/providers/printer_settings/printer_settings_cubit.dart';
 import 'package:dental_warehouse/features/settings/ui/widgets/cash_drawer_switch_widget.dart';
@@ -17,7 +19,8 @@ import 'package:dental_warehouse/features/settings/ui/widgets/usb_printers_widge
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "الطابعة": the printer of this device. Works offline.
+/// "الطابعة": the printer of this device. Works offline. Every seller
+/// connects it; only an admin sees the paper width and the cash drawer.
 class PrinterSettingsScreen extends StatelessWidget {
   const new({super.key});
 
@@ -39,6 +42,11 @@ class _PrinterSettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.read<PrinterSettingsCubit>();
+    final canManage =
+        context.watch<SessionCubit>().state.user?.can(
+          Permission.managePrinter,
+        ) ??
+        false;
     return BlocConsumer<PrinterSettingsCubit, PrinterSettingsState>(
       listenWhen: (before, after) =>
           before.printing && after.result is PrintDone,
@@ -58,28 +66,30 @@ class _PrinterSettingsView extends StatelessWidget {
               gap,
               UsbPrintersWidget(state: state, onChosen: cubit.choose),
               sectionGap,
-              SectionHeader(title: l10n.printerPaperSection),
-              gap,
-              SegmentedSwitch<PaperWidth>(
-                options: [
-                  SegmentOption(
-                    value: PaperWidth.mm80,
-                    label: l10n.printerPaper80,
-                  ),
-                  SegmentOption(
-                    value: PaperWidth.mm58,
-                    label: l10n.printerPaper58,
-                  ),
-                ],
-                selected: settings.paper,
-                onChanged: cubit.setPaper,
-              ),
-              sectionGap,
-              CashDrawerSwitchWidget(
-                value: settings.openDrawer,
-                onChanged: (on) => cubit.setOpenDrawer(on: on),
-              ),
-              sectionGap,
+              if (canManage) ...[
+                SectionHeader(title: l10n.printerPaperSection),
+                gap,
+                SegmentedSwitch<PaperWidth>(
+                  options: [
+                    SegmentOption(
+                      value: PaperWidth.mm80,
+                      label: l10n.printerPaper80,
+                    ),
+                    SegmentOption(
+                      value: PaperWidth.mm58,
+                      label: l10n.printerPaper58,
+                    ),
+                  ],
+                  selected: settings.paper,
+                  onChanged: cubit.setPaper,
+                ),
+                sectionGap,
+                CashDrawerSwitchWidget(
+                  value: settings.openDrawer,
+                  onChanged: (on) => cubit.setOpenDrawer(on: on),
+                ),
+                sectionGap,
+              ],
               if (state.result case PrintFailed(:final failure)) ...[
                 StatusBanner(
                   message: printFailureText(l10n, failure),

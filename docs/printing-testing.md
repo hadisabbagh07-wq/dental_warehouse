@@ -28,7 +28,7 @@ Counter phone: Xiaomi Redmi Note 11 Pro, Android 13, MIUI 14.0.3.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Install the app and sign in. Turn the printer on and plug it in | Android asks to open the app for the printer. Tick "always", then OK |
-| 2 | As an admin: الإعدادات ← الطابعة | The printer is listed as "موصولة". Tap it |
+| 2 | الإعدادات ← الطابعة | The printer is listed as "موصولة". Tap it |
 | 3 | "طباعة صفحة تجربة" | Clear Arabic, joined letters, straight borders, 188,500 ل.س, one cut at the end. The QR code scans |
 | 4 | Look at both edges of the paper | Nothing is cut off. If it is, try "58 مم" and note it |
 | 5 | Pull the cable out, then print | "الطابعة غير موصولة" with "إعادة المحاولة" |
@@ -37,7 +37,7 @@ Counter phone: Xiaomi Redmi Note 11 Pro, Android 13, MIUI 14.0.3.
 | 8 | Open the cover, then print | "غطاء الطابعة مفتوح" (or another message: note it) |
 | 9 | Take the roll out, close the cover, then print | "انتهى ورق الطابعة" (or another message: note it) |
 | 10 | Close the app, open it again, then الطابعة | The same printer is still chosen |
-| 11 | Sign out, sign in as a worker, open الإعدادات | There is no "الطابعة" |
+| 11 | Sign out, sign in as a worker, open الإعدادات | "الطابعة" shows the printer and the test page, without paper width and cash drawer |
 
 Rows 8 and 9 depend on what the printer reports. A printer that reports
 nothing may show "الطابعة لا تستجيب", or no error at all.

@@ -208,7 +208,9 @@ void main() {
   });
 
   group('no printer set', () {
-    const ask = 'لم يتم إعداد الطابعة، اطلب من المدير إعدادها';
+    const ask =
+        'لم يتم إعداد الطابعة. اخترها من الإعدادات ← الطابعة، أو شارك '
+        'الإيصال كملف PDF.';
 
     Future<SaleApp> receipt(
       WidgetTester tester, {
@@ -227,17 +229,22 @@ void main() {
       return app;
     }
 
-    testWidgets('a worker is told to ask the admin, and shares a PDF', (
-      tester,
-    ) async {
-      final app = await receipt(tester);
-      expect(find.text(ask), findsOneWidget);
-      expect(_button('طباعة'), findsNothing);
-      await tap(tester, _button('مشاركة PDF'));
-      final job = app.harness.pdf.jobs.single as InvoicePrintJob;
-      expect(job.invoice.items, hasLength(1));
-      expect(app.harness.printer.jobs, isEmpty);
-    });
+    for (final (role, token) in [
+      ('worker', workerToken),
+      ('admin', adminToken),
+    ]) {
+      testWidgets('a $role is told where to choose one, and shares a PDF', (
+        tester,
+      ) async {
+        final app = await receipt(tester, token: token);
+        expect(find.text(ask), findsOneWidget);
+        expect(_button('طباعة'), findsNothing);
+        await tap(tester, _button('مشاركة PDF'));
+        final job = app.harness.pdf.jobs.single as InvoicePrintJob;
+        expect(job.invoice.items, hasLength(1));
+        expect(app.harness.printer.jobs, isEmpty);
+      });
+    }
 
     testWidgets('a PDF that could not be shared: says so, with a retry', (
       tester,
@@ -252,17 +259,10 @@ void main() {
       expect(app.harness.pdf.jobs, hasLength(2));
     });
 
-    testWidgets('not shown to a worker once the admin set a printer', (
-      tester,
-    ) async {
+    testWidgets('not shown once a printer is set', (tester) async {
       await receipt(tester, printerSet: true);
       expect(find.text(ask), findsNothing);
       expect(_button('طباعة'), findsOneWidget);
-    });
-
-    testWidgets('an admin is not told to ask the admin', (tester) async {
-      await receipt(tester, token: adminToken);
-      expect(find.text(ask), findsNothing);
     });
   });
 

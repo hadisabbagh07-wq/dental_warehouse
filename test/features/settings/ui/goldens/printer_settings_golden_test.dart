@@ -44,6 +44,16 @@ void main() {
       await shot('printer_chosen_$theme');
     });
 
+    testWidgets('printer chosen worker $theme', (tester) async {
+      await pumpSettingsApp(
+        tester,
+        token: workerToken,
+        dark: dark,
+        setup: _chosen,
+      );
+      await shot('printer_chosen_worker_$theme');
+    });
+
     testWidgets('no printer $theme', (tester) async {
       await pumpSettingsApp(tester, dark: dark);
       await shot('printer_none_$theme');

@@ -907,9 +907,9 @@
   "@newInvoice": {
     "description": "Sale payment / receipt: New invoice"
   },
-  "printerAskAdmin": "لم يتم إعداد الطابعة، اطلب من المدير إعدادها",
-  "@printerAskAdmin": {
-    "description": "Receipt, for a user who may not set up the printer: no printer is set on this device"
+  "printerNotSet": "لم يتم إعداد الطابعة. اخترها من الإعدادات ← الطابعة، أو شارك الإيصال كملف PDF.",
+  "@printerNotSet": {
+    "description": "Receipt: no printer is chosen on this device"
   },
   "sharePdf": "مشاركة PDF",
   "@sharePdf": {
@@ -2428,6 +2428,10 @@
   "printerHint": "الاتصال والورق ودرج النقود",
   "@printerHint": {
     "description": "Settings row under the printer title"
+  },
+  "printerConnectHint": "اختيار الطابعة وصفحة تجربة",
+  "@printerConnectHint": {
+    "description": "Settings row of the printer, for a user who only connects it"
   },
   "printerUsbSection": "طابعة USB (كابل)",
   "@printerUsbSection": {

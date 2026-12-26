@@ -72,11 +72,11 @@ void main() {
       expect(go('/purchases/new', admin), isNull);
     });
 
-    test('only an admin opens the printer settings', () {
-      expect(go('/settings/printer', worker), '/');
-      expect(go('/login?from=/settings/printer', worker), '/');
+    test('everyone who may connect a printer opens its settings', () {
+      final none = SessionSignedIn(userWith(Role.worker, {}));
+      expect(go('/settings/printer', worker), isNull);
+      expect(go('/settings/printer', none), '/');
       expect(go('/settings/printer', admin), isNull);
-      expect(go('/settings', worker), isNull);
     });
 
     test('permission, not role, decides', () {

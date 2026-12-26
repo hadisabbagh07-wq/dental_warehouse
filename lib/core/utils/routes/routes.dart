@@ -24,8 +24,8 @@ abstract final class Routes {
   static const customerAccount = '/customers/:id/account';
   static const settings = '/settings';
 
-  /// "الطابعة": this device's printer. An admin sets it, everyone
-  /// prints with it.
+  /// "الطابعة": this device's printer. Every seller connects it;
+  /// the paper width and the cash drawer show to an admin only.
   static const printerSettings = '/settings/printer';
   static const newSale = '/invoices/new';
 
@@ -118,7 +118,7 @@ abstract final class Routes {
     purchases: Permission.managePurchases,
     newPurchase: Permission.managePurchases,
     productNew: Permission.addProduct,
-    printerSettings: Permission.managePrinter,
+    printerSettings: Permission.connectPrinter,
   };
 
   /// The permission [path] needs: that of the longest guarded route that

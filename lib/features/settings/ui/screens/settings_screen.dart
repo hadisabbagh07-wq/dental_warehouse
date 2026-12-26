@@ -16,7 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Account, theme mode, the printer (admin) and sign out.
+/// Account, theme mode, the printer and sign out.
 class SettingsScreen extends StatelessWidget {
   const new({super.key});
 
@@ -76,14 +76,16 @@ class SettingsScreen extends StatelessWidget {
             selected: mode,
             onChanged: context.read<ThemeCubit>().select,
           ),
-          if (user?.can(Permission.managePrinter) ?? false) ...[
+          if (user != null && user.can(Permission.connectPrinter)) ...[
             const SizedBox(height: KSpacing.s24),
             SectionHeader(title: l10n.printing),
             const SizedBox(height: KSpacing.s8),
             SettingsRowWidget(
               icon: Icons.print_rounded,
               title: l10n.printerTitle,
-              subtitle: l10n.printerHint,
+              subtitle: user.can(Permission.managePrinter)
+                  ? l10n.printerHint
+                  : l10n.printerConnectHint,
               onTap: () => context.pushNamed(Routes.printerSettingsName),
             ),
           ],
