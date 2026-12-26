@@ -58,6 +58,19 @@ final class MoneyFormatter {
     Currency.syp => formatValue(value),
   };
 
+  /// The lowest price allowed, inside Arabic text: hidden decimals count
+  /// up (`1309.25` → `1,310 ل.س`), so the shown price is always accepted.
+  /// Display only.
+  String formatLowestInText(MoneyValue value) {
+    final step = switch (value.currency) {
+      Currency.syp => MoneyValue.scale,
+      Currency.usd => MoneyValue.scale ~/ 100,
+    };
+    return formatValueInText(
+      MoneyValue((value.units + step - 1) ~/ step * step, value.currency),
+    );
+  }
+
   /// A server exchange rate (SYP per USD) as grouped whole lira: `13,000`
   /// (display only).
   String rateValue(MoneyValue rate) =>

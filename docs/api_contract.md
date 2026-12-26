@@ -76,8 +76,8 @@ Every amount is sent in both currencies:
 - Display only: USD with 2 decimals (`$9.26`), SYP with no decimals
   (`1,220 ل.س`). This is formatting, not rounding of the value.
 - One comparison is allowed (ADR-0006, ADR-0008): the discount warning compares
-  the new unit price with the list price, both server values, on exact
-  integers. It never produces an amount.
+  the new unit price with the list price, or with `min_prices` when the
+  product has a maximum discount, on exact integers. It never produces an amount.
 - Dart: `MoneyPair { MoneyValue usd; MoneyValue syp }`.
 
 ## Roles in the app
@@ -129,7 +129,7 @@ is `message`. Bodies are never logged.
 | 422 | `below_cost` | Price under cost (only super admin may); message has no figure | Line error |
 | 422 | `customer_required` | Debt without a customer | Ask for a customer |
 | 422 | `price_missing` | The product has no price in this tier | Message |
-| 422 | `below_min_price` | Price under the max discount (super admin exempt) | Message (app: PR 69) |
+| 422 | `below_min_price` | Price under the max discount (super admin exempt) | The app checks first ("تعديل" only), else the message |
 | 422 | `price_tier_draft_only` | `price_tier` on a final invoice | Message |
 | 422 | `invoice_empty` | Finalize a draft without lines | Message |
 | 422 | `invoice_replaced`, `invoice_cancelled` | Acting on a replaced or cancelled invoice | Message |
@@ -250,7 +250,8 @@ of these that is there:
   starts a line on the other price and never offers the missing one.
 - `first_max_discount_percent`, `second_max_discount_percent`: 0 to 100,
   `null` = no limit. `min_prices`: the resulting lowest price for workers and
-  admins, a MoneyPair or `null` (app: PR 69).
+  admins, a MoneyPair or `null`. An admin's new line price is compared with
+  it before it is sent; the shown minimum counts hidden decimals up.
 - `prices.cost` and `cost_missing` are sent to super admins. The app's `ProductPricesModel`
   has no cost field, so it is never read, shown or cached, for any role.
 - Inactive products (`is_active: false`) are hidden from the catalog and the

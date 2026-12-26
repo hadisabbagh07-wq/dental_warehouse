@@ -101,6 +101,8 @@
   "largeDiscountMessage": "The new price is {percent}% below the {price}.",
   "largeDiscountConfirm": "Confirm price",
   "largeDiscountEdit": "Edit",
+  "belowMinPriceTitle": "Price below the allowed minimum",
+  "belowMinPriceMessage": "The largest discount on the {price} is {percent}%, so the lowest price is {lowest}.",
   "saleSearchNoResults": "No products match «{query}»",
   "saleSearchError": "Could not search the products",
   "addProductToSale": "Add {name} to the invoice",

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
+import '../../../../../helpers/max_discount.dart';
 import '../../../../../helpers/missing_prices.dart';
 import '../../../../../helpers/sale_app.dart';
 
@@ -191,6 +192,36 @@ void main() {
       await shoot(tester, 'sale_large_discount_$theme');
     });
   }
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('sale below the lowest price (admin) $theme', (tester) async {
+      await pumpSaleApp(
+        tester,
+        token: adminToken,
+        dark: dark,
+        extraProducts: [maxDiscountProduct],
+      );
+      await sl<SaleDraftCubit>().addProduct(maxDiscountProduct.id);
+      await settle(tester);
+      await editFirstPrice(tester, '500000');
+      await shoot(tester, 'sale_below_min_price_$theme');
+    });
+  }
+
+  testWidgets('sale: the server refuses a price below the lowest', (
+    tester,
+  ) async {
+    final app = await pumpSaleApp(
+      tester,
+      token: adminToken,
+      extraProducts: [maxDiscountProduct],
+    );
+    await sl<SaleDraftCubit>().addProduct(maxDiscountProduct.id);
+    await settle(tester);
+    app.lookup.failure = const ApiError(ApiErrorType.network);
+    await editFirstPrice(tester, '500000');
+    await shoot(tester, 'sale_below_min_refused_light');
+  });
 
   testWidgets('sale search results, not cached on the device', (tester) async {
     await pumpSaleApp(tester, cachedIds: {});
