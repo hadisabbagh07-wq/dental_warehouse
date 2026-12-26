@@ -68,4 +68,43 @@ void main() {
       expect(largeDiscountPercent(list: usd('100'), price: syp('1')), isNull);
     });
   });
+
+  group("priceWarning (a product's own maximum discount)", () {
+    PriceWarning? check(String price, {MoneyValue? min, num? maxPercent}) =>
+        priceWarning(
+          list: usd('100'),
+          price: usd(price),
+          min: min,
+          maxPercent: maxPercent,
+        );
+
+    test('below the lowest price: refused, with the server amount', () {
+      expect(
+        check('89.99', min: usd('90'), maxPercent: 10),
+        BelowMinPrice(min: usd('90'), maxPercent: 10),
+      );
+      expect(check('90', min: usd('90'), maxPercent: 10), isNull);
+    });
+
+    test('it replaces the 25% warning, also when it allows more', () {
+      expect(check('65', min: usd('60'), maxPercent: 40), isNull);
+      expect(
+        check('59.99', min: usd('60'), maxPercent: 40),
+        BelowMinPrice(min: usd('60'), maxPercent: 40),
+      );
+    });
+
+    test('no maximum, or no lowest price sent: the 25% warning', () {
+      expect(check('70'), const LargeDiscount(30));
+      expect(check('70', maxPercent: 10), const LargeDiscount(30));
+      expect(check('80'), isNull);
+    });
+
+    test('a lowest price in another currency is never compared', () {
+      expect(
+        check('70', min: syp('90'), maxPercent: 10),
+        const LargeDiscount(30),
+      );
+    });
+  });
 }

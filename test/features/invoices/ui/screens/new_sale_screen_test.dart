@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart' show adminToken, settle;
+import '../../../../helpers/max_discount.dart';
 import '../../../../helpers/missing_prices.dart';
 import '../../../../helpers/sale_app.dart';
 
@@ -236,6 +237,56 @@ void main() {
       sale(tester).invoice.items.single.adjustedUnitPrice.syp,
       MoneyValue.parse(438750, Currency.syp),
     );
+  });
+
+  group("the product's own maximum discount", () {
+    Future<SaleApp> open(WidgetTester tester) async {
+      final app = await pumpSaleApp(
+        tester,
+        token: adminToken,
+        extraProducts: [maxDiscountProduct],
+      );
+      await saleCubit(tester).addProduct(maxDiscountProduct.id);
+      await settle(tester);
+      return app;
+    }
+
+    MoneyValue price(WidgetTester tester) =>
+        sale(tester).invoice.items.single.adjustedUnitPrice.syp;
+
+    testWidgets('below it: the lowest price and only "تعديل"; nothing is '
+        'sent', (tester) async {
+      await open(tester);
+      await typePrice(tester, '526,499');
+      expect(find.text('السعر أقل من المسموح'), findsOneWidget);
+      expect(
+        find.text(
+          'أقصى خصم على سعر الطبيب هو 10%، وأقل سعر مسموح 526,500 ل.س.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('تأكيد السعر'), findsNothing);
+      await tester.tap(find.text('تعديل'));
+      await settle(tester);
+      expect(find.text('اعتماد السعر'), findsOneWidget);
+      expect(price(tester), MoneyValue.parse(585000, Currency.syp));
+    });
+
+    testWidgets('exactly the lowest price is sent at once', (tester) async {
+      await open(tester);
+      await typePrice(tester, '526,500');
+      expect(find.text('السعر أقل من المسموح'), findsNothing);
+      expect(price(tester), MoneyValue.parse(526500, Currency.syp));
+    });
+
+    testWidgets('the product cannot be read: the server refuses and its '
+        'message shows', (tester) async {
+      final app = await open(tester);
+      app.lookup.failure = const ApiError(ApiErrorType.network);
+      await typePrice(tester, '500,000');
+      expect(find.textContaining('أقل سعر مسموح للمنتج'), findsOneWidget);
+      expect(price(tester), MoneyValue.parse(585000, Currency.syp));
+    });
   });
 
   testWidgets('no list price readable (offline catalog): no warning', (

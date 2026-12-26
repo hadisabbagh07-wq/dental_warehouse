@@ -4,6 +4,33 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing comes from the environment only (.github/workflows/release-apk.yml fills it
+// from GitHub Secrets); nothing about the key lives in the repository. When any value is
+// missing, as on a developer's machine, the release build is signed with the debug key.
+val releaseSigning =
+    listOf(
+        "ANDROID_KEYSTORE_PATH",
+        "ANDROID_KEYSTORE_PASSWORD",
+        "ANDROID_KEY_ALIAS",
+        "ANDROID_KEY_PASSWORD",
+    ).associateWith { System.getenv(it).orEmpty() }
+val hasReleaseSigning = releaseSigning.values.none { it.isBlank() }
+
+// The processors passed to `flutter build --target-platform`. Flutter applies them to its own
+// libraries only; without this, ML Kit's are still packed for every processor (28 MB more).
+val targetAbis =
+    (findProperty("target-platform") as String?)
+        .orEmpty()
+        .split(",")
+        .mapNotNull {
+            mapOf(
+                "android-arm" to "armeabi-v7a",
+                "android-arm64" to "arm64-v8a",
+                "android-x64" to "x86_64",
+            )[it.trim()]
+        }
+val splitPerAbi = findProperty("split-per-abi")?.toString().toBoolean()
+
 android {
     namespace = "com.dentalwarehouse.dental_warehouse"
     // Pinned above flutter.compileSdkVersion (36 in Flutter 3.50.2): permission_handler_android
@@ -31,13 +58,29 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Splits and filters cannot be combined.
+        if (targetAbis.isNotEmpty() && !splitPerAbi) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(targetAbis)
+            }
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("ANDROID_KEYSTORE_PATH"))
+                storePassword = releaseSigning.getValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("ANDROID_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
         }
     }
 }

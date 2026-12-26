@@ -1,0 +1,140 @@
+name: Build release APK
+
+# Started by hand: Actions > Build release APK > Run workflow (see README.md).
+# Needs the repository variable PROD_API_BASE_URL and the four ANDROID_* secrets.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check the variable and the secrets
+        # Before the long build. Prints names only, never a value.
+        env:
+          API_BASE_URL: ${{ vars.PROD_API_BASE_URL }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ok=true
+          if [[ "$API_BASE_URL" != https://* ]]; then
+            echo "::error::The repository variable PROD_API_BASE_URL must be set and start with https://"
+            ok=false
+          fi
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::The repository secret $name is missing"
+              ok=false
+            fi
+          done
+          $ok
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # Release builds run Android lint, which crashes on Java 17 (List.removeLast).
+          java-version: 21
+      - name: Decode the keystore to a temporary file
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          umask 077
+          keystore="$RUNNER_TEMP/release.keystore"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64"
+            exit 1
+          fi
+          if ! keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The keystore does not open: check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS"
+            exit 1
+          fi
+          # The certificate's fingerprint is public: every signed APK carries it.
+          fingerprint="$(keytool -exportcert -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - name: Install the Android SDK 37 platform
+        # Keep in step with compileSdk in android/app/build.gradle.kts.
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install "platforms;android-37.0"
+      - name: Generate code
+        # *.g.dart, *.freezed.dart and the l10n classes are not committed.
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+      - name: Build the release APK
+        env:
+          API_BASE_URL: ${{ vars.PROD_API_BASE_URL }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build apk --release --target-platform android-arm64 \
+            -t lib/main_prod.dart --dart-define=API_BASE_URL="$API_BASE_URL"
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+      - name: Check the signature and name the APK
+        id: apk
+        env:
+          KEYSTORE_FINGERPRINT: ${{ steps.keystore.outputs.fingerprint }}
+        run: |
+          built=build/app/outputs/flutter-apk/app-release.apk
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          certs="$("$apksigner" verify --print-certs "$built")"
+          echo "$certs"
+          if ! grep -qE "certificate SHA-256 digest: $KEYSTORE_FINGERPRINT\$" <<<"$certs"; then
+            echo "::error::The APK is not signed with the key in ANDROID_KEYSTORE_BASE64"
+            exit 1
+          fi
+          if grep -q 'CN=Android Debug' <<<"$certs"; then
+            echo "::error::The APK is signed with a debug key"
+            exit 1
+          fi
+          echo "Signed with the release keystore (certificate SHA-256 $KEYSTORE_FINGERPRINT)"
+          version="$(sed -nE 's/^version: *([^+ ]+).*/\1/p' pubspec.yaml)"
+          apk="$RUNNER_TEMP/sahli-$version-$(git rev-parse --short HEAD).apk"
+          mv "$built" "$apk"
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+      - name: Show what takes the space in the APK
+        run: |
+          python3 - "${{ steps.apk.outputs.path }}" <<'PY'
+          import collections, sys, zipfile
+          files = zipfile.ZipFile(sys.argv[1]).infolist()
+          groups = collections.Counter()
+          for f in files:
+              parts = f.filename.split("/")
+              groups["/".join(parts[:2]) if parts[0] in ("lib", "assets") else parts[0]] += f.compress_size
+          print("MB in the APK, by folder")
+          for name, size in groups.most_common(12):
+              print(f"{size / 1e6:7.2f}  {name}")
+          print("MB in the APK, largest files")
+          for f in sorted(files, key=lambda f: -f.compress_size)[:30]:
+              print(f"{f.compress_size / 1e6:7.2f}  {f.filename}")
+          PY
+      - name: Upload the APK
+        # archive: false keeps it a plain .apk, named after the file, not a zip.
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.apk.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
