@@ -4,6 +4,7 @@ It never sends an order to an exchange and needs no exchange key.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -21,6 +22,7 @@ from .strategies import enabled, market_is_up, signals
 
 API = "https://data-api.binance.vision/api/v3"  # Binance's public market data, no key
 STRATEGY_NAMES = {
+    "core": "الاتجاه الطويل",
     "breakout": "اختراق القمة", "momentum": "الزخم",
     "pullback": "الارتداد من هبوط", "squeeze": "انفجار بعد هدوء",
 }
@@ -71,11 +73,14 @@ def price_text(value: float) -> str:
 
 
 def buy_text(p: Position, equity: float) -> str:
+    stop = f"وقف الخسارة: {price_text(p.stop)} ({p.stop / p.entry_price - 1:.1%})"
+    if p.stop <= 0:
+        stop = "الخروج: عند إغلاق يومي تحت المتوسط الطويل (بلا وقف ثابت)"
     return (
         f"🟢 شراء {p.symbol}\n"
         f"الاستراتيجية: {STRATEGY_NAMES[p.strategy]}\n"
         f"السعر: {price_text(p.entry_price)}\n"
-        f"وقف الخسارة: {price_text(p.stop)} ({p.stop / p.entry_price - 1:.1%})\n"
+        f"{stop}\n"
         f"الحجم: {p.cost:,.2f} USDT ({p.cost / equity:.0%} من الرصيد)"
     )
 
@@ -118,7 +123,7 @@ class Bot:
         prices = self.market.prices()
         for symbol, position in list(self.book.positions.items()):
             if symbol not in prices:
-                self._sell(symbol, position.stop, now, "delisted")
+                self._sell(symbol, position.last_price, now, "delisted")
             elif prices[symbol] <= position.stop:
                 self._sell(symbol, prices[symbol], now, "stop")
         closed = now.floor("4h")
@@ -129,7 +134,12 @@ class Bot:
 
     def _decide(self, now: pd.Timestamp, closed: pd.Timestamp, prices: dict[str, float]) -> None:
         settings, live = self.config["market"], self.config["live"]
-        wanted = set(self.market.most_traded(live["candidates"])) | {"BTCUSDT"}
+        params = self.config["strategies"]
+        core = [(s, n) for n in enabled(self.config) for s in params[n].get("symbols", []) if s in prices]
+        others = [n for n in enabled(self.config) if "symbols" not in params[n]]
+        wanted = {"BTCUSDT"} | {s for s, _ in core}
+        if others:
+            wanted |= set(self.market.most_traded(live["candidates"]))
         frames = {
             s: self.market.candles(s, live["history_bars"], now)
             for s in sorted(wanted | set(self.book.positions))
@@ -159,11 +169,20 @@ class Bot:
         market_up = bool(market_is_up(frames["BTCUSDT"]["close"], self.config).iloc[-1])
         news = self.news(now)
 
+        for symbol, strategy in core:
+            if symbol in last and last[symbol][f"buy_{strategy}"]:
+                if bought := self.book.buy(symbol, strategy, prices[symbol], 0.0, closed, equity):
+                    self.save()
+                    self.notify(buy_text(bought, equity))
         found = sorted(
-            ((last[s]["strength"], s, n) for s in liquid for n in enabled(self.config) if last[s][f"buy_{n}"]),
+            ((last[s]["strength"], s, n) for s in liquid for n in others if last[s][f"buy_{n}"]),
             reverse=True,
         )
         notes = [f"⚠️ مصدر أخبار لا يعمل: {e}" for e in news.errors]
+        notes += [
+            f"📰 {a.title}" for a in news.articles
+            if a.score <= -2 and any(a.mentions(s) for s in self.book.positions)
+        ][:3]
         late = now - closed > pd.Timedelta(minutes=live["late_minutes"])
         for _, symbol, strategy in found:
             if symbol in self.book.positions:
@@ -181,7 +200,7 @@ class Bot:
                 self.notify(buy_text(bought, equity))
         self.notify("\n".join([
             f"📊 {closed:%Y-%m-%d %H:%M} UTC | الرصيد {equity:,.2f} USDT | صفقات مفتوحة {len(self.book.positions)}",
-            f"السوق: {'صاعد' if market_up else 'هابط، لا شراء'} | الأخبار: {news.market_score:+d} من {len(news.articles)} خبر",
+            f"السوق: {'صاعد' if market_up else 'هابط'} | الأخبار: {news.market_score:+d} من {len(news.articles)} خبر",
             *notes,
         ]))
 
@@ -195,11 +214,12 @@ def run_forever(config: dict, state_file: Path, once: bool = False) -> None:
             if offline:
                 telegram("✅ عاد الاتصال")
             offline = False
-        except OSError as error:  # network trouble: wait and retry, tell the user once
+        except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
+            # Network trouble or a cut-off answer: wait and retry, tell the user once.
             if once:
                 raise
             if not offline:
-                telegram(f"⚠️ لا يوجد اتصال، وقف الخسارة لا يعمل حتى يعود: {error}")
+                telegram(f"⚠️ لا يوجد اتصال، البوت لا يراقب الصفقات حتى يعود: {error}")
             offline = True
         if once:
             return

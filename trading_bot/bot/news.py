@@ -6,6 +6,7 @@ timestamped news to test on, so its effect on profit is unproven.
 from __future__ import annotations
 
 import html
+import http.client
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -109,7 +110,7 @@ def read_news(config: dict, now: datetime, get=http_get) -> News:
     for url in settings["feeds"]:
         try:
             found = parse_feed(get(url))
-        except (OSError, ET.ParseError, ValueError) as error:
+        except (OSError, http.client.HTTPException, ET.ParseError, ValueError) as error:
             errors.append(f"{url}: {error}")  # shown to the user with every decision
             continue
         oldest = now - timedelta(hours=settings["max_age_hours"])

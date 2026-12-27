@@ -122,16 +122,21 @@ def run(panel: Panel, config: dict, start: str, end: str, names: list[str]) -> R
         curve[t - first] = equity
         book.mark(now + BAR, equity)
 
+        for name in names:  # core: named coins only, and no market filter but its own
+            for symbol in config["strategies"][name].get("symbols", []):
+                if symbol in column and panel.buy[name][t, column[symbol]] and symbol not in book.positions:
+                    to_buy.append((symbol, name, 0.0))
         if panel.market_up[t] and book.may_buy(equity):
             wanted = [
                 (panel.strength[t, i], panel.symbols[i], name, panel.atr[t, i])
                 for name in names
+                if "symbols" not in config["strategies"][name]
                 for i in np.flatnonzero(panel.buy[name][t] & panel.liquid[t])
                 if panel.symbols[i] not in book.positions
                 and not np.isnan(panel.atr[t, i] + panel.strength[t, i])
             ]
             wanted.sort(reverse=True)
-            to_buy = [(symbol, name, atr) for _, symbol, name, atr in wanted]
+            to_buy += [(symbol, name, atr) for _, symbol, name, atr in wanted]
 
     for symbol in list(book.positions):
         book.sell(symbol, prices[symbol], panel.times[last - 1] + BAR, "end of test")

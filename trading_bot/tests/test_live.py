@@ -31,7 +31,7 @@ class FakeMarket:
 
 @pytest.fixture
 def frames():
-    return {f"{n}USDT": candles(i) for i, n in enumerate(["BTC", "AAA", "BBB", "CCC"])}
+    return {f"{n}USDT": candles(i) for i, n in enumerate(["BTC", "AAA", "BBB", "ETH"])}
 
 
 def replay(bot, market, start, end):
@@ -41,7 +41,8 @@ def replay(bot, market, start, end):
 
 
 def test_live_bot_makes_the_same_trades_as_the_backtest(frames, config, tmp_path):
-    for name in STRATEGIES:  # stops out of reach: they fill inside a candle, which a replay cannot
+    config["strategies"]["core"].update(average_days=20, share=0.3)
+    for name in set(STRATEGIES) - {"core"}:  # stops out of reach: they fill inside a candle, which a replay cannot
         config["strategies"][name]["stop_atr"] = 15.0
         config["strategies"][name].pop("trail_atr", None)
     config["risk"].update(max_drawdown=0.9, max_daily_loss=0.9)
@@ -54,11 +55,12 @@ def test_live_bot_makes_the_same_trades_as_the_backtest(frames, config, tmp_path
         return [(t.symbol, t.strategy, t.entry_time, round(t.profit, 6)) for t in trades if t.reason != "end of test"]
 
     assert not any(t.reason == "stop" for t in tested.trades)
-    assert len(bot.book.trades) >= 3
+    assert {"core", "breakout"} <= {t.strategy for t in bot.book.trades}
     assert key(bot.book.trades) == key(tested.trades)
 
 
 def first_buy(frames, config, path, news=QUIET):
+    config["strategies"]["core"]["enabled"] = False
     market, sent = FakeMarket(frames), []
     bot = Bot(config, path, market, lambda now: news, sent.append)
     for opened in pd.date_range("2020-08-05", "2020-09-08", freq="4h", tz="UTC"):

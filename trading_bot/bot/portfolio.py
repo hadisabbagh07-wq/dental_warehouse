@@ -18,9 +18,10 @@ class Position:
     entry_price: float
     entry_time: pd.Timestamp
     cost: float        # USDT paid, fee included
-    stop: float
+    stop: float        # 0 when the strategy has no stop
     best_close: float
     atr: float         # at entry
+    last_price: float
 
 
 @dataclass
@@ -74,23 +75,24 @@ class Portfolio:
     ) -> Position | None:
         """Size the trade so the first stop costs risk_per_trade. None when there is no room."""
         account, risk = self.config["account"], self.config["risk"]
-        if symbol in self.positions or not self.may_buy(equity):
+        params = self.config["strategies"][strategy]
+        if symbol in self.positions:
             return None
         fill = price * (1 + account["slippage"])
-        distance = self.config["strategies"][strategy]["stop_atr"] * atr
-        if not 0 < distance < fill:
-            return None
-        value = min(
-            equity * risk["risk_per_trade"] / distance * fill,
-            equity * risk["max_position"],
-            self.cash / (1 + account["fee"]),
-        )
+        if "share" in params:  # core: a fixed share of the money, leaves by its own signal
+            distance, value = fill, equity * params["share"]
+        else:
+            distance = params["stop_atr"] * atr
+            if not self.may_buy(equity) or not 0 < distance < fill:
+                return None
+            value = min(equity * risk["risk_per_trade"] / distance * fill, equity * risk["max_position"])
+        value = min(value, self.cash / (1 + account["fee"]))
         if value < 10:  # Binance's usual minimum order
             return None
         cost = value * (1 + account["fee"])
         self.cash -= cost
         position = Position(
-            symbol, strategy, value / fill, fill, time, cost, fill - distance, fill, atr
+            symbol, strategy, value / fill, fill, time, cost, fill - distance, fill, atr, price
         )
         self.positions[symbol] = position
         return position
@@ -113,6 +115,7 @@ class Portfolio:
         """Raise the trailing stop; return why to sell at the next open, if at all."""
         position = self.positions[symbol]
         params = self.config["strategies"][position.strategy]
+        position.last_price = close
         position.best_close = max(position.best_close, close)
         if "trail_atr" in params:
             trail = position.best_close - params["trail_atr"] * position.atr

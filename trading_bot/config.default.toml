@@ -13,7 +13,7 @@ min_age_days = 120         # skip fresh listings
 btc_trend_days = 100       # buy only while BTC is above its own average
 rank_days = 30             # when signals compete, the strongest coin wins
 
-[risk]
+[risk]                     # for the experimental strategies; core has its own rule
 risk_per_trade = 0.01      # equity lost if the first stop is hit
 max_position = 0.20        # of equity, per coin
 max_positions = 8
@@ -22,9 +22,18 @@ max_drawdown = 0.20        # no new trades for pause_days
 pause_days = 14
 atr_bars = 42              # 7 days of 4h candles
 
-# In all strategies: *_bars are 4h candles, *_atr are multiples of the ATR.
-[strategies.breakout]      # new highs in an uptrend
+# The strategy that passed: own BTC and ETH while each is above its long average.
+[strategies.core]
 enabled = true
+symbols = ["BTCUSDT", "ETHUSDT"]
+average_days = 100
+share = 0.5                # of the money, per coin
+
+# EXPERIMENTAL. All four are off: they made money in 2019-2022 (pullback barely) and
+# breakout, momentum and squeeze together lost it in 2023-2026. See README.md.
+# *_bars are 4h candles, *_atr are multiples of the ATR.
+[strategies.breakout]      # new highs in an uptrend
+enabled = false
 entry_bars = 120
 exit_bars = 60
 trend_bars = 600
@@ -32,14 +41,14 @@ stop_atr = 3.0
 trail_atr = 5.0
 
 [strategies.momentum]      # fast average crosses above the slow one
-enabled = true
+enabled = false
 fast_bars = 60
 slow_bars = 240
 stop_atr = 3.0
 trail_atr = 5.0
 
 [strategies.pullback]      # short dip inside an uptrend
-enabled = false            # failed the rule in research.py on 2019-2022
+enabled = false
 rsi_bars = 14
 buy_below = 30.0
 sell_above = 60.0
@@ -48,7 +57,7 @@ max_hold_bars = 42
 stop_atr = 3.0
 
 [strategies.squeeze]       # quiet market breaks upward on volume
-enabled = true
+enabled = false
 band_bars = 60
 band_width = 2.0
 lookback_bars = 360
@@ -57,7 +66,7 @@ volume_ratio = 1.5
 stop_atr = 3.0
 trail_atr = 5.0
 
-[news]
+[news]                     # blocks purchases of the experimental strategies; core only shows it
 feeds = [
   "https://www.coindesk.com/arc/outboundfeeds/rss/",
   "https://cointelegraph.com/rss",

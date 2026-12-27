@@ -1,4 +1,4 @@
-"""Decides which strategies deserve to run. Usage: python research.py train | holdout
+"""Decides which strategies deserve to run. Usage: python research.py train | holdout [strategy ...]
 
 Rules, fixed before any result was seen:
   * TRAIN 2019-2022 is for decisions. HOLDOUT 2023 onwards is looked at once, after them.
@@ -8,6 +8,12 @@ Rules, fixed before any result was seen:
     above 1.1 and at least 70% of its variants make money.
   * CONTROL: the same coins, market filter, sizing, stops and exits, with buys at
     random moments. A strategy whose buys do no better than that has no edge.
+
+What happened:
+  1. TRAIN kept breakout, momentum and squeeze. Together they LOST money on HOLDOUT.
+  2. core was then added: a decades-old rule, with the 100 days that were already in
+     the config, chosen on TRAIN. Its HOLDOUT is therefore a second look, worth
+     less than a first one. HOLDOUT is now used up: do not tune anything on it.
 """
 from __future__ import annotations
 
@@ -27,6 +33,7 @@ TRAIN = ("2019-01-01", "2023-01-01")
 HOLDOUT = ("2023-01-01", "2026-12-01")
 RANDOM_RUNS = 40
 VARIANTS = {
+    "core": [{"average_days": d} for d in (50, 75, 100, 150, 200)],
     "breakout": [{"entry_bars": e, "exit_bars": e // 2, "trail_atr": t} for e in (60, 120, 240) for t in (3.0, 5.0, 8.0)],
     "momentum": [{"fast_bars": f, "slow_bars": f * r} for f in (30, 60, 120) for r in (3, 4, 6)],
     "pullback": [{"buy_below": b, "sell_above": s} for b in (25.0, 30.0, 35.0) for s in (50.0, 60.0, 70.0)],
@@ -60,7 +67,8 @@ def study(name: str) -> str:
         result = run(build_panel(candles, variant), variant, *TRAIN, [name])
         made_money.append(result.equity.iloc[-1] > result.equity.iloc[0])
         out.append(line(" ".join(f"{k.split('_')[0]}={v}" for k, v in changes.items()), result))
-    out.append(random_control(panel, base, TRAIN, [name], default))
+    if name != "core":  # always in or out of two coins: random moments mean nothing
+        out.append(random_control(panel, base, TRAIN, [name], default))
     keep = trade_stats(default.trades)["profit_factor"] > 1.1 and np.mean(made_money) >= 0.7
     out.append(f"variants in profit {np.mean(made_money):.0%} -> {'KEEP' if keep else 'DROP'}")
     return "\n".join(out)
@@ -95,9 +103,10 @@ def sharpe_interval(equity, block_days: int = 20, runs: int = 5000) -> tuple[flo
     return low, high
 
 
-def report(period) -> None:
+def report(period, names: list[str]) -> None:
     config = load_config()
-    names = enabled(config)
+    for name in STRATEGIES:
+        config["strategies"][name]["enabled"] = name in names
     panel = build_panel(CANDLES, config)
     result = run(panel, config, *period, names)
     print(f"== together: {', '.join(names)}  {period[0]} to {period[1]}")
@@ -111,10 +120,14 @@ def report(period) -> None:
     for year, curve in result.equity.groupby(result.equity.index.year):
         coin = result.benchmark[curve.index]
         print(f"  {year}: bot {curve.iloc[-1] / curve.iloc[0] - 1:+7.1%}   BTC {coin.iloc[-1] / coin.iloc[0] - 1:+7.1%}")
-    print(random_control(panel, config, period, names, result))
+    if "core" not in names:
+        print(random_control(panel, config, period, names, result))
 
 
 if __name__ == "__main__":
+    chosen = sys.argv[2:] or enabled(load_config())
+    if set(chosen) - set(STRATEGIES):
+        sys.exit(f"strategies: {', '.join(STRATEGIES)}")
     everything = load_all(DATA)
     _, used = ever_liquid(everything, load_config())
     print(f"{len(everything)} coins, {len(used)} of them were among the most traded at some point", flush=True)
@@ -124,8 +137,8 @@ if __name__ == "__main__":
         with ProcessPoolExecutor(4) as pool:  # forked, so CANDLES is shared
             for text in pool.map(study, STRATEGIES):
                 print(text, "\n", flush=True)
-        report(TRAIN)
+        report(TRAIN, chosen)
     elif sys.argv[1] == "holdout":
-        report(HOLDOUT)
+        report(HOLDOUT, chosen)
     else:
         sys.exit(__doc__)

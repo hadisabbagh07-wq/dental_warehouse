@@ -13,12 +13,22 @@ def test_no_signal_ever_sees_the_future(config):
         pd.testing.assert_frame_equal(whole.iloc[:cut], signals(df.iloc[:cut], config))
 
 
-@pytest.mark.parametrize("name", STRATEGIES)
+@pytest.mark.parametrize("name", [n for n in STRATEGIES if n != "core"])
 def test_each_strategy_buys_and_sells_sometimes(name, config):
     frames = [signals(candles(seed), config) for seed in range(5)]
     buys = sum(f[f"buy_{name}"].sum() for f in frames)
     assert 0 < buys < 0.1 * sum(map(len, frames))
     assert sum(f[f"sell_{name}"].sum() for f in frames) > 0
+
+
+def test_core_follows_finished_days_only(config):
+    df = candles(1)
+    out = signals(df, config)
+    daily = df["close"].resample("1D").last()
+    above = (daily > daily.rolling(100).mean()).shift()  # known from the next midnight
+    at_midnight = out["buy_core"].shift()[df.index.hour == 0]
+    assert (at_midnight.iloc[101:] == above.reindex(at_midnight.index).iloc[101:]).all()
+    assert not (out["buy_core"] & out["sell_core"]).any()
 
 
 def test_rsi_limits():

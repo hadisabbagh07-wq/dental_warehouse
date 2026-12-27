@@ -1,4 +1,4 @@
-"""Indicators and the four strategies.
+"""Indicators and the strategies.
 
 Every value at row t uses candles up to and including t only. Orders are filled
 after t closes, so a signal never sees its own future (tests/test_strategies.py
@@ -33,6 +33,13 @@ def average(close: pd.Series, bars: int) -> pd.Series:
     return close.ewm(span=bars, min_periods=bars, adjust=False).mean()
 
 
+def core(df: pd.DataFrame, p: dict) -> tuple[pd.Series, pd.Series]:
+    """Own the coin while its last finished UTC day closed above its long average."""
+    daily = df["close"][df.index.hour == 20]  # the candle that ends at midnight
+    gap = (daily - daily.rolling(p["average_days"]).mean()).reindex(df.index).ffill()
+    return gap > 0, gap <= 0
+
+
 def breakout(df: pd.DataFrame, p: dict) -> tuple[pd.Series, pd.Series]:
     close = df["close"]
     top = df["high"].rolling(p["entry_bars"]).max().shift()
@@ -65,6 +72,7 @@ def squeeze(df: pd.DataFrame, p: dict) -> tuple[pd.Series, pd.Series]:
 
 
 STRATEGIES = {
+    "core": core,
     "breakout": breakout,
     "momentum": momentum,
     "pullback": pullback,

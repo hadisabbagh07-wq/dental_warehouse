@@ -33,6 +33,14 @@ def test_never_spends_more_than_the_cash_or_the_position_limit(config):
     assert all(p.cost <= 200 * 1.001 + 1e-9 for p in book.positions.values())
 
 
+def test_core_takes_its_share_and_has_no_stop(config):
+    book = Portfolio(config)
+    assert book.buy("BTCUSDT", "core", 100.0, 0.0, T0, 1000.0).stop == 0
+    book.buy("ETHUSDT", "core", 100.0, 0.0, T0, 1000.0)
+    assert -1e-9 <= book.cash < 1
+    assert Portfolio(config).buy("BTCUSDT", "core", 100.0, 0.0, T0, 1000.0).cost == pytest.approx(500.5)
+
+
 def test_daily_loss_stops_buying_until_the_next_day(config):
     book = Portfolio(config)
     book.mark(T0, 1000)
