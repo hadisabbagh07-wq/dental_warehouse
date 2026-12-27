@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_return_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
@@ -90,6 +91,35 @@ void main() {
     expect(ready(c).settlement, ReturnSettlement.refund);
     c.setSettlement(ReturnSettlement.storeCredit);
     expect(ready(c).settlement, ReturnSettlement.refund);
+  });
+
+  test('a scanned product: its line first; nothing is returned', () async {
+    final draft = await server.open(const OpenDraftRequest());
+    final id = draft.dataOrNull!.id;
+    for (final product in [1, 3]) {
+      await server.addItem(id, AddItemRequest.product(product, quantity: 1));
+    }
+    await server.finalize(
+      id,
+      const FinalizeRequest(
+        paymentMode: PaymentMode.full,
+        paymentCurrency: MoneyCurrency.usd,
+      ),
+    );
+    final c = cubit(id);
+    await c.load();
+    final items = ready(c).invoice.items;
+    expect(ready(c).lines, items);
+    expect(ready(c).scannedLine, isNull);
+    final last = items.last;
+    c.scanned(last.productId, last.productName);
+    expect(ready(c).lines.first, last);
+    expect(ready(c).lines, hasLength(items.length));
+    expect(ready(c).scannedLine, last);
+    c.scanned(9999, 'منتج آخر');
+    expect(ready(c).scannedLine, isNull);
+    expect(ready(c).lines, items);
+    expect(spy.taps, isEmpty);
   });
 
   test('the quantity starts at 1 and is always sent', () async {

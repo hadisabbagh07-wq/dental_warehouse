@@ -4,12 +4,15 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/return_line_widget.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart'
     show adminToken, appLocation, appRouter, settle;
 import '../../../../helpers/invoices_app.dart';
+import '../../../../helpers/scan_fakes.dart';
 
 // Arabic copy the user sees (app_ar.arb).
 const _returnGoods = 'إرجاع مواد';
@@ -168,6 +171,65 @@ void main() {
     await _confirm(tester, _return);
     expect(find.text('الإرجاع غير متاح لحسابك حالياً'), findsOneWidget);
     expect(find.text(_pending), findsNothing);
+  });
+
+  group('scan', () {
+    Future<void> scan(WidgetTester tester, String code) async {
+      await _tap(tester, _button('مسح الباركود بالكاميرا'));
+      (sl<ScannerViewFactory>() as FakeScannerViewFactory).read(code);
+      await settle(tester);
+    }
+
+    Future<void> open(WidgetTester tester) async {
+      await pumpInvoicesApp(
+        tester,
+        token: adminToken,
+        location: '/invoices/498',
+        push: true,
+      );
+      await _tap(tester, _button(_returnGoods));
+    }
+
+    testWidgets('finds the line and returns nothing by itself', (tester) async {
+      await open(tester);
+      await scan(tester, '6291000000020');
+      final line = tester.widget<ReturnLineWidget>(
+        find.byType(ReturnLineWidget),
+      );
+      expect(line.found, isTrue);
+      expect(find.text(_pending), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
+      // Then the return as always.
+      await _tap(tester, _button(_return));
+      await _confirm(tester, _return);
+      expect(find.text(_pending), findsOneWidget);
+    });
+
+    testWidgets('a product of another sale is named', (tester) async {
+      await open(tester);
+      await scan(tester, '6291000000013');
+      expect(find.textContaining('ليس في هذه الفاتورة'), findsOneWidget);
+      expect(
+        tester.widget<ReturnLineWidget>(find.byType(ReturnLineWidget)).found,
+        isFalse,
+      );
+    });
+
+    testWidgets('unknown code: back to the lines; no photo button', (
+      tester,
+    ) async {
+      await open(tester);
+      await _tap(tester, _button('مسح الباركود بالكاميرا'));
+      expect(find.text('لا يوجد رمز؟ صوّر المنتج'), findsNothing);
+      (sl<ScannerViewFactory>() as FakeScannerViewFactory).read(
+        '4006381333931',
+      );
+      await settle(tester);
+      expect(find.text('لم نجد منتجاً بهذا الرمز'), findsOneWidget);
+      await tester.tap(find.text('اختيار من مواد الفاتورة'));
+      await settle(tester);
+      expect(find.byType(ReturnLineWidget), findsOneWidget);
+    });
   });
 
   testWidgets('cancelling the confirm sends nothing', (tester) async {

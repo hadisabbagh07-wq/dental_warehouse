@@ -5,6 +5,7 @@ import 'package:dental_warehouse/features/invoices/data/models/customer_account_
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
@@ -27,6 +28,19 @@ abstract interface class SaleDraftRepo {
   Future<ApiResult<InvoiceModel>> draft(int id);
 
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request);
+
+  /// Adds one of the product with this [barcode] (`POST /invoices/{id}/scan`).
+  /// A line already on the draft keeps its price. Only barcodes are known
+  /// here, not product codes: `product_not_found`.
+  Future<ApiResult<SaleScanModel>> scan(int id, String barcode);
+
+  /// The product the seller picked after a scan that needed confirmation.
+  /// `scan_already_handled` when it was confirmed before.
+  Future<ApiResult<InvoiceModel>> confirmScan(
+    int id,
+    int scanId,
+    ConfirmScanRequest request,
+  );
 
   Future<ApiResult<InvoiceModel>> changeQuantity(
     int id,

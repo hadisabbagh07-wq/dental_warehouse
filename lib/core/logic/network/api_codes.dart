@@ -11,6 +11,9 @@ abstract final class ApiCodes {
   static const notFound = 'not_found';
   static const productNotFound = 'product_not_found';
   static const draftNotFound = 'draft_not_found';
+
+  /// A scan that was already confirmed.
+  static const scanAlreadyHandled = 'scan_already_handled';
   static const insufficientStock = 'insufficient_stock';
   static const belowCost = 'below_cost';
 

@@ -60,6 +60,11 @@ class SaleReturnCubit extends Cubit<SaleReturnState> {
     (s) => s.copyWith(quantities: {...s.quantities, itemId: quantity}),
   );
 
+  /// The scanner found a product: its line is shown first. Nothing is
+  /// returned until the admin taps "إرجاع" (plan D8).
+  void scanned(int productId, String name) =>
+      _update((s) => s.copyWith(scanned: (id: productId, name: name)));
+
   /// Returns the chosen quantity of the line (saved at once).
   Future<void> returnItem(int itemId) async {
     final s = state;

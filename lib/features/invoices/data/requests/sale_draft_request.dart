@@ -52,6 +52,23 @@ final class AddItemRequest {
   Map<String, Object?> toJson() => _$AddItemRequestToJson(this);
 }
 
+/// `POST /invoices/{id}/scan/{scan_id}/confirm`: the product the seller
+/// picked. The server moves the whole line to [priceTier].
+@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+final class ConfirmScanRequest {
+  const new({
+    required this.productId,
+    required this.priceTier,
+    this.quantity = 1,
+  });
+
+  final int productId;
+  final int quantity;
+  final PriceTier priceTier;
+
+  Map<String, Object?> toJson() => _$ConfirmScanRequestToJson(this);
+}
+
 /// `PATCH /invoices/draft/{id}/items/{item_id}`, and the `quantity` of an item
 /// return.
 @JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)

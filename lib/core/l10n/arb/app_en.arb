@@ -191,7 +191,6 @@
   "scanAddedCount": "{count, plural, =0{Nothing added yet} =1{1 product added} other{{count} products added}}",
   "scanAdded": "Added: {name}",
   "scanAddedAgain": "Added: {name} (×{count})",
-  "scanStockLimit": "No more {name} in stock",
   "scanMisread": "The code was not read clearly. Move closer and scan again.",
   "scanLookupOffline": "Could not look up the code: no connection.",
   "scanLookupError": "Could not look up the code.",
@@ -496,5 +495,12 @@
   "printErrorNoPaper": "The printer is out of paper. Put in a new roll and try again.",
   "printErrorCoverOpen": "The printer cover is open. Close it and try again.",
   "printErrorInterrupted": "Printing stopped before it finished. Check the printer's connection and try again.",
-  "printErrorUnknown": "Could not print. Check the printer and try again."
+  "printErrorUnknown": "Could not print. Check the printer and try again.",
+  "scanUndo": "Undo",
+  "scanUndone": "Taken off the invoice: {name}",
+  "scanChooseHint": "Tap the right product to add it to the invoice.",
+  "scanPickFromInvoice": "Pick from the invoice",
+  "returnScanUnknownMessage": "Check the code, or pick the line from the invoice.",
+  "returnScanNotOnInvoice": "{name} is not on this invoice.",
+  "returnScanAllBack": "All of {name} was already returned."
 }

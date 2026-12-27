@@ -1181,15 +1181,6 @@
       }
     }
   },
-  "scanStockLimit": "لا توجد كمية إضافية من {name} في المخزون",
-  "@scanStockLimit": {
-    "description": "Phase 5 scan screen.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "scanMisread": "لم يُقرأ الرمز بوضوح. قرّب الكاميرا وامسح مرة أخرى.",
   "@scanMisread": {
     "description": "Phase 5 scan screen."
@@ -2649,5 +2640,48 @@
   "printErrorUnknown": "تعذرت الطباعة. تأكد من الطابعة ثم أعد المحاولة.",
   "@printErrorUnknown": {
     "description": "Print failed: unknown reason"
+  },
+  "scanUndo": "تراجع",
+  "@scanUndo": {
+    "description": "Scanner: takes the last scanned product off the invoice"
+  },
+  "scanUndone": "أُزيل من الفاتورة: {name}",
+  "@scanUndone": {
+    "description": "Scanner: after undo",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scanChooseHint": "اضغط على المنتج الصحيح لإضافته إلى الفاتورة.",
+  "@scanChooseHint": {
+    "description": "Scanner: the server is not sure which product it is"
+  },
+  "scanPickFromInvoice": "اختيار من مواد الفاتورة",
+  "@scanPickFromInvoice": {
+    "description": "Return scanner: go back to the list of lines"
+  },
+  "returnScanUnknownMessage": "تأكّد من الرمز، أو اختر المادة من الفاتورة.",
+  "@returnScanUnknownMessage": {
+    "description": "Return scanner: unknown code"
+  },
+  "returnScanNotOnInvoice": "«{name}» ليس في هذه الفاتورة.",
+  "@returnScanNotOnInvoice": {
+    "description": "Return: the scanned product is not on the invoice",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnScanAllBack": "أُرجعت كل كمية «{name}» من قبل.",
+  "@returnScanAllBack": {
+    "description": "Return: nothing left of the scanned product",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -8,6 +8,7 @@ import 'package:dental_warehouse/features/invoices/data/models/customer_account_
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
@@ -56,6 +57,20 @@ final class SalesRepoImpl
   @override
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request) =>
       _invoice(() => _api.addItem(id, request.toJson()));
+
+  @override
+  Future<ApiResult<SaleScanModel>> scan(int id, String barcode) async =>
+      switch (await apiCall(() => _api.scan(id, barcode, 1))) {
+        Success(:final data) => Success(data.withInvoice(_named(data.invoice))),
+        final Failure<SaleScanModel> failure => failure,
+      };
+
+  @override
+  Future<ApiResult<InvoiceModel>> confirmScan(
+    int id,
+    int scanId,
+    ConfirmScanRequest request,
+  ) => _invoice(() => _api.confirmScan(id, scanId, request.toJson()));
 
   @override
   Future<ApiResult<InvoiceModel>> changeQuantity(

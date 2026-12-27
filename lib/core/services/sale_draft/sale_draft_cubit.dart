@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_state.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/invoices/repo/sale_draft_id_store.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -252,6 +253,50 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         ),
       ),
     );
+  }
+
+  /// Adds one of the product with this [barcode]; the server finds it. Null
+  /// when nothing was sent or the server refused ([SaleDraftReady.error]).
+  Future<SaleScanModel?> scan(String barcode) async {
+    SaleScanModel? answer;
+    await _change(SaleAction.add, (id) async {
+      switch (await _repo.scan(id, barcode)) {
+        case Success(:final data):
+          answer = data;
+          return Success(data.invoice);
+        case Failure(:final error):
+          return Failure(error);
+      }
+    });
+    return answer;
+  }
+
+  /// Adds one of the product the seller picked for the scan [scanId]. A line
+  /// already on the sale keeps its price. A scan handled before changes
+  /// nothing: the draft is read again.
+  Future<void> confirmScan(int scanId, int productId, {PriceTier? tier}) async {
+    final s = state;
+    if (s is! SaleDraftReady) return;
+    final line = s.invoice.items
+        .where((i) => i.productId == productId)
+        .firstOrNull;
+    await _change(
+      SaleAction.add,
+      (id) => _repo.confirmScan(
+        id,
+        scanId,
+        ConfirmScanRequest(
+          productId: productId,
+          priceTier: line?.priceTier ?? tier ?? PriceTier.first,
+        ),
+      ),
+    );
+    if (state case SaleDraftReady(
+      error: ApiError(code: ApiCodes.scanAlreadyHandled),
+    )) {
+      dismissError();
+      await reload();
+    }
   }
 
   Future<void> setQuantity(int itemId, int quantity) => _change(

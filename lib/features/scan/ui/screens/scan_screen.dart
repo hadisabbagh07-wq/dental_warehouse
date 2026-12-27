@@ -22,11 +22,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// `/scan`: the camera reads barcodes and warehouse labels.
 ///
-/// Opened by the sale (adds each product, stays open), the catalog
-/// (opens the first product found) or a barcode field (returns the first
-/// code read). Closes with a [ScanOutcomeModel]:
-/// what was scanned, the product to open, or "بحث بالاسم". Back and the
-/// close button keep what was already scanned.
+/// Opened by the sale (the server adds each product at once, the scanner
+/// stays open), the catalog (opens the first product found), a return
+/// (finds its line) or a barcode field (returns the first code read).
+/// Closes with a [ScanOutcomeModel]: the product found, the code, or "بحث
+/// بالاسم".
 class ScanScreen extends StatelessWidget {
   const new({required this.request, super.key});
 
@@ -77,14 +77,28 @@ class _ScanViewState extends State<_ScanView> {
 
   Future<void> _onNotice(BuildContext context, BarcodeScanState s) async {
     final cubit = context.read<BarcodeScanCubit>();
-    if (s case BarcodeScanScanning(notice: ScanNoticeUnknown(:final code))) {
-      final choice = await showUnknownCodeSheet(context, code: code.value);
-      switch (choice) {
-        case UnknownCodeChoice.searchByName:
-          cubit.searchByName();
-        case UnknownCodeChoice.scanAgain:
-          cubit.resume();
-      }
+    if (s is! BarcodeScanScanning) return;
+    final open = switch (s.notice) {
+      ScanNoticeUnknown(:final code) => showUnknownCodeSheet(
+        context,
+        code: code.value,
+        onInvoice: s.purpose == ScanPurpose.returns,
+      ),
+      ScanNoticeChoose(:final candidates) => showCandidatesSheet(
+        context,
+        candidates: candidates,
+      ),
+      _ => null,
+    };
+    final choice = await open;
+    switch (choice) {
+      case ScanSheetProduct(:final product):
+        await cubit.choose(product);
+      case ScanSheetSearch():
+        cubit.searchByName();
+      case ScanSheetAgain():
+        cubit.resume();
+      case null:
     }
   }
 
@@ -107,7 +121,7 @@ class _ScanViewState extends State<_ScanView> {
       return;
     }
     await _control.resume();
-    if (outcome?.product case final product?) cubit.onPicked(product);
+    if (outcome?.product case final product?) await cubit.onPicked(product);
   }
 
   Future<void> _typeCode() async {
@@ -132,7 +146,7 @@ class _ScanViewState extends State<_ScanView> {
       child: BlocListener<BarcodeScanCubit, BarcodeScanState>(
         listenWhen: (a, b) =>
             b is BarcodeScanScanning &&
-            b.notice is ScanNoticeUnknown &&
+            (b.notice is ScanNoticeUnknown || b.notice is ScanNoticeChoose) &&
             (a is! BarcodeScanScanning || a.notice != b.notice),
         listener: (context, s) => unawaited(_onNotice(context, s)),
         child: Scaffold(
@@ -218,6 +232,7 @@ class _ScanViewState extends State<_ScanView> {
       onAllow: () => permission.request().ignore(),
       onOpenSettings: () => permission.openSettings().ignore(),
       onSearchByName: scan.searchByName,
+      fromList: scan.request.purpose == ScanPurpose.returns,
     );
   }
 }
@@ -239,7 +254,6 @@ class _Panel extends StatelessWidget {
     if (state is! BarcodeScanScanning) return const SizedBox.shrink();
     final sale = state.purpose == ScanPurpose.sale;
     final field = state.purpose == ScanPurpose.barcode;
-    final count = state.lines.fold<int>(0, (sum, l) => sum + l.quantity);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
@@ -254,16 +268,18 @@ class _Panel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (state.notice case final notice?
-                  when notice is! ScanNoticeUnknown) ...[
+                  when notice is! ScanNoticeUnknown &&
+                      notice is! ScanNoticeChoose) ...[
                 ScanNoticeWidget(
                   notice: notice,
                   onRetry: () => cubit.retry().ignore(),
+                  onUndo: state.busy ? null : () => cubit.undo().ignore(),
                 ),
                 const SizedBox(height: KSpacing.s12),
               ],
               if (sale) ...[
                 Text(
-                  l10n.scanAddedCount(count),
+                  l10n.scanAddedCount(state.added),
                   style: context.typo.bodyStrong.copyWith(color: colors.ink),
                 ),
                 const SizedBox(height: KSpacing.s12),
@@ -280,7 +296,7 @@ class _Panel extends StatelessWidget {
                     : onTypeCode,
                 expand: true,
               ),
-              if (!field) ...[
+              if (sale || state.purpose == ScanPurpose.catalog) ...[
                 const SizedBox(height: KSpacing.s8),
                 AppButton(
                   label: l10n.scanNoCode,

@@ -4,7 +4,6 @@ library;
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
-import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
@@ -86,6 +85,14 @@ void main() {
   }
 
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('not sure: the candidates $theme', (tester) async {
+      final app = await pumpSaleApp(tester, dark: dark);
+      app.sales.unsureBarcodes['4006381333931'] = [1, 3];
+      await openScanner(tester);
+      await read(tester, '4006381333931');
+      await shot(tester, 'scan_candidates_$theme');
+    });
+
     testWidgets('from the barcode field $theme', (tester) async {
       await openProductForm(tester, dark: dark);
       await tapInForm(tester, find.byTooltip('مسح الباركود بالكاميرا'));
@@ -121,6 +128,15 @@ void main() {
     await shot(tester, 'scan_stock_limit');
   });
 
+  testWidgets('undone', (tester) async {
+    await pumpSaleApp(tester);
+    await openScanner(tester);
+    await read(tester, '6291000000037');
+    await tester.tap(find.text('تراجع'));
+    await settle(tester);
+    await shot(tester, 'scan_undone');
+  });
+
   testWidgets('misread', (tester) async {
     await pumpSaleApp(tester);
     await openScanner(tester);
@@ -131,7 +147,7 @@ void main() {
   testWidgets('offline lookup', (tester) async {
     final app = await pumpSaleApp(tester);
     await openScanner(tester);
-    app.lookup.failure = const ApiError(ApiErrorType.network);
+    app.sales.offline = true;
     await read(tester, '6291000000013');
     await shot(tester, 'scan_offline');
   });

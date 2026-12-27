@@ -447,7 +447,8 @@ void registerScanCubits(GetIt sl) {
       () => CameraPermissionCubit(sl<CameraPermissionService>()),
     )
     ..registerFactoryParam<BarcodeScanCubit, ScanRequestModel, void>(
-      (request, _) => BarcodeScanCubit(sl<CatalogReader>(), request),
+      (request, _) =>
+          BarcodeScanCubit(sl<CatalogReader>(), sl<SaleDraftCubit>(), request),
     );
 }
 

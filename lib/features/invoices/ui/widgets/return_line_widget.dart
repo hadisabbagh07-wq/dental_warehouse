@@ -19,6 +19,7 @@ class ReturnLineWidget extends StatelessWidget {
     required this.busy,
     required this.onChanged,
     required this.onReturn,
+    this.found = false,
     super.key,
   });
 
@@ -35,6 +36,9 @@ class ReturnLineWidget extends StatelessWidget {
   final ValueChanged<int>? onChanged;
   final VoidCallback? onReturn;
 
+  /// The scanner found this line.
+  final bool found;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -46,7 +50,10 @@ class ReturnLineWidget extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: KRadii.cardAll,
-        border: Border.all(color: colors.border),
+        border: Border.all(
+          color: found ? colors.primary : colors.border,
+          width: found ? 2 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
