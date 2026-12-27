@@ -114,9 +114,9 @@ void main() {
     });
   });
 
-  test('FakeExchangeRateRepo: 13,000 SYP per USD; offline switch', () async {
+  test('FakeExchangeRateRepo: 133 SYP per USD; offline switch', () async {
     final fake = FakeExchangeRateRepo(latency: Duration.zero);
-    expect((await fake.current()).dataOrNull!.rate.sypPerUsd, 13000);
+    expect((await fake.current()).dataOrNull!.rate.sypPerUsd, 133);
     fake.offline = true;
     expect((await fake.current()).errorOrNull?.type, ApiErrorType.network);
   });

@@ -98,7 +98,9 @@ void main() {
   }
 
   /// Puts the first two products on the invoice, two of the first.
-  Future<void> fillCart(WidgetTester tester) async {
+  /// [under]: at a large text size the second card's "+" is under the
+  /// invoice bar, so the list moves for the tap and back.
+  Future<void> fillCart(WidgetTester tester, {bool under = false}) async {
     Future<void> tap(Finder finder) async {
       await tester.tap(finder);
       await settle(tester);
@@ -108,7 +110,12 @@ void main() {
     await tap(find.byTooltip('زيادة الكمية').first);
     // It covers the next card's "+" on this small screen.
     await waitForSnackBar(tester);
+    final list = find.byType(ListView).last;
+    if (under) await tester.drag(list, const Offset(0, -140));
+    await settle(tester);
     await tap(find.byType(AddButton).first);
+    if (under) await tester.drag(list, const Offset(0, 300));
+    await settle(tester);
   }
 
   for (final (name, dark, scale) in [
@@ -123,8 +130,37 @@ void main() {
         dark: dark,
         textScale: scale,
         act: () async {
-          await fillCart(tester);
+          await fillCart(tester, under: scale > 1);
           await waitForSnackBar(tester);
+        },
+      );
+    });
+  }
+
+  for (final (name, dark, scale) in [
+    ('light', false, 1.0),
+    ('dark', true, 1.0),
+    ('text130', false, 1.3),
+  ]) {
+    testWidgets('the end of the list above the invoice bar $name', (
+      tester,
+    ) async {
+      await golden(
+        tester,
+        'catalog_cart_end_$name',
+        dark: dark,
+        textScale: scale,
+        seed: fakeCatalog.take(6).toList(),
+        act: () async {
+          await tester.tap(find.byType(AddButton).first);
+          await settle(tester);
+          await waitForSnackBar(tester);
+          await tester.fling(
+            find.byType(ListView).last,
+            const Offset(0, -3000),
+            4000,
+          );
+          await tester.pumpAndSettle();
         },
       );
     });

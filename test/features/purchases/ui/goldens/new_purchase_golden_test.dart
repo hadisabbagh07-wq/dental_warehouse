@@ -91,8 +91,8 @@ void main() {
       await type(tester, field('اسم المورّد'), 'مستودع حلب');
       await addComposite(tester);
       await type(tester, field('الكمية'), '24');
-      await type(tester, field('تكلفة الوحدة'), '7150');
-      await type(tester, field('سعر الطبيب الجديد (اختياري)'), '11500');
+      await type(tester, field('تكلفة الوحدة'), '4500');
+      await type(tester, field('سعر الطبيب الجديد (اختياري)'), '6200');
       await show(tester, field('الكمية'), up: true);
       await tester.ensureVisible(find.text('المنتجات'));
       await shoot(tester, 'new_purchase_line_$theme');
@@ -110,7 +110,7 @@ void main() {
     await open(tester);
     await type(tester, field('اسم المورّد'), 'مستودع حلب');
     await addComposite(tester);
-    await type(tester, field('تكلفة الوحدة'), '7150');
+    await type(tester, field('تكلفة الوحدة'), '4500');
     await type(tester, field('سعر الطبيب الجديد (اختياري)'), '0');
     await tap(tester, save);
     await show(tester, field('تكلفة الوحدة'), up: true);

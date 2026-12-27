@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../helpers/customers_app.dart' show adminToken, settle;
 import '../../../../../helpers/invoices_app.dart';
 
-/// Debts on the Laravel invoices: "تسديد دين" on 498 (1,755,000 left),
+/// Debts on the Laravel invoices: "تسديد دين" on 498 (17,970 left),
 /// paying part, paying the whole remaining, paying more than is left (the
 /// server's message), a worker paying, the payment receipt, and a
 /// customer's account for the admin (customer 2: 500 past due, store
@@ -80,7 +80,7 @@ void main() {
 
   testWidgets('part of the debt, before the confirm', (tester) async {
     await openPayment(tester);
-    await type(tester, '500000');
+    await type(tester, '5000');
     await shoot(tester, 'debt_pay_part_light');
     await tap(tester, button('تسجيل الدفعة').last);
     await shoot(tester, 'debt_pay_confirm_light');
@@ -89,7 +89,7 @@ void main() {
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
     testWidgets('the receipt after part of the debt $theme', (tester) async {
       await openPayment(tester, dark: dark);
-      await type(tester, '500000');
+      await type(tester, '5000');
       await submit(tester);
       await shoot(tester, 'debt_receipt_part_$theme');
     });
@@ -119,7 +119,7 @@ void main() {
 
   testWidgets("more than the remaining: the server's message", (tester) async {
     await openPayment(tester);
-    await type(tester, '2000000');
+    await type(tester, '20000');
     await submit(tester);
     await shoot(tester, 'debt_pay_overpay_light');
   });
@@ -128,7 +128,7 @@ void main() {
     tester,
   ) async {
     await openPayment(tester);
-    await type(tester, '500000');
+    await type(tester, '5000');
     (sl<DebtsRepo>() as FakeSalesRepo).failure = const ApiError(
       ApiErrorType.permission,
       statusCode: 403,

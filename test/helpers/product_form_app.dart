@@ -74,9 +74,9 @@ Future<void> fillDentalProduct(
   await enterInForm(tester, 'اسم المنتج', 'كومبوزيت تجريبي A2');
   await tapInForm(tester, find.text('مستلزمات طب الأسنان'));
   await tapInForm(tester, find.text('حشوات وكومبوزيت'));
-  await enterInForm(tester, 'سعر التكلفة', '97500');
-  await enterInForm(tester, 'سعر الطبيب', '130000');
-  await enterInForm(tester, 'سعر الطالب', '111800');
+  await enterInForm(tester, 'سعر التكلفة', '1000');
+  await enterInForm(tester, 'سعر الطبيب', '1330');
+  await enterInForm(tester, 'سعر الطالب', '1140');
   await enterInForm(tester, 'رمز المنتج (اختياري)', code);
   await enterInForm(tester, 'الكمية الأولية (اختياري)', '40');
 }

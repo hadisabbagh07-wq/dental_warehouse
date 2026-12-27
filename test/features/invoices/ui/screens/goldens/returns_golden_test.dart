@@ -57,7 +57,7 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens the return of [id] from its page: 498 (4 sold, 1,755,000 of
+  /// Opens the return of [id] from its page: 498 (4 sold, 17,970 of
   /// debt) or 495 (2 sold, paid in full).
   Future<void> openReturn(
     WidgetTester tester, {

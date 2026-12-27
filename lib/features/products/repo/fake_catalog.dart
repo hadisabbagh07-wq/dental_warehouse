@@ -8,11 +8,12 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 /// runs and tests: a dental main category (8 subcategories, 60 products)
 /// and a pharmacy main category (3 subcategories, 7 products), plus 2
 /// inactive products the app must hide. Plausible names and prices, not a
-/// real price list. Fake data may compute: SYP = USD × [fakeUsdToSyp].
+/// real price list. Fake data may compute: SYP = USD × [fakeUsdToSyp],
+/// rounded to the nearest 10 like the server's.
 ///
 /// The main categories carry the fixed keys (`dental`, `pharmacists`),
 /// so the price names follow `KPriceLabels`; subcategories have no key.
-const fakeUsdToSyp = 13000;
+const fakeUsdToSyp = 133;
 
 const fakeDentalCategoryId = 100;
 const fakePharmacyCategoryId = 200;
@@ -1040,13 +1041,19 @@ final List<ProductModel> fakeCatalog = List.unmodifiable([
 ]);
 
 /// A USD amount given in cents, in both currencies.
-MoneyPair fakePair(int usdCents) => MoneyPair(
-  usd: MoneyValue(usdCents * (MoneyValue.scale ~/ 100), Currency.usd),
-  syp: MoneyValue(
-    usdCents * (fakeUsdToSyp ~/ 100) * MoneyValue.scale,
-    Currency.syp,
-  ),
-);
+MoneyPair fakePair(int usdCents) {
+  final usd = usdCents * (MoneyValue.scale ~/ 100);
+  return MoneyPair(
+    usd: MoneyValue(usd, Currency.usd),
+    syp: MoneyValue(fakeSypUnits(usd), Currency.syp),
+  );
+}
+
+/// The SYP units of [usdUnits] at [rate], to the nearest 10 SYP.
+int fakeSypUnits(int usdUnits, {int rate = fakeUsdToSyp}) {
+  const ten = 10 * MoneyValue.scale;
+  return (usdUnits * rate + ten ~/ 2) ~/ ten * ten;
+}
 
 ProductModel _p(
   int id,

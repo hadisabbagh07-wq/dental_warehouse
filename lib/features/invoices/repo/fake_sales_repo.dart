@@ -982,13 +982,10 @@ final class FakeSalesRepo
   static int _side(MoneyPair pair, Currency currency) =>
       pair.inCurrency(currency).units;
 
-  /// [units] of [currency] as a pair: SYP in whole lira, USD to 4
+  /// [units] of [currency] as a pair: SYP to the nearest 10, USD to 4
   /// decimals.
   MoneyPair _pairFrom(int units, Currency currency) => switch (currency) {
-    Currency.usd => _pair(
-      units,
-      (units * usdToSyp / MoneyValue.scale).round() * MoneyValue.scale,
-    ),
+    Currency.usd => _pair(units, fakeSypUnits(units, rate: usdToSyp)),
     Currency.syp => _pair((units / usdToSyp).round(), units),
   };
 

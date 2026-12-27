@@ -425,13 +425,20 @@ class _ProductList extends StatelessWidget {
             }
             final p = products[index];
             final open = onOpen;
-            return CatalogProductCardWidget(
-              product: p,
-              currency: currency,
-              // The same tint as on the details page.
-              tintIndex: p.category.id,
-              onTap: open == null ? null : () => open(p.id),
-              action: CartQuantityWidget(product: p, enabled: state.fromServer),
+            return BlocSelector<CatalogCartCubit, CatalogCartState, bool>(
+              selector: (cart) => cart.soldOut.contains(p.id),
+              builder: (_, soldOut) => CatalogProductCardWidget(
+                product: p,
+                currency: currency,
+                // The same tint as on the details page.
+                tintIndex: p.category.id,
+                onTap: open == null ? null : () => open(p.id),
+                action: CartQuantityWidget(
+                  product: p,
+                  enabled: state.fromServer,
+                ),
+                soldOut: soldOut,
+              ),
             );
           },
         ),

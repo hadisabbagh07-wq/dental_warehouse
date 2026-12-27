@@ -42,6 +42,10 @@ sealed class SaleDraftState with _$SaleDraftState {
     /// The last change the server refused, and what it was.
     ApiError? error,
     SaleAction? failedAction,
+
+    /// Products the server refused more of because nothing is left, until
+    /// their quantity changes or the draft is read again.
+    @Default(<int>{}) Set<int> soldOut,
   }) = SaleDraftReady;
 
   const new _();

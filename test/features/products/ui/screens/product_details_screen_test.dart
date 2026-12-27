@@ -56,9 +56,9 @@ void main() {
     );
     expect(find.text('لا توجد صورة'), findsOneWidget);
     expect(find.text('سعر الطالب'), findsOneWidget);
-    expect(find.text('520,000 ل.س'), findsOneWidget);
+    expect(find.text('5,320 ل.س'), findsOneWidget);
     expect(find.text('سعر الطبيب'), findsOneWidget);
-    expect(find.text('585,000 ل.س'), findsOneWidget);
+    expect(find.text('5,990 ل.س'), findsOneWidget);
     expect(find.byType(TierPriceCardWidget), findsNWidgets(2));
     final texts = _allText(tester);
     expect(texts, isNot(contains('سعر التكلفة')));
@@ -72,9 +72,9 @@ void main() {
   ) async {
     await pumpCatalogApp(tester, location: '/products/63');
     expect(find.text('سعر الصيدلي'), findsOneWidget);
-    expect(find.text('18,200 ل.س'), findsOneWidget);
+    expect(find.text('190 ل.س'), findsOneWidget);
     expect(find.text('سعر العموم'), findsOneWidget);
-    expect(find.text('22,750 ل.س'), findsOneWidget);
+    expect(find.text('230 ل.س'), findsOneWidget);
     expect(find.text('سعر الطالب'), findsNothing);
     await _scrollTo(tester, find.text('مضاد حيوي واسع الطيف'));
     expect(find.text('الوصف'), findsOneWidget);

@@ -98,7 +98,7 @@ void main() {
       'name': 'منتج',
       'product_code': 'X-9',
       'stock_quantity': 3,
-      'price': {'tier': 'first', 'tier_label': 'x', 'usd': 1, 'syp': 13000},
+      'price': {'tier': 'first', 'tier_label': 'x', 'usd': 1, 'syp': 130},
     });
     final c = build()
       ..addProduct(SearchOnlyHit(item))

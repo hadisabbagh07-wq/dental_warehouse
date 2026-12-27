@@ -118,7 +118,7 @@ final class FakeLaravelPurchases implements HttpClientAdapter {
 
   /// Adds the cost amounts Laravel sends to admins.
   static Object? _withCosts(Object? json) {
-    const money = {'usd': 160, 'syp': 2080000};
+    const money = {'usd': 160, 'syp': 21280};
     Map<String, Object?> purchase(Map<String, Object?> p) => {
       ...p,
       'total': money,

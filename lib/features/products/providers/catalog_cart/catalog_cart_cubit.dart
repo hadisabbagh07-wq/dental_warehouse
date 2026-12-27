@@ -64,6 +64,20 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     _sending = false;
   }
 
+  /// The seller tapped the grey "+" of a product with no stock: say why.
+  void tellSoldOut() {
+    // The same notice twice in a row must be told twice.
+    _emit(state.copyWith(notice: null));
+    _emit(
+      state.copyWith(
+        notice: const CatalogCartNotice.refused(
+          ApiError(ApiErrorType.validation, code: ApiCodes.soldOut),
+          SaleAction.add,
+        ),
+      ),
+    );
+  }
+
   /// What the seller tapped, by id: the name for the "added" notice and the
   /// price a new line starts on.
   final _products = <int, ProductModel>{};
@@ -166,10 +180,12 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
 
   static CatalogCartState _follow(CatalogCartState cart, SaleDraftState sale) =>
       switch (sale) {
-        SaleDraftReady(:final invoice, :final offline) => cart.copyWith(
-          invoice: invoice,
-          draftOffline: offline,
-        ),
+        SaleDraftReady(:final invoice, :final offline, :final soldOut) =>
+          cart.copyWith(
+            invoice: invoice,
+            draftOffline: offline,
+            soldOut: soldOut,
+          ),
         SaleDraftFailure(:final error) => cart.copyWith(
           invoice: null,
           draftOffline: error.isOffline,

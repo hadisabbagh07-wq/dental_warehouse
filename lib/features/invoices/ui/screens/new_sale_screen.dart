@@ -422,6 +422,7 @@ class _SaleBodyState extends State<_SaleBody> {
               item: item,
               currency: currency,
               enabled: editable,
+              soldOut: s.soldOut.contains(item.productId),
               onQuantity: (q) => unawaited(cubit.setQuantity(item.id, q)),
               onPrice: canEditPrices ? (p) => _setPrice(item, p) : null,
               onRemove: () => unawaited(cubit.removeItem(item.id)),

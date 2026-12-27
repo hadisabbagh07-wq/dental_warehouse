@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,9 +56,9 @@ void main() {
     await settle(tester);
     expect(find.text('الفاتورة فارغة'), findsNothing);
     expect(sale(tester).invoice.items.single.productId, 1);
-    // Walk-in: the first price, 45 USD = 585,000 SYP, from the server.
+    // Walk-in: the first price, 45 USD = 5,990 SYP, from the server.
     expect(
-      find.textContaining('585,000', findRichText: true),
+      find.textContaining('5,990', findRichText: true),
       findsAtLeastNWidgets(2),
     );
     expect(saveButton(), findsOneWidget);
@@ -103,7 +104,7 @@ void main() {
         PriceTier.first,
       ]);
       expect(
-        find.textContaining('520,000', findRichText: true),
+        find.textContaining('5,320', findRichText: true),
         findsAtLeastNWidgets(1),
       );
     });
@@ -157,13 +158,13 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await settle(tester);
-    await tester.enterText(find.byType(EditableText).last, '500,000');
+    await tester.enterText(find.byType(EditableText).last, '5,000');
     await tester.tap(find.text('اعتماد السعر'));
     await settle(tester);
     expect(find.text('تعديل السعر غير متاح لحسابك حالياً'), findsOneWidget);
     expect(
       sale(tester).invoice.items.single.adjustedUnitPrice.syp,
-      MoneyValue.parse(585000, Currency.syp),
+      MoneyValue.parse(5990, Currency.syp),
     );
   });
 
@@ -174,12 +175,12 @@ void main() {
       await seedSale(tester, items: [(1, 1)]);
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await settle(tester);
-      await tester.enterText(find.byType(EditableText).last, '600,000');
+      await tester.enterText(find.byType(EditableText).last, '6,000');
       await tester.tap(find.text('اعتماد السعر'));
       await settle(tester);
       expect(
         sale(tester).invoice.items.single.adjustedUnitPrice.syp,
-        MoneyValue.parse(600000, Currency.syp),
+        MoneyValue.parse(6000, Currency.syp),
       );
       // The server sends no list price to admins, so the line is not marked
       // "سعر معدّل".
@@ -199,17 +200,17 @@ void main() {
       'the field and sends nothing', (tester) async {
     await pumpSaleApp(tester, token: adminToken);
     await seedSale(tester, items: [(1, 1)]);
-    // "طبيب" list price 585,000; 400,000 is 31.6% below.
-    await typePrice(tester, '400,000');
+    // "طبيب" list price 5,990; 4,000 is 33.2% below.
+    await typePrice(tester, '4,000');
     expect(find.text('خصم كبير'), findsOneWidget);
-    expect(find.text('السعر الجديد أقل من سعر الطبيب بـ 31%.'), findsOneWidget);
+    expect(find.text('السعر الجديد أقل من سعر الطبيب بـ 33%.'), findsOneWidget);
     await tester.tap(find.text('تعديل'));
     await settle(tester);
     expect(find.text('خصم كبير'), findsNothing);
     expect(find.text('اعتماد السعر'), findsOneWidget);
     expect(
       sale(tester).invoice.items.single.adjustedUnitPrice.syp,
-      MoneyValue.parse(585000, Currency.syp),
+      MoneyValue.parse(5990, Currency.syp),
     );
   });
 
@@ -218,24 +219,24 @@ void main() {
   ) async {
     await pumpSaleApp(tester, token: adminToken);
     await seedSale(tester, items: [(1, 1)]);
-    await typePrice(tester, '400,000');
+    await typePrice(tester, '4,000');
     await tester.tap(find.text('تأكيد السعر'));
     await settle(tester);
     expect(find.text('اعتماد السعر'), findsNothing);
     expect(
       sale(tester).invoice.items.single.adjustedUnitPrice.syp,
-      MoneyValue.parse(400000, Currency.syp),
+      MoneyValue.parse(4000, Currency.syp),
     );
   });
 
   testWidgets('25% or less below: no warning', (tester) async {
     await pumpSaleApp(tester, token: adminToken);
     await seedSale(tester, items: [(1, 1)]);
-    await typePrice(tester, '438,750');
+    await typePrice(tester, '4,493');
     expect(find.text('خصم كبير'), findsNothing);
     expect(
       sale(tester).invoice.items.single.adjustedUnitPrice.syp,
-      MoneyValue.parse(438750, Currency.syp),
+      MoneyValue.parse(4493, Currency.syp),
     );
   });
 
@@ -257,35 +258,33 @@ void main() {
     testWidgets('below it: the lowest price and only "تعديل"; nothing is '
         'sent', (tester) async {
       await open(tester);
-      await typePrice(tester, '526,499');
+      await typePrice(tester, '5,389');
       expect(find.text('السعر أقل من المسموح'), findsOneWidget);
       expect(
-        find.text(
-          'أقصى خصم على سعر الطبيب هو 10%، وأقل سعر مسموح 526,500 ل.س.',
-        ),
+        find.text('أقصى خصم على سعر الطبيب هو 10%، وأقل سعر مسموح 5,390 ل.س.'),
         findsOneWidget,
       );
       expect(find.text('تأكيد السعر'), findsNothing);
       await tester.tap(find.text('تعديل'));
       await settle(tester);
       expect(find.text('اعتماد السعر'), findsOneWidget);
-      expect(price(tester), MoneyValue.parse(585000, Currency.syp));
+      expect(price(tester), MoneyValue.parse(5990, Currency.syp));
     });
 
     testWidgets('exactly the lowest price is sent at once', (tester) async {
       await open(tester);
-      await typePrice(tester, '526,500');
+      await typePrice(tester, '5,390');
       expect(find.text('السعر أقل من المسموح'), findsNothing);
-      expect(price(tester), MoneyValue.parse(526500, Currency.syp));
+      expect(price(tester), MoneyValue.parse(5390, Currency.syp));
     });
 
     testWidgets('the product cannot be read: the server refuses and its '
         'message shows', (tester) async {
       final app = await open(tester);
       app.lookup.failure = const ApiError(ApiErrorType.network);
-      await typePrice(tester, '500,000');
+      await typePrice(tester, '5,000');
       expect(find.textContaining('أقل سعر مسموح للمنتج'), findsOneWidget);
-      expect(price(tester), MoneyValue.parse(585000, Currency.syp));
+      expect(price(tester), MoneyValue.parse(5990, Currency.syp));
     });
   });
 
@@ -295,11 +294,11 @@ void main() {
     final app = await pumpSaleApp(tester, token: adminToken);
     await seedSale(tester, items: [(1, 1)]);
     app.lookup.failure = const ApiError(ApiErrorType.network);
-    await typePrice(tester, '400,000');
+    await typePrice(tester, '4,000');
     expect(find.text('خصم كبير'), findsNothing);
     expect(
       sale(tester).invoice.items.single.adjustedUnitPrice.syp,
-      MoneyValue.parse(400000, Currency.syp),
+      MoneyValue.parse(4000, Currency.syp),
     );
   });
 
@@ -333,6 +332,31 @@ void main() {
     await settle(tester);
     expect(find.text('الكمية أكثر من المتوفر الآن'), findsOneWidget);
     expect(sale(tester).invoice.items, isEmpty);
+  });
+
+  testWidgets('nothing left: the line says "نفدت الكمية" and "+" is off', (
+    tester,
+  ) async {
+    final app = await pumpSaleApp(tester);
+    await seedSale(tester, items: [(1, app.sales.stockOf(1))]);
+    app.lookup.soldOut.add(1);
+    await tester.tap(find.byTooltip('زيادة الكمية'));
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byType(SaleLineWidget),
+        matching: find.text('نفدت الكمية'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('الكمية أكثر من المتوفر الآن'), findsNothing);
+    final stepper = tester.widget<QuantityStepper>(
+      find.byType(QuantityStepper),
+    );
+    expect(stepper.max, stepper.value);
+    await tester.tap(find.byTooltip('إنقاص الكمية'));
+    await settle(tester);
+    expect(find.text('نفدت الكمية'), findsNothing);
   });
 
   testWidgets('offline: read-only until retry reaches the server', (

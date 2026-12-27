@@ -47,8 +47,8 @@ void main() {
     tester,
   ) async {
     final app = await openSheet(tester);
-    // Walk-in, first price: 2 × 585,000 + 585,000 = 1,755,000 SYP.
-    expect(find.textContaining('1,755,000', findRichText: true), findsWidgets);
+    // Walk-in, first price: 2 × 5,990 + 5,990 = 17,970 SYP.
+    expect(find.textContaining('17,970', findRichText: true), findsWidgets);
     await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.text('مبيعات'), findsOneWidget);
@@ -182,17 +182,14 @@ void main() {
       await seedSale(tester, items: [(1, 2)]);
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await settle(tester);
-      await tester.enterText(find.byType(EditableText).last, '600000');
+      await tester.enterText(find.byType(EditableText).last, '6000');
       await tester.tap(find.text('اعتماد السعر'));
       await settle(tester);
       await tap(tester, _button('حفظ وطباعة'));
       await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
       // Admins get no list prices, so nothing "before the discount".
       expect(find.textContaining('قبل الخصم'), findsNothing);
-      expect(
-        find.textContaining('1,200,000', findRichText: true),
-        findsWidgets,
-      );
+      expect(find.textContaining('12,000', findRichText: true), findsWidgets);
       expect(find.textContaining('معدّل'), findsNothing);
     },
   );

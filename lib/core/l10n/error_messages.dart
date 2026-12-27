@@ -40,6 +40,7 @@ extension ErrorMessages on AppLocalizations {
   String errorMessage(ApiError error) => switch (error) {
     ApiError(code: ApiCodes.dashboardOnly) => dashboardOnlyAccount,
     ApiError(code: ApiCodes.accountDisabled) => accountDisabled,
+    ApiError(code: ApiCodes.soldOut) => soldOut,
     ApiError(code: ApiCodes.invoiceEditForbidden) => invoiceEditForbidden,
     ApiError(type: ApiErrorType.network) => noConnectionTryAgain,
     ApiError(type: ApiErrorType.timeout || ApiErrorType.server) => serverError,

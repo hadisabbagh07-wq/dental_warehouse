@@ -69,7 +69,7 @@ void main() {
 
   MoneyValue syp(int whole) => MoneyValue.parse(whole, Currency.syp);
 
-  // 498: partly paid (1,755,000 left). 500: a debt. 497: paid (another
+  // 498: partly paid (17,970 left). 500: a debt. 497: paid (another
   // seller's). 502: paid, walk-in. 496: cancelled.
   test('load: a partly paid invoice allows both, starts on "مدفوعة" with '
       'the exact remaining', () async {
@@ -85,7 +85,7 @@ void main() {
       PaymentStatusChange.paid,
       PaymentStatusChange.unpaid,
     ]);
-    expect(s.dueAmount, syp(1755000));
+    expect(s.dueAmount, syp(17970));
     expect(s.method, PaymentMethod.cash);
     expect(s.canSubmit, isTrue);
   });

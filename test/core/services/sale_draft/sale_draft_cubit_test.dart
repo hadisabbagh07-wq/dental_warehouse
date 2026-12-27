@@ -21,6 +21,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../features/invoices/repo/sales_contract_test.dart'
     show admin, worker;
+import '../../../helpers/catalog_app.dart' show ScriptedCatalogRepo;
 import '../../../helpers/fake_caching_services.dart';
 
 CustomerModel _customer(int id) =>
@@ -222,6 +223,61 @@ void main() {
     });
   });
 
+  group('nothing left in stock', () {
+    late ScriptedCatalogRepo catalog;
+
+    Future<SaleDraftCubit> withAllOfProduct1() async {
+      catalog = ScriptedCatalogRepo(FakeCatalogRepo(latency: Duration.zero));
+      final cubit = SaleDraftCubit(
+        server,
+        ids,
+        userId: user.id.value,
+        catalog: catalog,
+      );
+      await cubit.start();
+      await cubit.addProduct(1, quantity: server.stockOf(1));
+      catalog.soldOut.add(1);
+      return cubit;
+    }
+
+    test('one more is refused as sold out, until one is given back', () async {
+      final cubit = await withAllOfProduct1();
+      final line = ready(cubit).invoice.items.single;
+      await cubit.addProduct(1);
+      expect(ready(cubit).error?.code, ApiCodes.soldOut);
+      expect(ready(cubit).failedAction, SaleAction.quantity);
+      expect(ready(cubit).soldOut, {1});
+      expect(ready(cubit).invoice.items.single.quantity, line.quantity);
+      await cubit.addProduct(2);
+      expect(ready(cubit).soldOut, {1}, reason: 'another product');
+      await cubit.setQuantity(line.id, line.quantity - 1);
+      expect(ready(cubit).soldOut, isEmpty);
+    });
+
+    test('a scanned barcode too; reading the draft again forgets it', () async {
+      final cubit = await withAllOfProduct1();
+      await cubit.scan('6291000000013');
+      expect(ready(cubit).error?.code, ApiCodes.soldOut);
+      expect(ready(cubit).soldOut, {1});
+      await cubit.reload();
+      expect(ready(cubit).soldOut, isEmpty);
+    });
+
+    test('some left, or the product cannot be read: '
+        'the usual refusal', () async {
+      final cubit = await withAllOfProduct1();
+      catalog.soldOut.clear();
+      await cubit.addProduct(1);
+      expect(ready(cubit).error?.code, ApiCodes.insufficientStock);
+      catalog
+        ..soldOut.add(1)
+        ..failure = const ApiError(ApiErrorType.network);
+      await cubit.addProduct(1);
+      expect(ready(cubit).error?.code, ApiCodes.insufficientStock);
+      expect(ready(cubit).soldOut, isEmpty);
+    });
+  });
+
   group('the price of a line', () {
     test('a customer change never sends price_tier: the server would '
         'move every line to it', () async {
@@ -301,7 +357,7 @@ void main() {
       await cubit.start();
       await cubit.addProduct(1);
       final item = ready(cubit).invoice.items.single;
-      await cubit.setPrice(item.id, MoneyValue.parse(500000, Currency.syp));
+      await cubit.setPrice(item.id, MoneyValue.parse(5000, Currency.syp));
       final s = ready(cubit);
       expect(s.error?.type, ApiErrorType.permission);
       expect(s.failedAction, SaleAction.price);
@@ -314,11 +370,11 @@ void main() {
       await cubit.start();
       await cubit.addProduct(1);
       final item = ready(cubit).invoice.items.single;
-      await cubit.setPrice(item.id, MoneyValue.parse(500000, Currency.syp));
+      await cubit.setPrice(item.id, MoneyValue.parse(5000, Currency.syp));
       final edited = ready(cubit).invoice.items.single;
       expect(
         edited.adjustedUnitPrice.syp,
-        MoneyValue.parse(500000, Currency.syp),
+        MoneyValue.parse(5000, Currency.syp),
       );
       expect(ready(cubit).error, isNull);
     });
@@ -341,15 +397,15 @@ void main() {
       await cubit.start();
       await cubit.addProduct(1);
       final item = ready(cubit).invoice.items.single;
-      // Product 1 on "طبيب" (first): 585,000 ل.س.
+      // Product 1 on "طبيب" (first): 5,990 ل.س.
       expect(
-        await cubit.priceWarningFor(item, syp(400000)),
-        const LargeDiscount(31),
+        await cubit.priceWarningFor(item, syp(4000)),
+        const LargeDiscount(33),
       );
-      expect(await cubit.priceWarningFor(item, syp(450000)), isNull);
-      expect(await cubit.priceWarningFor(item, syp(438750)), isNull);
+      expect(await cubit.priceWarningFor(item, syp(4500)), isNull);
+      expect(await cubit.priceWarningFor(item, syp(4493)), isNull);
       expect(
-        await cubit.priceWarningFor(item, syp(438740)),
+        await cubit.priceWarningFor(item, syp(4492)),
         const LargeDiscount(25),
       );
       expect(

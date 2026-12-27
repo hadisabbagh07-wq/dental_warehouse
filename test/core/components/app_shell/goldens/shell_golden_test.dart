@@ -83,4 +83,31 @@ void main() {
       );
     });
   }
+
+  for (final (name, scale) in [('light', 1.0), ('text130', 1.3)]) {
+    testWidgets('the last seller above the navigation bar $name', (
+      tester,
+    ) async {
+      tester.usePhoneScreen();
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final app = testScope(
+        auth: AuthHarness(token: 'fake-token-2'),
+        themeMode: ThemeMode.light,
+        child: const App(),
+      );
+      sl.registerSingleton<DailySalesRepo>(
+        ScriptedDailySalesRepo(Success(dailySalesExample(admin: true))),
+      );
+      await tester.pumpWidget(app);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(App),
+        matchesGoldenFile('home_sellers_end_$name.png'),
+      );
+    });
+  }
 }

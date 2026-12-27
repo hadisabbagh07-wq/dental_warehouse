@@ -61,7 +61,7 @@ void main() {
     if (lowerFirstPrice) {
       await tester.tap(find.byIcon(Icons.edit_outlined).first);
       await settle(tester);
-      await tester.enterText(find.byType(EditableText).last, '560000');
+      await tester.enterText(find.byType(EditableText).last, '5600');
       await tester.tap(find.text('اعتماد السعر'));
       await settle(tester);
     }
