@@ -40,9 +40,12 @@ sealed class DebtPaymentState with _$DebtPaymentState {
   }) = DebtPaymentReady;
 
   /// The server recorded [payment]; [invoice] is the invoice read again
-  /// after it (null when that read failed).
-  const factory done({required PaymentModel payment, InvoiceModel? invoice}) =
-      DebtPaymentDone;
+  /// after it (null when that read failed), [customerName] who paid.
+  const factory done({
+    required PaymentModel payment,
+    InvoiceModel? invoice,
+    String? customerName,
+  }) = DebtPaymentDone;
 }
 
 extension DebtPaymentReadyX on DebtPaymentReady {

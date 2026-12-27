@@ -3,6 +3,7 @@ library;
 
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/services/printing/print_result.dart';
 import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
@@ -94,6 +95,27 @@ void main() {
     );
     await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
     await shoot(tester, 'receipt_printer_set_light');
+  });
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('a failed print after the sale $theme', (tester) async {
+      final app = await openSheet(tester, dark: dark);
+      await app.harness.printerStore.save(
+        const PrinterSettings(usb: counterPrinter),
+      );
+      app.harness.printer.result = const PrintFailed(PrintFailure.outOfPaper);
+      await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
+      await shoot(tester, 'receipt_print_failed_$theme');
+    });
+  }
+
+  testWidgets('"حفظ فقط" with a printer: nothing printed yet', (tester) async {
+    final app = await openSheet(tester);
+    await app.harness.printerStore.save(
+      const PrinterSettings(usb: counterPrinter),
+    );
+    await tap(tester, button('حفظ فقط'));
+    await shoot(tester, 'receipt_saved_only_light');
   });
 
   testWidgets('receipt with a lowered price, totals', (tester) async {

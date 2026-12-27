@@ -31,6 +31,8 @@ class ReceiptWidget extends StatelessWidget {
     final total = i.totals.adjusted.inCurrency(currency);
     // Debts are kept in USD: the remaining debt always prints in dollars.
     final due = i.payment.due.inCurrency(Currency.usd);
+    // A replaced invoice owes nothing: its balance moved to the new one.
+    final owes = !due.isZero && i.status != InvoiceStatus.replaced;
     final isReturn =
         i.reissue.replaces != null &&
         i.reissue.reason == ReissueReason.returned;
@@ -61,7 +63,7 @@ class ReceiptWidget extends StatelessWidget {
           rows: [
             (label: l10n.receiptSum, amount: total, strong: false),
             (label: l10n.receiptNet, amount: total, strong: true),
-            if (!due.isZero) ...[
+            if (owes) ...[
               (
                 label: l10n.receiptPaid,
                 amount: i.payment.paid.inCurrency(currency),

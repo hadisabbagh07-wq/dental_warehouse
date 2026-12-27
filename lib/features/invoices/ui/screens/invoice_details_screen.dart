@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
+import 'package:dental_warehouse/core/components/side_by_side.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
@@ -23,6 +24,7 @@ import 'package:dental_warehouse/features/invoices/providers/invoice_details/inv
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_state.dart';
 import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_state.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/payment_receipt_screen.dart';
+import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_amounts_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_lines_card_widget.dart';
@@ -184,6 +186,22 @@ class _Details extends StatelessWidget {
     if (changed ?? false) unawaited(cubit.refresh());
   }
 
+  /// Opens the receipt of [invoice], which prints again.
+  static void _reprint(BuildContext context, InvoiceModel invoice) {
+    final receipt = (
+      invoice: invoice,
+      currency: invoice.receiptCurrency,
+      reason: ReceiptReason.reprint,
+    );
+    unawaited(
+      context.pushNamed<Object?>(
+        Routes.saleReceiptName,
+        pathParameters: {'id': '${invoice.id}'},
+        extra: receipt,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -200,6 +218,28 @@ class _Details extends StatelessWidget {
     final canReturn = user?.can(Permission.createReturn) ?? false;
     final canPay = user?.can(Permission.recordPayment) ?? false;
     final canChangeStatus = user?.can(Permission.changePaymentStatus) ?? false;
+    // Not while a return is pending: it changes what is owed.
+    final statusButton =
+        canChangeStatus &&
+            state.pending == null &&
+            (i.paymentStatusChanges.isNotEmpty || i.debtNeedsCustomer)
+        ? AppButton(
+            label: l10n.paymentStatusAction,
+            icon: Icons.published_with_changes_rounded,
+            variant: AppButtonVariant.secondary,
+            expand: true,
+            onPressed: () => unawaited(_openStatus(context, i.id)),
+          )
+        : null;
+    final printButton = i.hasReceipt
+        ? AppButton(
+            label: l10n.reprintReceipt,
+            icon: Icons.print_outlined,
+            variant: AppButtonVariant.secondary,
+            expand: true,
+            onPressed: () => _reprint(context, i),
+          )
+        : null;
 
     return RefreshIndicator(
       onRefresh: cubit.refresh,
@@ -287,18 +327,9 @@ class _Details extends StatelessWidget {
               onPressed: () => unawaited(_openPayment(context, i.id)),
             ),
           ],
-          // Same rule: a pending return changes what is owed.
-          if (canChangeStatus &&
-              state.pending == null &&
-              (i.paymentStatusChanges.isNotEmpty || i.debtNeedsCustomer)) ...[
+          if (statusButton != null || printButton != null) ...[
             const SizedBox(height: KSpacing.s12),
-            AppButton(
-              label: l10n.paymentStatusAction,
-              icon: Icons.published_with_changes_rounded,
-              variant: AppButtonVariant.secondary,
-              expand: true,
-              onPressed: () => unawaited(_openStatus(context, i.id)),
-            ),
+            SideBySide(children: [?statusButton, ?printButton]),
           ],
           const SizedBox(height: KSpacing.s16),
           InvoiceAmountsCardWidget(

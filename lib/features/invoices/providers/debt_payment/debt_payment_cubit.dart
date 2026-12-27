@@ -124,7 +124,13 @@ class DebtPaymentCubit extends Cubit<DebtPaymentState> {
         // The new remaining comes from the server: read the invoice again.
         final fresh = await _reader.invoice(id);
         if (isClosed) return;
-        emit(DebtPaymentState.done(payment: data, invoice: fresh.dataOrNull));
+        emit(
+          DebtPaymentState.done(
+            payment: data,
+            invoice: fresh.dataOrNull,
+            customerName: s.invoice.customer?.name,
+          ),
+        );
     }
   }
 }

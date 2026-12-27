@@ -48,7 +48,11 @@ class DebtPaymentScreen extends StatelessWidget {
       listenWhen: (_, s) => s is DebtPaymentDone,
       listener: (context, s) {
         final done = s as DebtPaymentDone;
-        final receipt = (payment: done.payment, invoice: done.invoice);
+        final receipt = (
+          payment: done.payment,
+          invoice: done.invoice,
+          customerName: done.customerName,
+        );
         if (context.canPop()) {
           context.pop(receipt);
         } else {

@@ -97,6 +97,7 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
     const formatter = MoneyFormatter();
     const gap = SizedBox(height: KSpacing.s16);
     final idle = !s.saving;
+    final canSave = s.canSave(invoice) && !draftState.offline;
 
     return AppBottomSheet(
       title: l10n.paymentSheetTitle,
@@ -108,9 +109,17 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
           },
           icon: Icons.print_outlined,
           expand: true,
-          isLoading: s.saving,
-          onPressed: s.canSave(invoice) && !draftState.offline
-              ? () => unawaited(checkout.save(invoice))
+          isLoading: s.saving && s.printAfter,
+          onPressed: canSave ? () => unawaited(checkout.save(invoice)) : null,
+        ),
+        AppButton(
+          label: l10n.saveOnly,
+          icon: Icons.check_rounded,
+          variant: AppButtonVariant.secondary,
+          expand: true,
+          isLoading: s.saving && !s.printAfter,
+          onPressed: canSave
+              ? () => unawaited(checkout.save(invoice, print: false))
               : null,
         ),
       ],

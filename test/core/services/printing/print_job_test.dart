@@ -64,6 +64,19 @@ void main() {
     expect(paid('card'), isFalse);
   });
 
+  test('printing again never opens the drawer', () {
+    final sold = InvoicePrintJob(invoice: _invoice(), currency: Currency.syp);
+    expect(sold.asReprint().tookCash, isFalse);
+    final paid = PaymentPrintJob(
+      payment: _payment('cash'),
+      invoice: null,
+      customerName: 'د. ليلى',
+    ).asReprint();
+    expect(paid.tookCash, isFalse);
+    expect(paid.customerName, 'د. ليلى');
+    expect(const TestPagePrintJob().asReprint(), const TestPagePrintJob());
+  });
+
   test('a test page never opens the drawer', () {
     expect(const TestPagePrintJob().tookCash, isFalse);
   });

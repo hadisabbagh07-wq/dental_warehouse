@@ -113,6 +113,9 @@ class _SaleViewState extends State<_SaleView> {
       await _showReceipt((
         invoice: saved,
         currency: checkout.state.receiptCurrency,
+        reason: checkout.state.printAfter
+            ? ReceiptReason.savedAndPrint
+            : ReceiptReason.savedOnly,
       ));
     } else if (checkout.state.error?.code == ApiCodes.draftNotFound) {
       // The sheet closed because the server no longer has the draft.

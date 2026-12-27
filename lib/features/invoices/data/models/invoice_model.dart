@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
@@ -82,6 +83,18 @@ final class InvoiceModel {
   final DateTime? createdAt;
 
   bool get isDraft => status == InvoiceStatus.draft;
+
+  /// Whether it has a receipt: not a draft, and not a cancelled invoice.
+  bool get hasReceipt =>
+      status == InvoiceStatus.finalized || status == InvoiceStatus.replaced;
+
+  /// The currency a reprint shows, as on the first receipt: USD while a
+  /// debt is left (debts are kept in USD), else the one it was paid in.
+  Currency get receiptCurrency {
+    final paid = payments.where((p) => !p.isVoided).lastOrNull;
+    final owes = status == InvoiceStatus.finalized && !payment.due.usd.isZero;
+    return owes || paid == null ? Currency.usd : paid.currency.currency;
+  }
 
   InvoiceModel withItems(List<InvoiceItemModel> items) => InvoiceModel(
     id: id,

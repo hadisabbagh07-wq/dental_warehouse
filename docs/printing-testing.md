@@ -42,8 +42,17 @@ Counter phone: Xiaomi Redmi Note 11 Pro, Android 13, MIUI 14.0.3.
 Rows 8 and 9 depend on what the printer reports. A printer that reports
 nothing may show "الطابعة لا تستجيب", or no error at all.
 
-The cash drawer opens only after a cash sale, so it is tested once the sale
-prints.
+## 3. Printing a sale
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Sell something in cash, then "حفظ مدفوعة كاملة وطباعة" | The receipt opens and prints by itself, once |
+| 2 | "إعادة الطباعة" on that receipt | A second copy |
+| 3 | Sell again with "حفظ فقط" | Nothing prints until "طباعة" |
+| 4 | Pull the cable out, then "حفظ وطباعة" | "الفاتورة محفوظة. الطابعة غير موصولة…" Plug it in, then "إعادة المحاولة": it prints, and there is still one invoice in the list |
+| 5 | الفواتير ← any invoice ← "إعادة الطباعة" | The same receipt |
+| 6 | As an admin, "تسديد دين" on a debt | The payment receipt prints: customer, amount, what is left, no payment method |
+| 7 | With the cash drawer on, repeat rows 1, 2 and 5 | The drawer opens on row 1 only |
 
 ## If something is wrong
 
