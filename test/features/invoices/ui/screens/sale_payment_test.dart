@@ -275,9 +275,63 @@ void main() {
     testWidgets('not shown once a printer is set', (tester) async {
       await receipt(tester, printerSet: true);
       expect(find.text(ask), findsNothing);
-      expect(_button('طباعة'), findsOneWidget);
-      // Until the sale prints, the PDF stays within reach.
       expect(_button('مشاركة PDF'), findsOneWidget);
+    });
+  });
+
+  group('a printer is set', () {
+    Future<SaleApp> sheet(WidgetTester tester) async {
+      final app = await openSheet(tester);
+      await app.harness.printerStore.save(
+        const PrinterSettings(usb: counterPrinter),
+      );
+      return app;
+    }
+
+    testWidgets('"حفظ وطباعة" saves, then prints once', (tester) async {
+      final app = await sheet(tester);
+      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      final job = app.harness.printer.jobs.single as InvoicePrintJob;
+      expect(job.tookCash, isTrue);
+      expect(job.invoice.isDraft, isFalse);
+      expect(find.text('أُرسل الإيصال إلى الطابعة'), findsOneWidget);
+      // A second copy is one tap away.
+      await tap(tester, _button('إعادة الطباعة'));
+      expect(app.harness.printer.jobs.last.tookCash, isFalse);
+    });
+
+    testWidgets('"حفظ فقط" saves and prints nothing until asked', (
+      tester,
+    ) async {
+      final app = await sheet(tester);
+      await tap(tester, _button('حفظ فقط'));
+      expect(find.byType(ReceiptScreen), findsOneWidget);
+      expect(app.drafts.read(workerId.value), isNull);
+      expect(app.harness.printer.jobs, isEmpty);
+      await tap(tester, _button('طباعة'));
+      expect(app.harness.printer.jobs, hasLength(1));
+    });
+
+    testWidgets('a failed print: the invoice is saved, why it failed, try '
+        'again or share; nothing is sold twice', (tester) async {
+      final app = await sheet(tester);
+      app.harness.printer.result = const PrintFailed(PrintFailure.outOfPaper);
+      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      expect(
+        find.text(
+          'الفاتورة محفوظة. انتهى ورق الطابعة. ضع لفة جديدة ثم أعد المحاولة.',
+        ),
+        findsOneWidget,
+      );
+      final sold = (app.harness.printer.jobs.single as InvoicePrintJob).invoice;
+      await tap(tester, _button('مشاركة PDF'));
+      expect(app.harness.pdf.jobs, hasLength(1));
+      app.harness.printer.result = const PrintDone();
+      await tap(tester, _button('إعادة المحاولة'));
+      expect(find.textContaining('الفاتورة محفوظة.'), findsNothing);
+      final again = app.harness.printer.jobs.last as InvoicePrintJob;
+      expect(again.invoice.id, sold.id);
+      expect((await app.sales.invoice(sold.id)).dataOrNull!.isDraft, isFalse);
     });
   });
 

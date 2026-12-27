@@ -17,6 +17,7 @@ class PaymentReceiptWidget extends StatelessWidget {
   const new({
     required this.payment,
     required this.invoice,
+    this.customerName,
     this.branding = ReceiptBranding.shop,
     super.key,
   });
@@ -25,6 +26,9 @@ class PaymentReceiptWidget extends StatelessWidget {
 
   /// The invoice read again after the payment; null when that failed.
   final InvoiceModel? invoice;
+
+  /// Who paid, when [invoice] is missing.
+  final String? customerName;
   final ReceiptBranding branding;
 
   @override
@@ -47,7 +51,9 @@ class PaymentReceiptWidget extends StatelessWidget {
         ReceiptInfo(
           title: l10n.receiptKindPayment,
           number: number,
-          customer: i == null ? null : i.customer?.name ?? l10n.receiptWalkIn,
+          customer: i == null
+              ? customerName
+              : i.customer?.name ?? l10n.receiptWalkIn,
           at: payment.paidAt,
         ),
         ReceiptTotalsBoxWidget(

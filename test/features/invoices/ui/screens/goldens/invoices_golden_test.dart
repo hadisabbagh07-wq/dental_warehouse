@@ -4,6 +4,7 @@ library;
 import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
@@ -15,6 +16,7 @@ import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
 import '../../../../../helpers/invoices_app.dart';
 import '../../../../../helpers/open_drafts.dart';
+import '../../../../../helpers/print_fakes.dart';
 
 /// Invoices list and invoice details on the Laravel invoices, for each
 /// role, light and dark: searches by number and by customer, another
@@ -207,6 +209,32 @@ void main() {
       'invoice_details_scale_1_3',
       location: '/invoices/500',
       textScale: 1.3,
+    );
+  });
+
+  testWidgets('details admin text scale 1.3: two buttons on one row', (
+    tester,
+  ) async {
+    await golden(
+      tester,
+      'invoice_details_admin_scale_1_3',
+      token: adminToken,
+      location: '/invoices/501',
+      textScale: 1.3,
+    );
+  });
+
+  testWidgets('"إعادة الطباعة" of an invoice with a debt left', (tester) async {
+    await pumpInvoicesApp(tester, location: '/invoices/498', push: true);
+    await sl<PrinterSettingsStore>().save(
+      const PrinterSettings(usb: counterPrinter),
+    );
+    await tester.tap(find.text('إعادة الطباعة'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    await expectLater(
+      find.byType(App),
+      matchesGoldenFile('receipt_reprint_light.png'),
     );
   });
 }

@@ -18,6 +18,9 @@ abstract class SaleCheckoutState with _$SaleCheckoutState {
     DateTime? dueDate,
     @Default(false) bool saving,
 
+    /// "حفظ وطباعة" was tapped, not "حفظ فقط".
+    @Default(true) bool printAfter,
+
     /// The finalized invoice, once the server accepted it.
     InvoiceModel? saved,
 

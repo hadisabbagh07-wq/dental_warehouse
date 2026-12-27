@@ -921,9 +921,35 @@
   "@printReceipt": {
     "description": "Sale payment / receipt: Print"
   },
-  "printComingSoon": "الطباعة عبر الطابعة الحرارية تأتي قريباً.",
-  "@printComingSoon": {
-    "description": "Sale payment / receipt: Printing to the thermal printer is coming soon."
+  "reprintReceipt": "إعادة الطباعة",
+  "@reprintReceipt": {
+    "description": "Invoice details and receipt: print the receipt again"
+  },
+  "saveOnly": "حفظ فقط",
+  "@saveOnly": {
+    "description": "Sale payment: save the invoice without printing it"
+  },
+  "receiptSent": "أُرسل الإيصال إلى الطابعة",
+  "@receiptSent": {
+    "description": "Receipt: the printer took it"
+  },
+  "printFailedInvoiceSaved": "الفاتورة محفوظة. {reason}",
+  "@printFailedInvoiceSaved": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt after a sale: the print failed, and why"
+  },
+  "printFailedPaymentSaved": "الدفعة محفوظة. {reason}",
+  "@printFailedPaymentSaved": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    },
+    "description": "Payment receipt: the print failed, and why"
   },
   "newInvoice": "فاتورة جديدة",
   "@newInvoice": {

@@ -60,6 +60,12 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    of it belongs to the device, not to the user. Without a printer, the
    receipt opens this screen ("إعداد الطابعة") or is shared as a PDF
    (`PdfSharePrinter`: the printer's own image on one page).
+11. **When it prints** (Saleh, 2026-12-27): "حفظ وطباعة" and "تسديد دين"
+   print as the receipt opens; "حفظ فقط" opens it without printing;
+   "إعادة الطباعة" is on every final or replaced invoice the user can see. A
+   reprint is in USD while a debt is left, else in the currency it was paid
+   in. A replaced invoice prints no remaining debt: its balance moved to the
+   new invoice. A print that fails never touches what is saved.
 
 ## Consequences
 

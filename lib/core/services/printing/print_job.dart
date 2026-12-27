@@ -12,6 +12,9 @@ sealed class PrintJob {
   /// Whether cash changed hands just now. The drawer opens only then, and
   /// only when the option is on (Saleh, 2026-12-25).
   bool get tookCash;
+
+  /// The same paper, printed again.
+  PrintJob asReprint();
 }
 
 /// A final invoice, right after the sale or again later ([isReprint]).
@@ -34,20 +37,41 @@ final class InvoicePrintJob extends PrintJob {
       invoice.payments.any(
         (p) => p.method == PaymentMethod.cash && !p.isVoided,
       );
+
+  @override
+  InvoicePrintJob asReprint() =>
+      InvoicePrintJob(invoice: invoice, currency: currency, isReprint: true);
 }
 
 /// The receipt of one debt payment.
 final class PaymentPrintJob extends PrintJob {
-  const new({required this.payment, required this.invoice});
+  const new({
+    required this.payment,
+    required this.invoice,
+    this.customerName,
+    this.isReprint = false,
+  });
 
   final PaymentModel payment;
 
   /// The invoice read again after the payment; null when that failed.
   final InvoiceModel? invoice;
 
+  /// Who paid, known before the payment: it prints also without [invoice].
+  final String? customerName;
+  final bool isReprint;
+
   @override
   bool get tookCash =>
-      payment.method == PaymentMethod.cash && !payment.isVoided;
+      !isReprint && payment.method == PaymentMethod.cash && !payment.isVoided;
+
+  @override
+  PaymentPrintJob asReprint() => PaymentPrintJob(
+    payment: payment,
+    invoice: invoice,
+    customerName: customerName,
+    isReprint: true,
+  );
 }
 
 /// "طباعة صفحة تجربة" from the printer settings.
@@ -56,4 +80,7 @@ final class TestPagePrintJob extends PrintJob {
 
   @override
   bool get tookCash => false;
+
+  @override
+  TestPagePrintJob asReprint() => this;
 }

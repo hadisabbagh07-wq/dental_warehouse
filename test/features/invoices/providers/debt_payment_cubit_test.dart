@@ -224,6 +224,8 @@ void main() {
     await c.pay();
     final done = c.state as DebtPaymentDone;
     expect(done.invoice, isNull);
+    // The receipt still says who paid.
+    expect(done.customerName, isNotNull);
     expect(done.payment.amount, syp(1000));
   });
 }

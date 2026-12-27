@@ -16,10 +16,12 @@ class PrintJobReceiptWidget extends StatelessWidget {
       invoice: invoice,
       currency: currency,
     ),
-    PaymentPrintJob(:final payment, :final invoice) => PaymentReceiptWidget(
-      payment: payment,
-      invoice: invoice,
-    ),
+    PaymentPrintJob(:final payment, :final invoice, :final customerName) =>
+      PaymentReceiptWidget(
+        payment: payment,
+        invoice: invoice,
+        customerName: customerName,
+      ),
     TestPagePrintJob() => const ReceiptTestPageWidget(),
   };
 }
