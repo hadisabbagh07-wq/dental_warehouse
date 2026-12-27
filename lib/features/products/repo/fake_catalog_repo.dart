@@ -357,11 +357,10 @@ final class FakeCatalogRepo
   static MoneyPair _pair(MoneyValue value) {
     switch (value.currency) {
       case Currency.usd:
-        // SYP units = USD units × rate, to the nearest 10 SYP.
-        final syp = value.units * fakeUsdToSyp;
-        const ten = 10 * MoneyValue.scale;
-        final rounded = (syp + ten ~/ 2) ~/ ten * ten;
-        return MoneyPair(usd: value, syp: MoneyValue(rounded, Currency.syp));
+        return MoneyPair(
+          usd: value,
+          syp: MoneyValue(fakeSypUnits(value.units), Currency.syp),
+        );
       case Currency.syp:
         // USD to the cent: units / rate / 100.
         const perCent = fakeUsdToSyp * 100;

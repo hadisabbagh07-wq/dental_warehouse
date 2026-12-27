@@ -2,9 +2,11 @@ import 'package:dental_warehouse/core/components/add_button.dart';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/new_sale_screen.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/cart_bar_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +49,7 @@ void main() {
     expect(_in(_card(_a2), find.byType(QuantityStepper)), findsOneWidget);
     expect(find.text('الفاتورة: منتج واحد'), findsOneWidget);
     expect(
-      _in(find.byType(CartBarWidget), find.text('585,000 ل.س')),
+      _in(find.byType(CartBarWidget), find.text('5,990 ل.س')),
       findsOneWidget,
     );
     await tester.expectAccessible();
@@ -60,7 +62,7 @@ void main() {
     await _tap(tester, add);
     await _tap(tester, more);
     expect(
-      _in(find.byType(CartBarWidget), find.text('1,170,000 ل.س')),
+      _in(find.byType(CartBarWidget), find.text('11,980 ل.س')),
       findsOneWidget,
     );
     await _tap(tester, less);
@@ -98,6 +100,38 @@ void main() {
     expect(_in(card, find.text('6')), findsOneWidget);
     expect(find.textContaining('أُضيف'), findsNothing);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('sold out since the list was read: "نفدت الكمية", the card and '
+      '"+" show it', (tester) async {
+    final catalog = await pumpCatalogApp(tester);
+    await _tap(tester, add);
+    await sl<SaleDraftCubit>().addProduct(1, quantity: server().stockOf(1));
+    await settle(tester);
+    catalog.soldOut.add(1);
+    await _tap(tester, more);
+    expect(find.text('نفدت الكمية'), findsOneWidget, reason: 'the message');
+    expect(_in(_card(_a2), find.text('نفد من المخزون')), findsOneWidget);
+    final stepper = tester.widget<QuantityStepper>(
+      _in(_card(_a2), find.byType(QuantityStepper)),
+    );
+    expect(stepper.max, stepper.value);
+  });
+
+  testWidgets('a product with no stock: the grey "+" says why, every time', (
+    tester,
+  ) async {
+    final out = fakeCatalog.firstWhere((p) => p.stockQuantity == 0);
+    await pumpCatalogApp(tester, seed: [out]);
+    for (var i = 0; i < 2; i++) {
+      await _tap(tester, find.byType(AddButton));
+      expect(find.text('نفدت الكمية'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+      expect(find.text('نفدت الكمية'), findsNothing);
+    }
+    expect(find.byType(CartBarWidget), findsNothing);
+    await tester.expectAccessible();
   });
 
   testWidgets('offline: "+" is disabled until the draft is read again', (

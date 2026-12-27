@@ -125,7 +125,7 @@ is `message`. Bodies are never logged.
 | 404 | `draft_not_found` | Unknown, cancelled or expired draft | Drop the stored draft id; "انتهت صلاحية هذه الفاتورة" with a new-invoice button (app: PR 66) |
 | 405 | `method_not_allowed` | Wrong HTTP method | Message |
 | 422 | `validation_failed` | Any FormRequest failure; `errors` per field | Field errors in forms; otherwise the message |
-| 422 | `insufficient_stock` | Quantity above stock; key `quantity` or `items.{i}.quantity` | Line error |
+| 422 | `insufficient_stock` | Quantity above stock; key `quantity` or `items.{i}.quantity` | Line error. The app then reads the product: with no stock left it says "نفدت الكمية", else "الكمية أكثر من المتوفر الآن" |
 | 422 | `below_cost` | Price under cost (only super admin may); message has no figure | Line error |
 | 422 | `customer_required` | Debt without a customer | Ask for a customer |
 | 422 | `price_missing` | The product has no price in this tier | Message |

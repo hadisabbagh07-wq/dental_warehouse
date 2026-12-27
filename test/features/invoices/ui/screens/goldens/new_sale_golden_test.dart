@@ -154,7 +154,7 @@ void main() {
 
   testWidgets('sale admin price edit', (tester) async {
     await withLines(tester, token: adminToken, dark: true);
-    await editFirstPrice(tester, '560000');
+    await editFirstPrice(tester, '5600');
     await shoot(tester, 'sale_admin_override_dark');
   });
 
@@ -167,7 +167,7 @@ void main() {
       statusCode: 403,
       code: 'forbidden',
     );
-    await editFirstPrice(tester, '560000');
+    await editFirstPrice(tester, '5600');
     await shoot(tester, 'sale_price_forbidden_light');
   });
 
@@ -177,6 +177,21 @@ void main() {
     await settle(tester);
     await shoot(tester, 'sale_stock_error_light');
   });
+
+  for (final (name, dark, scale) in [
+    ('light', false, 1.0),
+    ('dark', true, 1.0),
+    ('text130', false, 1.3),
+  ]) {
+    testWidgets('nothing left of a product on the sale $name', (tester) async {
+      final app = await pumpSaleApp(tester, dark: dark, textScale: scale);
+      await seedSale(tester, items: [(1, app.sales.stockOf(1)), (2, 1)]);
+      app.lookup.soldOut.add(1);
+      await saleCubit(tester).addProduct(1);
+      await settle(tester);
+      await shoot(tester, 'sale_sold_out_$name');
+    });
+  }
 
   testWidgets('sale search results', (tester) async {
     await pumpSaleApp(tester);
@@ -188,7 +203,7 @@ void main() {
   for (final (theme, dark) in [('light', false), ('dark', true)]) {
     testWidgets('sale large discount warning (admin) $theme', (tester) async {
       await withLines(tester, token: adminToken, dark: dark);
-      await editFirstPrice(tester, '400000');
+      await editFirstPrice(tester, '4000');
       await shoot(tester, 'sale_large_discount_$theme');
     });
   }
@@ -203,7 +218,7 @@ void main() {
       );
       await sl<SaleDraftCubit>().addProduct(maxDiscountProduct.id);
       await settle(tester);
-      await editFirstPrice(tester, '500000');
+      await editFirstPrice(tester, '5000');
       await shoot(tester, 'sale_below_min_price_$theme');
     });
   }
@@ -219,7 +234,7 @@ void main() {
     await sl<SaleDraftCubit>().addProduct(maxDiscountProduct.id);
     await settle(tester);
     app.lookup.failure = const ApiError(ApiErrorType.network);
-    await editFirstPrice(tester, '500000');
+    await editFirstPrice(tester, '5000');
     await shoot(tester, 'sale_below_min_refused_light');
   });
 

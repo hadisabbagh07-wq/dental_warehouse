@@ -119,6 +119,7 @@
   "confirmCreditSale": "Save as credit and print",
   "confirmPartialSale": "Save with part payment and print",
   "lineNowOutOfStock": "More than is in stock now",
+  "soldOut": "Sold out",
   "chooseCustomerTitle": "Choose a customer",
   "receiptTitle": "Receipt",
   "receiptSeller": "Seller",

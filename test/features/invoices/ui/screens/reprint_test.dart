@@ -111,7 +111,7 @@ void main() {
   group('debt payment', () {
     Future<void> pay(WidgetTester tester) async {
       await _tap(tester, _button('تسديد دين'));
-      await tester.enterText(find.byType(MoneyField), '500000');
+      await tester.enterText(find.byType(MoneyField), '5000');
       await settle(tester);
       await _tap(tester, _button('تسجيل الدفعة').last);
       await _tap(
@@ -128,10 +128,10 @@ void main() {
       await pay(tester);
       expect(find.byType(PaymentReceiptScreen), findsOneWidget);
       final job = _printer.jobs.single as PaymentPrintJob;
-      expect(job.payment.amount.toDecimalString(), '500000');
+      expect(job.payment.amount.toDecimalString(), '5000');
       expect(job.customerName, isNotNull);
       expect(find.text('السيد: ${job.customerName}'), findsOneWidget);
-      expect(find.text(r'$96.54'), findsOneWidget);
+      expect(find.text(r'$97.41'), findsOneWidget);
     });
 
     testWidgets('a failed print: the payment is saved and not sent again', (
@@ -145,7 +145,7 @@ void main() {
       await _tap(tester, _button('إعادة المحاولة'));
       expect(find.textContaining('الدفعة محفوظة.'), findsNothing);
       await _tap(tester, _button('تم'));
-      expect(find.text('1,255,000 ل.س'), findsWidgets);
+      expect(find.text('12,970 ل.س'), findsWidgets);
     });
   });
 }

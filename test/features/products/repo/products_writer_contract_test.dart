@@ -42,9 +42,9 @@ CreateProductRequest _request({
   name: 'كومبوزيت تجريبي A2',
   categoryId: categoryId,
   priceCurrency: currency,
-  costPrice: currency == MoneyCurrency.usd ? _usd('7.5') : _syp('97500'),
-  firstPrice: currency == MoneyCurrency.usd ? _usd('10') : _syp('130000'),
-  secondPrice: currency == MoneyCurrency.usd ? _usd('8.6') : _syp('111800'),
+  costPrice: currency == MoneyCurrency.usd ? _usd('7.5') : _syp('1000'),
+  firstPrice: currency == MoneyCurrency.usd ? _usd('10') : _syp('1330'),
+  secondPrice: currency == MoneyCurrency.usd ? _usd('8.6') : _syp('1140'),
   productCode: productCode,
   barcode: barcode,
   manufacturer: '3M',
@@ -167,9 +167,9 @@ void runWriterContract(String name, WriterHarness Function() create) {
       expect(p.category.id, 1);
       expect(p.category.mainKey, 'dental');
       expect(p.prices.first.usd, _usd('10'));
-      expect(p.prices.first.syp, _syp('130000'));
+      expect(p.prices.first.syp, _syp('1330'));
       expect(p.prices.second.usd, _usd('8.6'));
-      expect(p.prices.second.syp, _syp('111800'));
+      expect(p.prices.second.syp, _syp('1140'));
       expect(p.stockQuantity, 40);
       expect(p.minStockAlert, 5);
       expect(p.isActive, isTrue);
@@ -179,7 +179,7 @@ void runWriterContract(String name, WriterHarness Function() create) {
     test('prices sent in SYP come back in dollars too', () async {
       final p = (await h.writer.create(_request(currency: MoneyCurrency.syp)))
           .dataOrNull!;
-      expect(p.prices.first.syp, _syp('130000'));
+      expect(p.prices.first.syp, _syp('1330'));
       expect(p.prices.first.usd, _usd('10'));
     });
 

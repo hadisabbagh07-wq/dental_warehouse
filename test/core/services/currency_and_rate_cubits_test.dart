@@ -54,11 +54,7 @@ void main() {
       },
       expect: () => [
         const ExchangeRateState.loading(),
-        isA<ExchangeRateReady>().having(
-          (s) => s.rate?.sypPerUsd,
-          'rate',
-          13000,
-        ),
+        isA<ExchangeRateReady>().having((s) => s.rate?.sypPerUsd, 'rate', 133),
       ],
     );
 

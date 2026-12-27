@@ -809,6 +809,10 @@
   "@lineNowOutOfStock": {
     "description": "Sale payment / receipt: More than is in stock now"
   },
+  "soldOut": "نفدت الكمية",
+  "@soldOut": {
+    "description": "Nothing of this product is left in stock: on \"+\", on a sale line and as the refusal"
+  },
   "chooseCustomerTitle": "اختيار زبون",
   "@chooseCustomerTitle": {
     "description": "Sale payment / receipt: Choose a customer"

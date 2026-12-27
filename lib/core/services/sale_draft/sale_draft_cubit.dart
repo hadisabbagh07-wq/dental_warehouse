@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/discount_warning.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
@@ -42,7 +43,8 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   final SaleDraftRepo _repo;
   final SaleDraftIdStore _ids;
 
-  /// Reads a line's list price for the discount warning ([priceWarningFor]).
+  /// Reads a line's list price for the discount warning ([priceWarningFor])
+  /// and whether a refused product has any stock left.
   final CatalogReader? _catalog;
 
   /// The seller, null when signed out: one open draft per user on this
@@ -195,7 +197,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     if (result case Success(:final data) when !data.isDraft) {
       return await start();
     }
-    _answer(result, SaleAction.add, s);
+    _answer(result, SaleAction.add, s.copyWith(soldOut: const {}));
   }
 
   /// Makes the open draft [id] the current sale, from the drafts list. It is
@@ -252,6 +254,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
           priceTier: tier == PriceTier.first ? null : tier,
         ),
       ),
+      productId: productId,
     );
   }
 
@@ -267,7 +270,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         case Failure(:final error):
           return Failure(error);
       }
-    });
+    }, barcode: barcode);
     return answer;
   }
 
@@ -290,6 +293,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
           priceTier: line?.priceTier ?? tier ?? PriceTier.first,
         ),
       ),
+      productId: productId,
     );
     if (state case SaleDraftReady(
       error: ApiError(code: ApiCodes.scanAlreadyHandled),
@@ -302,10 +306,20 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   Future<void> setQuantity(int itemId, int quantity) => _change(
     SaleAction.quantity,
     (id) => _repo.changeQuantity(id, itemId, quantity),
+    productId: _productOf(itemId),
   );
 
-  Future<void> removeItem(int itemId) =>
-      _change(SaleAction.remove, (id) => _repo.removeItem(id, itemId));
+  Future<void> removeItem(int itemId) => _change(
+    SaleAction.remove,
+    (id) => _repo.removeItem(id, itemId),
+    productId: _productOf(itemId),
+  );
+
+  int? _productOf(int itemId) => switch (state) {
+    SaleDraftReady(:final invoice) =>
+      invoice.items.where((i) => i.id == itemId).firstOrNull?.productId,
+    _ => null,
+  };
 
   /// Never changes the prices. `price_tier` is left out on purpose: the
   /// server moves every line to a tier it is sent (ADR-0008).
@@ -407,10 +421,14 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     }
   }
 
+  /// Sends one change. [productId] (or its [barcode]) is the product whose
+  /// stock the change needs: see [_nothingLeft].
   Future<void> _change(
     SaleAction action,
-    Future<ApiResult<InvoiceModel>> Function(int draftId) send,
-  ) async {
+    Future<ApiResult<InvoiceModel>> Function(int draftId) send, {
+    int? productId,
+    String? barcode,
+  }) async {
     final s = state;
     if (s is! SaleDraftReady || !s.canEdit) return;
     final seller = _seller;
@@ -421,7 +439,50 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         when error.code == ApiCodes.draftNotFound) {
       return await _expire();
     }
-    _answer(result, action, s);
+    if (result case Failure(:final error)
+        when error.code == ApiCodes.insufficientStock) {
+      final soldOut = await _nothingLeft(productId, barcode);
+      if (_dropped(seller)) return;
+      if (soldOut != null) {
+        return _answer(
+          Failure(
+            ApiError(
+              error.type,
+              statusCode: error.statusCode,
+              code: ApiCodes.soldOut,
+            ),
+          ),
+          action,
+          s.copyWith(soldOut: {...s.soldOut, soldOut}),
+        );
+      }
+    }
+    _answer(
+      result,
+      action,
+      result is Success && productId != null
+          ? s.copyWith(soldOut: {...s.soldOut}..remove(productId))
+          : s,
+    );
+  }
+
+  /// The refused product when its stock is zero now: "نفدت الكمية" instead
+  /// of "more than is in stock". Null when some is left or it is not known.
+  Future<int?> _nothingLeft(int? productId, String? barcode) async {
+    final catalog = _catalog;
+    if (catalog == null) return null;
+    final ApiResult<ProductModel> read;
+    if (productId != null) {
+      read = await catalog.product(productId);
+    } else if (barcode != null) {
+      read = await catalog.byCode(barcode);
+    } else {
+      return null;
+    }
+    return switch (read) {
+      Success(:final data) when data.stockQuantity <= 0 => data.id,
+      Success() || Failure() => null,
+    };
   }
 
   void _answer(

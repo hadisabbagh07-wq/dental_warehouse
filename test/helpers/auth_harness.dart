@@ -134,7 +134,7 @@ final class AuthHarness {
       // signed-in user's permissions as the server would.
       ..registerSingleton<CustomersRepo>(customers)
       ..registerSingleton<CustomerAdminRepo>(customers)
-      // The 13,000 rate, no latency.
+      // The 133 rate, no latency.
       // The Laravel catalog (products tab): 67 active fake products.
       ..registerSingleton<CatalogReader>(
         FakeCatalogRepo(latency: Duration.zero),

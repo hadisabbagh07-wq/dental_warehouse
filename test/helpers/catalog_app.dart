@@ -34,6 +34,10 @@ final class ScriptedCatalogRepo implements CatalogReader {
   Completer<void>? gate;
   DateTime? cachedAt;
 
+  /// Products that sold out after the lists were read: [product] and
+  /// [byCode] answer them with no stock.
+  final Set<int> soldOut = {};
+
   /// Products each page says it could not read.
   int unreadable = 0;
 
@@ -92,11 +96,19 @@ final class ScriptedCatalogRepo implements CatalogReader {
 
   @override
   Future<ApiResult<ProductModel>> product(int id) =>
-      _run(() => inner.product(id));
+      _run(() async => _withStock(await inner.product(id)));
+
+  ApiResult<ProductModel> _withStock(ApiResult<ProductModel> result) =>
+      switch (result) {
+        Success(:final data) when soldOut.contains(data.id) => Success(
+          ProductModel.fromJson({...data.toJson(), 'stock_quantity': 0}),
+        ),
+        _ => result,
+      };
 
   @override
   Future<ApiResult<ProductModel>> byCode(String code) =>
-      _run(() => inner.byCode(code));
+      _run(() async => _withStock(await inner.byCode(code)));
 
   @override
   Future<ApiResult<List<CategoryTreeModel>>> categories() =>

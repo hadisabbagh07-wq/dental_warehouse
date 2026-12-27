@@ -77,7 +77,7 @@ void main() {
     expect(s.invoice.id, 498);
     expect(s.currency, MoneyCurrency.syp);
     expect(s.method, PaymentMethod.cash);
-    expect(s.remaining, syp(1755000));
+    expect(s.remaining, syp(17970));
     expect(s.canPay, isFalse);
   });
 
@@ -91,8 +91,8 @@ void main() {
   test('typing parses the amount; a bad amount has an error code', () async {
     final c = cubit(498);
     await c.load();
-    c.setAmountText('500,000');
-    expect(ready(c).amount, syp(500000));
+    c.setAmountText('5,000');
+    expect(ready(c).amount, syp(5000));
     expect(ready(c).canPay, isTrue);
     c.setAmountText('12.5');
     expect(ready(c).amount, isNull);
@@ -108,16 +108,16 @@ void main() {
     await c.load();
     c
       ..setMethod(PaymentMethod.bankTransfer)
-      ..setAmountText('500000');
+      ..setAmountText('5000');
     await c.pay();
     expect(spy.sent, hasLength(1));
     final sent = spy.sent.single;
-    expect(sent.amount, syp(500000));
+    expect(sent.amount, syp(5000));
     expect(sent.currency, MoneyCurrency.syp);
     expect(sent.method, PaymentMethod.bankTransfer);
     final done = c.state as DebtPaymentDone;
-    expect(done.payment.amount, syp(500000));
-    expect(done.invoice!.payment.due.syp, syp(1255000));
+    expect(done.payment.amount, syp(5000));
+    expect(done.invoice!.payment.due.syp, syp(12970));
     expect(done.invoice!.payment.status, PaymentStatus.partial);
   });
 
@@ -162,7 +162,7 @@ void main() {
       'recorded, no retry', () async {
     final c = cubit(498);
     await c.load();
-    c.setAmountText('2000000');
+    c.setAmountText('20000');
     await c.pay();
     final s = ready(c);
     expect(s.saving, isFalse);
@@ -171,10 +171,7 @@ void main() {
       'المبلغ أكبر من المتبقي على الفاتورة.',
     ]);
     expect(spy.sent, hasLength(1));
-    expect(
-      (await server.invoice(498)).dataOrNull!.payment.due.syp,
-      syp(1755000),
-    );
+    expect((await server.invoice(498)).dataOrNull!.payment.due.syp, syp(17970));
     // Editing the amount clears the error.
     c.setAmountText('1000');
     expect(ready(c).error, isNull);
@@ -201,7 +198,7 @@ void main() {
       expect(ready(c).error!.type, ApiErrorType.permission);
       expect(
         (await server.invoice(498)).dataOrNull!.payment.due.syp,
-        syp(1755000),
+        syp(17970),
       );
     },
   );

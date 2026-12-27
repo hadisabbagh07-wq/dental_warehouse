@@ -31,6 +31,9 @@ abstract class CatalogCartState with _$CatalogCartState {
 
     /// The last draft call failed for lack of a connection.
     @Default(false) bool draftOffline,
+
+    /// Products with nothing left in stock, found out by a refusal.
+    @Default(<int>{}) Set<int> soldOut,
     CatalogCartNotice? notice,
   }) = _CatalogCartState;
 

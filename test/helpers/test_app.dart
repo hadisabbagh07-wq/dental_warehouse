@@ -24,7 +24,7 @@ AppConfig fakeConfig([Flavor flavor = Flavor.dev]) =>
 /// the app-wide cubits (a [ThemeCubit] starting at [themeMode] over an
 /// in-memory cache, the [SessionCubit] of [auth], a `CurrencyCubit` over
 /// [currency] (cache values) and an `ExchangeRateCubit` over the registered
-/// `ExchangeRateRepo`, or a fake at 13,000).
+/// `ExchangeRateRepo`, or a fake at 133).
 Widget testScope({
   required Widget child,
   AppConfig? config,

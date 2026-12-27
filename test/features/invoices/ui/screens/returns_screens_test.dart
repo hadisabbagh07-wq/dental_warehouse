@@ -116,7 +116,7 @@ void main() {
     await _confirm(tester, _return);
     expect(find.text('2 × $_name'), findsOneWidget);
     expect(find.text('بيع 4 · يمكن إرجاع 2'), findsOneWidget);
-    // 2 × 585,000 is less than the 1,755,000 debt: no choice to make.
+    // 2 × 5,990 is less than the 17,970 debt: no choice to make.
     expect(find.text(_covered), findsOneWidget);
     expect(find.text('إرجاع المبلغ'), findsNothing);
   });

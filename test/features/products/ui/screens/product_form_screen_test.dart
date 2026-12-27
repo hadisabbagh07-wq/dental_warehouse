@@ -70,7 +70,7 @@ void main() {
     await tapInForm(tester, find.widgetWithText(AppButton, _save));
     expect(find.byType(ProductDetailsScreen), findsOneWidget);
     expect(find.text('كومبوزيت تجريبي A2'), findsWidgets);
-    expect(find.text('130,000 ل.س'), findsWidgets);
+    expect(find.text('1,330 ل.س'), findsWidgets);
     expect(find.textContaining('97,500'), findsNothing);
     final saved = (await repo.inner.byCode('NEW-001')).dataOrNull!;
     expect(saved.stockQuantity, 40);

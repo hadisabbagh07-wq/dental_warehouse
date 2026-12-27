@@ -58,7 +58,7 @@ typedef SalesHarness = ({
 });
 
 /// Product 1: 40 in stock, barcode 6291000000013, doctor 45 USD /
-/// 585,000 SYP, student 40 USD / 520,000 SYP.
+/// 5,990 SYP, student 40 USD / 5,320 SYP.
 const _p1 = 1;
 const _p1Barcode = '6291000000013';
 const _doctor = CustomerId(2);
@@ -223,13 +223,13 @@ void runMinPriceContract(String name, SalesHarness Function() create) {
         ],
       ),
     );
-    final error = _err(await edit(526499));
+    final error = _err(await edit(5389));
     expect(error.type, ApiErrorType.validation);
     expect(error.code, ApiCodes.belowMinPrice);
     expect(error.message, isNotEmpty);
     expect(
-      _ok(await edit(526500)).items.single.adjustedUnitPrice.syp,
-      MoneyValue.parse(526500, Currency.syp),
+      _ok(await edit(5390)).items.single.adjustedUnitPrice.syp,
+      MoneyValue.parse(5390, Currency.syp),
     );
   });
 }
@@ -347,7 +347,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(line.adjustedUnitPrice.usd, _usd('45'));
         expect(line.realUnitPrice, isNull);
         expect(draft.totals.real, isNull);
-        expect(line.adjustedLineTotal.syp, _syp('1170000'));
+        expect(line.adjustedLineTotal.syp, _syp('11980'));
         expect(draft.totals.adjusted, line.adjustedLineTotal);
         expect(draft.payment.due, draft.totals.adjusted);
       });
@@ -419,7 +419,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
               items: [
                 EditedPriceRequest(
                   id: draft.items.single.id,
-                  adjustedUnitPrice: _syp('560000'),
+                  adjustedUnitPrice: _syp('5600'),
                 ),
               ],
             ),
@@ -442,15 +442,12 @@ void runSalesContract(String name, SalesHarness Function() create) {
               EditPricesRequest(
                 currency: MoneyCurrency.syp,
                 items: [
-                  EditedPriceRequest(
-                    id: item,
-                    adjustedUnitPrice: _syp('560000'),
-                  ),
+                  EditedPriceRequest(id: item, adjustedUnitPrice: _syp('5600')),
                 ],
               ),
             ),
           );
-          expect(edited.items.single.adjustedUnitPrice.syp, _syp('560000'));
+          expect(edited.items.single.adjustedUnitPrice.syp, _syp('5600'));
           final error = _err(
             await h.sale.editPrices(
               draft.id,
@@ -490,7 +487,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
         final debt = await finalInvoice(mode: PaymentMode.debt);
         expect(debt.payment.status, PaymentStatus.unpaid);
         expect(debt.payment.paid.syp.isZero, isTrue);
-        expect(debt.payment.due.syp, _syp('1170000'));
+        expect(debt.payment.due.syp, _syp('11980'));
       });
 
       test('a final invoice is not a draft any more', () async {
@@ -682,7 +679,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
           await h.returns.returnItem(invoice.id, item, quantity: 1),
         );
         expect(tap.returned.deferred, isTrue);
-        expect(tap.returned.total.syp, _syp('585000'));
+        expect(tap.returned.total.syp, _syp('5990'));
         expect(tap.invoice.items.single.returnableQuantity, 1);
         expect(
           _err(await h.returns.returnItem(invoice.id, item, quantity: 2)).code,
@@ -699,7 +696,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(fresh.reissue.reason, ReissueReason.returned);
         expect(fresh.reissue.replaces?.id, invoice.id);
         expect(fresh.items.single.quantity, 1);
-        expect(fresh.payment.due.syp, _syp('585000'));
+        expect(fresh.payment.due.syp, _syp('5990'));
 
         final old = _ok(await h.reader.invoice(invoice.id));
         expect(old.status, InvoiceStatus.replaced);
@@ -708,7 +705,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
         final settled = _ok(await h.returns.returnsOf(invoice.id)).single;
         expect(settled.deferred, isFalse);
         expect(settled.reissuedInvoiceId, fresh.id);
-        expect(settled.settlement.debtReduced.syp, _syp('585000'));
+        expect(settled.settlement.debtReduced.syp, _syp('5990'));
         expect(settled.settlement.storeCredit.syp.isZero, isTrue);
 
         final again = _err(
@@ -771,7 +768,7 @@ void runSalesContract(String name, SalesHarness Function() create) {
           ),
         );
         expect(payment.amount, _usd('10'));
-        expect(payment.value.syp, _syp('130000'));
+        expect(payment.value.syp, _syp('1330'));
         expect(payment.allocations.single.invoiceId, invoice.id);
         final after = _ok(await h.reader.invoice(invoice.id));
         expect(after.invoiceNumber, invoice.invoiceNumber);

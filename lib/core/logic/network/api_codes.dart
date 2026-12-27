@@ -36,6 +36,9 @@ abstract final class ApiCodes {
   /// App code: a `super_admin` signed in; that account uses the dashboard.
   static const dashboardOnly = 'dashboard_only';
 
+  /// App code: `insufficient_stock` on a product with nothing left at all.
+  static const soldOut = 'sold_out';
+
   /// Local: a scanned code that cannot be a product code (blank).
   static const misreadCode = 'misread_code';
 }

@@ -33,6 +33,7 @@ class SaleLineWidget extends StatefulWidget {
     required this.onRemove,
     required this.onTier,
     this.enabled = true,
+    this.soldOut = false,
     super.key,
   });
 
@@ -50,6 +51,10 @@ class SaleLineWidget extends StatefulWidget {
   /// Sells this line at its other price; no other line changes.
   final ValueChanged<PriceTier> onTier;
   final bool enabled;
+
+  /// The server refused more and nothing is left: "+" is off and the line
+  /// says "نفدت الكمية".
+  final bool soldOut;
 
   @override
   State<SaleLineWidget> createState() => _SaleLineWidgetState();
@@ -165,6 +170,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 children: [
                   QuantityStepper(
                     value: item.quantity,
+                    max: widget.soldOut ? item.quantity : null,
                     onChanged: enabled ? widget.onQuantity : null,
                   ),
                   const Spacer(),
@@ -175,6 +181,14 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                 ],
               ),
             ),
+            if (widget.soldOut)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: KSpacing.s4),
+                child: Text(
+                  l10n.soldOut,
+                  style: typo.label.copyWith(color: colors.onDangerTint),
+                ),
+              ),
           ],
         ),
       ),

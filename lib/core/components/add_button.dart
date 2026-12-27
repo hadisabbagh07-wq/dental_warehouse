@@ -5,18 +5,20 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "+" that puts a product on the open invoice; null [onPressed] disables it.
+/// [soldOut] greys it out but keeps it tappable, so a tap can say why.
 class AddButton extends StatelessWidget {
-  const new({required this.onPressed, super.key});
+  const new({required this.onPressed, this.soldOut = false, super.key});
 
   final VoidCallback? onPressed;
+  final bool soldOut;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final enabled = onPressed != null;
+    final enabled = onPressed != null && !soldOut;
     return IconButton(
       onPressed: onPressed,
-      tooltip: context.l10n.addToInvoice,
+      tooltip: soldOut ? context.l10n.soldOut : context.l10n.addToInvoice,
       constraints: const BoxConstraints.tightFor(
         width: KSpacing.minTouchTarget,
         height: KSpacing.minTouchTarget,

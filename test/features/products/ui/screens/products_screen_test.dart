@@ -37,9 +37,9 @@ void main() {
     await pumpCatalogApp(tester, token: adminToken);
     expect(find.text(_composite), findsOneWidget);
     expect(find.text('CMP-101'), findsOneWidget);
-    expect(find.text('520,000 ل.س'), findsWidgets, reason: 'student');
-    expect(find.text('585,000 ل.س'), findsWidgets, reason: 'doctor');
-    expect(find.text('672,750 ل.س'), findsNothing, reason: 'public: pharmacy');
+    expect(find.text('5,320 ل.س'), findsWidgets, reason: 'student');
+    expect(find.text('5,990 ل.س'), findsWidgets, reason: 'doctor');
+    expect(find.text('6,880 ل.س'), findsNothing, reason: 'public: pharmacy');
     expect(find.text('طالب'), findsWidgets);
     expect(find.text('طبيب'), findsWidgets);
     expect(find.text('عموم'), findsNothing);
@@ -53,9 +53,9 @@ void main() {
     await _type(tester, 'أموكسيسيلين');
     expect(find.text('MED-004'), findsOneWidget);
     expect(find.text('صيدلي'), findsOneWidget);
-    expect(find.text('18,200 ل.س'), findsOneWidget);
+    expect(find.text('190 ل.س'), findsOneWidget);
     expect(find.text('عموم'), findsOneWidget);
-    expect(find.text('22,750 ل.س'), findsOneWidget);
+    expect(find.text('230 ل.س'), findsOneWidget);
     expect(find.text('طالب'), findsNothing);
   });
 
@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.text('دولار'));
     await settle(tester);
     expect(find.text(r'$45.00'), findsWidgets);
-    expect(find.text('585,000 ل.س'), findsNothing);
+    expect(find.text('5,990 ل.س'), findsNothing);
     final element = tester.element(find.byType(ProductCard).first);
     expect(element.read<CurrencyCubit>().state, Currency.usd);
   });
@@ -274,7 +274,7 @@ void main() {
   ) async {
     await pumpCatalogApp(tester);
     expect(find.text('الأسعار بالدولار: تعذّر جلب سعر الصرف.'), findsNothing);
-    expect(find.text('585,000 ل.س'), findsWidgets);
+    expect(find.text('5,990 ل.س'), findsWidgets);
   });
 
   testWidgets('fits at text scale 1.3', (tester) async {

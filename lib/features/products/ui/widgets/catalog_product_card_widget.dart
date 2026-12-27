@@ -16,6 +16,7 @@ class CatalogProductCardWidget extends StatelessWidget {
     required this.tintIndex,
     this.onTap,
     this.action,
+    this.soldOut = false,
     super.key,
   });
 
@@ -26,6 +27,9 @@ class CatalogProductCardWidget extends StatelessWidget {
 
   /// Adds the product to the open invoice.
   final Widget? action;
+
+  /// Nothing is left, though the list was read when some was.
+  final bool soldOut;
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +45,10 @@ class CatalogProductCardWidget extends StatelessWidget {
             value: p.price?.inCurrency(currency),
           ),
       ],
-      stockLevel: stockLevelOf(product.stockStatus),
-      stockQuantity: product.stockQuantity > 0 ? product.stockQuantity : null,
+      stockLevel: soldOut ? StockLevel.out : stockLevelOf(product.stockStatus),
+      stockQuantity: !soldOut && product.stockQuantity > 0
+          ? product.stockQuantity
+          : null,
       tintIndex: tintIndex,
       image: ProductThumb.imageFor(image),
       onTap: onTap,

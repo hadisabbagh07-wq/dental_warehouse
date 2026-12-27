@@ -62,22 +62,22 @@ void main() {
   testWidgets('admin pays part: the confirm shows the amount, the receipt '
       'the new remaining, the invoice keeps its number', (tester) async {
     await _openPayment(tester);
-    expect(find.text('1,755,000 ل.س'), findsWidgets);
-    await _type(tester, '500000');
+    expect(find.text('17,970 ل.س'), findsWidgets);
+    await _type(tester, '5000');
     await _tap(tester, _button(_submit).last);
-    expect(find.text('تسجيل دفعة 500,000 ل.س؟'), findsOneWidget);
+    expect(find.text('تسجيل دفعة 5,000 ل.س؟'), findsOneWidget);
     await _confirm(tester);
 
     expect(find.text(_receipt), findsWidgets);
     expect(find.text('INV-202612-00498'), findsOneWidget);
-    expect(find.text(r'$96.54'), findsOneWidget);
+    expect(find.text(r'$97.41'), findsOneWidget);
     expect(find.text(_paidOff), findsNothing);
     final due = (await _server.invoice(498)).dataOrNull!.payment.due;
-    expect(due.syp.toDecimalString(), '1255000');
+    expect(due.syp.toDecimalString(), '12970');
 
     await _tap(tester, _button('تم'));
     expect(find.text('فاتورة INV-202612-00498'), findsOneWidget);
-    expect(find.text('1,255,000 ل.س'), findsWidgets);
+    expect(find.text('12,970 ل.س'), findsWidgets);
     expect(_button(_payDebt), findsOneWidget);
   });
 
@@ -86,7 +86,7 @@ void main() {
   ) async {
     await _openPayment(tester);
     await _tap(tester, _button(_whole));
-    expect(find.text('1,755,000'), findsOneWidget);
+    expect(find.text('17,970'), findsOneWidget);
     await _tap(tester, _button(_submit).last);
     await _confirm(tester);
     expect(find.text(_paidOff), findsOneWidget);
@@ -98,13 +98,13 @@ void main() {
   testWidgets("more than the remaining: the server's message under the "
       'field, nothing recorded', (tester) async {
     await _openPayment(tester);
-    await _type(tester, '2000000');
+    await _type(tester, '20000');
     await _tap(tester, _button(_submit).last);
     await _confirm(tester);
     expect(find.text(_overpay), findsOneWidget);
     expect(find.text(_receipt), findsNothing);
     final due = (await _server.invoice(498)).dataOrNull!.payment.due;
-    expect(due.syp.toDecimalString(), '1755000');
+    expect(due.syp.toDecimalString(), '17970');
     // A new amount clears it.
     await _type(tester, '1000');
     expect(find.text(_overpay), findsNothing);
@@ -117,7 +117,7 @@ void main() {
     await _tap(tester, find.text('إلغاء'));
     expect(find.byType(ConfirmDialog), findsNothing);
     final due = (await _server.invoice(498)).dataOrNull!.payment.due;
-    expect(due.syp.toDecimalString(), '1755000');
+    expect(due.syp.toDecimalString(), '17970');
   });
 
   testWidgets('a worker sees no "تسديد دين"; a link to it goes home', (
