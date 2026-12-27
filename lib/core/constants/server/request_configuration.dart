@@ -13,6 +13,14 @@ abstract final class RequestConfiguration {
   static const sendTimeout = Duration(seconds: 30);
   static const receiveTimeout = Duration(seconds: 30);
 
+  /// Up to 6 photos on a slow phone network. A `POST` is never retried, so
+  /// giving up early could leave a saved product that looks unsaved.
+  static const uploadTimeout = Duration(minutes: 3);
+
+  /// Options of a request that uploads photos.
+  static Options upload() =>
+      Options(sendTimeout: uploadTimeout, receiveTimeout: uploadTimeout);
+
   /// Interceptor order: [AppInterceptor] (auth, locale, offline, session
   /// end), then [RetryInterceptor] (GET only), then safe logging (dev only).
   /// Repos map failures with `ErrorHandler.guard`.

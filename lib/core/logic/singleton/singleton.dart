@@ -70,8 +70,11 @@ import 'package:dental_warehouse/features/products/providers/catalog_filters/cat
 import 'package:dental_warehouse/features/products/providers/filter_count/filter_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/product_photos/product_photos_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
+import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
+import 'package:dental_warehouse/features/products/repo/product_photos_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer_impl.dart';
@@ -221,6 +224,12 @@ void _registerCatalog({required bool real}) {
       )
       ..registerLazySingleton<ProductsWriter>(
         () => ProductsWriterImpl(
+          sl<CatalogWebServices>(),
+          ProductsCache(sl<CachingServices>()),
+        ),
+      )
+      ..registerLazySingleton<ProductPhotosRepo>(
+        () => ProductPhotosRepoImpl(
           sl<CatalogWebServices>(),
           ProductsCache(sl<CachingServices>()),
         ),
@@ -579,6 +588,14 @@ void registerCatalogCubits(GetIt sl) {
     )
     ..registerFactoryParam<ProductDetailsCubit, int, void>(
       (id, _) => ProductDetailsCubit(sl<CatalogReader>(), id),
+    )
+    ..registerFactoryParam<ProductPhotosCubit, int, void>(
+      (id, _) => ProductPhotosCubit(
+        sl<CatalogReader>(),
+        sl<ProductPhotosRepo>(),
+        sl<PhotoPicker>(),
+        id,
+      ),
     )
     ..registerFactoryParam<ProductFormCubit, Currency, void>(
       (currency, _) => ProductFormCubit(

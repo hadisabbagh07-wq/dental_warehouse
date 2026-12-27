@@ -13,6 +13,9 @@ abstract final class Routes {
   /// "إضافة منتج" (admin), over the shell. Declared before the shell so
   /// `new` is never read as a product id.
   static const productNew = '/products/new';
+
+  /// The photos of a saved product (admin).
+  static const productPhotos = '/products/:id/photos';
   static const invoices = '/invoices';
   static const customers = '/customers';
   static const customerNew = '/customers/new';
@@ -78,6 +81,7 @@ abstract final class Routes {
   static const productsName = 'products';
   static const productDetailsName = 'productDetails';
   static const productNewName = 'productNew';
+  static const productPhotosName = 'productPhotos';
   static const invoicesName = 'invoices';
   static const customersName = 'customers';
   static const customerNewName = 'customerNew';
@@ -118,6 +122,7 @@ abstract final class Routes {
     purchases: Permission.managePurchases,
     newPurchase: Permission.managePurchases,
     productNew: Permission.addProduct,
+    productPhotos: Permission.editProductPhotos,
     printerSettings: Permission.connectPrinter,
   };
 

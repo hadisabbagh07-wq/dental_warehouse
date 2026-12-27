@@ -5,8 +5,8 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dar
 import 'package:meta/meta.dart';
 
 /// The text fields of `POST /products` (admin, `multipart/form-data`;
-/// docs/api_contract.md "Products"). The first of the optional photos goes
-/// as the `image` file part next to these fields.
+/// docs/api_contract.md "Products"). The optional photos go as `images[]`
+/// file parts next to these fields.
 ///
 /// [costPrice] is entered here and sent once; the app never shows a cost
 /// afterwards (CLAUDE.md section 1). Prices are in [priceCurrency]; the
@@ -62,9 +62,7 @@ final class CreateProductRequest {
   final int? initialStock;
   final int? minStockAlert;
 
-  /// Optional product photos, the main one first. Today's server keeps one,
-  /// so only the first is sent (`image`); the target takes all of them
-  /// (`images[]`, docs/api_contract.md).
+  /// Optional product photos, the main one first (`images[]`).
   final List<PickedPhoto> images;
 
   /// The multipart text fields, with the exact Laravel keys. Amounts go as

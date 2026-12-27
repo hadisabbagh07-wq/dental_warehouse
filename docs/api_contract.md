@@ -240,8 +240,8 @@ of these that is there:
 ```
 
 - `barcode`, `description`, `image_url`, `manufacturer` may be `null`.
-- `images`: up to 6, by `sort_order`; `image_url` is the primary one. With
-  two or more the details page shows a gallery.
+- `images`: up to 6; `image_url` is the primary one. The app shows the primary
+  first, then by `sort_order`. With two or more the details page shows a gallery.
 - `category_key`: the main category's key, `null` when it has none.
 - `price_currency`: `usd` (SYP follows the exchange rate) or `syp` (SYP is
   fixed, USD is calculated).
@@ -438,6 +438,9 @@ subcategory.
 | GET | `/products/{id}` | `Product` |
 | GET | `/products/barcode/{code}` | `Product` (404 `product_not_found`) |
 | POST | `/products` (multipart, admin) | `Product` (201) |
+| POST | `/products/{id}` (multipart, admin): `_method=PATCH`, `images[]` | `Product`; adds photos after the current ones, `422 too_many_images` past 6 |
+| PATCH | `/products/{id}/images` (admin): `{order: [every id], primary_id}` | `Product` |
+| DELETE | `/products/{id}/images/{imageId}` (admin) | `Product`; after the primary one, the next is primary |
 | POST | `/products/identify` (multipart) | `Identification` |
 
 - `search` matches name, product_code, barcode and manufacturer.
@@ -472,7 +475,6 @@ subcategory.
 | `manufacturer`, `barcode`, `description` | optional |
 | `initial_stock`, `min_stock_alert` | optional integers |
 | `images[]` | optional, up to 6 files (jpg, png, webp; 4 MB each), the main one first |
-| `image` | the older single file; the app still sends this one (app: PR 70) |
 
 `422 validation_failed` with field errors (duplicate `product_code`,
 missing prices). The app shows `cost_price` only while it is typed; after
@@ -488,9 +490,9 @@ empty is not sent, so the server default applies). Checked locally first
 under their fields. The barcode field has a camera button (the same scanner);
 a barcode is checked first with `GET /products/barcode/{code}` and is not
 saved when it already belongs to another product. Up to 6 optional photos (camera or photos,
-`image_picker`, ADR-0007), scaled to at most 1600 px, JPEG quality 85. Until
-PR 70 only the first is sent, as the multipart file `image`; without one no
-`image` part is sent. The saved
+`image_picker`, ADR-0007), scaled to at most 1600 px, JPEG quality 85,
+all sent in order as `images[]`. Uploads wait up to 3 minutes, because a
+save is never sent twice. The saved
 product opens on its page and joins the device cache.
 
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).

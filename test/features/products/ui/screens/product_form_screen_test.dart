@@ -163,7 +163,10 @@ void main() {
     final add = find.widgetWithText(AppButton, 'إضافة صورة');
     final tiles = find.byType(ProductPhotoTileWidget);
     List<PickedPhoto> shown(WidgetTester tester) => [
-      for (final t in tester.widgetList<ProductPhotoTileWidget>(tiles)) t.photo,
+      for (final t in tester.widgetList<ProductPhotoTileWidget>(tiles))
+        numberedPhotos.firstWhere(
+          (p) => p.bytes == (t.image! as MemoryImage).bytes,
+        ),
     ];
 
     Future<void> choose(WidgetTester tester, List<PickedPhoto> chosen) async {
@@ -190,12 +193,10 @@ void main() {
       await choose(tester, numberedPhotos.take(3).toList());
       expect(shown(tester), numberedPhotos.take(3));
       expect(find.text('الرئيسية'), findsOneWidget);
-      expect(find.textContaining('الصورة الأولى فقط'), findsOneWidget);
       await tester.expectAccessible();
       await menu(tester, 1, 'حذف الصورة');
       expect(shown(tester), numberedPhotos.skip(1).take(2));
       await menu(tester, 2, 'حذف الصورة');
-      expect(find.textContaining('الصورة الأولى فقط'), findsNothing);
       await menu(tester, 1, 'حذف الصورة');
       expect(tiles, findsNothing);
       expect(add, findsOneWidget);

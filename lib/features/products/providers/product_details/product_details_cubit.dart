@@ -12,6 +12,16 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
   final CatalogReader _reader;
   final int id;
 
+  /// Reads the product again and keeps the one shown until the answer
+  /// comes, or when there is none.
+  Future<void> refresh() async {
+    final result = await _reader.product(id);
+    if (isClosed) return;
+    if (result case Success(:final data)) {
+      emit(ProductDetailsState.success(product: data));
+    }
+  }
+
   /// Loads (or retries) the product.
   Future<void> load() async {
     emit(const ProductDetailsState.loading());

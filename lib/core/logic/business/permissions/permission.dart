@@ -39,6 +39,9 @@ enum Permission {
   /// Add a product. Admin.
   addProduct,
 
+  /// Add, order and delete the photos of a saved product. Admin.
+  editProductPhotos,
+
   /// Record and read purchases. Admin.
   managePurchases,
 
