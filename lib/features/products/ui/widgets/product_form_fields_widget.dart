@@ -10,10 +10,14 @@ import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_photo_field_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_prices_fields_widget.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The "إضافة منتج" fields: name, category (main, then an optional
@@ -38,12 +42,53 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
   late final _alert = TextEditingController(text: _start.minStockAlert);
   late final _notes = TextEditingController(text: _start.description);
 
+  /// Finds the barcode field to scroll to.
+  final GlobalKey _barcodeKey = GlobalKey();
+
+  bool get _barcodeTaken =>
+      widget.state.fieldErrors[ProductDraft.barcodeField]?.firstOrNull ==
+      ProductDraftError.barcodeTaken;
+
+  /// The field is above the save button: a refused barcode scrolls to it,
+  /// so it is clear why nothing was saved.
+  @override
+  void didUpdateWidget(ProductFormFieldsWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_barcodeTaken || !oldWidget.state.submitting) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final field = _barcodeKey.currentContext;
+      if (field == null) return;
+      Scrollable.ensureVisible(
+        field,
+        alignment: .2,
+        duration: MediaQuery.disableAnimationsOf(field)
+            ? Duration.zero
+            : Durations.medium2,
+      ).ignore();
+    });
+  }
+
   @override
   void dispose() {
     for (final c in [_name, _code, _barcode, _maker, _stock, _alert, _notes]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// The camera reads the barcode into the field, which can still be
+  /// typed by hand.
+  Future<void> _scanBarcode() async {
+    final cubit = context.read<ProductFormCubit>();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final outcome = await context.pushNamed<ScanOutcomeModel>(
+      Routes.scanName,
+      extra: const ScanRequestModel.barcode(),
+    );
+    final code = outcome?.code;
+    if (code == null || !mounted) return;
+    _barcode.text = code;
+    cubit.edit(ProductDraft.barcodeField, (v) => v.copyWith(barcode: code));
   }
 
   @override
@@ -54,6 +99,9 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
     final idle = !s.submitting;
     final chosen = s.chosen;
     String? errorOf(String field) => switch (s.fieldErrors[field]) {
+      [ProductDraftError.barcodeTaken, ...] => l10n.barcodeTaken(
+        s.barcodeOwner ?? '',
+      ),
       [final first, ...] => l10n.fieldError(first),
       _ => null,
     };
@@ -71,7 +119,10 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
       bool count = false,
       String? hint,
       int maxLines = 1,
+      Widget? action,
+      Key? key,
     }) => AppTextField(
+      key: key,
       label: label,
       controller: controller,
       ltr: ltr || count,
@@ -86,6 +137,7 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           : null,
       textInputAction: maxLines > 1 ? null : TextInputAction.next,
       errorText: errorOf(field),
+      action: action,
       onChanged: on(field, set),
     );
 
@@ -152,6 +204,15 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           _barcode,
           (v, t) => v.copyWith(barcode: t),
           ltr: true,
+          key: _barcodeKey,
+          action: IconButton(
+            tooltip: l10n.scanBarcodeAction,
+            icon: Icon(
+              Icons.qr_code_scanner_rounded,
+              color: idle ? context.colors.primaryStrong : context.colors.muted,
+            ),
+            onPressed: idle ? () => unawaited(_scanBarcode()) : null,
+          ),
         ),
         gap,
         text(

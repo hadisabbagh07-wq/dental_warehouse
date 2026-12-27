@@ -29,6 +29,7 @@ class AppTextField extends StatefulWidget {
     this.suffixText,
     this.tabularFigures = false,
     this.inputFormatters,
+    this.action,
     super.key,
   });
 
@@ -63,6 +64,10 @@ class AppTextField extends StatefulWidget {
 
   /// Rewrites the text as it is typed (for example grouping an amount).
   final List<TextInputFormatter>? inputFormatters;
+
+  /// A button at the end of the field (for example "مسح الباركود"). Not
+  /// used together with [isPassword].
+  final Widget? action;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -139,7 +144,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   color: colors.muted,
                 ),
               )
-            : null,
+            : widget.action,
       ),
     );
 

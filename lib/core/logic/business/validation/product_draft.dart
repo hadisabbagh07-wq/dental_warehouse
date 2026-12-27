@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/product_code.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
 import 'package:meta/meta.dart';
 
@@ -14,6 +15,9 @@ abstract final class ProductDraftError {
   static const priceRequired = 'price_required';
   static const String amountInvalid = AmountError.invalid;
   static const countInvalid = 'count_invalid';
+
+  /// The barcode belongs to another product (the server says which).
+  static const barcodeTaken = 'barcode_taken';
 }
 
 /// A new product (admin), validated and cleaned, ready for
@@ -134,7 +138,7 @@ final class ProductDraft {
         firstPrice: first,
         secondPrice: second,
         productCode: _orNull(productCode),
-        barcode: _orNull(barcode),
+        barcode: _cleanBarcode(barcode),
         manufacturer: _orNull(manufacturer),
         description: _orNull(description),
         initialStock: stock,
@@ -156,6 +160,13 @@ final class ProductDraft {
       }
     }
     return buffer.toString();
+  }
+
+  /// The same text the scanner gives for this barcode, so a product added
+  /// by typing is found by scanning.
+  static String? _cleanBarcode(String value) {
+    final v = _orNull(_digits(value));
+    return v == null ? null : ProductCode.parse(v).value;
   }
 
   static String? _orNull(String value) {

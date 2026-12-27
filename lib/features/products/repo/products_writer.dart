@@ -11,4 +11,11 @@ import 'package:dental_warehouse/features/products/data/requests/create_product_
 abstract interface class ProductsWriter {
   /// The product as the server saved it.
   Future<ApiResult<ProductModel>> create(CreateProductRequest request);
+
+  /// The product that already uses [barcode], as its barcode or its
+  /// product code (`GET /products/barcode/{code}`); null when it is free.
+  /// Always asks the server, never the cache, and unlike
+  /// `CatalogReader.byCode` it also answers an inactive product: its
+  /// barcode is taken too.
+  Future<ApiResult<ProductModel?>> barcodeOwner(String barcode);
 }

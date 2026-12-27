@@ -22,8 +22,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// `/scan`: the camera reads barcodes and warehouse labels.
 ///
-/// Opened by the sale (adds each product, stays open) or the catalog
-/// (opens the first product found). Closes with a [ScanOutcomeModel]:
+/// Opened by the sale (adds each product, stays open), the catalog
+/// (opens the first product found) or a barcode field (returns the first
+/// code read). Closes with a [ScanOutcomeModel]:
 /// what was scanned, the product to open, or "بحث بالاسم". Back and the
 /// close button keep what was already scanned.
 class ScanScreen extends StatelessWidget {
@@ -181,7 +182,11 @@ class _ScanViewState extends State<_ScanView> {
                         torch: _torch,
                         control: _control,
                       ),
-                      ScanWindowWidget(hint: l10n.scanHint),
+                      ScanWindowWidget(
+                        hint: scan.request.purpose == ScanPurpose.barcode
+                            ? l10n.scanBarcodeHint
+                            : l10n.scanHint,
+                      ),
                     ],
                   ),
                 ),
@@ -199,11 +204,20 @@ class _ScanViewState extends State<_ScanView> {
 
   Widget _permission(ScanPermissionKind kind) {
     final permission = context.read<CameraPermissionCubit>();
+    final scan = context.read<BarcodeScanCubit>();
+    if (scan.request.purpose == ScanPurpose.barcode) {
+      return ScanPermissionWidget.barcode(
+        kind: kind,
+        onAllow: () => permission.request().ignore(),
+        onOpenSettings: () => permission.openSettings().ignore(),
+        onTypeBarcode: scan.finish,
+      );
+    }
     return ScanPermissionWidget(
       kind: kind,
       onAllow: () => permission.request().ignore(),
       onOpenSettings: () => permission.openSettings().ignore(),
-      onSearchByName: context.read<BarcodeScanCubit>().searchByName,
+      onSearchByName: scan.searchByName,
     );
   }
 }
@@ -224,6 +238,7 @@ class _Panel extends StatelessWidget {
     final state = context.watch<BarcodeScanCubit>().state;
     if (state is! BarcodeScanScanning) return const SizedBox.shrink();
     final sale = state.purpose == ScanPurpose.sale;
+    final field = state.purpose == ScanPurpose.barcode;
     final count = state.lines.fold<int>(0, (sum, l) => sum + l.quantity);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -254,20 +269,27 @@ class _Panel extends StatelessWidget {
                 const SizedBox(height: KSpacing.s12),
               ],
               AppButton(
-                label: l10n.scanTypeCode,
+                label: field ? l10n.barcodeTypeByHand : l10n.scanTypeCode,
                 icon: Icons.keyboard_rounded,
                 variant: AppButtonVariant.secondary,
-                onPressed: state.busy ? null : onTypeCode,
+                // A barcode field is behind this screen: back to it.
+                onPressed: state.busy
+                    ? null
+                    : field
+                    ? cubit.finish
+                    : onTypeCode,
                 expand: true,
               ),
-              const SizedBox(height: KSpacing.s8),
-              AppButton(
-                label: l10n.scanNoCode,
-                icon: Icons.photo_camera_outlined,
-                variant: AppButtonVariant.secondary,
-                onPressed: state.busy ? null : onPhoto,
-                expand: true,
-              ),
+              if (!field) ...[
+                const SizedBox(height: KSpacing.s8),
+                AppButton(
+                  label: l10n.scanNoCode,
+                  icon: Icons.photo_camera_outlined,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: state.busy ? null : onPhoto,
+                  expand: true,
+                ),
+              ],
               if (sale) ...[
                 const SizedBox(height: KSpacing.s8),
                 AppButton(

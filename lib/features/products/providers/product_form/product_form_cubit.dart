@@ -129,6 +129,8 @@ class ProductFormCubit extends Cubit<ProductFormState> {
   void setCurrency(Currency currency) =>
       edit(ProductDraft.costField, (v) => v.copyWith(currency: currency));
 
+  /// Checks the barcode first (when there is one): a barcode of another
+  /// product is an error on its field and nothing is saved.
   Future<void> submit() async {
     final s = state;
     if (s is! ProductFormEditing || s.submitting) return;
@@ -153,6 +155,31 @@ class ProductFormCubit extends Cubit<ProductFormState> {
     }
     final valid = draft.valueOrNull!;
     emit(s.copyWith(submitting: true, fieldErrors: const {}, error: null));
+    if (valid.barcode case final barcode?) {
+      final owner = await _writer.barcodeOwner(barcode);
+      if (isClosed) return;
+      switch (owner) {
+        case Success(data: null):
+          break;
+        case Success(data: final other?):
+          emit(
+            s.copyWith(
+              submitting: false,
+              fieldErrors: {
+                ProductDraft.barcodeField: [ProductDraftError.barcodeTaken],
+              },
+              barcodeOwner: other.name,
+              error: null,
+            ),
+          );
+          return;
+        case Failure(:final error):
+          emit(
+            s.copyWith(submitting: false, fieldErrors: const {}, error: error),
+          );
+          return;
+      }
+    }
     final result = await _writer.create(
       CreateProductRequest.fromDraft(valid, images: v.photos),
     );

@@ -485,7 +485,9 @@ only once a category is chosen), then optional code, barcode, manufacturer,
 initial stock, low-stock alert and description (both counts start empty;
 empty is not sent, so the server default applies). Checked locally first
 (`ProductDraft`), sent once (never retried), and `422` field errors show
-under their fields. Up to 6 optional photos (camera or photos,
+under their fields. The barcode field has a camera button (the same scanner);
+a barcode is checked first with `GET /products/barcode/{code}` and is not
+saved when it already belongs to another product. Up to 6 optional photos (camera or photos,
 `image_picker`, ADR-0007), scaled to at most 1600 px, JPEG quality 85. Until
 PR 70 only the first is sent, as the multipart file `image`; without one no
 `image` part is sent. The saved

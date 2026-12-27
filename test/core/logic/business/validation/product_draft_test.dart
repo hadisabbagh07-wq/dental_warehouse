@@ -74,6 +74,15 @@ void main() {
     );
   });
 
+  test('a barcode is kept as the scanner reads it', () {
+    String? clean(String typed) =>
+        _validate(barcode: typed).valueOrNull!.barcode;
+    expect(clean('036000291452'), '0036000291452', reason: 'UPC-A');
+    expect(clean('٦٢٩١٠٠٠٠٠٠٠١٣'), '6291000000013');
+    expect(clean('WH-77'), 'WH-77');
+    expect(clean(''), isNull);
+  });
+
   test('name, category and the three prices are required', () {
     expect(
       _errors(

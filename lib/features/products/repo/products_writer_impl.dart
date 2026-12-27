@@ -28,6 +28,17 @@ final class ProductsWriterImpl implements ProductsWriter {
     return checked;
   }
 
+  @override
+  Future<ApiResult<ProductModel?>> barcodeOwner(String barcode) async =>
+      switch (await apiCall(
+        () => _api.byBarcode(Uri.encodeComponent(barcode.trim())),
+      )) {
+        Success(:final data) => Success(data),
+        Failure(:final error) when error.type == ApiErrorType.notFound =>
+          const Success(null),
+        Failure(:final error) => Failure(error),
+      };
+
   /// The text fields, plus the main photo as the file `image` when there is
   /// one. The server takes no more yet (docs/api_contract.md follow-up 13).
   static FormData _form(CreateProductRequest request) {

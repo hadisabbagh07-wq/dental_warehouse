@@ -50,6 +50,10 @@ sealed class ProductFormState with _$ProductFormState {
     required ProductFormValues initial,
     @Default(<String, List<String>>{}) Map<String, List<String>> fieldErrors,
     @Default(false) bool submitting,
+
+    /// The product that already uses the typed barcode, when the barcode's
+    /// error is `ProductDraftError.barcodeTaken`.
+    String? barcodeOwner,
     ApiError? error,
   }) = ProductFormEditing;
 

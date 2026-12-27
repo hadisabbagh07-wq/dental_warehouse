@@ -23,6 +23,13 @@ final class _Spy implements ProductsWriter {
 
   final FakeCatalogRepo inner;
   final sent = <CreateProductRequest>[];
+  final checked = <String>[];
+
+  @override
+  Future<ApiResult<ProductModel?>> barcodeOwner(String barcode) {
+    checked.add(barcode);
+    return inner.barcodeOwner(barcode);
+  }
 
   @override
   Future<ApiResult<ProductModel>> create(CreateProductRequest request) {
@@ -299,6 +306,54 @@ void main() {
       photos.next = PhotoPicked([samplePhoto]);
       await c.addPhotos(PhotoSource.camera);
       expect(editing(c).fieldErrors, isNot(contains('image')));
+    });
+  });
+
+  group('barcode', () {
+    Future<ProductFormCubit> withBarcode(String barcode) async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      fill(c);
+      c.edit(ProductDraft.barcodeField, (v) => v.copyWith(barcode: barcode));
+      return c;
+    }
+
+    test('of another product: its name, and nothing is saved', () async {
+      final used = fakeCatalog.first;
+      final c = await withBarcode(used.barcode!);
+      await c.submit();
+      expect(spy.sent, isEmpty);
+      final s = editing(c);
+      expect(s.submitting, isFalse);
+      expect(s.fieldErrors[ProductDraft.barcodeField], [
+        ProductDraftError.barcodeTaken,
+      ]);
+      expect(s.barcodeOwner, used.name);
+      c.edit(
+        ProductDraft.barcodeField,
+        (v) => v.copyWith(barcode: '4006381333931'),
+      );
+      expect(editing(c).fieldErrors, isEmpty);
+      await c.submit();
+      expect(spy.sent.single.barcode, '4006381333931');
+      expect(c.state, isA<ProductFormSaved>());
+    });
+
+    test('that cannot be checked is not saved', () async {
+      final c = await withBarcode('4006381333931');
+      server.offline = true;
+      await c.submit();
+      expect(spy.sent, isEmpty);
+      expect(editing(c).error?.type, ApiErrorType.network);
+      expect(editing(c).submitting, isFalse);
+    });
+
+    test('left empty: nothing to check', () async {
+      final c = await withBarcode('  ');
+      await c.submit();
+      expect(spy.checked, isEmpty);
+      expect(spy.sent, hasLength(1));
     });
   });
 }
