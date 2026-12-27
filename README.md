@@ -2,12 +2,14 @@
 
 Arabic-first (RTL) mobile app for a medical and dental supplies warehouse.
 Workers browse and scan products, sell through the server's draft
-invoice, return items, take debt payments and manage customers; admins
-also see every invoice, a customer's account and can delete customers.
+invoice, print receipts and add customers; admins also see every invoice,
+edit line prices, take debt payments and returns, add products and their
+photos, record purchases and manage customers.
 Super admins use the web dashboard only. The backend is Laravel (REST +
 Sanctum) and computes every amount; the app only parses and shows them.
 Project rules live in [CLAUDE.md](CLAUDE.md); the API the app calls is in
-[docs/api_contract.md](docs/api_contract.md) (ADR-0005).
+[docs/api_contract.md](docs/api_contract.md) (ADR-0005). Sellers and admins
+have a short Arabic guide: [docs/user_guide_ar.md](docs/user_guide_ar.md).
 
 ## Requirements
 
@@ -93,7 +95,7 @@ of it and its passwords: Android only installs an update signed with the same ke
 
 To build and install:
 
-1. Raise `version` in `pubspec.yaml` (`0.1.0+1` to `0.1.1+2`) and merge it.
+1. Raise `version` in `pubspec.yaml` (`1.0.0+1` to `1.0.1+2`) and merge it.
 2. Actions > Build release APK > Run workflow, on `main`.
 3. When the run is green, open it and download `sahli-<version>-<short sha>.apk`
    from Artifacts at the bottom. It is kept for 7 days. The repository is
