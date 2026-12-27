@@ -62,6 +62,20 @@ void main() {
     await shoot(tester, 'product_form_code_used_light');
   });
 
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('a barcode of another product $theme', (tester) async {
+      await openProductForm(tester, dark: dark);
+      await fillDentalProduct(tester);
+      await enterInForm(
+        tester,
+        'الباركود (اختياري)',
+        fakeCatalog.first.barcode!,
+      );
+      await tapInForm(tester, save);
+      await shoot(tester, 'product_form_barcode_used_$theme');
+    });
+  }
+
   /// Chooses [chosen] from the library and decodes every image shown.
   Future<void> choosePhotos(
     WidgetTester tester,

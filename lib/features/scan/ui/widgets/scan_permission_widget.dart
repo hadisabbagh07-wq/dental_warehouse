@@ -11,20 +11,34 @@ enum ScanPermissionKind { explain, denied, blocked }
 
 /// The camera permission in context (CLAUDE.md §9): why first, then the
 /// system prompt; after a refusal, try again or open settings. "بحث
-/// بالاسم" is always there, so a worker is never stuck.
+/// بالاسم" (or typing the barcode, for a barcode field) is always there,
+/// so nobody is stuck.
 class ScanPermissionWidget extends StatelessWidget {
   const new({
     required this.kind,
     required this.onAllow,
     required this.onOpenSettings,
-    required this.onSearchByName,
+    required VoidCallback onSearchByName,
     super.key,
-  });
+  }) : _onOther = onSearchByName,
+       _barcode = false;
+
+  /// Opened from a barcode field: the reason is reading the barcode, and
+  /// the other way is typing it.
+  const new barcode({
+    required this.kind,
+    required this.onAllow,
+    required this.onOpenSettings,
+    required VoidCallback onTypeBarcode,
+    super.key,
+  }) : _onOther = onTypeBarcode,
+       _barcode = true;
 
   final ScanPermissionKind kind;
   final VoidCallback onAllow;
   final VoidCallback onOpenSettings;
-  final VoidCallback onSearchByName;
+  final VoidCallback _onOther;
+  final bool _barcode;
 
   @override
   Widget build(BuildContext context) {
@@ -34,14 +48,14 @@ class ScanPermissionWidget extends StatelessWidget {
       ScanPermissionKind.explain => (
         Icons.photo_camera_outlined,
         l10n.cameraExplainTitle,
-        l10n.cameraExplainMessage,
+        _barcode ? l10n.cameraExplainBarcode : l10n.cameraExplainMessage,
         l10n.cameraAllow,
         onAllow,
       ),
       ScanPermissionKind.denied => (
         Icons.no_photography_outlined,
         l10n.cameraDeniedTitle,
-        l10n.cameraDeniedMessage,
+        _barcode ? l10n.cameraDeniedBarcode : l10n.cameraDeniedMessage,
         l10n.cameraAllow,
         onAllow,
       ),
@@ -67,10 +81,10 @@ class ScanPermissionWidget extends StatelessWidget {
             AppButton(label: primary, onPressed: onPrimary, expand: true),
             const SizedBox(height: KSpacing.s8),
             AppButton(
-              label: l10n.scanSearchByName,
-              onPressed: onSearchByName,
+              label: _barcode ? l10n.barcodeTypeByHand : l10n.scanSearchByName,
+              onPressed: _onOther,
               variant: AppButtonVariant.secondary,
-              icon: Icons.search_rounded,
+              icon: _barcode ? Icons.keyboard_rounded : Icons.search_rounded,
               expand: true,
             ),
           ],

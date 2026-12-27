@@ -17,6 +17,7 @@ export 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_sc
 /// * Sale: a known code adds one, up to the stock left after what is
 ///   already on the sale; the scanner stays open.
 /// * Catalog: a known code finishes with that product.
+/// * Barcode field: a readable code finishes with its text; no lookup.
 /// * Unknown code: scanning waits until the worker closes the sheet or
 ///   chooses "بحث بالاسم".
 class BarcodeScanCubit extends Cubit<BarcodeScanState> {
@@ -102,6 +103,10 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
   Future<void> _lookUp(ProductCode code, BarcodeScanScanning s) async {
     if (code is InvalidProductCode) {
       emit(s.copyWith(notice: const ScanNotice.misread()));
+      return;
+    }
+    if (request.purpose == ScanPurpose.barcode) {
+      emit(BarcodeScanState.done(outcome: ScanOutcomeModel(code: code.value)));
       return;
     }
     emit(s.copyWith(busy: true));

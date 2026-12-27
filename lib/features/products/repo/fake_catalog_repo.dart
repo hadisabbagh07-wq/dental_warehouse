@@ -144,6 +144,12 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
     return Success(_categories);
   }
 
+  @override
+  Future<ApiResult<ProductModel?>> barcodeOwner(String barcode) async {
+    if (await _call() case final failure?) return Failure(failure);
+    return Success(productWithCode(_products, barcode));
+  }
+
   /// Like Laravel: `403` for a worker, `422` on a used product code or
   /// barcode or an unknown category. Prices sent in one currency are
   /// converted at [fakeUsdToSyp] (SYP to the nearest 10); the cost is

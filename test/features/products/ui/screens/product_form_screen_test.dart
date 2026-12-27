@@ -1,12 +1,15 @@
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/app_text_field.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_gallery_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_photo_tile_widget.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +18,7 @@ import '../../../../helpers/customers_app.dart' show appRouter, settle;
 import '../../../../helpers/photo_fakes.dart';
 import '../../../../helpers/product_form_app.dart';
 import '../../../../helpers/pump_component.dart';
+import '../../../../helpers/scan_fakes.dart';
 
 // Arabic copy the user sees (app_ar.arb).
 const _add = 'إضافة منتج';
@@ -91,6 +95,68 @@ void main() {
     await tapInForm(tester, find.widgetWithText(AppButton, _save));
     expect(find.byType(StatusBanner), findsOneWidget);
     expect(find.byType(ProductFormScreen), findsOneWidget);
+  });
+
+  group('barcode', () {
+    const label = 'الباركود (اختياري)';
+    final scan = find.byTooltip('مسح الباركود بالكاميرا');
+    FakeScannerViewFactory camera() =>
+        sl<ScannerViewFactory>() as FakeScannerViewFactory;
+    FakeCameraPermission permission() =>
+        sl<CameraPermissionService>() as FakeCameraPermission;
+    String typed(WidgetTester tester) =>
+        tester.widget<AppTextField>(formField(label)).controller!.text;
+
+    testWidgets('the camera fills the field, with a torch', (tester) async {
+      await openProductForm(tester);
+      await tapInForm(tester, scan);
+      expect(find.text('وجّه الكاميرا إلى باركود المنتج'), findsOneWidget);
+      expect(find.byTooltip('تشغيل الفلاش'), findsOneWidget);
+      expect(find.text('لا يوجد رمز؟ صوّر المنتج'), findsNothing);
+      camera().read('4006381333931');
+      await settle(tester);
+      expect(find.byType(ProductFormScreen), findsOneWidget);
+      expect(typed(tester), '4006381333931');
+    });
+
+    testWidgets('closing the camera keeps what was typed', (tester) async {
+      await openProductForm(tester);
+      await enterInForm(tester, label, '123');
+      await tapInForm(tester, scan);
+      await tester.tap(find.byTooltip('إغلاق'));
+      await settle(tester);
+      expect(typed(tester), '123');
+    });
+
+    testWidgets('camera refused: why, and typing by hand', (tester) async {
+      await openProductForm(tester);
+      permission()
+        ..access = CameraAccess.askable
+        ..answer = CameraAccess.askable;
+      await tapInForm(tester, scan);
+      expect(find.textContaining('لقراءة باركود المنتج فقط'), findsOneWidget);
+      expect(permission().requests, 0);
+      await tester.tap(find.text('السماح بالكاميرا'));
+      await settle(tester);
+      expect(find.textContaining('أو كتابة الباركود يدوياً'), findsOneWidget);
+      expect(find.text('بحث بالاسم'), findsNothing);
+      await tester.tap(find.text('كتابة الباركود يدوياً'));
+      await settle(tester);
+      await enterInForm(tester, label, 'WH-77');
+      expect(typed(tester), 'WH-77');
+    });
+
+    testWidgets('of another product: named on the field, which scrolls into '
+        'view; not saved', (tester) async {
+      final used = fakeCatalog.first;
+      await openProductForm(tester, textScale: 1.3);
+      await fillDentalProduct(tester);
+      await enterInForm(tester, label, used.barcode!);
+      await tapInForm(tester, find.widgetWithText(AppButton, _save));
+      final message = 'هذا الباركود مستخدم للمنتج ${used.name}';
+      final field = find.widgetWithText(AppTextField, message);
+      expect(field.hitTestable(), findsOneWidget, reason: 'scrolled to it');
+    });
   });
 
   group('photos', () {

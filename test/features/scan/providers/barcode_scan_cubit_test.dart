@@ -235,4 +235,20 @@ void main() {
       ],
     );
   });
+
+  blocTest<BarcodeScanCubit, BarcodeScanState>(
+    'barcode field: a misread waits, a good code closes, nothing looked up',
+    build: () {
+      reader.failure = const ApiError(ApiErrorType.server);
+      return BarcodeScanCubit(reader, const ScanRequestModel.barcode());
+    },
+    act: (c) async {
+      await c.onCode('6291000000014');
+      await c.onCode(' $_p1 ');
+    },
+    expect: () => [
+      scanning().having((s) => s.notice, 'notice', isA<ScanNoticeMisread>()),
+      isA<BarcodeScanDone>().having((s) => s.outcome.code, 'code', _p1),
+    ],
+  );
 }

@@ -2043,6 +2043,35 @@
   "@productBarcodeLabel": {
     "description": "Add product: barcode field"
   },
+  "scanBarcodeAction": "مسح الباركود بالكاميرا",
+  "@scanBarcodeAction": {
+    "description": "Barcode field: camera button"
+  },
+  "scanBarcodeHint": "وجّه الكاميرا إلى باركود المنتج",
+  "@scanBarcodeHint": {
+    "description": "Scanner opened from a barcode field"
+  },
+  "barcodeTypeByHand": "كتابة الباركود يدوياً",
+  "@barcodeTypeByHand": {
+    "description": "Scanner opened from a barcode field: back to typing"
+  },
+  "cameraExplainBarcode": "نحتاج الكاميرا لقراءة باركود المنتج فقط. لا تُحفظ أي صورة.",
+  "@cameraExplainBarcode": {
+    "description": "Camera reason, from a barcode field"
+  },
+  "cameraDeniedBarcode": "يمكنك السماح بها الآن، أو كتابة الباركود يدوياً.",
+  "@cameraDeniedBarcode": {
+    "description": "Camera refused, from a barcode field"
+  },
+  "barcodeTaken": "هذا الباركود مستخدم للمنتج {name}",
+  "@barcodeTaken": {
+    "description": "Add product: the barcode belongs to another product",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "productManufacturerLabel": "الشركة المصنّعة (اختياري)",
   "@productManufacturerLabel": {
     "description": "Add product: manufacturer field"

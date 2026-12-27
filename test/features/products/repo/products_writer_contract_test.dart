@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
@@ -189,6 +190,19 @@ void runWriterContract(String name, WriterHarness Function() create) {
       expect(error.statusCode, 422);
       expect(error.code, ApiCodes.validationFailed);
       expect(error.fieldErrors.keys, contains('product_code'));
+    });
+
+    test('barcodeOwner: the product using it, or null; not in a cache '
+        'when offline', () async {
+      final used = fakeCatalog.first;
+      Future<ApiResult<ProductModel?>> owner(String b) =>
+          h.writer.barcodeOwner(b);
+      expect((await owner(' ${used.barcode} ')).dataOrNull?.id, used.id);
+      final free = await owner('4006381333931');
+      expect(free, isA<Success<ProductModel?>>());
+      expect(free.dataOrNull, isNull);
+      h.setOffline(offline: true);
+      expect(await owner(used.barcode!), isA<Failure<ProductModel?>>());
     });
 
     test('a worker gets 403 forbidden', () async {

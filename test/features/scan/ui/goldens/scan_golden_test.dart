@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/catalog_app.dart';
 import '../../../../helpers/customers_app.dart' show settle;
+import '../../../../helpers/product_form_app.dart';
 import '../../../../helpers/sale_app.dart';
 import '../../../../helpers/scan_fakes.dart';
 
@@ -83,6 +84,28 @@ void main() {
       await shot(tester, 'scan_permission_explain_$theme');
     });
   }
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('from the barcode field $theme', (tester) async {
+      await openProductForm(tester, dark: dark);
+      await tapInForm(tester, find.byTooltip('مسح الباركود بالكاميرا'));
+      await shot(tester, 'scan_barcode_field_$theme');
+    });
+  }
+
+  testWidgets('camera explained, then refused, from the barcode field', (
+    tester,
+  ) async {
+    await openProductForm(tester);
+    permission()
+      ..access = CameraAccess.askable
+      ..answer = CameraAccess.askable;
+    await tapInForm(tester, find.byTooltip('مسح الباركود بالكاميرا'));
+    await shot(tester, 'scan_barcode_permission_explain');
+    await tester.tap(find.text('السماح بالكاميرا'));
+    await settle(tester);
+    await shot(tester, 'scan_barcode_permission_denied');
+  });
 
   testWidgets('no more stock', (tester) async {
     await pumpSaleApp(tester);
