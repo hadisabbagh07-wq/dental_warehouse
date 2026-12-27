@@ -36,34 +36,79 @@ Future<void> _read(WidgetTester tester, String code) async {
   await settle(tester);
 }
 
+/// The open sale, while the scanner covers its screen.
+SaleDraftReady get _openSale => sl<SaleDraftCubit>().state as SaleDraftReady;
+
 SaleDraftReady _sale(WidgetTester tester) =>
     tester.element(find.byType(AppSearchField)).read<SaleDraftCubit>().state
         as SaleDraftReady;
 
 void main() {
   group('from the sale', () {
-    testWidgets('each code adds one; the count shows; تم adds them', (
-      tester,
-    ) async {
+    testWidgets(
+      'each code is on the sale at once; the count shows; تم closes',
+      (tester) async {
+        await pumpSaleApp(tester);
+        await _openScanner(tester);
+        expect(find.text('لم يُضف شيء بعد'), findsOneWidget);
+
+        await _read(tester, _p1);
+        expect(find.textContaining('أُضيف: '), findsOneWidget);
+        expect(find.text('أُضيف منتج واحد'), findsOneWidget);
+        expect(_openSale.invoice.items.single.productId, 1);
+        // The camera sees the same label many times a second: one read.
+        await _read(tester, _p1);
+        expect(find.text('أُضيف منتج واحد'), findsOneWidget);
+
+        await _read(tester, _p3);
+        expect(find.text('أُضيف منتجان'), findsOneWidget);
+
+        await tester.tap(find.text('تم'));
+        await settle(tester);
+        final lines = _sale(tester).invoice.items;
+        expect(lines.map((l) => l.productId), [1, 3]);
+        expect(lines.map((l) => l.quantity), [1, 1]);
+      },
+    );
+
+    testWidgets('تراجع takes the last scan off the sale', (tester) async {
       await pumpSaleApp(tester);
       await _openScanner(tester);
-      expect(find.text('لم يُضف شيء بعد'), findsOneWidget);
-
       await _read(tester, _p1);
-      expect(find.textContaining('أُضيف: '), findsOneWidget);
-      expect(find.text('أُضيف منتج واحد'), findsOneWidget);
-      // The camera sees the same label many times a second: one read.
-      await _read(tester, _p1);
-      expect(find.text('أُضيف منتج واحد'), findsOneWidget);
-
       await _read(tester, _p3);
-      expect(find.text('أُضيف منتجان'), findsOneWidget);
-
-      await tester.tap(find.text('تم'));
+      await tester.tap(find.text('تراجع'));
       await settle(tester);
-      final lines = _sale(tester).invoice.items;
-      expect(lines.map((l) => l.productId), [1, 3]);
-      expect(lines.map((l) => l.quantity), [1, 1]);
+      expect(find.textContaining('أُزيل من الفاتورة: '), findsOneWidget);
+      expect(find.text('أُضيف منتج واحد'), findsOneWidget);
+      expect(find.text('تراجع'), findsNothing);
+      expect(_openSale.invoice.items.single.productId, 1);
+    });
+
+    testWidgets('not sure: the seller picks one of the candidates', (
+      tester,
+    ) async {
+      final app = await pumpSaleApp(tester);
+      app.sales.unsureBarcodes[_unknown] = [1, 3];
+      await _openScanner(tester);
+      await _read(tester, _unknown);
+      expect(find.text('اختر المنتج الصحيح'), findsOneWidget);
+      expect(_openSale.invoice.items, isEmpty);
+      await tester.tap(find.text(catalogProduct(3).name));
+      await settle(tester);
+      expect(find.text('اختر المنتج الصحيح'), findsNothing);
+      expect(_openSale.invoice.items.single.productId, 3);
+      expect(find.text('تراجع'), findsOneWidget);
+    });
+
+    testWidgets('the sale expired: the scanner closes and the sale says so', (
+      tester,
+    ) async {
+      final app = await pumpSaleApp(tester);
+      await _openScanner(tester);
+      await app.sales.cancel(_openSale.invoice.id);
+      await _read(tester, _p1);
+      expect(find.text('مسح الباركود'), findsNothing);
+      expect(find.text('انتهت صلاحية هذه الفاتورة'), findsOneWidget);
     });
 
     testWidgets('back keeps what was scanned', (tester) async {
@@ -88,7 +133,7 @@ void main() {
       await settle(tester);
       await _openScanner(tester);
       await _read(tester, _p3);
-      expect(find.textContaining('لا توجد كمية إضافية من'), findsOneWidget);
+      expect(find.textContaining('الكمية المتوفرة من'), findsOneWidget);
       expect(find.text('لم يُضف شيء بعد'), findsOneWidget);
     });
 
@@ -133,10 +178,10 @@ void main() {
     testWidgets('offline: says so, retry adds once back', (tester) async {
       final app = await pumpSaleApp(tester);
       await _openScanner(tester);
-      app.lookup.failure = const ApiError(ApiErrorType.network);
+      app.sales.offline = true;
       await _read(tester, _p1);
       expect(find.text('تعذّر البحث عن الرمز: لا يوجد اتصال.'), findsOneWidget);
-      app.lookup.failure = null;
+      app.sales.offline = false;
       await tester.tap(find.text('إعادة المحاولة'));
       await settle(tester);
       expect(find.text('أُضيف منتج واحد'), findsOneWidget);

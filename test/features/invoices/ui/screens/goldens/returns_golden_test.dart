@@ -8,12 +8,14 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
+import 'package:dental_warehouse/features/scan/ui/widgets/scanner_view_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../helpers/customers_app.dart'
     show adminToken, appRouter, settle;
 import '../../../../../helpers/invoices_app.dart';
+import '../../../../../helpers/scan_fakes.dart';
 
 /// Returns on the Laravel invoices: picking items and a return the debt
 /// covers on 498 (4 sold, partly paid); the settlement (store credit /
@@ -85,6 +87,35 @@ void main() {
       await shoot(tester, 'return_pick_$theme');
     });
   }
+
+  for (final dark in [false, true]) {
+    final theme = dark ? 'dark' : 'light';
+    testWidgets('the scan found its line $theme', (tester) async {
+      await openReturn(tester, dark: dark);
+      await tap(tester, button('مسح الباركود بالكاميرا'));
+      (sl<ScannerViewFactory>() as FakeScannerViewFactory).read(
+        '6291000000020',
+      );
+      await settle(tester);
+      await shoot(tester, 'return_scan_found_$theme');
+    });
+  }
+
+  testWidgets('the scanned product is not on this invoice', (tester) async {
+    await openReturn(tester);
+    await tap(tester, button('مسح الباركود بالكاميرا'));
+    (sl<ScannerViewFactory>() as FakeScannerViewFactory).read('6291000000013');
+    await settle(tester);
+    await shoot(tester, 'return_scan_not_on_invoice');
+  });
+
+  testWidgets('scanning for a return, an unknown code', (tester) async {
+    await openReturn(tester);
+    await tap(tester, button('مسح الباركود بالكاميرا'));
+    (sl<ScannerViewFactory>() as FakeScannerViewFactory).read('4006381333931');
+    await settle(tester);
+    await shoot(tester, 'return_scan_unknown');
+  });
 
   testWidgets('confirming one line', (tester) async {
     await openReturn(tester);

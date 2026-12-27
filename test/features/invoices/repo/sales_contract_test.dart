@@ -8,6 +8,7 @@ import 'package:dental_warehouse/core/logic/business/permissions/role_permission
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
@@ -46,6 +47,9 @@ typedef SalesHarness = ({
   InvoiceReader reader,
   ReturnsRepo returns,
   DebtsRepo debts,
+
+  /// Barcodes the server is not sure about.
+  Map<String, List<int>> unsure,
   void Function(AppUserModel user) signIn,
   void Function({required bool offline}) setOffline,
 
@@ -84,6 +88,7 @@ SalesHarness _harness({required bool overHttp, List<ProductModel>? catalog}) {
     reader: impl ?? fake,
     returns: impl ?? fake,
     debts: impl ?? fake,
+    unsure: fake.unsureBarcodes,
     signIn: (u) => user = u,
     setOffline: ({required offline}) =>
         overHttp ? server.offline = offline : fake.offline = offline,
@@ -106,6 +111,8 @@ void main() {
   runSalesContract('SalesRepoImpl', () => _harness(overHttp: true));
   runLinePricesContract('FakeSalesRepo', () => _harness(overHttp: false));
   runLinePricesContract('SalesRepoImpl', () => _harness(overHttp: true));
+  runScanContract('FakeSalesRepo', () => _harness(overHttp: false));
+  runScanContract('SalesRepoImpl', () => _harness(overHttp: true));
   for (final (name, overHttp) in [
     ('FakeSalesRepo', false),
     ('SalesRepoImpl', true),
@@ -119,6 +126,77 @@ void main() {
       () => _harness(overHttp: overHttp, catalog: [maxDiscountProduct]),
     );
   }
+}
+
+/// `POST /invoices/{id}/scan` and `/scan/{scan_id}/confirm`.
+void runScanContract(String name, SalesHarness Function() create) {
+  group('$name contract, scan', () {
+    late SalesHarness h;
+    late int draft;
+
+    setUp(() async {
+      h = create();
+      draft = _ok(await h.sale.open(const OpenDraftRequest())).id;
+    });
+
+    test('a known barcode adds one; again, one more on the same line, which '
+        'keeps its price', () async {
+      final first = _ok(await h.sale.scan(draft, _p1Barcode));
+      expect(first.result, SaleScanResult.autoAdded);
+      final line = first.invoice.items.single;
+      expect((line.productId, line.quantity), (_p1, 1));
+      expect(line.priceTier, PriceTier.first);
+      _ok(await h.sale.changeLineTier(draft, line.id, PriceTier.second));
+      final again = _ok(await h.sale.scan(draft, _p1Barcode));
+      final now = again.invoice.items.single;
+      expect(now.quantity, 2);
+      expect(now.priceTier, PriceTier.second);
+    });
+
+    test('unknown, or more than the stock: refused, nothing added', () async {
+      final unknown = _err(await h.sale.scan(draft, '4006381333931'));
+      expect(unknown.type, ApiErrorType.notFound);
+      expect(unknown.code, ApiCodes.productNotFound);
+      _ok(
+        await h.sale.addItem(
+          draft,
+          const AddItemRequest.product(_p1, quantity: 40),
+        ),
+      );
+      final error = _err(await h.sale.scan(draft, _p1Barcode));
+      expect(error.code, ApiCodes.insufficientStock);
+      expect(_ok(await h.sale.draft(draft)).items.single.quantity, 40);
+    });
+
+    test('not sure: nothing added until one is confirmed, once', () async {
+      h.unsure['111'] = [1, 3];
+      final answer = _ok(await h.sale.scan(draft, '111'));
+      expect(answer.result, SaleScanResult.needsConfirmation);
+      expect([for (final c in answer.candidates) c.productId], [1, 3]);
+      expect(answer.invoice.items, isEmpty);
+      const pick = ConfirmScanRequest(
+        productId: 3,
+        priceTier: PriceTier.second,
+      );
+      final line = _ok(await h.sale.confirmScan(draft, answer.scanId!, pick))
+          .items
+          .single;
+      expect((line.productId, line.priceTier), (3, PriceTier.second));
+      expect(
+        _err(await h.sale.confirmScan(draft, answer.scanId!, pick)).code,
+        ApiCodes.scanAlreadyHandled,
+      );
+      expect(
+        _err(await h.sale.confirmScan(draft, 999, pick)).code,
+        ApiCodes.notFound,
+      );
+    });
+
+    test('a draft that is gone', () async {
+      final error = _err(await h.sale.scan(999, _p1Barcode));
+      expect(error.code, ApiCodes.draftNotFound);
+    });
+  });
 }
 
 /// v14: a price under the product's lowest price is refused (ADR-0008).

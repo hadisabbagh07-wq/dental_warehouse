@@ -19,6 +19,7 @@ class ScanPermissionWidget extends StatelessWidget {
     required this.onAllow,
     required this.onOpenSettings,
     required VoidCallback onSearchByName,
+    this._fromList = false,
     super.key,
   }) : _onOther = onSearchByName,
        _barcode = false;
@@ -32,13 +33,17 @@ class ScanPermissionWidget extends StatelessWidget {
     required VoidCallback onTypeBarcode,
     super.key,
   }) : _onOther = onTypeBarcode,
-       _barcode = true;
+       _barcode = true,
+       _fromList = false;
 
   final ScanPermissionKind kind;
   final VoidCallback onAllow;
   final VoidCallback onOpenSettings;
   final VoidCallback _onOther;
   final bool _barcode;
+
+  /// Opened from a return: the other way is its list of lines.
+  final bool _fromList;
 
   @override
   Widget build(BuildContext context) {
@@ -81,10 +86,18 @@ class ScanPermissionWidget extends StatelessWidget {
             AppButton(label: primary, onPressed: onPrimary, expand: true),
             const SizedBox(height: KSpacing.s8),
             AppButton(
-              label: _barcode ? l10n.barcodeTypeByHand : l10n.scanSearchByName,
+              label: _barcode
+                  ? l10n.barcodeTypeByHand
+                  : _fromList
+                  ? l10n.scanPickFromInvoice
+                  : l10n.scanSearchByName,
               onPressed: _onOther,
               variant: AppButtonVariant.secondary,
-              icon: _barcode ? Icons.keyboard_rounded : Icons.search_rounded,
+              icon: _barcode
+                  ? Icons.keyboard_rounded
+                  : _fromList
+                  ? Icons.list_rounded
+                  : Icons.search_rounded,
               expand: true,
             ),
           ],

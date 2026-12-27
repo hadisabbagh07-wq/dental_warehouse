@@ -5,6 +5,7 @@ import 'package:dental_warehouse/features/invoices/data/models/customer_account_
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -25,6 +26,21 @@ abstract class SalesWebServices {
   @POST(EndPoints.invoiceItems)
   Future<BaseResponse<InvoiceModel>> addItem(
     @Path('id') int id,
+    @Body() Map<String, dynamic> body,
+  );
+
+  @POST(EndPoints.invoiceScan)
+  @MultiPart()
+  Future<BaseResponse<SaleScanModel>> scan(
+    @Path('id') int id,
+    @Part(name: 'barcode') String barcode,
+    @Part(name: 'quantity') int quantity,
+  );
+
+  @POST(EndPoints.invoiceScanConfirm)
+  Future<BaseResponse<InvoiceModel>> confirmScan(
+    @Path('id') int id,
+    @Path('scan') int scan,
     @Body() Map<String, dynamic> body,
   );
 

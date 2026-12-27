@@ -36,6 +36,9 @@ sealed class SaleReturnState with _$SaleReturnState {
     @Default(false) bool reissuing,
     ApiError? error,
     ReturnAction? failedAction,
+
+    /// The product scanned last; its line is shown first.
+    ({int id, String name})? scanned,
   }) = SaleReturnReady;
 
   /// Reissued: [invoice] is the new invoice (the old one is `replaced`).
@@ -50,6 +53,16 @@ extension SaleReturnReadyX on SaleReturnReady {
 
   /// How many of [item] the next tap returns (and the confirm shows).
   int quantityOf(InvoiceItemModel item) => quantities[item.id] ?? 1;
+
+  /// The scanned line first, so it is on screen; the rest as sold.
+  List<InvoiceItemModel> get lines => [
+    ...invoice.items.where((i) => i.productId == scanned?.id),
+    ...invoice.items.where((i) => i.productId != scanned?.id),
+  ];
+
+  /// The scanned product's line; null when it is not on this invoice.
+  InvoiceItemModel? get scannedLine =>
+      invoice.items.where((i) => i.productId == scanned?.id).firstOrNull;
 
   bool get canReissue => pending != null && !busy;
 

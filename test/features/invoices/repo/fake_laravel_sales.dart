@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
@@ -105,6 +106,26 @@ final class FakeLaravelSales implements HttpClientAdapter {
             priceTier: _tier(body['price_tier']),
           ),
         }),
+      ),
+      // Multipart, like the app sends it.
+      ('POST', ['invoices', final i, 'scan']) => _sendScan(
+        await server.scan(id(i), switch (options.data) {
+          final FormData form =>
+            form.fields.firstWhere((f) => f.key == 'barcode').value,
+          _ => throw StateError('a scan is multipart'),
+        }),
+      ),
+      ('POST', ['invoices', final i, 'scan', final scan, 'confirm']) => _send(
+        200,
+        await server.confirmScan(
+          id(i),
+          id(scan),
+          ConfirmScanRequest(
+            productId: body['product_id']! as int,
+            quantity: body['quantity']! as int,
+            priceTier: _tier(body['price_tier'])!,
+          ),
+        ),
       ),
       ('PATCH', ['invoices', 'draft', final i, 'items', final item]) => _send(
         200,
@@ -247,6 +268,24 @@ final class FakeLaravelSales implements HttpClientAdapter {
           reason: body['reason'] as String?,
         ),
         final other => throw StateError('payment_status $other'),
+      };
+
+  static ResponseBody _sendScan(ApiResult<SaleScanModel> result) =>
+      switch (result) {
+        Success(:final data) => _json(201, {
+          'scan_id': data.scanId,
+          'result': switch (data.result) {
+            SaleScanResult.autoAdded => 'auto_added',
+            SaleScanResult.needsConfirmation => 'needs_confirmation',
+          },
+          'method': 'barcode',
+          'quantity': 1,
+          'candidates': [
+            for (final c in data.candidates) {'product_id': c.productId},
+          ],
+          'invoice': data.invoice.toJson(),
+        }, 'تم بنجاح.'),
+        Failure() => _send(201, result),
       };
 
   static ResponseBody _send(int status, ApiResult<Object?> result) =>

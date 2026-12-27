@@ -17,6 +17,7 @@ import 'package:dental_warehouse/features/invoices/data/models/customer_account_
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
+import 'package:dental_warehouse/features/invoices/data/models/sale_scan_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/payment_status_request.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/returns_request.dart';
@@ -255,6 +256,75 @@ final class FakeSalesRepo
         draft.items.add(_newLine(_nextItem++, product, request.quantity, tier));
         return Success(draft);
       });
+
+  /// Barcodes the fake server is not sure about: it answers a scan of one
+  /// with these products to choose from.
+  final unsureBarcodes = <String, List<int>>{};
+
+  /// Scans waiting for a choice (true) or already handled (false).
+  final _scans = <int, bool>{};
+
+  @override
+  Future<ApiResult<SaleScanModel>> scan(int id, String barcode) async {
+    if (unsureBarcodes[barcode] case final ids?) {
+      return switch (await _onDraft(id, Success.new)) {
+        Success(:final data) => () {
+          final scan = _scans.length + 1;
+          _scans[scan] = true;
+          return Success(
+            SaleScanModel(
+              result: SaleScanResult.needsConfirmation,
+              scanId: scan,
+              candidates: [for (final p in ids) SaleScanCandidateModel(p)],
+              invoice: data,
+            ),
+          );
+        }(),
+        Failure(:final error) => Failure(error),
+      };
+    }
+    return switch (await addItem(
+      id,
+      AddItemRequest.barcode(barcode, quantity: 1),
+    )) {
+      Success(:final data) => Success(
+        SaleScanModel(result: SaleScanResult.autoAdded, invoice: data),
+      ),
+      Failure(:final error) => Failure(error),
+    };
+  }
+
+  @override
+  Future<ApiResult<InvoiceModel>> confirmScan(
+    int id,
+    int scanId,
+    ConfirmScanRequest request,
+  ) async {
+    switch (_scans[scanId]) {
+      case null:
+        return const Failure(_notFound);
+      case false:
+        return const Failure(
+          ApiError(
+            ApiErrorType.conflict,
+            statusCode: 409,
+            code: ApiCodes.scanAlreadyHandled,
+            message: 'تمت معالجة هذا المسح مسبقاً.',
+          ),
+        );
+      case true:
+        final added = await addItem(
+          id,
+          AddItemRequest.product(
+            request.productId,
+            quantity: request.quantity,
+            priceTier: request.priceTier,
+          ),
+        );
+        if (added is Success) _scans[scanId] = false;
+        return added;
+    }
+  }
 
   /// A new line at the list price of [tier].
   static _Item _newLine(

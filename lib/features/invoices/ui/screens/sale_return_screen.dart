@@ -21,6 +21,7 @@ import 'package:dental_warehouse/features/invoices/providers/sale_return/sale_re
 import 'package:dental_warehouse/features/invoices/ui/widgets/return_line_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/return_pending_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/return_settlement_picker_widget.dart';
+import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,6 +133,28 @@ class _Picker extends StatelessWidget {
 
   final SaleReturnReady state;
 
+  /// The scan only finds the line; "إرجاع" returns it as always.
+  Future<void> _scan(BuildContext context) async {
+    final cubit = context.read<SaleReturnCubit>();
+    final outcome = await context.pushNamed<ScanOutcomeModel>(
+      Routes.scanName,
+      extra: const ScanRequestModel.returns(),
+    );
+    if (outcome?.open case final product? when !cubit.isClosed) {
+      cubit.scanned(product.id, product.name);
+    }
+  }
+
+  /// Why the scanned product cannot be returned here.
+  String? _scanMessage(AppLocalizations l10n) =>
+      switch ((state.scanned, state.scannedLine)) {
+        (null, _) => null,
+        (final scanned?, null) => l10n.returnScanNotOnInvoice(scanned.name),
+        (_, final line?) when line.returnableQuantity < 1 =>
+          l10n.returnScanAllBack(line.productName),
+        _ => null,
+      };
+
   Future<void> _return(BuildContext context, InvoiceItemModel item) async {
     final l10n = context.l10n;
     final cubit = context.read<SaleReturnCubit>();
@@ -198,6 +221,20 @@ class _Picker extends StatelessWidget {
                 anyLeft ? l10n.returnPickHint : l10n.returnNothingLeft,
                 style: typo.label.copyWith(color: colors.muted),
               ),
+              if (anyLeft) ...[
+                const SizedBox(height: KSpacing.s12),
+                AppButton(
+                  label: l10n.scanBarcodeAction,
+                  icon: Icons.qr_code_scanner_rounded,
+                  variant: AppButtonVariant.secondary,
+                  expand: true,
+                  onPressed: idle ? () => unawaited(_scan(context)) : null,
+                ),
+              ],
+              if (_scanMessage(l10n) case final message?) ...[
+                const SizedBox(height: KSpacing.s12),
+                StatusBanner.notice(message: message),
+              ],
               if (error != null) ...[
                 const SizedBox(height: KSpacing.s12),
                 // Never retried for the user: a money POST may have landed.
@@ -208,13 +245,14 @@ class _Picker extends StatelessWidget {
                     message: returnErrorText(l10n, error, s.failedAction),
                   ),
               ],
-              for (final item in i.items) ...[
+              for (final item in s.lines) ...[
                 const SizedBox(height: KSpacing.s12),
                 ReturnLineWidget(
                   item: item,
                   currency: currency,
                   quantity: s.quantityOf(item),
                   busy: s.busyItem == item.id,
+                  found: s.scannedLine?.id == item.id,
                   onChanged: idle ? (q) => cubit.setQuantity(item.id, q) : null,
                   onReturn: idle
                       ? () => unawaited(_return(context, item))

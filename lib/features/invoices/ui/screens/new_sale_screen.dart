@@ -278,28 +278,16 @@ class _SaleBodyState extends State<_SaleBody> {
     super.dispose();
   }
 
-  /// The scanner adds what it read when it closes; "بحث بالاسم" comes
-  /// back to the search field.
+  /// The scanner adds to this sale as it reads; "بحث بالاسم" comes back to
+  /// the search field.
   Future<void> _scan() async {
-    final cubit = context.read<SaleDraftCubit>();
     final outcome = await context.pushNamed<ScanOutcomeModel>(
       Routes.scanName,
-      extra: ScanRequestModel.sale(
-        inCart: {
-          for (final item in widget.state.invoice.items)
-            item.productId: item.quantity,
-        },
-      ),
+      extra: const ScanRequestModel.sale(),
     );
-    if (outcome == null || !mounted) return;
-    for (final line in outcome.added) {
-      await cubit.addProduct(
-        line.product.id,
-        quantity: line.quantity,
-        tier: line.product.startTier,
-      );
+    if ((outcome?.searchByName ?? false) && mounted) {
+      _searchFocus.requestFocus();
     }
-    if (outcome.searchByName && mounted) _searchFocus.requestFocus();
   }
 
   void _add(ProductHit hit) {

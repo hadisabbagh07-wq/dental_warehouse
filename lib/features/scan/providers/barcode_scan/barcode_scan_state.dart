@@ -9,13 +9,27 @@ part 'barcode_scan_state.freezed.dart';
 /// What the scanner tells the worker about the last code.
 @freezed
 sealed class ScanNotice with _$ScanNotice {
-  /// Sale: one more of [product] (now [count] scanned in this session).
-  const factory added({required ProductModel product, required int count}) =
-      ScanNoticeAdded;
+  /// Sale: the server added [quantity] of the product; the invoice now has
+  /// [onInvoice]. "تراجع" takes [quantity] off again.
+  const factory added({
+    required int productId,
+    required String name,
+    required int quantity,
+    required int onInvoice,
+  }) = ScanNoticeAdded;
 
-  /// Sale: there is no more of [product] in stock.
-  const factory stockLimit({required ProductModel product}) =
-      ScanNoticeStockLimit;
+  /// Sale: "تراجع" took the last scan off the invoice.
+  const factory undone({required String name}) = ScanNoticeUndone;
+
+  /// Sale: the server refused (no stock, no price…).
+  const factory refused(ApiError error) = ScanNoticeRefused;
+
+  /// Sale: the server is not sure. Scanning waits until the worker picks
+  /// one of [candidates] or closes the sheet.
+  const factory choose({
+    required int? scanId,
+    required List<ProductModel> candidates,
+  }) = ScanNoticeChoose;
 
   /// No product has [code]. Scanning waits until the sheet is closed.
   const factory unknown({required ProductCode code}) = ScanNoticeUnknown;
@@ -23,7 +37,7 @@ sealed class ScanNotice with _$ScanNotice {
   /// The code was misread (bad check digit, broken label).
   const factory misread() = ScanNoticeMisread;
 
-  /// The lookup failed (offline, server). [code] can be tried again.
+  /// No answer (offline, server). [code] can be tried again.
   const factory failed({required ProductCode code, required ApiError error}) =
       ScanNoticeFailed;
 }
@@ -31,10 +45,12 @@ sealed class ScanNotice with _$ScanNotice {
 @freezed
 sealed class BarcodeScanState with _$BarcodeScanState {
   /// The camera is reading. [busy] while a code is being looked up or
-  /// the unknown-code sheet is open: new codes are ignored.
+  /// a sheet is open: new codes are ignored.
   const factory scanning({
     required ScanPurpose purpose,
-    @Default(<ScannedLineModel>[]) List<ScannedLineModel> lines,
+
+    /// Sale: how many the invoice gained since the scanner opened.
+    @Default(0) int added,
     @Default(false) bool busy,
     ScanNotice? notice,
   }) = BarcodeScanScanning;

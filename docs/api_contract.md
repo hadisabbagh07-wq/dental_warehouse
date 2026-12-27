@@ -549,8 +549,8 @@ product opens on its page and joins the device cache.
 | Edit prices (admin) | PUT | `/invoices/{id}/prices` | `{currency: "usd"\|"syp", items: [{id, adjusted_unit_price}]}` (per unit, in `currency`) |
 | Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode: "full"\|"debt", payment_currency, payment_method, due_date?}` |
 | Cancel a draft | POST | `/invoices/{id}/cancel` | `{reason?}` |
-| Scan into the draft (app: PR 71) | POST | `/invoices/{id}/scan` | multipart `barcode` or `image`, `quantity` |
-| Confirm a scan (app: PR 71) | POST | `/invoices/{id}/scan/{scan_id}/confirm` | `{product_id, quantity, price_tier}` |
+| Scan into the draft | POST | `/invoices/{id}/scan` | multipart `barcode` or `image`, `quantity` |
+| Confirm a scan | POST | `/invoices/{id}/scan/{scan_id}/confirm` | `{product_id, quantity, price_tier}` |
 
 - Every step returns the whole `Invoice`; the sale screen renders it as is.
 - **Price.** The seller chooses the price of each line by hand. A new line
@@ -567,8 +567,19 @@ product opens on its page and joins the device cache.
   draft_not_found`.
 - **Scan.** The answer is `{scan_id, result: "auto_added" |
   "needs_confirmation", method, confidence, quantity, reason,
-  matched_product, candidates, invoice}`. The collection has no
-  `needs_confirmation` example. Confirming answers the `Invoice`.
+  matched_product, candidates, invoice}`. The app sends the barcode the phone
+  read (never a photo: photos go to `/products/identify`, and the seller
+  confirms). `auto_added` is already on the draft: the app says what was
+  added, with "تراجع" (one less on the line, or the line removed). A line
+  already there keeps its price. The endpoint knows barcodes only: on
+  `product_not_found`, or `price_missing` on the first price, the app looks
+  the code up (`/products/barcode/{code}`, which knows product codes too) and
+  adds the product as a tapped one. `needs_confirmation` shows the
+  candidates; the one picked goes to `/confirm` (the answer is the
+  `Invoice`; `scan_already_handled` reloads the draft); with no candidates
+  the app offers "بحث بالاسم". The collection has no `needs_confirmation`
+  example. A scan is never sent again on its own: after a lost answer the
+  draft is read first, so a scan that arrived is not added twice.
 - **Finalize.** The app offers only "مدفوعة" (`full`) and "دين" (`debt`,
   needs a customer: `customer_required`). It never sends `partial` or
   `paid_amount` (the server refuses both). A debt is paid later with "تسديد دين".
@@ -647,8 +658,8 @@ product opens on its page and joins the device cache.
 - Reissuing a replaced invoice: `422 invoice_replaced` (key `invoice`).
 - Returning more than is left: `422 return_quantity_exceeded`.
 - `POST /invoices/{id}/returns/scan` exists and settles at once, with no
-  settlement choice. The app does not call it: a return scan only finds the
-  line (plan D8, PR 72).
+  settlement choice. The app does not call it: a return scan looks the
+  code up, shows its line first, and the admin returns it as always (D8).
 - Settlement order: the server reduces the debt first, then gives store
   credit or a refund. After reissue the app shows the settlement from
   `GET /invoices/{old_id}/returns`.

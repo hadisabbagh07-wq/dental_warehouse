@@ -22,6 +22,8 @@ abstract final class EndPoints {
   static const invoiceByNumber = '/invoices/number/{number}';
   static const invoiceDraft = '/invoices/draft';
   static const invoiceItems = '/invoices/{id}/items';
+  static const invoiceScan = '/invoices/{id}/scan';
+  static const invoiceScanConfirm = '/invoices/{id}/scan/{scan}/confirm';
   static const invoiceItem = '/invoices/draft/{id}/items/{item}';
   static const invoicePrices = '/invoices/{id}/prices';
   static const invoiceFinalize = '/invoices/{id}/finalize';
