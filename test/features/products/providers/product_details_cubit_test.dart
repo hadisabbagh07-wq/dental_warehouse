@@ -6,6 +6,8 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/photo_fakes.dart';
+
 ProductDetailsCubit _cubit(int id, {bool offline = false}) =>
     ProductDetailsCubit(
       FakeCatalogRepo(latency: Duration.zero)..offline = offline,
@@ -50,4 +52,22 @@ void main() {
       ProductDetailsState.failure(ApiError(ApiErrorType.network)),
     ],
   );
+
+  test('refresh keeps the product on screen, also when offline', () async {
+    final repo = FakeCatalogRepo(latency: Duration.zero);
+    final c = ProductDetailsCubit(repo, 1);
+    addTearDown(c.close);
+    await c.load();
+    final states = <ProductDetailsState>[];
+    final sub = c.stream.listen(states.add);
+    addTearDown(sub.cancel);
+    repo.offline = true;
+    await c.refresh();
+    repo.offline = false;
+    await repo.add(1, [samplePhoto]);
+    await c.refresh();
+    await pumpEventQueue();
+    final shown = states.single as ProductDetailsSuccess;
+    expect(shown.product.images, hasLength(1));
+  });
 }

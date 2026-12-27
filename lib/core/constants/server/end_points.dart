@@ -37,6 +37,11 @@ abstract final class EndPoints {
   static const products = '/products';
   static const productsSearch = '/products/search';
   static const product = '/products/{id}';
+
+  // Photos of a saved product (admin). `POST /products/{id}` with
+  // `_method=PATCH` adds, because a multipart `PATCH` is not read.
+  static const productImages = '/products/{id}/images';
+  static const productImage = '/products/{id}/images/{imageId}';
   static const productsIdentify = '/products/identify';
 
   // Laravel catalog (ADR-0005). `{code}` is URL-encoded by the repo.

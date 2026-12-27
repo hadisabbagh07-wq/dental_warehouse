@@ -119,11 +119,19 @@ final class ProductModel {
       ? StockStatus.low
       : StockStatus.inStock;
 
+  /// [images] as shown: the main one first, then by `sort_order` (the
+  /// dashboard can make a photo the main one without moving it).
+  List<ProductImageModel> get orderedImages => [...images]
+    ..sort(
+      (a, b) => a.isPrimary != b.isPrimary
+          ? (a.isPrimary ? -1 : 1)
+          : a.sortOrder.compareTo(b.sortOrder),
+    );
+
   /// The photos to show, in order: [images], else the one at [imageUrl].
   List<String> get photoUrls {
-    final all = [...images]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final urls = [
-      for (final image in all)
+      for (final image in orderedImages)
         if (image.url.trim().isNotEmpty) image.url,
     ];
     if (urls.isNotEmpty) return urls;

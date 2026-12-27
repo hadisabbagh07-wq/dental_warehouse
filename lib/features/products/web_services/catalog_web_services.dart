@@ -38,10 +38,36 @@ abstract class CatalogWebServices {
   Future<BaseResponse<ProductModel>> byBarcode(@Path('code') String code);
 
   /// `POST /products` (admin), `multipart/form-data`: the fields of
-  /// `CreateProductRequest.toFields()`.
+  /// `CreateProductRequest.toFields()` and the photos as `images[]`.
   @POST(EndPoints.products)
   @MultiPart()
-  Future<BaseResponse<ProductModel>> create(@Body() FormData body);
+  Future<BaseResponse<ProductModel>> create(
+    @Body() FormData body,
+    @DioOptions() Options options,
+  );
+
+  /// Adds photos after the current ones (admin): `images[]` with
+  /// `_method=PATCH`.
+  @POST(EndPoints.product)
+  @MultiPart()
+  Future<BaseResponse<ProductModel>> addImages(
+    @Path('id') int id,
+    @Body() FormData body,
+    @DioOptions() Options options,
+  );
+
+  /// `{order, primary_id}`: every photo's id in the new order (admin).
+  @PATCH(EndPoints.productImages)
+  Future<BaseResponse<ProductModel>> arrangeImages(
+    @Path('id') int id,
+    @Body() Map<String, dynamic> body,
+  );
+
+  @DELETE(EndPoints.productImage)
+  Future<BaseResponse<ProductModel>> deleteImage(
+    @Path('id') int id,
+    @Path('imageId') int imageId,
+  );
 
   @GET(EndPoints.categories)
   Future<BaseResponse<List<CategoryTreeModel>>> categoryTree({

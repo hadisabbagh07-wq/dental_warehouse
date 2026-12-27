@@ -36,5 +36,7 @@ library access and no system camera UI.
 - The library picker chooses several at once (`pickMultiImage` with a limit);
   the camera adds one at a time. Old Android pickers can ignore the limit, so
   the form keeps the first 6 and says so.
-- The server keeps one photo today: only the first is sent. All of them are
-  sent once `images[]` ships (docs/api_contract.md follow-up 13).
+- All photos are sent, in order, as `images[]` (since 2026-12-27).
+- "صور المنتج" (admin, from the product's page) adds, orders and deletes the
+  photos of a saved product; each change is saved at once. The app always
+  makes the first photo the main one.

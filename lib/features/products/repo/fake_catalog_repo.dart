@@ -8,19 +8,22 @@ import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 
 /// In-memory Laravel catalog with the same contract as `CatalogRepoImpl`
 /// and `ProductsWriterImpl` (shared contract tests): same search rules,
 /// same error codes, inactive products hidden.
-final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
+final class FakeCatalogRepo
+    implements CatalogReader, ProductsWriter, ProductPhotosRepo {
   new({
     List<ProductModel>? seed,
     List<CategoryTreeModel>? categories,
@@ -157,16 +160,7 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
   @override
   Future<ApiResult<ProductModel>> create(CreateProductRequest request) async {
     if (await _call() case final failure?) return Failure(failure);
-    if (!(_canAddProducts?.call() ?? true)) {
-      return const Failure(
-        ApiError(
-          ApiErrorType.permission,
-          statusCode: 403,
-          code: ApiCodes.forbidden,
-          message: 'هذا الإجراء غير مسموح لصلاحيتك.',
-        ),
-      );
-    }
+    if (_forbidden() case final failure?) return Failure(failure);
     final category = _category(request.categoryId);
     final code = request.productCode?.trim();
     final barcode = request.barcode?.trim();
@@ -195,18 +189,9 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
     final id = _products.fold(0, (m, p) => p.id > m ? p.id : m) + 1;
     final stock = request.initialStock ?? 0;
     // Every photo is kept, in the order sent.
-    final images = [
-      for (final (i, photo) in request.images.indexed)
-        ProductImageModel(
-          id: id * 10 + i,
-          url: UriData.fromBytes(
-            photo.bytes,
-            mimeType: 'image/jpeg',
-          ).toString(),
-          sortOrder: i,
-          isPrimary: i == 0,
-        ),
-    ];
+    final images = _numbered([
+      for (final photo in request.images) _image(photo),
+    ]);
     final alert = request.minStockAlert ?? 0;
     final product = ProductModel(
       id: id,
@@ -235,6 +220,123 @@ final class FakeCatalogRepo implements CatalogReader, ProductsWriter {
     _cachedIds?.add(id);
     return Success(product);
   }
+
+  /// What Laravel answers a worker who changes the catalog.
+  ApiError? _forbidden() => _canAddProducts?.call() ?? true
+      ? null
+      : const ApiError(
+          ApiErrorType.permission,
+          statusCode: 403,
+          code: ApiCodes.forbidden,
+          message: 'هذا الإجراء غير مسموح لصلاحيتك.',
+        );
+
+  int _imageId = 1000;
+
+  ProductImageModel _image(PickedPhoto photo) => ProductImageModel(
+    id: ++_imageId,
+    url: UriData.fromBytes(photo.bytes, mimeType: 'image/jpeg').toString(),
+  );
+
+  /// [images] numbered in this order, the first as the main one.
+  static List<ProductImageModel> _numbered(List<ProductImageModel> images) => [
+    for (final (i, image) in images.indexed)
+      ProductImageModel(
+        id: image.id,
+        url: image.url,
+        sortOrder: i,
+        isPrimary: i == 0,
+      ),
+  ];
+
+  /// Changes the photos of [productId] like Laravel: `403` for a worker,
+  /// `404` for an unknown product, `422` when [change] answers a message.
+  Future<ApiResult<ProductModel>> _changePhotos(
+    int productId,
+    (List<ProductImageModel>, String?) Function(List<ProductImageModel> now)
+    change,
+  ) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (_forbidden() case final failure?) return Failure(failure);
+    final index = _products.indexWhere((p) => p.id == productId);
+    if (index < 0) return const Failure(CatalogReader.notFoundError);
+    final (next, refused) = change(_products[index].orderedImages);
+    if (refused != null) {
+      return Failure(
+        ApiError(
+          ApiErrorType.validation,
+          statusCode: 422,
+          code: ApiCodes.validationFailed,
+          message: refused,
+        ),
+      );
+    }
+    final product = _withImages(_products[index], _numbered(next));
+    _products[index] = product;
+    return Success(product);
+  }
+
+  static ProductModel _withImages(
+    ProductModel p,
+    List<ProductImageModel> images,
+  ) => ProductModel(
+    id: p.id,
+    name: p.name,
+    productCode: p.productCode,
+    manufacturer: p.manufacturer,
+    barcode: p.barcode,
+    description: p.description,
+    imageUrl: images.firstOrNull?.url,
+    images: images,
+    category: p.category,
+    categoryKey: p.categoryKey,
+    priceCurrency: p.priceCurrency,
+    prices: p.prices,
+    missingPrices: p.missingPrices,
+    firstMaxDiscountPercent: p.firstMaxDiscountPercent,
+    secondMaxDiscountPercent: p.secondMaxDiscountPercent,
+    minPrices: p.minPrices,
+    stockQuantity: p.stockQuantity,
+    minStockAlert: p.minStockAlert,
+    isLowStock: p.isLowStock,
+    isActive: p.isActive,
+    createdAt: p.createdAt,
+  );
+
+  @override
+  Future<ApiResult<ProductModel>> add(
+    int productId,
+    List<PickedPhoto> photos,
+  ) => _changePhotos(productId, (now) {
+    final all = [...now, for (final photo in photos) _image(photo)];
+    return all.length > ProductImageModel.maxPerProduct
+        ? (now, 'يمكن إضافة 6 صور كحد أقصى.')
+        : (all, null);
+  });
+
+  @override
+  Future<ApiResult<ProductModel>> arrange(int productId, List<int> imageIds) =>
+      _changePhotos(productId, (now) {
+        final byId = {for (final image in now) image.id: image};
+        final next = [for (final id in imageIds) ?byId[id]];
+        return next.toSet().length != now.length ||
+                imageIds.length != now.length
+            ? (now, 'يجب إرسال أرقام كل صور المنتج بالترتيب الجديد.')
+            : (next, null);
+      });
+
+  @override
+  Future<ApiResult<ProductModel>> delete(int productId, int imageId) =>
+      _changePhotos(
+        productId,
+        (now) => (
+          [
+            for (final image in now)
+              if (image.id != imageId) image,
+          ],
+          null,
+        ),
+      );
 
   /// The category [id] with its main category as `parent`, as products
   /// carry it.

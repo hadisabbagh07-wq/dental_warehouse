@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
@@ -13,6 +14,7 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart' show expect;
 
 /// A stand-in for the Laravel catalog endpoints (docs/api_contract.md):
 /// the envelope, the query string, `/products/barcode/{code}`, and
@@ -66,6 +68,10 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
     final segments = options.uri.pathSegments;
     if (options.method == 'POST' && segments.join('/') == 'products') {
       return await _create(options.data! as FormData);
+    }
+    if (segments case ['products', final id, ...final rest]
+        when options.method != 'GET') {
+      return await _photos(options, int.parse(id), rest);
     }
     return switch (segments) {
       ['products'] => _list(options.uri.queryParameters),
@@ -166,6 +172,47 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
         if (error.fieldErrors.isNotEmpty) 'errors': error.fieldErrors,
       }, message: error.message ?? ''),
     };
+  }
+
+  /// `POST /products/{id}` (`_method=PATCH`, `images[]`),
+  /// `PATCH /products/{id}/images` and `DELETE …/images/{image}`.
+  Future<ResponseBody> _photos(
+    RequestOptions options,
+    int id,
+    List<String> rest,
+  ) async {
+    final result = switch ((options.method, rest)) {
+      ('POST', []) => await _addPhotos(id, options.data! as FormData),
+      ('PATCH', ['images']) => await _writer.arrange(id, [
+        ...((options.data! as Map)['order'] as List).cast<int>(),
+      ]),
+      ('DELETE', ['images', final image]) => await _writer.delete(
+        id,
+        int.parse(image),
+      ),
+      _ => const Failure<ProductModel>(
+        ApiError(ApiErrorType.notFound, statusCode: 404, code: 'not_found'),
+      ),
+    };
+    switch (result) {
+      case Success(:final data):
+        products[products.indexWhere((p) => p.id == id)] = data;
+        return _json(200, _product(data));
+      case Failure(:final error):
+        return _json(error.statusCode ?? 500, {
+          'error_code': error.code,
+        }, message: error.message ?? '');
+    }
+  }
+
+  Future<ApiResult<ProductModel>> _addPhotos(int id, FormData form) {
+    expect(form.fields.single.key, '_method');
+    expect(form.fields.single.value, 'PATCH');
+    expect(form.files.map((f) => f.key).toSet(), {'images[]'});
+    return _writer.add(id, [
+      for (final f in form.files)
+        PickedPhoto(bytes: Uint8List(1), fileName: f.value.filename!),
+    ]);
   }
 
   ResponseBody _added(ProductModel data) {

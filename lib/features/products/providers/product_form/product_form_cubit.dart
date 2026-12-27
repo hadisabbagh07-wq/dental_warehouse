@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/data/models/product_image_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
@@ -31,7 +32,7 @@ class ProductFormCubit extends Cubit<ProductFormState> {
   static const photoField = 'image';
 
   /// The most photos one product can have.
-  static const maxPhotos = 6;
+  static const int maxPhotos = ProductImageModel.maxPerProduct;
 
   /// Takes one photo, or chooses several, after the ones already there.
   /// Cancelling changes nothing; a refused camera or library is an error

@@ -17,6 +17,9 @@ final class ProductImageModel {
   factory fromJson(Map<String, Object?> json) =>
       _$ProductImageModelFromJson(json);
 
+  /// The most photos one product can have.
+  static const maxPerProduct = 6;
+
   final int id;
   final String url;
 

@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
@@ -105,24 +106,32 @@ void main() {
     );
   });
 
-  test('ProductsWriterImpl sends the main photo only, as the file '
-      '"image"; no photo, no file', () async {
+  test('ProductsWriterImpl sends every photo in order as "images[]"; no '
+      'photo, no file', () async {
     final server = FakeLaravelCatalog();
     final writer = ProductsWriterImpl(
       CatalogWebServices(dioFor(server)),
       ProductsCache(FakeCachingServices()),
     );
     await writer.create(_request(images: [samplePhoto, ...numberedPhotos]));
-    final file = server.createdFiles.single;
-    expect(file.key, 'image');
-    expect(file.value.filename, 'IMG_0001.jpg');
-    expect(file.value.length, samplePhoto.bytes.length);
+    final files = server.createdFiles;
+    expect(files.map((f) => f.key).toSet(), {'images[]'});
+    expect(files.map((f) => f.value.filename), [
+      samplePhoto.fileName,
+      for (final p in numberedPhotos) p.fileName,
+    ]);
+    expect(files.first.value.length, samplePhoto.bytes.length);
     expect(server.createdFields, contains('name'));
+    expect(
+      server.requests.single.sendTimeout,
+      RequestConfiguration.uploadTimeout,
+      reason: 'a slow upload must not look like a failed save',
+    );
     await writer.create(_request(productCode: 'NEW-002'));
     expect(server.createdFiles, isEmpty);
   });
 
-  test('FakeCatalogRepo keeps every photo, in order (target)', () async {
+  test('FakeCatalogRepo keeps every photo, in order', () async {
     final repo = FakeCatalogRepo(latency: Duration.zero);
     final saved = await repo.create(
       _request(images: numberedPhotos.take(3).toList()),

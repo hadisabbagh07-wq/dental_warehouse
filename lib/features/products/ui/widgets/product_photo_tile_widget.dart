@@ -1,17 +1,17 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
-import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _PhotoAction { makeMain, earlier, later, remove }
 
-/// One chosen photo on the add-product form. Long-press and drag it onto
+/// One photo of a product, on the add-product form or a saved product's
+/// photos. Long-press and drag it onto
 /// another to change the order; the menu does the same without dragging.
 class ProductPhotoTileWidget extends StatelessWidget {
   const new({
-    required this.photo,
+    required this.image,
     required this.index,
     required this.count,
     required this.size,
@@ -21,7 +21,8 @@ class ProductPhotoTileWidget extends StatelessWidget {
     super.key,
   });
 
-  final PickedPhoto photo;
+  /// Null when there is no usable address.
+  final ImageProvider? image;
   final int index;
   final int count;
   final double size;
@@ -42,14 +43,27 @@ class ProductPhotoTileWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
-    final image = ClipRRect(
+    final missing = Icon(
+      Icons.broken_image_outlined,
+      size: KSpacing.s32,
+      color: colors.muted,
+    );
+    final picture = ClipRRect(
       borderRadius: KRadii.thumbAll,
-      child: Image.memory(
-        photo.bytes,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
+      child: ColoredBox(
+        color: colors.surfaceAlt,
+        child: SizedBox.square(
+          dimension: size,
+          child: switch (image) {
+            null => missing,
+            final image => Image(
+              image: image,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => missing,
+            ),
+          },
+        ),
       ),
     );
     return DragTarget<int>(
@@ -65,9 +79,9 @@ class ProductPhotoTileWidget extends StatelessWidget {
               child: LongPressDraggable<int>(
                 data: index,
                 maxSimultaneousDrags: enabled && count > 1 ? 1 : 0,
-                feedback: Opacity(opacity: 0.8, child: image),
-                childWhenDragging: Opacity(opacity: 0.3, child: image),
-                child: image,
+                feedback: Opacity(opacity: 0.8, child: picture),
+                childWhenDragging: Opacity(opacity: 0.3, child: picture),
+                child: picture,
               ),
             ),
             if (hovering.isNotEmpty)

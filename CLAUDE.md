@@ -14,7 +14,7 @@ The app is **Arabic-first, RTL**. One app, role-based UI:
 | Role | Can do |
 |---|---|
 | Worker (`worker`) | Browse/search/filter products, sell through the server draft flow (add, quantity, switch a line's price, finalize full or debt, cancel their own draft), recognize products by camera, print, connect the printer, list and add customers, see **only their own** invoices |
-| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), returns, debt payments ("تسديد دين"), payment status, add products, purchases, edit/delete customers, a customer's account, change the printer's paper width and cash drawer |
+| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), returns, debt payments ("تسديد دين"), payment status, add products, product photos, purchases, edit/delete customers, a customer's account, change the printer's paper width and cash drawer |
 | Super Admin (`super_admin`) | Uses the web dashboard only. After login the app revokes the token (`POST /auth/logout`), stores nothing and shows "هذا الحساب مخصص للوحة التحكم" |
 
 The API contract is the backend's Postman collection (v14), written down in `docs/api_contract.md`
@@ -37,7 +37,7 @@ Business rules:
 - Returns (admin): tap items to return, then reissue with a settlement (`store_credit` | `refund` + currency); the server reduces debt first. The app shows the settlement from `GET /invoices/{id}/returns`. The old invoice becomes `replaced`; the app opens the new one.
 - Debts (admin): "تسديد دين" pays an invoice with `POST /invoices/{id}/payments` (the invoice keeps its number), in one or more payments; after one the status shows "مدفوعة جزئياً". `/settle` is not used.
 - Payment status (admin, final invoices): `PATCH /invoices/{id}/payment-status` "مدفوعة" (currency + method) or "دين" (reason optional); confirm dialogs show exact server amounts; a `422` shows the server message.
-- Product photos (admin, adding a product): up to 6, the first is the main one. The server takes them all as `images[]` (PR 70; until then only the first is sent, as `image`). Details show a gallery from two photos on.
+- Product photos (admin): up to 6, the first is the main one, sent as `images[]` when adding a product. On a saved product "صور المنتج" (`editProductPhotos`) adds, orders and deletes them, each change saved at once. Details show a gallery from two photos on.
 - Purchases (admin): `POST/GET /purchases`, `GET /purchases/{id}`; lines by product id or barcode, quantity, unit cost, optional new first/second price; `update_cost_price` on by default.
 - Customer fields: name, shop name, phone, address, notes. No credit limit.
 - ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), type-ahead `/products/search` (online, 300 ms debounce, cached catalog offline), or by photo (`/products/identify`).

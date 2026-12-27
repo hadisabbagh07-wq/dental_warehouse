@@ -30,6 +30,7 @@ void main() {
         Permission.recordPayment,
         Permission.changePaymentStatus,
         Permission.addProduct,
+        Permission.editProductPhotos,
         Permission.managePurchases,
         Permission.viewAllInvoices,
         Permission.managePrinter,

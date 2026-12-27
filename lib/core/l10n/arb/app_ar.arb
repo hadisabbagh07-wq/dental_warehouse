@@ -2428,9 +2428,41 @@
   "@productPhotoOrderHint": {
     "description": "Add product: how to reorder photos"
   },
-  "productPhotoFirstOnly": "يحفظ الخادم الصورة الأولى فقط حالياً.",
-  "@productPhotoFirstOnly": {
-    "description": "Add product: today the server keeps one photo"
+  "productPhotosTitle": "صور المنتج",
+  "@productPhotosTitle": {
+    "description": "Title of the photos page of a saved product"
+  },
+  "productPhotosAddAction": "إضافة صور",
+  "@productPhotosAddAction": {
+    "description": "Product details: no photo yet"
+  },
+  "productPhotosEditAction": "تعديل الصور",
+  "@productPhotosEditAction": {
+    "description": "Product details: opens the photos page"
+  },
+  "productPhotosEmptyTitle": "لا توجد صور لهذا المنتج",
+  "@productPhotosEmptyTitle": {
+    "description": "Photos page: empty"
+  },
+  "productPhotoDeleteTitle": "حذف هذه الصورة؟",
+  "@productPhotoDeleteTitle": {
+    "description": "Photos page: confirm delete"
+  },
+  "productPhotoDeleteMessage": "تُحذف الصورة من المنتج نهائياً.",
+  "@productPhotoDeleteMessage": {
+    "description": "Photos page: confirm delete"
+  },
+  "productPhotosCount": "{count} من {max} صور",
+  "@productPhotosCount": {
+    "description": "Photos page: how many of the most allowed",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
   },
   "photoTooMany": "يمكن إضافة 6 صور كحد أقصى.",
   "@photoTooMany": {

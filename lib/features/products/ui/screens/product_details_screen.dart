@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_shell/nav_clearance.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
@@ -11,9 +12,11 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
+import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
@@ -96,6 +99,16 @@ class _Details extends StatelessWidget {
 
   final ProductDetailsSuccess state;
 
+  /// Back from "صور المنتج": show the photos as they are now.
+  static Future<void> _openPhotos(BuildContext context, int id) async {
+    final cubit = context.read<ProductDetailsCubit>();
+    await context.pushNamed<void>(
+      Routes.productPhotosName,
+      pathParameters: {'id': '$id'},
+    );
+    if (!cubit.isClosed) await cubit.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -103,6 +116,11 @@ class _Details extends StatelessWidget {
     final typo = context.typo;
     final p = state.product;
     final currency = context.watch<CurrencyCubit>().state;
+    final canEditPhotos =
+        context.watch<SessionCubit>().state.user?.can(
+          Permission.editProductPhotos,
+        ) ??
+        false;
     final description = p.description?.trim() ?? '';
 
     return ListView(
@@ -114,6 +132,18 @@ class _Details extends StatelessWidget {
       ),
       children: [
         ProductDetailsHeaderWidget(product: p),
+        if (canEditPhotos) ...[
+          const SizedBox(height: KSpacing.s16),
+          AppButton(
+            label: p.photoUrls.isEmpty
+                ? l10n.productPhotosAddAction
+                : l10n.productPhotosEditAction,
+            icon: Icons.photo_library_outlined,
+            variant: AppButtonVariant.secondary,
+            expand: true,
+            onPressed: () => unawaited(_openPhotos(context, p.id)),
+          ),
+        ],
         const SizedBox(height: KSpacing.s24),
         Row(
           children: [
