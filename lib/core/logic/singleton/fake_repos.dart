@@ -14,6 +14,7 @@ import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
+import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dart';
@@ -47,6 +48,9 @@ void registerFakeRepos(GetIt sl) {
     )
     // The same in-memory catalog: added products show up at once.
     ..registerLazySingleton<ProductsWriter>(
+      () => sl<CatalogReader>() as FakeCatalogRepo,
+    )
+    ..registerLazySingleton<ProductEditor>(
       () => sl<CatalogReader>() as FakeCatalogRepo,
     )
     ..registerLazySingleton<ProductPhotosRepo>(

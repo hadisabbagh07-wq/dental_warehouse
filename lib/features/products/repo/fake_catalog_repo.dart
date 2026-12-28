@@ -15,6 +15,7 @@ import 'package:dental_warehouse/features/products/data/requests/create_product_
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
+import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
@@ -23,7 +24,7 @@ import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 /// and `ProductsWriterImpl` (shared contract tests): same search rules,
 /// same error codes, inactive products hidden.
 final class FakeCatalogRepo
-    implements CatalogReader, ProductsWriter, ProductPhotosRepo {
+    implements CatalogReader, ProductsWriter, ProductPhotosRepo, ProductEditor {
   new({
     List<ProductModel>? seed,
     List<CategoryTreeModel>? categories,
@@ -279,28 +280,118 @@ final class FakeCatalogRepo
   static ProductModel _withImages(
     ProductModel p,
     List<ProductImageModel> images,
-  ) => ProductModel(
-    id: p.id,
-    name: p.name,
-    productCode: p.productCode,
-    manufacturer: p.manufacturer,
-    barcode: p.barcode,
-    description: p.description,
-    imageUrl: images.firstOrNull?.url,
-    images: images,
-    category: p.category,
-    categoryKey: p.categoryKey,
-    priceCurrency: p.priceCurrency,
-    prices: p.prices,
-    missingPrices: p.missingPrices,
-    firstMaxDiscountPercent: p.firstMaxDiscountPercent,
-    secondMaxDiscountPercent: p.secondMaxDiscountPercent,
-    minPrices: p.minPrices,
-    stockQuantity: p.stockQuantity,
-    minStockAlert: p.minStockAlert,
-    isLowStock: p.isLowStock,
-    isActive: p.isActive,
-    createdAt: p.createdAt,
+  ) => _with(p, {
+    'image_url': images.firstOrNull?.url,
+    'images': [for (final image in images) image.toJson()],
+  });
+
+  /// [p] with some of its JSON [fields] replaced.
+  static ProductModel _with(ProductModel p, Map<String, Object?> fields) =>
+      ProductModel.fromJson({...p.toJson(), ...fields});
+
+  @override
+  Future<ApiResult<ProductModel>> latest(int productId) async {
+    if (await _call() case final failure?) return Failure(failure);
+    final product = _products.where((p) => p.id == productId).firstOrNull;
+    return product == null
+        ? const Failure(CatalogReader.notFoundError)
+        : Success(product);
+  }
+
+  /// Like Laravel: `403` for a worker, `422` when any product or unit
+  /// already uses the barcode.
+  @override
+  Future<ApiResult<ProductModel>> setBarcode(
+    int productId,
+    String? barcode, {
+    int? unitId,
+  }) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (_forbidden() case final failure?) return Failure(failure);
+    final index = _products.indexWhere((p) => p.id == productId);
+    if (index < 0) return const Failure(CatalogReader.notFoundError);
+    final product = _products[index];
+    if (unitId != null && !product.units.any((u) => u.unitId == unitId)) {
+      return const Failure(CatalogReader.notFoundError);
+    }
+    if (barcode != null &&
+        _products.any(
+          (p) =>
+              p.barcode == barcode || p.units.any((u) => u.barcode == barcode),
+        )) {
+      return _invalid({
+        'barcode': ['الباركود مستخدم من قبل.'],
+      });
+    }
+    // The base unit's barcode is the product's own.
+    bool changes(ProductUnitModel u) =>
+        unitId == null ? u.isBase : u.unitId == unitId;
+    return Success(
+      _products[index] = _with(product, {
+        if (unitId == null) 'barcode': barcode,
+        'units': [
+          for (final unit in product.units)
+            {...unit.toJson(), if (changes(unit)) 'barcode': barcode},
+        ],
+      }),
+    );
+  }
+
+  /// Every stock change made, in order.
+  final List<({int productId, int quantity, String note})> stockMovements = [];
+
+  @override
+  Future<ApiResult<int>> adjustStock(
+    int productId, {
+    required int difference,
+    required String note,
+  }) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (_forbidden() case final failure?) return Failure(failure);
+    final index = _products.indexWhere((p) => p.id == productId);
+    if (index < 0) return const Failure(CatalogReader.notFoundError);
+    final product = _products[index];
+    final stock = product.stockQuantity + difference;
+    if (difference == 0 || stock < 0) {
+      return _invalid({
+        'quantity': ['الكمية غير صحيحة.'],
+      });
+    }
+    _products[index] = withStock(product, stock);
+    stockMovements.add((
+      productId: productId,
+      quantity: difference,
+      note: note,
+    ));
+    return Success(stock);
+  }
+
+  /// [p] with [stock] base units, split over its units like the server does.
+  static ProductModel withStock(ProductModel p, int stock) {
+    var left = stock;
+    final parts = <StockPartModel>[];
+    for (final unit in [
+      ...p.units,
+    ]..sort((a, b) => b.factor.compareTo(a.factor))) {
+      final qty = left ~/ unit.factor;
+      left -= qty * unit.factor;
+      if (qty > 0) parts.add(StockPartModel(name: unit.name, qty: qty));
+    }
+    return _with(p, {
+      'stock_quantity': stock,
+      'is_low_stock': stock > 0 && stock <= p.minStockAlert,
+      'stock_breakdown': [for (final part in parts) part.toJson()],
+    });
+  }
+
+  static Failure<T> _invalid<T>(Map<String, List<String>> errors) => Failure(
+    ApiError(
+      ApiErrorType.validation,
+      statusCode: 422,
+      code: ApiCodes.validationFailed,
+      message: errors.values.first.first,
+      fieldErrors: errors,
+    ),
   );
 
   @override

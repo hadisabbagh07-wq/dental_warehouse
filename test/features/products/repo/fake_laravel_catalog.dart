@@ -71,6 +71,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
     }
     if (segments case ['products', final id, ...final rest]
         when options.method != 'GET') {
+      if (rest case ['stock']) return await _stock(options, int.parse(id));
       return await _photos(options, int.parse(id), rest);
     }
     return switch (segments) {
@@ -183,6 +184,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
   ) async {
     final result = switch ((options.method, rest)) {
       ('POST', []) => await _addPhotos(id, options.data! as FormData),
+      ('PATCH', []) => await _patch(id, options.data! as Map),
       ('PATCH', ['images']) => await _writer.arrange(id, [
         ...((options.data! as Map)['order'] as List).cast<int>(),
       ]),
@@ -198,6 +200,55 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
       case Success(:final data):
         products[products.indexWhere((p) => p.id == id)] = data;
         return _json(200, _product(data));
+      case Failure(:final error):
+        return _json(error.statusCode ?? 500, {
+          'error_code': error.code,
+          if (error.fieldErrors.isNotEmpty) 'errors': error.fieldErrors,
+        }, message: error.message ?? '');
+    }
+  }
+
+  /// `PATCH /products/{id}`: `barcode`, or `units` as the whole list (v15:
+  /// a unit left out is removed, a field left out stays as it is).
+  Future<ApiResult<ProductModel>> _patch(int id, Map<Object?, Object?> body) {
+    if (body['units'] case final List<Object?> rows) {
+      final units = rows.cast<Map<String, Object?>>();
+      final now = products.singleWhere((p) => p.id == id).units;
+      expect(
+        [for (final row in units) row['unit_id']],
+        [for (final unit in now) unit.unitId],
+      );
+      final changed = units.singleWhere((row) => row.containsKey('barcode'));
+      return _writer.setBarcode(
+        id,
+        changed['barcode'] as String?,
+        unitId: changed['unit_id']! as int,
+      );
+    }
+    return _writer.setBarcode(id, body['barcode'] as String?);
+  }
+
+  /// `POST /products/{id}/stock` answers the movement, not the product.
+  Future<ResponseBody> _stock(RequestOptions options, int id) async {
+    final body = options.data! as Map;
+    final result = await _writer.adjustStock(
+      id,
+      difference: body['quantity'] as int,
+      note: body['note'] as String,
+    );
+    switch (result) {
+      case Success(:final data):
+        products[products.indexWhere(
+          (p) => p.id == id,
+        )] = (await _writer.latest(id))
+            .dataOrNull!;
+        return _json(201, {
+          'id': 61,
+          'product': {'id': id, 'name': 'منتج', 'stock_quantity': data},
+          'quantity': body['quantity'],
+          'type': body['type'],
+          'note': body['note'],
+        });
       case Failure(:final error):
         return _json(error.statusCode ?? 500, {
           'error_code': error.code,

@@ -2687,5 +2687,198 @@
         "type": "String"
       }
     }
+  },
+  "barcodeAdd": "إضافة",
+  "@barcodeAdd": {
+    "description": "Product details: set a missing barcode"
+  },
+  "barcodeEdit": "تعديل",
+  "@barcodeEdit": {
+    "description": "Product details: change the barcode"
+  },
+  "barcodeOfUnit": "الباركود ({unit})",
+  "@barcodeOfUnit": {
+    "description": "Product details: the barcode of one unit, for example the box",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "barcodeAddOf": "إضافة: {field}",
+  "@barcodeAddOf": {
+    "description": "Screen reader: set this barcode",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "barcodeEditOf": "تعديل: {field}",
+  "@barcodeEditOf": {
+    "description": "Screen reader: change this barcode",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "barcodeSheetAdd": "إضافة باركود",
+  "@barcodeSheetAdd": {
+    "description": "Barcode sheet title, none yet"
+  },
+  "barcodeSheetEdit": "تعديل الباركود",
+  "@barcodeSheetEdit": {
+    "description": "Barcode sheet title"
+  },
+  "barcodeSave": "حفظ الباركود",
+  "@barcodeSave": {
+    "description": "Barcode sheet: save"
+  },
+  "barcodeDelete": "حذف الباركود",
+  "@barcodeDelete": {
+    "description": "Barcode sheet: remove the barcode"
+  },
+  "barcodeDeleteTitle": "حذف الباركود؟",
+  "@barcodeDeleteTitle": {
+    "description": "Remove barcode: confirm title"
+  },
+  "barcodeDeleteMessage": "لن يجد المسح هذا المنتج بالباركود {code} بعد الحذف.",
+  "@barcodeDeleteMessage": {
+    "description": "Remove barcode: confirm message",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "barcodeSaved": "تم حفظ الباركود",
+  "@barcodeSaved": {
+    "description": "Snack bar"
+  },
+  "barcodeDeleted": "تم حذف الباركود",
+  "@barcodeDeleted": {
+    "description": "Snack bar"
+  },
+  "stockEdit": "تعديل الكمية",
+  "@stockEdit": {
+    "description": "Product details: count the stock; also the sheet title"
+  },
+  "stockCurrent": "الكمية الحالية",
+  "@stockCurrent": {
+    "description": "Stock sheet: the server's quantity"
+  },
+  "stockCounted": "العدد الفعلي",
+  "@stockCounted": {
+    "description": "Stock sheet: counted quantity field"
+  },
+  "stockCountedIn": "العدد الفعلي ({unit})",
+  "@stockCountedIn": {
+    "description": "Stock sheet: counted quantity in the base unit",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "stockPart": "{name}: {qty}",
+  "@stockPart": {
+    "description": "One part of the stock split into units",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "int"
+      }
+    }
+  },
+  "stockWillAdd": "ستزيد {count}",
+  "@stockWillAdd": {
+    "description": "Stock sheet: live difference",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockWillRemove": "ستنقص {count}",
+  "@stockWillRemove": {
+    "description": "Stock sheet: live difference",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockNoChange": "لا تغيير",
+  "@stockNoChange": {
+    "description": "Stock sheet: live difference"
+  },
+  "stockReasonLabel": "سبب التعديل",
+  "@stockReasonLabel": {
+    "description": "Stock sheet: reason chips"
+  },
+  "stockReasonCount": "جرد",
+  "@stockReasonCount": {
+    "description": "Stock reason"
+  },
+  "stockReasonDamaged": "تالف",
+  "@stockReasonDamaged": {
+    "description": "Stock reason"
+  },
+  "stockReasonLost": "فقدان",
+  "@stockReasonLost": {
+    "description": "Stock reason"
+  },
+  "stockReasonCorrection": "تصحيح خطأ",
+  "@stockReasonCorrection": {
+    "description": "Stock reason"
+  },
+  "stockReasonOther": "أخرى",
+  "@stockReasonOther": {
+    "description": "Stock reason"
+  },
+  "stockReasonOtherLabel": "اكتب السبب",
+  "@stockReasonOtherLabel": {
+    "description": "Stock sheet: free reason field"
+  },
+  "stockReasonRequired": "اختر سبب التعديل.",
+  "@stockReasonRequired": {
+    "description": "Validation: no stock reason"
+  },
+  "stockReasonOtherRequired": "اكتب سبب التعديل.",
+  "@stockReasonOtherRequired": {
+    "description": "Validation: free reason empty"
+  },
+  "stockNegative": "لا يمكن أن تكون الكمية أقل من صفر.",
+  "@stockNegative": {
+    "description": "Validation: counted below zero"
+  },
+  "stockChangedMeanwhile": "تغيّرت الكمية إلى {quantity} بعد فتح هذه النافذة. راجع الفرق ثم احفظ مرة أخرى.",
+  "@stockChangedMeanwhile": {
+    "description": "Stock sheet: somebody sold or bought meanwhile",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "stockSave": "حفظ الكمية",
+  "@stockSave": {
+    "description": "Stock sheet: save"
+  },
+  "stockConfirmAgain": "تأكيد الكمية",
+  "@stockConfirmAgain": {
+    "description": "Stock sheet: save again after the stock changed"
+  },
+  "stockSaved": "تم تعديل الكمية إلى {quantity}",
+  "@stockSaved": {
+    "description": "Snack bar",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
   }
 }

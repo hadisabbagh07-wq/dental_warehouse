@@ -13,6 +13,7 @@ import 'package:dental_warehouse/features/products/data/models/products_page_mod
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
+import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,6 +130,7 @@ Future<ScriptedCatalogRepo> pumpCatalogApp(
   double textScale = 1,
   Currency currency = Currency.syp,
   void Function(ScriptedCatalogRepo repo)? setup,
+  ProductEditor? editor,
 }) async {
   tester.usePhoneScreen();
   if (textScale != 1) {
@@ -149,7 +151,8 @@ Future<ScriptedCatalogRepo> pumpCatalogApp(
     ..registerSingleton<CatalogReader>(repo)
     // "إضافة منتج" writes to the same in-memory catalog.
     ..registerSingleton<ProductsWriter>(repo.inner)
-    ..registerSingleton<ProductPhotosRepo>(repo.inner);
+    ..registerSingleton<ProductPhotosRepo>(repo.inner)
+    ..registerSingleton<ProductEditor>(editor ?? repo.inner);
   setup?.call(repo);
   await tester.pumpWidget(app);
   await settle(tester);

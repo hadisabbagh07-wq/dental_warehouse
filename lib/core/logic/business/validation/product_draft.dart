@@ -108,7 +108,7 @@ final class ProductDraft {
     }
 
     int? count(String field, String text) {
-      final clean = _digits(text.trim());
+      final clean = asciiDigits(text.trim());
       if (clean.isEmpty) return null;
       if (!_count.hasMatch(clean)) {
         errors[field] = [ProductDraftError.countInvalid];
@@ -138,7 +138,7 @@ final class ProductDraft {
         firstPrice: first,
         secondPrice: second,
         productCode: _orNull(productCode),
-        barcode: _cleanBarcode(barcode),
+        barcode: cleanBarcode(barcode),
         manufacturer: _orNull(manufacturer),
         description: _orNull(description),
         initialStock: stock,
@@ -148,7 +148,7 @@ final class ProductDraft {
   }
 
   /// Arabic-Indic and Persian digits to ASCII.
-  static String _digits(String raw) {
+  static String asciiDigits(String raw) {
     final buffer = StringBuffer();
     for (final rune in raw.runes) {
       if (rune >= 0x0660 && rune <= 0x0669) {
@@ -164,8 +164,8 @@ final class ProductDraft {
 
   /// The same text the scanner gives for this barcode, so a product added
   /// by typing is found by scanning.
-  static String? _cleanBarcode(String value) {
-    final v = _orNull(_digits(value));
+  static String? cleanBarcode(String value) {
+    final v = _orNull(asciiDigits(value));
     return v == null ? null : ProductCode.parse(v).value;
   }
 
