@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_input.dart';
+import 'package:dental_warehouse/core/logic/business/stock/stock_count.dart';
 import 'package:dental_warehouse/core/logic/business/validation/credentials.dart';
 import 'package:dental_warehouse/core/logic/business/validation/customer_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
@@ -23,6 +24,7 @@ extension ErrorMessages on AppLocalizations {
     ProductDraftError.categoryRequired => categoryRequired,
     ProductDraftError.priceRequired => priceRequired,
     ProductDraftError.countInvalid => countInvalid,
+    StockCountError.negative => stockNegative,
     PurchaseDraftError.supplierRequired => purchaseSupplierRequired,
     PurchaseDraftError.itemsRequired => purchaseItemsRequired,
     PurchaseDraftError.quantityInvalid => purchaseQuantityInvalid,

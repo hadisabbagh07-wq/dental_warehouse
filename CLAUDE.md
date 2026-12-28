@@ -14,7 +14,7 @@ The app is **Arabic-first, RTL**. One app, role-based UI:
 | Role | Can do |
 |---|---|
 | Worker (`worker`) | Browse/search/filter products, sell through the server draft flow (add, quantity, switch a line's price, finalize full or debt, cancel their own draft), recognize products by camera, print, connect the printer, list and add customers, see **only their own** invoices |
-| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), returns, debt payments ("تسديد دين"), payment status, add products, product photos, purchases, edit/delete customers, a customer's account, change the printer's paper width and cash drawer |
+| Admin (`admin`) | Everything Worker can + see **all** invoices, edit line prices (25% warning), returns, debt payments ("تسديد دين"), payment status, add products, product photos, a product's barcode and stock count, purchases, edit/delete customers, a customer's account, change the printer's paper width and cash drawer |
 | Super Admin (`super_admin`) | Uses the web dashboard only. After login the app revokes the token (`POST /auth/logout`), stores nothing and shows "هذا الحساب مخصص للوحة التحكم" |
 
 The API contract is the backend's Postman collection (v14), written down in `docs/api_contract.md`
@@ -38,6 +38,8 @@ Business rules:
 - Debts (admin): "تسديد دين" pays an invoice with `POST /invoices/{id}/payments` (the invoice keeps its number), in one or more payments; after one the status shows "مدفوعة جزئياً". `/settle` is not used.
 - Payment status (admin, final invoices): `PATCH /invoices/{id}/payment-status` "مدفوعة" (currency + method) or "دين" (reason optional); confirm dialogs show exact server amounts; a `422` shows the server message.
 - Product photos (admin): up to 6, the first is the main one, sent as `images[]` when adding a product. On a saved product "صور المنتج" (`editProductPhotos`) adds, orders and deletes them, each change saved at once. Details show a gallery from two photos on.
+- Barcode (admin, `editProductBarcode`, product details): type or scan it; `GET /products/barcode/{code}` first, and nothing is saved when another product or unit has it. Saved with `PATCH /products/{id} {barcode}` (null removes it); a unit's own barcode goes in `units`, which replaces the whole list, so it is rebuilt from a fresh read, without prices or discounts.
+- Stock count (admin, `adjustStock`, product details): "العدد الفعلي" in the base unit and a required reason; the app sends the signed difference (`POST /products/{id}/stock`, `type: adjustment`, never 0) after reading the stock again, and asks to confirm again if it moved. Both need a connection.
 - Purchases (admin): `POST/GET /purchases`, `GET /purchases/{id}`; lines by product id or barcode, quantity, unit cost, optional new first/second price; `update_cost_price` on by default.
 - Customer fields: name, shop name, phone, address, notes. No credit limit.
 - ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), type-ahead `/products/search` (online, 300 ms debounce, cached catalog offline), or by photo (`/products/identify`).

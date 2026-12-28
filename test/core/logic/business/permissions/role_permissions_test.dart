@@ -31,6 +31,8 @@ void main() {
         Permission.changePaymentStatus,
         Permission.addProduct,
         Permission.editProductPhotos,
+        Permission.editProductBarcode,
+        Permission.adjustStock,
         Permission.managePurchases,
         Permission.viewAllInvoices,
         Permission.managePrinter,
@@ -47,6 +49,15 @@ void main() {
       expect(admin, contains(Permission.connectPrinter));
       expect(worker, isNot(contains(Permission.managePrinter)));
       expect(admin, contains(Permission.managePrinter));
+    });
+
+    test('only an admin changes a barcode or the counted stock', () {
+      final worker = defaultPermissionsFor(Role.worker);
+      final admin = defaultPermissionsFor(Role.admin);
+      for (final p in [Permission.editProductBarcode, Permission.adjustStock]) {
+        expect(admin, contains(p));
+        expect(worker, isNot(contains(p)));
+      }
     });
 
     test('a super admin gets nothing in the app', () {

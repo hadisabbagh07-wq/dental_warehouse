@@ -12,6 +12,7 @@ class CodeLineWidget extends StatelessWidget {
     required this.value,
     required this.copyLabel,
     this.missing,
+    this.edit,
     super.key,
   });
 
@@ -21,6 +22,9 @@ class CodeLineWidget extends StatelessWidget {
   /// The copy button's tooltip and screen-reader label.
   final String copyLabel;
   final String? missing;
+
+  /// A button at the end of the line (admin: "إضافة" / "تعديل").
+  final Widget? edit;
 
   Future<void> _copy(BuildContext context, String text) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -70,6 +74,7 @@ class CodeLineWidget extends StatelessWidget {
             icon: const Icon(Icons.copy_rounded),
             color: colors.primaryStrong,
           ),
+        ?edit,
       ],
     );
   }

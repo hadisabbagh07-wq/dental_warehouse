@@ -7,7 +7,7 @@ import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
 import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/info_card.dart';
-import 'package:dental_warehouse/core/components/stock_badge.dart';
+import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
@@ -21,9 +21,10 @@ import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_state.dart';
-import 'package:dental_warehouse/features/products/ui/widgets/code_line_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/product_codes_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_header_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_skeleton_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/product_stock_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/tier_price_card_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -131,6 +132,12 @@ class _Details extends StatelessWidget {
         bottom: context.navClearance,
       ),
       children: [
+        if (!state.connected) ...[
+          StatusBanner.offline(
+            onRetry: context.read<ProductDetailsCubit>().refresh,
+          ),
+          const SizedBox(height: KSpacing.s16),
+        ],
         ProductDetailsHeaderWidget(product: p),
         if (canEditPhotos) ...[
           const SizedBox(height: KSpacing.s16),
@@ -171,55 +178,9 @@ class _Details extends StatelessWidget {
           ),
         ],
         const SizedBox(height: KSpacing.s24),
-        InfoCard(
-          title: l10n.stockSection,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.stockQuantityPlain(p.stockQuantity),
-                        style: typo.bodyStrong.copyWith(
-                          color: colors.ink,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      if (p.minStockAlert > 0)
-                        Text(
-                          l10n.minStockAlertLine(p.minStockAlert),
-                          style: typo.label.copyWith(
-                            color: colors.muted,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                StockBadge(level: stockLevelOf(p.stockStatus)),
-              ],
-            ),
-          ],
-        ),
+        ProductStockCardWidget(product: p, connected: state.connected),
         const SizedBox(height: KSpacing.s12),
-        InfoCard(
-          title: l10n.codesSection,
-          children: [
-            CodeLineWidget(
-              label: l10n.barcodeLabel,
-              value: p.barcode,
-              missing: l10n.barcodeNone,
-              copyLabel: l10n.copyBarcode,
-            ),
-            CodeLineWidget(
-              label: l10n.skuLabel,
-              value: p.productCode,
-              copyLabel: l10n.copySku,
-            ),
-          ],
-        ),
+        ProductCodesCardWidget(product: p, connected: state.connected),
         if (description.isNotEmpty) ...[
           const SizedBox(height: KSpacing.s12),
           InfoCard(

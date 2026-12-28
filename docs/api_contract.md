@@ -3,7 +3,9 @@
 Source of truth: the backend's Postman collection "MedicalWarehouse-Full-API"
 v14 (2026-12-24, 159 requests). This file writes down the part the mobile app
 uses, with the exact Laravel names. If this file and the collection differ,
-the collection wins and this file is fixed. Decisions: ADR-0005 (envelope,
+the collection wins and this file is fixed. The v15 parts (product units,
+stock changes) come from the backend's change notes in the dashboard repo
+(`docs/api_changes_backend.md`); no v15 collection has been shared yet. Decisions: ADR-0005 (envelope,
 server money), ADR-0006 (two prices, category keys, roles, payment status,
 purchases) and ADR-0008 (v14: a price per line, missing prices, max discount,
 draft expiry, scan). A part marked "app: PR NN" is live on the server and
@@ -258,6 +260,12 @@ of these that is there:
   sale.
 - Adding items to a draft lowers `stock_quantity` at once.
 - `GET /products` sends no `price` key; only a search result has one.
+- v15, a product sold in several units: `units[]` (up to 3) = `{id, unit_id,
+  name, factor, is_base, barcode, prices, min_prices, …}` and
+  `stock_breakdown[]` = `{name, qty}`, biggest unit first. `stock_quantity` is
+  always in the base unit (`factor` 1), whose barcode is the product's own.
+  The app reads only `unit_id`, `name`, `factor`, `is_base`, `barcode` and the
+  breakdown. Unit prices and selling by the box are not in the app.
 
 ### Search result
 
@@ -441,6 +449,8 @@ subcategory.
 | POST | `/products/{id}` (multipart, admin): `_method=PATCH`, `images[]` | `Product`; adds photos after the current ones, `422 too_many_images` past 6 |
 | PATCH | `/products/{id}/images` (admin): `{order: [every id], primary_id}` | `Product` |
 | DELETE | `/products/{id}/images/{imageId}` (admin) | `Product`; after the primary one, the next is primary |
+| PATCH | `/products/{id}` (admin): `{barcode}` or `{units: [...]}` | `Product` |
+| POST | `/products/{id}/stock` (admin): `{type, quantity, note}` | movement (201): `{id, product: {id, name, stock_quantity}, quantity, type, note, …}` |
 | POST | `/products/identify` (multipart) | `Identification` |
 
 - `search` matches name, product_code, barcode and manufacturer.
@@ -494,6 +504,25 @@ saved when it already belongs to another product. Up to 6 optional photos (camer
 all sent in order as `images[]`. Uploads wait up to 3 minutes, because a
 save is never sent twice. The saved
 product opens on its page and joins the device cache.
+
+#### Barcode and stock count (admin, product details)
+
+- `PATCH /products/{id} {barcode}` sets the barcode; `null` removes it. It is
+  checked first with `GET /products/barcode/{code}`: when another product, or
+  another unit, has it, the app says "هذا الباركود مستخدم للمنتج <name>" (the
+  unit in brackets) and saves nothing. Barcodes are unique across all
+  products and units.
+- The barcode of another unit goes in `units`, which **replaces the whole
+  list**: the app reads the product first and sends every unit as `{unit_id,
+  factor, is_base}`, with `barcode` on the changed one only. A field left out
+  stays as it is. Prices and discounts are never sent.
+- `POST /products/{id}/stock {type: "adjustment", quantity, note}` corrects
+  the stock to a counted number: `quantity` is the signed difference in the
+  base unit, never 0, and `note` is the reason in Arabic (جرد, تالف, فقدان,
+  تصحيح خطأ, or the admin's own text). The app reads the product just before;
+  when the stock moved since the sheet opened it shows the new number and asks
+  again. Never retried on its own.
+- Offline, both are disabled. A worker does not see them (server: `403`).
 
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).
 

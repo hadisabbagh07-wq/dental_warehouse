@@ -44,6 +44,9 @@ abstract final class EndPoints {
   // `_method=PATCH` adds, because a multipart `PATCH` is not read.
   static const productImages = '/products/{id}/images';
   static const productImage = '/products/{id}/images/{imageId}';
+
+  /// A signed stock movement (admin).
+  static const productStock = '/products/{id}/stock';
   static const productsIdentify = '/products/identify';
 
   // Laravel catalog (ADR-0005). `{code}` is URL-encoded by the repo.

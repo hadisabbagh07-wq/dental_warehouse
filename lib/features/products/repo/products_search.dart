@@ -69,6 +69,7 @@ ProductModel? productWithCode(Iterable<ProductModel> products, String code) {
       .where(
         (p) =>
             p.barcode == wanted ||
+            p.units.any((u) => u.barcode == wanted) ||
             p.productCode.toLowerCase() == wanted.toLowerCase(),
       )
       .firstOrNull;

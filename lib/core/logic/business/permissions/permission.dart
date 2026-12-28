@@ -42,6 +42,12 @@ enum Permission {
   /// Add, order and delete the photos of a saved product. Admin.
   editProductPhotos,
 
+  /// Set or remove the barcode of a product or of one of its units. Admin.
+  editProductBarcode,
+
+  /// Correct a product's stock to a counted quantity. Admin.
+  adjustStock,
+
   /// Record and read purchases. Admin.
   managePurchases,
 

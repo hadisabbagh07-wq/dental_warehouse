@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/server/app_config.dart';
 import 'package:dental_warehouse/core/constants/server/caching_services.dart';
 import 'package:dental_warehouse/core/constants/server/request_configuration.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
@@ -64,6 +65,7 @@ import 'package:dental_warehouse/features/invoices/repo/sales_repo_impl.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/print_job_receipt_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_paper_widget.dart';
 import 'package:dental_warehouse/features/invoices/web_services/sales_web_services.dart';
+import 'package:dental_warehouse/features/products/providers/barcode_edit/barcode_edit_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog/catalog_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_cart/catalog_cart_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/catalog_filters/catalog_filters_cubit.dart';
@@ -71,8 +73,11 @@ import 'package:dental_warehouse/features/products/providers/filter_count/filter
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_photos/product_photos_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/stock_count/stock_count_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
+import 'package:dental_warehouse/features/products/repo/product_editor.dart';
+import 'package:dental_warehouse/features/products/repo/product_editor_impl.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
@@ -224,6 +229,12 @@ void _registerCatalog({required bool real}) {
       )
       ..registerLazySingleton<ProductsWriter>(
         () => ProductsWriterImpl(
+          sl<CatalogWebServices>(),
+          ProductsCache(sl<CachingServices>()),
+        ),
+      )
+      ..registerLazySingleton<ProductEditor>(
+        () => ProductEditorImpl(
           sl<CatalogWebServices>(),
           ProductsCache(sl<CachingServices>()),
         ),
@@ -588,7 +599,19 @@ void registerCatalogCubits(GetIt sl) {
       () => FilterCountCubit(sl<CatalogReader>()),
     )
     ..registerFactoryParam<ProductDetailsCubit, int, void>(
-      (id, _) => ProductDetailsCubit(sl<CatalogReader>(), id),
+      (id, _) =>
+          ProductDetailsCubit(sl<CatalogReader>(), sl<ConnectionService>(), id),
+    )
+    ..registerFactoryParam<BarcodeEditCubit, ProductModel, ProductUnitModel?>(
+      (product, unit) => BarcodeEditCubit(
+        sl<ProductsWriter>(),
+        sl<ProductEditor>(),
+        product,
+        unit: unit,
+      ),
+    )
+    ..registerFactoryParam<StockCountCubit, ProductModel, void>(
+      (product, _) => StockCountCubit(sl<ProductEditor>(), product),
     )
     ..registerFactoryParam<ProductPhotosCubit, int, void>(
       (id, _) => ProductPhotosCubit(

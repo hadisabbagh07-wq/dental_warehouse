@@ -11,8 +11,12 @@ sealed class ProductDetailsState with _$ProductDetailsState {
 
   const factory loading() = ProductDetailsLoading;
 
-  const factory success({required ProductModel product}) =
-      ProductDetailsSuccess;
+  /// [connected]: whether the device has a network. Without one the product
+  /// may come from the device, and nothing can be changed.
+  const factory success({
+    required ProductModel product,
+    @Default(true) bool connected,
+  }) = ProductDetailsSuccess;
 
   /// The product does not exist or is inactive (`product_not_found`).
   const factory notFound() = ProductDetailsNotFound;

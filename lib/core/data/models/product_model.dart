@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_image_model.dart';
 import 'package:dental_warehouse/core/data/models/product_prices_model.dart';
+import 'package:dental_warehouse/core/data/models/product_unit_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/stock_status.dart';
@@ -11,6 +12,7 @@ import 'package:meta/meta.dart';
 
 export 'package:dental_warehouse/core/data/models/category_model.dart';
 export 'package:dental_warehouse/core/data/models/product_prices_model.dart';
+export 'package:dental_warehouse/core/data/models/product_unit_model.dart';
 
 part 'product_model.g.dart';
 
@@ -48,6 +50,8 @@ final class ProductModel {
     this.isLowStock = false,
     this.isActive = true,
     this.createdAt,
+    this.units = const [],
+    this.stockBreakdown = const [],
   });
 
   factory fromJson(Map<String, Object?> json) => _$ProductModelFromJson(json);
@@ -91,6 +95,13 @@ final class ProductModel {
   final bool isActive;
   final DateTime? createdAt;
 
+  /// The packaging units, the base one included (v15). Empty: the product
+  /// has a single unit. [stockQuantity] is always in the base unit.
+  final List<ProductUnitModel> units;
+
+  /// [stockQuantity] split into [units] by the server, biggest first.
+  final List<StockPartModel> stockBreakdown;
+
   Map<String, Object?> toJson() => _$ProductModelToJson(this);
 
   /// Checks the values the app relies on. Throws
@@ -127,6 +138,14 @@ final class ProductModel {
           ? (a.isPrimary ? -1 : 1)
           : a.sortOrder.compareTo(b.sortOrder),
     );
+
+  ProductUnitModel? get baseUnit => units.where((u) => u.isBase).firstOrNull;
+
+  /// The units with a barcode of their own.
+  List<ProductUnitModel> get extraUnits => [
+    for (final unit in units)
+      if (!unit.isBase) unit,
+  ];
 
   /// The photos to show, in order: [images], else the one at [imageUrl].
   List<String> get photoUrls {
@@ -171,7 +190,7 @@ final class ProductModel {
       other.barcode == barcode &&
       other.description == description &&
       other.imageUrl == imageUrl &&
-      _sameImages(other.images, images) &&
+      _sameList(other.images, images) &&
       other.category == category &&
       other.categoryKey == categoryKey &&
       other.priceCurrency == priceCurrency &&
@@ -185,12 +204,11 @@ final class ProductModel {
       other.minStockAlert == minStockAlert &&
       other.isLowStock == isLowStock &&
       other.isActive == isActive &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      _sameList(other.units, units) &&
+      _sameList(other.stockBreakdown, stockBreakdown);
 
-  static bool _sameImages(
-    List<ProductImageModel> a,
-    List<ProductImageModel> b,
-  ) {
+  static bool _sameList<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;
@@ -221,6 +239,8 @@ final class ProductModel {
     isLowStock,
     isActive,
     createdAt,
+    Object.hashAll(units),
+    Object.hashAll(stockBreakdown),
   ]);
 
   @override
