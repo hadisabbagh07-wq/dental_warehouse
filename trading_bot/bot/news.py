@@ -15,11 +15,11 @@ from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 
 WORDS = {
-    -3: "hack hacked hacker exploit exploited stolen bankruptcy bankrupt insolvent insolvency "
+    -3: "hack hacks hacked hacker hackers exploit exploits exploited stolen bankruptcy bankrupt insolvent insolvency "
         "depeg depegs delist delists delisted delisting fraud ponzi rug",
     -2: "lawsuit sues sued charged ban bans banned crash crashes plunge plunges plummets halts "
         "halted investigation indicted arrested breach attack liquidated",
-    -1: "falls drops slump slumps selloff outflows fear bearish warning warns decline declines "
+    -1: "falls drops slips loses losses dips sinks slump slumps selloff outflows fear bearish warning warns decline declines "
         "tumbles slides delay delayed downgrade",
     1: "rises gains climbs inflows bullish partnership launches adoption upgrade integrates "
        "recovers accumulates",
@@ -47,9 +47,11 @@ class Article:
 
     @property
     def score(self) -> int:
-        """Sum over distinct words of the headline, kept within -3..3."""
-        words = set(re.findall(r"[a-z]+", self.title.lower()))
-        return max(-3, min(3, sum(SCORES.get(word, 0) for word in words)))
+        """-3..3 from the headline's words. Any bad word cancels the good ones: "hacks hit
+        record high" is bad news."""
+        found = [SCORES[w] for w in set(re.findall(r"[a-z]+", self.title.lower())) if w in SCORES]
+        bad = [score for score in found if score < 0]
+        return max(-3, min(3, sum(bad or found)))
 
     def mentions(self, symbol: str) -> bool:
         coin = re.escape(symbol.removesuffix("USDT"))

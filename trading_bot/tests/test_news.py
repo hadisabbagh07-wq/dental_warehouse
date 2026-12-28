@@ -48,3 +48,11 @@ def test_a_dead_feed_is_reported(config):
 
     news = read_news(config, NOW, broken)
     assert len(news.errors) == len(config["news"]["feeds"])
+
+
+@pytest.mark.parametrize("title,score", [  # real headlines, December 2026
+    ("No ‘Merry Christmas’ for crypto as holiday hacks hit record high", -3),
+    ("Bitcoin slips to $48.5K as Christmas rally loses steam again", -2),
+])
+def test_a_good_word_does_not_hide_bad_news(read, title, score):
+    assert read(feed(title)).articles[0].score == score
