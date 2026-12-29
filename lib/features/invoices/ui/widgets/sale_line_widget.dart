@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/components/segmented_switch.dart';
+import 'package:dental_warehouse/core/components/unit_button.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
@@ -32,6 +33,7 @@ class SaleLineWidget extends StatefulWidget {
     required this.onPrice,
     required this.onRemove,
     required this.onTier,
+    this.onUnit,
     this.enabled = true,
     this.soldOut = false,
     super.key,
@@ -50,6 +52,9 @@ class SaleLineWidget extends StatefulWidget {
 
   /// Sells this line at its other price; no other line changes.
   final ValueChanged<PriceTier> onTier;
+
+  /// Opens the choice of another unit. Null: the product has one unit.
+  final VoidCallback? onUnit;
   final bool enabled;
 
   /// The server refused more and nothing is left: "+" is off and the line
@@ -156,8 +161,23 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
             ),
             if (item.priceTier case final tier?) ...[
               const SizedBox(height: KSpacing.s4),
-              _tierSwitch(context, tier),
-            ],
+              if (item.unitName case final unit?)
+                Wrap(
+                  spacing: KSpacing.s8,
+                  runSpacing: KSpacing.s8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [_tierSwitch(context, tier), _unitButton(unit)],
+                )
+              else
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _tierSwitch(context, tier),
+                ),
+            ] else if (item.unitName case final unit?)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _unitButton(unit),
+              ),
             const SizedBox(height: KSpacing.s4),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: KSpacing.s8),
@@ -171,6 +191,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
                   QuantityStepper(
                     value: item.quantity,
                     max: widget.soldOut ? item.quantity : null,
+                    unit: item.unitName,
                     onChanged: enabled ? widget.onQuantity : null,
                   ),
                   const Spacer(),
@@ -219,6 +240,12 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     );
   }
 
+  Widget _unitButton(String unit) => UnitButton(
+    unit: unit,
+    enabled: widget.enabled,
+    onTap: widget.item.singleUnit ? null : widget.onUnit,
+  );
+
   /// The two price names of the product's category; the selected one is
   /// the price this line is sold at. A price the product does not have says
   /// "غير محدد" and cannot be chosen.
@@ -230,6 +257,7 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
       label: l10n.salePriceUsed(l10n.tierShort(labels, tier)),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
         // As wide as the two names, not the whole line.
         child: IntrinsicWidth(
           child: SegmentedSwitch<PriceTier>(
@@ -260,12 +288,26 @@ class _SaleLineWidgetState extends State<SaleLineWidget> {
     final l10n = context.l10n;
     final colors = context.colors;
     final edited = widget.item.isPriceEdited;
-    final price = PriceText.value(
+    final amount = PriceText.value(
       _unit,
       originalValue: edited ? _listPrice : null,
       size: PriceSize.small,
       color: colors.ink,
     );
+    final price = switch (widget.item.unitName) {
+      null => amount,
+      final unit => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          amount,
+          const SizedBox(width: KSpacing.s4),
+          Text(
+            l10n.unitPer(unit),
+            style: context.typo.label.copyWith(color: colors.muted),
+          ),
+        ],
+      ),
+    };
     if (widget.onPrice == null) {
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: KSpacing.minTouchTarget),

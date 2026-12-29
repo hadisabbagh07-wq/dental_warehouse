@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 
 /// Changes a saved product (admin): its barcodes and its counted stock. A
@@ -17,6 +18,17 @@ abstract interface class ProductEditor {
     String? barcode, {
     int? unitId,
   });
+
+  /// Replaces the whole list of units (base first; empty: no units). The
+  /// base unit's prices and barcode stay the product's own, and discounts
+  /// are never sent (an admin may not set one).
+  ///
+  /// `base_unit_locked` when the base unit changes while there is stock;
+  /// `validation_failed` with keys like `units.1.barcode`.
+  Future<ApiResult<ProductModel>> setUnits(
+    int productId,
+    List<UnitDefinition> units,
+  );
 
   /// Adds [difference] (negative: takes away; never 0), in the base unit,
   /// with [note] as the reason. Answers the product's new quantity.

@@ -7,6 +7,7 @@ import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
@@ -19,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 /// Search results while the user types, in the shown currency (display
 /// only: the draft prices the line). A product the device knows shows the
 /// price a new line starts on, under its category's price name; a search
-/// result alone shows the one price the server sent, under the generic
+/// result alone shows the one price the server sent, under the server's
 /// name. Tapping one (or its "+") adds it; a product that is out of stock or
 /// has no price cannot be added.
 class SaleSearchResultsWidget extends StatelessWidget {
@@ -54,7 +55,7 @@ class SaleSearchResultsWidget extends StatelessWidget {
             },
           ),
           SearchOnlyHit(:final item) => (
-            label: l10n.tierShort(PriceLabelSet.fallback, item.price.tier),
+            label: l10n.tierShort(item.priceLabels, item.price.tier),
             value: item.priceMissing
                 ? null
                 : item.price.pair.inCurrency(currency),
@@ -91,6 +92,7 @@ class SaleSearchResultsWidget extends StatelessWidget {
                 tierPrices: [priceOf(p)],
                 stockLevel: stockLevelOf(_stockOf(p)),
                 stockQuantity: p.stockQuantity > 0 ? p.stockQuantity : null,
+                stockAmount: l10n.stockParts(p.stockBreakdown),
                 tintIndex: tintOf(p),
                 image: ProductThumb.imageFor(p.imageUrl),
                 onTap: _canAdd(p) ? () => onAdd(p) : null,
@@ -106,7 +108,11 @@ class SaleSearchResultsWidget extends StatelessWidget {
   }
 }
 
-bool _canAdd(ProductHit hit) => hit.stockQuantity > 0 && hit.startTier != null;
+bool _canAdd(ProductHit hit) =>
+    hit.stockQuantity > 0 &&
+    (hit.units.length > 1
+        ? hit.units.any((u) => u.startTier != null)
+        : hit.startTier != null);
 
 StockStatus _stockOf(ProductHit hit) => switch (hit) {
   KnownProductHit(:final product) => product.stockStatus,

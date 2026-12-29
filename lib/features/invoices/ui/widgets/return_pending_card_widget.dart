@@ -2,6 +2,7 @@ import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/return_model.dart';
@@ -30,7 +31,10 @@ class ReturnPendingCardWidget extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    l10n.returnPendingLine(line.quantity, line.productName),
+                    l10n.returnPendingLine(
+                      line.quantity,
+                      l10n.itemInUnit(line.productName, line.unitName),
+                    ),
                     style: typo.body.copyWith(color: colors.ink),
                   ),
                 ),

@@ -62,7 +62,7 @@ class PhotoRecognitionCubit extends Cubit<PhotoRecognitionState> {
         for (final (i, c) in result.candidates.indexed)
           if (loaded[i] case Success(:final data))
             PhotoCandidateModel(
-              product: data,
+              product: data.matching(c.unitId),
               score: c.score,
               sources: c.sources,
             ),

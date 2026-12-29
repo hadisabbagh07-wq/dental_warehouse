@@ -214,4 +214,24 @@ void main() {
     expect(ids(c.state), hasLength(6));
     expect((c.state as InvoicesListSuccess).staleError, isNull);
   });
+
+  test('"الديون" asks for unpaid final invoices, and off again', () async {
+    final r = reader(asAdmin: true);
+    final c = InvoicesListCubit(r, clock: () => now);
+    addTearDown(c.close);
+    await c.load();
+    await c.setDebtsOnly(on: true);
+    expect(r.queries.last.toJson(), {
+      'status': 'final',
+      'payment_status': 'unpaid,partial',
+      'page': 1,
+      'per_page': 15,
+    });
+    expect(c.state.query.debtsOnly, isTrue);
+    for (final i in (c.state as InvoicesListSuccess).invoices) {
+      expect(i.payment.due.usd.isZero, isFalse);
+    }
+    await c.setDebtsOnly(on: false);
+    expect(r.queries.last.toJson().keys, isNot(contains('payment_status')));
+  });
 }

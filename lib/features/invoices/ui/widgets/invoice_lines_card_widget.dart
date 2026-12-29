@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/components/price_text.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -69,7 +70,9 @@ class _Line extends StatelessWidget {
                   style: typo.label.copyWith(color: colors.primaryStrong),
                 ),
               Text(
-                l10n.invoiceLineQuantity(line.quantity),
+                l10n.invoiceLineQuantity(
+                  l10n.quantityIn(line.unitName, line.quantity),
+                ),
                 style: typo.label.copyWith(
                   color: colors.muted,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -101,7 +104,10 @@ class _Line extends StatelessWidget {
                 ),
                 const SizedBox(width: KSpacing.s4),
                 Text(
-                  l10n.invoiceLineReturned(returned, line.quantity),
+                  l10n.invoiceLineReturned(
+                    '$returned',
+                    l10n.quantityIn(line.unitName, line.quantity),
+                  ),
                   style: typo.label.copyWith(color: colors.muted),
                 ),
               ],

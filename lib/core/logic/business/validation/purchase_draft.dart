@@ -29,6 +29,7 @@ final class PurchaseLineInput {
     required this.firstPrice,
     required this.secondPrice,
     this.productId,
+    this.productUnitId,
     this.barcode,
   }) : assert(
          (productId == null) != (barcode == null),
@@ -36,6 +37,10 @@ final class PurchaseLineInput {
        );
 
   final int? productId;
+
+  /// `units[].id` the quantity, cost and prices are for; null: the base
+  /// unit, the product's only one, or the one [barcode] names.
+  final int? productUnitId;
   final String? barcode;
   final String quantity;
   final String unitCost;
@@ -51,12 +56,17 @@ final class PurchaseDraftLine {
     required this.quantity,
     required this.unitCost,
     this.productId,
+    this.productUnitId,
     this.barcode,
     this.firstPrice,
     this.secondPrice,
   });
 
   final int? productId;
+
+  /// `units[].id` the quantity, cost and prices are for; null: the base
+  /// unit, the product's only one, or the one [barcode] names.
+  final int? productUnitId;
   final String? barcode;
   final int quantity;
   final MoneyValue unitCost;
@@ -95,6 +105,7 @@ final class PurchaseDraft {
   static const secondPriceField = 'second_price';
   static const barcodeField = 'barcode';
   static const productField = 'product_id';
+  static const unitField = 'product_unit_id';
 
   /// `items.N.field`, as Laravel names a line's field errors.
   static String lineField(int index, String field) => 'items.$index.$field';
@@ -180,6 +191,7 @@ final class PurchaseDraft {
         valid.add(
           PurchaseDraftLine(
             productId: line.productId,
+            productUnitId: line.productUnitId,
             barcode: barcode,
             quantity: quantity,
             unitCost: cost,

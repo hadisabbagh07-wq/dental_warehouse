@@ -28,6 +28,8 @@ void main() {
           'barcode': 'P1',
           'prices': {
             'cost': {'usd': 0.5, 'syp': 80},
+            'first': {'usd': 1, 'syp': 160},
+            'second': {'usd': 2, 'syp': 320},
           },
         },
         {
@@ -37,6 +39,10 @@ void main() {
           'factor': 10,
           'is_base': false,
           'barcode': null,
+          'prices': {
+            'first': {'usd': 9, 'syp': 1440},
+            'second': {'usd': 18, 'syp': 2880},
+          },
         },
       ],
     });

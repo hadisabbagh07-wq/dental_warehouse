@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
@@ -49,8 +50,13 @@ void main() {
     photos = FakePhotoPicker();
   });
 
-  ProductFormCubit cubit() =>
-      ProductFormCubit(server, spy, photos, startCurrency: Currency.usd);
+  ProductFormCubit cubit() => ProductFormCubit(
+    server,
+    spy,
+    photos,
+    server,
+    startCurrency: Currency.usd,
+  );
 
   ProductFormEditing editing(ProductFormCubit c) =>
       c.state as ProductFormEditing;
@@ -175,6 +181,91 @@ void main() {
     ]);
   });
 
+  group('units', () {
+    Future<ProductFormCubit> withUnits() async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      fill(c);
+      expect(editing(c).unitOptions, isNull);
+      await c.addUnits();
+      return c;
+    }
+
+    void box(ProductFormCubit c, {String barcode = 'BOX-9'}) {
+      c.setUnits(editing(c).values.units.withBase(1).added());
+      final row = editing(c).values.units.extra.single;
+      c.setUnits(
+        editing(c).values.units.replaced(
+          row.copyWith(
+            unitId: 2,
+            factor: '10',
+            firstPrice: '90',
+            barcode: barcode,
+          ),
+        ),
+      );
+    }
+
+    test('sent with the product', () async {
+      final c = await withUnits();
+      expect(editing(c).unitOptions, isNotEmpty);
+      box(c);
+      await c.submit();
+      final product = (c.state as ProductFormSaved).product;
+      expect(product.units.map((u) => (u.name, u.factor)), [
+        ('قطعة', 1),
+        ('علبة', 10),
+      ]);
+    });
+
+    test('wrong units and wrong fields show together', () async {
+      final c = await withUnits();
+      c
+        ..edit(ProductDraft.nameField, (v) => v.copyWith(name: ''))
+        ..setUnits(editing(c).values.units.added());
+      await c.submit();
+      expect(editing(c).fieldErrors.keys, {
+        'name',
+        'units.0.unit_id',
+        'units.1.unit_id',
+        'units.1.factor',
+      });
+      c.setUnits(const UnitsDraft(base: 1), field: 'units.0.unit_id');
+      expect(editing(c).fieldErrors.keys, isNot(contains('units.0.unit_id')));
+      c.removeUnits();
+      expect(editing(c).fieldErrors.keys, {'name'});
+      expect(editing(c).unitOptions, isNull);
+    });
+
+    test('the barcode of another product is named on the unit', () async {
+      final c = await withUnits();
+      box(c, barcode: fakeCatalog.first.barcode!);
+      await c.submit();
+      expect(editing(c).fieldErrors, {
+        'units.1.barcode': [
+          ProductDraftError.barcodeTaken,
+          fakeCatalog.first.name,
+        ],
+      });
+      expect(editing(c).submitting, isFalse);
+    });
+
+    test('offline: the reason, then retry', () async {
+      final c = cubit();
+      addTearDown(c.close);
+      await c.load();
+      server.offline = true;
+      await c.addUnits();
+      expect(editing(c).unitsError?.type, ApiErrorType.network);
+      expect(editing(c).loadingUnits, isFalse);
+      server.offline = false;
+      await c.addUnits();
+      expect(editing(c).unitOptions, isNotEmpty);
+      expect(editing(c).unitsError, isNull);
+    });
+  });
+
   test('a 403 stays on the form as an error, never retried', () async {
     final worker = FakeCatalogRepo(
       latency: Duration.zero,
@@ -184,6 +275,7 @@ void main() {
       worker,
       _Spy(worker),
       photos,
+      worker,
       startCurrency: Currency.usd,
     );
     addTearDown(c.close);

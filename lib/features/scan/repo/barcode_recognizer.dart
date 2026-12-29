@@ -34,6 +34,7 @@ final class BarcodeRecognizer implements ProductRecognizer {
               score: 1,
               source: source,
               reason: code.value,
+              unitId: data.matchedUnit?.id,
             ),
           );
         case Failure(:final error)

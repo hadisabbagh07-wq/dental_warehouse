@@ -32,7 +32,7 @@ void main() {
     await pumpCatalogApp(tester, location: '/products/1', seed: [unitProduct]);
     await scrollToCodes(tester);
     expect(find.text('الباركود (علبة)'), findsOneWidget);
-    expect(find.text('6291000009017'), findsOneWidget);
+    expect(find.text('6291000009016'), findsOneWidget);
     expect(find.text('بدون باركود'), findsOneWidget);
     expect(find.text('إضافة'), findsNothing);
     expect(find.text('تعديل'), findsNothing);
@@ -45,6 +45,8 @@ void main() {
       location: '/products/9',
     );
     await scrollToCodes(tester);
+    await tester.ensureVisible(find.text('إضافة'));
+    await settle(tester);
     await tester.tap(find.text('إضافة'));
     await settle(tester);
     expect(find.text('إضافة باركود'), findsOneWidget);
@@ -68,6 +70,8 @@ void main() {
   testWidgets('the camera fills the field', (tester) async {
     await pumpCatalogApp(tester, token: adminToken, location: '/products/9');
     await scrollToCodes(tester);
+    await tester.ensureVisible(find.text('إضافة'));
+    await settle(tester);
     await tester.tap(find.text('إضافة'));
     await settle(tester);
     await tester.tap(find.byTooltip('مسح الباركود بالكاميرا'));
@@ -89,9 +93,11 @@ void main() {
       seed: [unitProduct],
     );
     await scrollToCodes(tester);
+    await tester.ensureVisible(find.text('إضافة'));
+    await settle(tester);
     await tester.tap(find.text('إضافة'));
     await settle(tester);
-    await tester.enterText(_field, '6291000009017');
+    await tester.enterText(_field, '6291000009016');
     await settle(tester);
     await tester.tap(find.text('حفظ الباركود'));
     await settle(tester);
@@ -110,6 +116,8 @@ void main() {
       location: '/products/9',
     );
     await scrollToCodes(tester);
+    await tester.ensureVisible(find.text('إضافة'));
+    await settle(tester);
     await tester.tap(find.text('إضافة'));
     await settle(tester);
     await tester.enterText(_field, fakeCatalog.first.barcode!);
@@ -166,6 +174,8 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
     // Only the carton has none.
+    await tester.ensureVisible(find.text('إضافة'));
+    await settle(tester);
     await tester.tap(find.text('إضافة'));
     await settle(tester);
     await tester.enterText(_field, '6291000000999');
@@ -175,7 +185,7 @@ void main() {
     final units = (await repo.inner.latest(1)).dataOrNull!.units;
     expect(units.map((u) => u.barcode), [
       unitProduct.barcode,
-      '6291000009017',
+      '6291000009016',
       '6291000000999',
     ]);
     expect(find.text('6291000000999'), findsOneWidget);
@@ -194,6 +204,8 @@ void main() {
       ),
     );
     await scrollToCodes(tester);
+    await tester.ensureVisible(find.text('إضافة'));
+    await settle(tester);
     await tester.tap(find.text('إضافة'));
     await settle(tester);
     await tester.enterText(_field, '6291000000999');

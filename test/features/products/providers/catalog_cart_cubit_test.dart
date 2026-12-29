@@ -17,6 +17,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../helpers/fake_caching_services.dart';
 import '../../../helpers/fake_connection.dart';
 import '../../../helpers/missing_prices.dart';
+import '../../../helpers/unit_products.dart';
 import '../../invoices/repo/sales_contract_test.dart' show admin;
 
 class _MockSaleRepo extends Mock implements SaleDraftRepo;
@@ -107,6 +108,31 @@ void main() {
     expect(cart.state.productCount, 1);
     expect(cart.state.wanted, isEmpty);
     expect(cart.state.notice, CatalogCartNotice.added(_product(1).name));
+  });
+
+  test('each unit of a product counts on its own', () async {
+    server = FakeSalesRepo(
+      user: () => admin,
+      catalog: [unitProduct],
+      latency: Duration.zero,
+    );
+    final [piece, box, _] = unitProduct.units;
+    build();
+    await cart.load();
+    expect(cart.state.unitOnInvoice(unitProduct), isNull);
+    await cart.setQuantity(unitProduct, 1, unit: box);
+    expect(
+      cart.state.notice,
+      CatalogCartNotice.added(unitProduct.name, unit: 'علبة'),
+    );
+    expect(cart.state.unitOnInvoice(unitProduct), box);
+    await cart.setQuantity(unitProduct, 3, unit: piece);
+    expect(cart.state.quantityOf(1, box), 1);
+    expect(cart.state.quantityOf(1, piece), 3);
+    expect(cart.state.invoice!.items, hasLength(2));
+    await cart.setQuantity(unitProduct, 0, unit: piece);
+    expect(cart.state.quantityOf(1, piece), 0);
+    expect(cart.state.quantityOf(1, box), 1);
   });
 
   test('a draft left open earlier shows at start', () async {

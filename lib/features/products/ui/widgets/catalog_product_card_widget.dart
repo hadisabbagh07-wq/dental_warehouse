@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +50,7 @@ class CatalogProductCardWidget extends StatelessWidget {
       stockQuantity: !soldOut && product.stockQuantity > 0
           ? product.stockQuantity
           : null,
+      stockAmount: soldOut ? null : l10n.stockParts(product.stockBreakdown),
       tintIndex: tintIndex,
       image: ProductThumb.imageFor(image),
       onTap: onTap,

@@ -6,11 +6,13 @@ import 'package:dental_warehouse/core/data/models/product_search_item_model.dart
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/models/products_page_model.dart';
+import 'package:dental_warehouse/features/products/data/models/unit_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/create_product_request.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -19,12 +21,18 @@ import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
+import 'package:dental_warehouse/features/products/repo/units_reader.dart';
 
 /// In-memory Laravel catalog with the same contract as `CatalogRepoImpl`
 /// and `ProductsWriterImpl` (shared contract tests): same search rules,
 /// same error codes, inactive products hidden.
 final class FakeCatalogRepo
-    implements CatalogReader, ProductsWriter, ProductPhotosRepo, ProductEditor {
+    implements
+        CatalogReader,
+        ProductsWriter,
+        ProductPhotosRepo,
+        ProductEditor,
+        UnitsReader {
   new({
     List<ProductModel>? seed,
     List<CategoryTreeModel>? categories,
@@ -122,6 +130,10 @@ final class FakeCatalogRepo
     stockQuantity: p.stockQuantity,
     isLowStock: p.isLowStock,
     isActive: p.isActive,
+    units: p.units,
+    stockBreakdown: p.stockBreakdown,
+    firstPriceLabel: p.firstPriceLabel,
+    secondPriceLabel: p.secondPriceLabel,
   );
 
   @override
@@ -175,6 +187,7 @@ final class FakeCatalogRepo
           barcode.isNotEmpty &&
           _products.any((p) => p.barcode == barcode))
         'barcode': ['الباركود مستخدم من قبل.'],
+      ..._unitErrors(request.units),
     };
     if (errors.isNotEmpty || category == null) {
       return Failure(
@@ -194,7 +207,7 @@ final class FakeCatalogRepo
       for (final photo in request.images) _image(photo),
     ]);
     final alert = request.minStockAlert ?? 0;
-    final product = ProductModel(
+    final fresh = ProductModel(
       id: id,
       name: request.name.trim(),
       productCode: code == null || code.isEmpty
@@ -217,6 +230,7 @@ final class FakeCatalogRepo
       isLowStock: stock > 0 && stock <= alert,
       createdAt: DateTime.now().toUtc(),
     );
+    final product = _withUnits(fresh, request.units);
     _products.add(product);
     _cachedIds?.add(id);
     return Success(product);
@@ -334,6 +348,110 @@ final class FakeCatalogRepo
             {...unit.toJson(), if (changes(unit)) 'barcode': barcode},
         ],
       }),
+    );
+  }
+
+  @override
+  Future<ApiResult<List<UnitModel>>> units() async {
+    if (await _call() case final failure?) return Failure(failure);
+    return Success([
+      for (final unit in fakeUnits)
+        if (unit.isActive) unit,
+    ]);
+  }
+
+  /// Like Laravel: the whole list, unique barcodes, and the base unit
+  /// locked while there is stock.
+  @override
+  Future<ApiResult<ProductModel>> setUnits(
+    int productId,
+    List<UnitDefinition> units,
+  ) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (_forbidden() case final failure?) return Failure(failure);
+    final index = _products.indexWhere((p) => p.id == productId);
+    if (index < 0) return const Failure(CatalogReader.notFoundError);
+    final product = _products[index];
+    final base = product.baseUnit?.unitId;
+    if (base != null &&
+        product.stockQuantity != 0 &&
+        units.isNotEmpty &&
+        units.first.unitId != base) {
+      const message =
+          'لا يمكن تغيير الوحدة الأساسية والمخزون ليس صفراً. '
+          'صفّر المخزون أولاً.';
+      return const Failure(
+        ApiError(
+          ApiErrorType.validation,
+          statusCode: 422,
+          code: ApiCodes.baseUnitLocked,
+          message: message,
+          fieldErrors: {
+            'units': [message],
+          },
+        ),
+      );
+    }
+    final errors = _unitErrors(units, productId: productId);
+    if (errors.isNotEmpty) return _invalid(errors);
+    return Success(_products[index] = _withUnits(product, units));
+  }
+
+  Map<String, List<String>> _unitErrors(
+    List<UnitDefinition> units, {
+    int? productId,
+  }) => {
+    for (final (i, unit) in units.indexed)
+      if (unit.barcode case final code?
+          when _products.any(
+            (p) =>
+                p.barcode == code ||
+                p.id != productId && p.units.any((u) => u.barcode == code),
+          ))
+        'units.$i.barcode': ['الباركود مستخدم من قبل.'],
+  };
+
+  int _unitId = 9000;
+
+  ProductModel _withUnits(ProductModel p, List<UnitDefinition> units) {
+    const unset = MoneyPair(
+      usd: MoneyValue(0, Currency.usd),
+      syp: MoneyValue(0, Currency.syp),
+    );
+    ProductUnitModel unitOf(UnitDefinition unit) {
+      final kept = p.units.where((u) => u.unitId == unit.unitId).firstOrNull;
+      return ProductUnitModel(
+        id: kept?.id ?? ++_unitId,
+        unitId: unit.unitId,
+        name: fakeUnits.firstWhere((u) => u.id == unit.unitId).name,
+        factor: unit.factor,
+        isBase: unit.isBase,
+        barcode: unit.isBase ? p.barcode : unit.barcode,
+        prices: unit.isBase
+            ? p.prices
+            : ProductPricesModel(
+                first: unit.firstPrice == null
+                    ? unset
+                    : _pair(unit.firstPrice!),
+                second: unit.secondPrice == null
+                    ? unset
+                    : _pair(unit.secondPrice!),
+              ),
+        missingPrices: unit.isBase
+            ? p.missingPrices
+            : {
+                if (unit.firstPrice == null) PriceTier.first,
+                if (unit.secondPrice == null) PriceTier.second,
+              },
+        minPrices: unit.isBase ? p.minPrices : const MinPricesModel(),
+      );
+    }
+
+    return withStock(
+      _with(p, {
+        'units': [for (final unit in units) unitOf(unit).toJson()],
+      }),
+      p.stockQuantity,
     );
   }
 

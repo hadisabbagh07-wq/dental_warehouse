@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 
@@ -19,6 +20,12 @@ final class RefusingEditor implements ProductEditor {
     String? barcode, {
     int? unitId,
   }) async => Failure(error);
+
+  @override
+  Future<ApiResult<ProductModel>> setUnits(
+    int productId,
+    List<UnitDefinition> units,
+  ) async => Failure(error);
 
   @override
   Future<ApiResult<int>> adjustStock(

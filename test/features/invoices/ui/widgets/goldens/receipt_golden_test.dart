@@ -36,10 +36,11 @@ void main() {
       payment: receiptPayment(),
       invoice: debtInvoice(),
     ),
+    'units': sale(unitsSale()),
     'test_page': const TestPagePrintJob(),
   };
 
-  for (final name in ['sale', 'long', 'debt', 'return', 'payment']) {
+  for (final name in ['sale', 'long', 'debt', 'return', 'payment', 'units']) {
     final job = jobs[name]!;
     for (final (suffix, scale) in [('', 1.0), ('_large_text', 1.3)]) {
       testWidgets('$name on screen at $scale', (tester) async {

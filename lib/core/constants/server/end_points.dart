@@ -53,6 +53,9 @@ abstract final class EndPoints {
   static const productByBarcode = '/products/barcode/{code}';
   static const categories = '/categories';
 
+  /// The units of measure a product's units are made of.
+  static const units = '/units';
+
   // Purchase invoices (stock in), admin only.
   static const purchases = '/purchases';
   static const purchase = '/purchases/{id}';

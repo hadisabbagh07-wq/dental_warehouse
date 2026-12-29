@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/logic/business/invoice/invoice_number.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -68,6 +69,10 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
   Future<void> clearRange() =>
       _apply(state.query.copyWith(from: null, to: null));
 
+  /// "الديون": only final invoices not fully paid, or every invoice.
+  Future<void> setDebtsOnly({required bool on}) =>
+      _apply(state.query.copyWith(debtsOnly: on));
+
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
   Future<void> _apply(InvoicesListQuery query) =>
@@ -133,6 +138,8 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
   static InvoicesQueryRequest _queryFor(InvoicesListQuery q, int page) =>
       InvoicesQueryRequest(
         search: q.searching ? q.text : null,
+        status: q.debtsOnly ? InvoiceStatus.finalized : null,
+        paymentStatus: q.debtsOnly ? InvoicesQueryRequest.debts : null,
         dateFrom: q.from,
         dateTo: q.to,
         page: page,

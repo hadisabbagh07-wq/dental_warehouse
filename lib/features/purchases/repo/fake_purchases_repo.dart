@@ -119,14 +119,20 @@ final class FakePurchasesRepo implements PurchasesRepo {
     if (request.items.isEmpty) {
       fields['items'] = ['ضيف منتج واحد على الأقل لفاتورة الشراء.'];
     }
-    final products = <ProductModel>[];
+    final products = <(ProductModel, ProductUnitModel?)>[];
     for (final (i, line) in request.items.indexed) {
       if (line.unitCost.isZero) {
         fields['items.$i.unit_cost'] = ['تكلفة الوحدة مطلوبة.'];
       }
       final found = line.barcode == null
           ? _catalog.where((p) => p.id == line.productId).firstOrNull
-          : _catalog.where((p) => p.barcode == line.barcode).firstOrNull;
+          : _catalog
+                .where(
+                  (p) =>
+                      p.barcode == line.barcode ||
+                      p.units.any((u) => u.barcode == line.barcode),
+                )
+                .firstOrNull;
       if (found == null && line.barcode != null) {
         return Failure(
           ApiError(
@@ -145,7 +151,14 @@ final class FakePurchasesRepo implements PurchasesRepo {
       if (found == null) {
         fields['items.$i.product_id'] = ['المنتج غير موجود.'];
       } else {
-        products.add(found);
+        final unit = line.productUnitId == null
+            ? found.units.where((u) => u.barcode == line.barcode).firstOrNull ??
+                  found.baseUnit
+            : found.unit(line.productUnitId);
+        if (unit == null && line.productUnitId != null) {
+          fields['items.$i.product_unit_id'] = ['الوحدة غير موجودة.'];
+        }
+        products.add((found, unit));
       }
     }
     if (fields.isNotEmpty) {
@@ -163,9 +176,10 @@ final class FakePurchasesRepo implements PurchasesRepo {
     final at = request.purchasedAt ?? DateTime.now();
     final lines = <PurchaseItemModel>[];
     for (final (i, line) in request.items.indexed) {
-      final p = products[i];
-      final added = _added[p.id] = (_added[p.id] ?? 0) + line.quantity;
-      lines.add(_line(p.id, line.quantity, p.stockQuantity + added));
+      final (p, unit) = products[i];
+      final added = _added[p.id] =
+          (_added[p.id] ?? 0) + line.quantity * (unit?.factor ?? 1);
+      lines.add(_line(p.id, line.quantity, p.stockQuantity + added, unit));
     }
     final purchase = _purchase(
       id,
@@ -202,7 +216,12 @@ final class FakePurchasesRepo implements PurchasesRepo {
 
   int _nextItem = 1;
 
-  PurchaseItemModel _line(int productId, int quantity, int stockAfter) {
+  PurchaseItemModel _line(
+    int productId,
+    int quantity,
+    int stockAfter, [
+    ProductUnitModel? unit,
+  ]) {
     final p = _catalog.firstWhere((p) => p.id == productId);
     return PurchaseItemModel(
       id: _nextItem++,
@@ -211,6 +230,9 @@ final class FakePurchasesRepo implements PurchasesRepo {
       productCode: p.productCode,
       barcode: p.barcode,
       quantity: quantity,
+      productUnitId: unit?.id,
+      unitName: unit?.name,
+      unitFactor: unit?.factor ?? 1,
       stockQuantityNow: stockAfter,
     );
   }
@@ -235,7 +257,7 @@ final class FakePurchasesRepo implements PurchasesRepo {
     currency: currency,
     exchangeRate: MoneyValue.parse(fakeUsdToSyp, Currency.syp),
     itemsCount: items.length,
-    totalQuantity: items.fold(0, (sum, i) => sum + i.quantity),
+    totalQuantity: items.fold(0, (sum, i) => sum + i.quantity * i.unitFactor),
     notes: notes,
     user: const PersonRefModel(id: 2, name: 'رامي الحلبي'),
     cancelledBy: cancelled

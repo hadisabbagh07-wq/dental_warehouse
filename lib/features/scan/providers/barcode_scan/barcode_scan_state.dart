@@ -12,10 +12,11 @@ sealed class ScanNotice with _$ScanNotice {
   /// Sale: the server added [quantity] of the product; the invoice now has
   /// [onInvoice]. "تراجع" takes [quantity] off again.
   const factory added({
-    required int productId,
+    required int itemId,
     required String name,
     required int quantity,
     required int onInvoice,
+    String? unit,
   }) = ScanNoticeAdded;
 
   /// Sale: "تراجع" took the last scan off the invoice.
@@ -30,6 +31,14 @@ sealed class ScanNotice with _$ScanNotice {
     required int? scanId,
     required List<ProductModel> candidates,
   }) = ScanNoticeChoose;
+
+  /// Sale: [product] was picked without reading a unit's barcode, and it has
+  /// several units. Scanning waits until the worker picks one or closes the
+  /// sheet. [scanId]: the scan it answers, when there is one.
+  const factory chooseUnit({
+    required ProductModel product,
+    required int? scanId,
+  }) = ScanNoticeChooseUnit;
 
   /// No product has [code]. Scanning waits until the sheet is closed.
   const factory unknown({required ProductCode code}) = ScanNoticeUnknown;

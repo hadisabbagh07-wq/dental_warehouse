@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/stock/unit_words.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -8,7 +9,8 @@ import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_parts_widg
 import 'package:material_ui/material_ui.dart';
 
 /// The lines of an invoice as a bordered table: الصنف، الكمية، الإفرادي،
-/// الإجمالي. A long name wraps; a long amount gets smaller. The name always
+/// الإجمالي, the unit under the quantity ("2" over "علبة").
+/// A long name wraps; a long amount gets smaller. The name always
 /// keeps at least a third of the paper.
 class ReceiptItemsTableWidget extends StatelessWidget {
   const new({required this.items, required this.currency, super.key});
@@ -67,7 +69,20 @@ class ReceiptItemsTableWidget extends StatelessWidget {
           TableRow(
             children: [
               cell(Text(item.productName, style: text)),
-              figure('${item.quantity}', text),
+              if (item.unitName case final unit?)
+                cell(
+                  Column(
+                    children: [
+                      ReceiptFitText('${item.quantity}', style: text),
+                      ReceiptFitText(
+                        unitWord(unit, item.quantity),
+                        style: text,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                figure('${item.quantity}', text),
               figure(
                 formatter.formatFigures(
                   item.adjustedUnitPrice.inCurrency(currency),

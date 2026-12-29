@@ -101,7 +101,7 @@ void main() {
       seed: [unitProduct],
     );
     await _open(tester);
-    expect(find.text('كرتونة: 1، قطعة: 3'), findsOneWidget);
+    expect(find.text('1 كرتونة و3 قطع'), findsNWidgets(2));
     expect(find.text('العدد الفعلي (قطعة)'), findsOneWidget);
   });
 

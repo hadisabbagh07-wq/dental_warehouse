@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/components/quantity_stepper.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
@@ -80,7 +81,10 @@ class ReturnLineWidget extends StatelessWidget {
           Text(
             left == 0
                 ? l10n.returnLineAllBack
-                : l10n.returnLineState(item.quantity, left),
+                : l10n.returnLineState(
+                    l10n.quantityIn(item.unitName, item.quantity),
+                    l10n.quantityIn(item.unitName, left),
+                  ),
             style: typo.label.copyWith(color: colors.muted),
           ),
           if (left > 0) ...[
@@ -90,6 +94,7 @@ class ReturnLineWidget extends StatelessWidget {
                 QuantityStepper(
                   value: quantity,
                   max: left,
+                  unit: item.unitName,
                   onChanged: onChanged,
                 ),
                 const Spacer(),

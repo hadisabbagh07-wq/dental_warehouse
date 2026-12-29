@@ -45,6 +45,14 @@ final class Invalid<T> extends Validated<T> {
   String toString() => 'Invalid($fieldErrors)';
 }
 
+extension ValidatedErrors<T> on Validated<T> {
+  /// Empty when valid.
+  Map<String, List<String>> get errors => switch (this) {
+    Invalid(:final fieldErrors) => fieldErrors,
+    Valid() => const {},
+  };
+}
+
 bool _same(Map<String, List<String>> a, Map<String, List<String>> b) {
   if (a.length != b.length) return false;
   for (final MapEntry(:key, :value) in a.entries) {

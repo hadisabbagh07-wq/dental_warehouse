@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/utils/money_formatter.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
@@ -28,7 +29,10 @@ class ReturnSettledCardWidget extends StatelessWidget {
       children: [
         for (final line in returned.items)
           InfoLine(
-            label: l10n.returnPendingLine(line.quantity, line.productName),
+            label: l10n.returnPendingLine(
+              line.quantity,
+              l10n.itemInUnit(line.productName, line.unitName),
+            ),
             value: formatter.formatValue(line.lineTotal.inCurrency(currency)),
           ),
         InfoLine(

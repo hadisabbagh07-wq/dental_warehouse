@@ -10,7 +10,8 @@ import 'package:dental_warehouse/features/products/data/requests/products_query_
 ///
 /// Inactive products never match. `search` matches every word in the name,
 /// product code and manufacturer (Arabic folded), or the barcode (exact or
-/// prefix). `category_id` of a main category includes its subcategories.
+/// prefix; its units' barcodes too). `category_id` of a main category
+/// includes its subcategories.
 /// `manufacturer` is exact (case ignored). `low_stock` keeps products the
 /// server marks low, and products that are out.
 bool matchesProductsQuery(ProductModel p, ProductsQueryRequest q) {
@@ -28,6 +29,7 @@ bool matchesProductsQuery(ProductModel p, ProductsQueryRequest q) {
   final text = normalizeArabic(q.search ?? '');
   if (text.isEmpty) return true;
   if (p.barcode case final code? when code.startsWith(text)) return true;
+  if (p.units.any((u) => u.barcode?.startsWith(text) ?? false)) return true;
   return matchesSearch(
     '${p.name} ${p.productCode} ${p.manufacturer ?? ''}',
     text,
@@ -61,18 +63,22 @@ ProductsPageModel searchProducts(
 }
 
 /// The product whose barcode or product code is [code] (case ignored for
-/// the product code), active or not.
+/// the product code), active or not. A unit's barcode marks that unit as
+/// `matchedUnit`.
 ProductModel? productWithCode(Iterable<ProductModel> products, String code) {
   final wanted = code.trim();
   if (wanted.isEmpty) return null;
-  return products
+  ProductUnitModel? unitOf(ProductModel p) =>
+      p.units.where((u) => u.barcode == wanted).firstOrNull;
+  final found = products
       .where(
         (p) =>
             p.barcode == wanted ||
-            p.units.any((u) => u.barcode == wanted) ||
+            unitOf(p) != null ||
             p.productCode.toLowerCase() == wanted.toLowerCase(),
       )
       .firstOrNull;
+  return found?.matching(unitOf(found)?.id);
 }
 
 /// The manufacturers of [products], sorted, without blanks or repeats.

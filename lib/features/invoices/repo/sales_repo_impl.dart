@@ -85,9 +85,23 @@ final class SalesRepoImpl
   Future<ApiResult<InvoiceModel>> changeLineTier(
     int id,
     int itemId,
-    PriceTier tier,
+    PriceTier tier, {
+    int? productUnitId,
+  }) => _invoice(
+    () => _api.changeItem(
+      id,
+      itemId,
+      LinePriceTierRequest(tier, productUnitId: productUnitId).toJson(),
+    ),
+  );
+
+  @override
+  Future<ApiResult<InvoiceModel>> changeLineUnit(
+    int id,
+    int itemId,
+    int productUnitId,
   ) => _invoice(
-    () => _api.changeItem(id, itemId, LinePriceTierRequest(tier).toJson()),
+    () => _api.changeItem(id, itemId, LineUnitRequest(productUnitId).toJson()),
   );
 
   @override

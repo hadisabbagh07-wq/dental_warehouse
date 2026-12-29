@@ -107,6 +107,7 @@ final class ReturnItemModel {
     required this.unitPrice,
     required this.lineTotal,
     this.restocked = true,
+    this.unitName,
   });
 
   factory fromJson(Map<String, Object?> json) =>
@@ -119,6 +120,9 @@ final class ReturnItemModel {
   final String productName;
   final int quantity;
   final bool restocked;
+
+  /// The unit of [quantity]; null for a product without units.
+  final String? unitName;
   final MoneyPair unitPrice;
   final MoneyPair lineTotal;
 }

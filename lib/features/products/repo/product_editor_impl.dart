@@ -1,8 +1,10 @@
 import 'package:dental_warehouse/core/data/models/base_response.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/network/error_handler.dart';
+import 'package:dental_warehouse/features/invoices/data/requests/sale_draft_request.dart';
 import 'package:dental_warehouse/features/products/data/requests/stock_adjustment_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/product_editor.dart';
@@ -54,6 +56,28 @@ final class ProductEditorImpl implements ProductEditor {
       }),
     );
   }
+
+  @override
+  Future<ApiResult<ProductModel>> setUnits(
+    int productId,
+    List<UnitDefinition> units,
+  ) => _product(
+    () => _api.update(productId, {
+      'units': [
+        for (final unit in units)
+          {
+            'unit_id': unit.unitId,
+            'factor': unit.factor,
+            'is_base': unit.isBase,
+            if (!unit.isBase) ...{
+              'first_price': amountJsonOrNull(unit.firstPrice),
+              'second_price': amountJsonOrNull(unit.secondPrice),
+              'barcode': unit.barcode,
+            },
+          },
+      ],
+    }),
+  );
 
   @override
   Future<ApiResult<int>> adjustStock(

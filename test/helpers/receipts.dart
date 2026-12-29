@@ -93,6 +93,27 @@ InvoiceModel debtInvoice() => normalSale({
   },
 });
 
+/// [normalSale] with one line per kind of unit: a box, a piece and a
+/// product without units.
+InvoiceModel unitsSale() {
+  final sale = normalSale().toJson();
+  final items = sale['items']! as List<Object?>;
+  const units = [('علبة', 10), ('قطعة', 1)];
+  return InvoiceModel.fromJson({
+    ...sale,
+    'items': [
+      for (final (i, item) in items.indexed)
+        {
+          ...item! as Map<String, Object?>,
+          if (i < units.length) ...{
+            'unit_name': units[i].$1,
+            'unit_factor': units[i].$2,
+          },
+        },
+    ],
+  });
+}
+
 /// The invoice written after a return, in place of `INV-202612-00007`.
 InvoiceModel reissuedInvoice() => saleOf(
   _lines.sublist(2),

@@ -12,6 +12,7 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/sale_error_text.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -113,7 +114,9 @@ class _CatalogViewState extends State<_CatalogView> {
   void _tell(CatalogCartNotice notice) {
     final l10n = context.l10n;
     final text = switch (notice) {
-      CatalogCartAdded(:final productName) => l10n.cartAdded(productName),
+      CatalogCartAdded(:final productName, :final unit) => l10n.cartAdded(
+        l10n.itemInUnit(productName, unit),
+      ),
       CatalogCartRefused(:final error, :final action) => saleErrorText(
         l10n,
         error,

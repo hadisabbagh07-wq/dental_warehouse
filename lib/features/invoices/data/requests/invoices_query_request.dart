@@ -14,6 +14,7 @@ part 'invoices_query_request.g.dart';
 final class InvoicesQueryRequest {
   const new({
     this.status,
+    this.paymentStatus,
     this.sellerId,
     this.customerName,
     this.search,
@@ -26,6 +27,12 @@ final class InvoicesQueryRequest {
   static const defaultPerPage = 15;
 
   final InvoiceStatus? status;
+
+  /// Comma-separated `payment_status` values; [debts] for unpaid invoices.
+  final String? paymentStatus;
+
+  /// With [status] `final`: something is still owed.
+  static const debts = 'unpaid,partial';
 
   /// One seller's invoices, for an admin; ignored for a worker.
   final int? sellerId;

@@ -1,10 +1,13 @@
 import 'package:dental_warehouse/core/components/app_text_field.dart';
+import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/money_field.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/data/models/product_unit_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/price_tier_labels.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/business/validation/purchase_draft.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
@@ -34,6 +37,22 @@ class PurchaseLineWidget extends StatefulWidget {
 }
 
 class _LineState extends State<PurchaseLineWidget> {
+  /// "قطعة", "علبة = 10 قطع".
+  String _unitLabel(AppLocalizations l10n, ProductUnitModel unit) {
+    if (unit.isBase) return unit.name;
+    final base = widget.line.units.where((u) => u.isBase).firstOrNull;
+    final pieces = l10n.quantityIn(base?.name, unit.factor);
+    return '${unit.name} ${l10n.unitEquals(pieces)}';
+  }
+
+  /// "سعر الطبيب الجديد (علبة، اختياري)": the price of the chosen unit.
+  String _newPrice(AppLocalizations l10n, PriceTier tier, String? unit) {
+    final name = l10n.tierLong(widget.line.labels, tier);
+    return unit == null
+        ? l10n.purchaseNewPriceLabel(name)
+        : l10n.purchaseNewPriceOf(name, unit);
+  }
+
   late final PurchaseFormLine _start = widget.line;
   late final _quantity = TextEditingController(text: _start.quantity);
   late final _cost = TextEditingController(text: _start.unitCost);
@@ -65,6 +84,7 @@ class _LineState extends State<PurchaseLineWidget> {
         };
     void on(String field, PurchaseFormLine Function(PurchaseFormLine) f) =>
         cubit.editLine(line.key, field, f);
+    final unit = line.unit?.name;
     final barcode = line.barcode;
     final title = line.name ?? l10n.purchaseLineBarcode(barcode ?? '');
     final subtitle = line.name == null ? null : line.productCode;
@@ -143,10 +163,28 @@ class _LineState extends State<PurchaseLineWidget> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (line.units.length > 1) ...[
+                    gap,
+                    ChoiceChips<int>(
+                      label: l10n.unitNameLabel,
+                      options: [
+                        for (final u in line.units)
+                          (value: u.id, label: _unitLabel(l10n, u)),
+                      ],
+                      selected: line.unitId,
+                      errorText: errorOf(PurchaseDraft.unitField),
+                      onSelected: (id) => on(
+                        PurchaseDraft.unitField,
+                        (l) => l.copyWith(unitId: id),
+                      ),
+                    ),
+                  ],
                   gap,
                   AppTextField(
                     key: ValueKey('${line.key}-quantity'),
-                    label: l10n.purchaseLineQuantityLabel,
+                    label: unit == null
+                        ? l10n.purchaseLineQuantityLabel
+                        : l10n.purchaseLineQuantityOf(unit),
                     controller: _quantity,
                     ltr: true,
                     tabularFigures: true,
@@ -162,16 +200,16 @@ class _LineState extends State<PurchaseLineWidget> {
                   gap,
                   money(
                     PurchaseDraft.unitCostField,
-                    l10n.purchaseUnitCostLabel,
+                    unit == null
+                        ? l10n.purchaseUnitCostLabel
+                        : l10n.purchaseUnitCostOf(unit),
                     _cost,
                     (l, t) => l.copyWith(unitCost: t),
                   ),
                   gap,
                   money(
                     PurchaseDraft.firstPriceField,
-                    l10n.purchaseNewPriceLabel(
-                      l10n.tierLong(line.labels, PriceTier.first),
-                    ),
+                    _newPrice(l10n, PriceTier.first, unit),
                     _first,
                     (l, t) => l.copyWith(firstPrice: t),
                     optional: true,
@@ -179,9 +217,7 @@ class _LineState extends State<PurchaseLineWidget> {
                   gap,
                   money(
                     PurchaseDraft.secondPriceField,
-                    l10n.purchaseNewPriceLabel(
-                      l10n.tierLong(line.labels, PriceTier.second),
-                    ),
+                    _newPrice(l10n, PriceTier.second, unit),
                     _second,
                     (l, t) => l.copyWith(secondPrice: t),
                     optional: true,

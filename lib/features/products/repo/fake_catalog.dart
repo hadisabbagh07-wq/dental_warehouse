@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/features/products/data/models/unit_model.dart';
 
 /// Realistic sample catalog in the Laravel shape (ADR-0005), for fake-data
 /// runs and tests: a dental main category (8 subcategories, 60 products)
@@ -1101,3 +1102,13 @@ ProductModel _p(
     createdAt: DateTime.utc(2026, 12, 11, 19, 59, 28),
   );
 }
+
+/// `GET /units`; the last one was switched off in the dashboard.
+const fakeUnits = [
+  UnitModel(id: 1, name: 'قطعة'),
+  UnitModel(id: 2, name: 'علبة'),
+  UnitModel(id: 3, name: 'كيس'),
+  UnitModel(id: 5, name: 'زوج'),
+  UnitModel(id: 8, name: 'كرتونة'),
+  UnitModel(id: 9, name: 'مشط', isActive: false),
+];

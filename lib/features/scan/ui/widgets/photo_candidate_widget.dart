@@ -3,6 +3,7 @@ import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/scan/data/models/photo_recognition_model.dart';
@@ -83,6 +84,9 @@ class PhotoCandidateWidget extends StatelessWidget {
                           StockBadge(
                             level: stockLevelOf(product.stockStatus),
                             quantity: product.stockQuantity,
+                            amount: context.l10n.stockParts(
+                              product.stockBreakdown,
+                            ),
                           ),
                         ],
                       ),

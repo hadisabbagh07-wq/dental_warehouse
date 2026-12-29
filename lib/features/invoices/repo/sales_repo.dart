@@ -50,11 +50,24 @@ abstract interface class SaleDraftRepo {
 
   /// Sells one line at its other price:
   /// `PATCH /invoices/draft/{id}/items/{item} {price_tier}`. An edited price is
-  /// replaced by the new list price.
+  /// replaced by the new list price. `unit_changed` when the line's unit was
+  /// edited since it was added: [productUnitId] then goes along, and the
+  /// line takes the unit as it is now.
   Future<ApiResult<InvoiceModel>> changeLineTier(
     int id,
     int itemId,
-    PriceTier tier,
+    PriceTier tier, {
+    int? productUnitId,
+  });
+
+  /// Sells one line in another unit of its product
+  /// (`{product_unit_id}`, `units[].id`), at that unit's list price.
+  /// `unit_already_in_invoice` when that unit has its own line,
+  /// `unit_draft_only` on a final invoice.
+  Future<ApiResult<InvoiceModel>> changeLineUnit(
+    int id,
+    int itemId,
+    int productUnitId,
   );
 
   /// The quantity goes back to stock.

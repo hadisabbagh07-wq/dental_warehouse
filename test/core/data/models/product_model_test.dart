@@ -199,7 +199,13 @@ void main() {
 
   group('price labels', () {
     ProductModel inCategory(Map<String, Object?> category) =>
-        ProductModel.fromJson({..._product(), 'category': category});
+        ProductModel.fromJson({
+          ..._product()
+            ..remove('category_key')
+            ..remove('first_price_label')
+            ..remove('second_price_label'),
+          'category': category,
+        });
 
     test('a main category key names the prices', () {
       final p = ProductModel.fromJson(_product());

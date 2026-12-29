@@ -106,6 +106,7 @@ class _InvoicesViewState extends State<_InvoicesView> {
     final user = context.watch<SessionCubit>().state.user;
     final canSell = user?.can(Permission.createSalesInvoice) ?? false;
     final showSeller = user?.can(Permission.viewAllInvoices) ?? false;
+    final seesDebts = user?.can(Permission.viewDebts) ?? false;
     final currency = context.watch<CurrencyCubit>().state;
     final cubit = _cubit;
 
@@ -148,6 +149,9 @@ class _InvoicesViewState extends State<_InvoicesView> {
               query: state.query,
               onPickRange: () => unawaited(_pickRange()),
               onClearRange: () => unawaited(cubit.clearRange()),
+              onDebtsOnly: seesDebts
+                  ? (on) => unawaited(cubit.setDebtsOnly(on: on))
+                  : null,
             ),
           ),
           const SizedBox(height: KSpacing.s12),
@@ -184,6 +188,16 @@ class _InvoicesViewState extends State<_InvoicesView> {
                       message: l10n.invoicesNoneInRangeMessage,
                       actionLabel: l10n.invoicesClearRange,
                       onAction: () => unawaited(cubit.clearRange()),
+                    ),
+                  ),
+                InvoicesListEmpty(:final query) when query.debtsOnly =>
+                  _centered(
+                    child: EmptyState(
+                      icon: Icons.task_alt_rounded,
+                      title: l10n.invoicesNoDebtsTitle,
+                      message: l10n.invoicesNoDebtsMessage,
+                      actionLabel: l10n.invoicesShowAll,
+                      onAction: () => unawaited(cubit.setDebtsOnly(on: false)),
                     ),
                   ),
                 InvoicesListEmpty() => _centered(

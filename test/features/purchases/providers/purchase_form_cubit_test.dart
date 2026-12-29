@@ -16,6 +16,8 @@ import 'package:dental_warehouse/features/purchases/repo/fake_purchases_repo.dar
 import 'package:dental_warehouse/features/purchases/repo/purchases_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/unit_products.dart';
+
 PurchaseFormEditing _editing(PurchaseFormCubit c) =>
     c.state as PurchaseFormEditing;
 
@@ -91,6 +93,41 @@ void main() {
     expect(line.labels, _composite.product.priceLabels);
     expect(_editing(c).isDirty, isTrue);
   });
+
+  test(
+    'a product with units starts in pieces and is bought in boxes',
+    () async {
+      repo = FakePurchasesRepo(catalog: [unitProduct], latency: Duration.zero);
+      final c = build();
+      fill(c);
+      c.removeLine(_editing(c).values.lines.single.key);
+      c.addProduct(KnownProductHit(unitProduct));
+      final line = _editing(c).values.lines.single;
+      expect(line.unit?.name, 'قطعة');
+      c
+        ..editLine(
+          line.key,
+          PurchaseDraft.unitField,
+          (l) => l.copyWith(unitId: 2),
+        )
+        ..editLine(
+          line.key,
+          PurchaseDraft.quantityField,
+          (l) => l.copyWith(quantity: '3'),
+        )
+        ..editLine(
+          line.key,
+          PurchaseDraft.unitCostField,
+          (l) => l.copyWith(unitCost: '40'),
+        );
+      await c.submit();
+      final saved = (c.state as PurchaseFormSaved).purchase;
+      expect(saved.items.single.unitName, 'علبة');
+      expect(saved.items.single.quantity, 3);
+      expect(saved.totalQuantity, 30);
+      expect(saved.items.single.stockQuantityNow, 73);
+    },
+  );
 
   test('a search-only product and a barcode line get the generic names', () {
     final item = ProductSearchItemModel.fromJson(const {

@@ -50,11 +50,17 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     _emit(state.copyWith(connected: false));
   }
 
-  /// The seller's new quantity for [product]; 0 takes it off the invoice.
-  Future<void> setQuantity(ProductModel product, int quantity) async {
+  /// The seller's new quantity for [product] in [unit] (null: a product
+  /// without units); 0 takes that line off the invoice.
+  Future<void> setQuantity(
+    ProductModel product,
+    int quantity, {
+    ProductUnitModel? unit,
+  }) async {
     if (!state.canEdit || quantity < 0) return;
-    _emit(state.copyWith(wanted: {...state.wanted, product.id: quantity}));
-    _products[product.id] = product;
+    final key = cartKeyOf(product.id, unit);
+    _emit(state.copyWith(wanted: {...state.wanted, key: quantity}));
+    _tapped[key] = (product: product, unit: unit);
     if (_sending) return;
     _sending = true;
     while (!isClosed && state.wanted.isNotEmpty) {
@@ -78,11 +84,12 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     );
   }
 
-  /// What the seller tapped, by id: the name for the "added" notice and the
+  /// What the seller tapped: the name for the "added" notice and the
   /// price a new line starts on.
-  final _products = <int, ProductModel>{};
+  final _tapped = <CartKey, ({ProductModel product, ProductUnitModel? unit})>{};
 
-  Future<void> _send(int productId, int quantity) async {
+  Future<void> _send(CartKey key, int quantity) async {
+    final (:product, :unit) = _tapped[key]!;
     await _sale.idle();
     if (isClosed) return;
     if (_sale.state is! SaleDraftReady) await _sale.start();
@@ -107,11 +114,9 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
         ),
       );
     }
-    final line = _follow(state, before).lineOf(productId);
+    final line = _follow(state, before).lineOf(key.product, unit);
     if (quantity == (line?.quantity ?? 0)) {
-      return _emit(
-        _follow(state, before).copyWith(wanted: _without(productId)),
-      );
+      return _emit(_follow(state, before).copyWith(wanted: _without(key)));
     }
     // The same notice twice in a row must be told twice.
     _emit(state.copyWith(notice: null));
@@ -122,9 +127,10 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     };
     await switch (line) {
       null => _sale.addProduct(
-        productId,
+        key.product,
         quantity: quantity,
-        tier: _products[productId]?.startTier,
+        tier: unit == null ? product.startTier : unit.startTier,
+        unit: unit,
       ),
       final line when quantity == 0 => _sale.removeItem(line.id),
       final line => _sale.setQuantity(line.id, quantity),
@@ -139,7 +145,7 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
       if (after case SaleDraftReady(offline: false)) _sale.dismissError();
       return _emit(
         next.copyWith(
-          wanted: next.draftOffline ? const {} : _without(productId),
+          wanted: next.draftOffline ? const {} : _without(key),
           notice: CatalogCartNotice.refused(refused, action),
         ),
       );
@@ -147,11 +153,9 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     _emit(
       next.copyWith(
         // A tap that came meanwhile keeps its quantity for the next turn.
-        wanted: state.wanted[productId] == quantity
-            ? _without(productId)
-            : state.wanted,
+        wanted: state.wanted[key] == quantity ? _without(key) : state.wanted,
         notice: line == null
-            ? CatalogCartNotice.added(_products[productId]?.name ?? '')
+            ? CatalogCartNotice.added(product.name, unit: unit?.name)
             : null,
       ),
     );
@@ -170,9 +174,9 @@ class CatalogCartCubit extends Cubit<CatalogCartState> {
     SaleDraftReady() || SaleDraftNone() || SaleDraftStarting() => null,
   };
 
-  Map<int, int> _without(int productId) => {
+  Map<CartKey, int> _without(CartKey key) => {
     for (final e in state.wanted.entries)
-      if (e.key != productId) e.key: e.value,
+      if (e.key != key) e.key: e.value,
   };
 
   static CatalogCartState _from(SaleDraftState sale) =>

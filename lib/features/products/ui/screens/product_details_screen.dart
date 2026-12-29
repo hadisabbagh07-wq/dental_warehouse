@@ -25,6 +25,7 @@ import 'package:dental_warehouse/features/products/ui/widgets/product_codes_card
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_header_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_skeleton_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_stock_card_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/product_units_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/tier_price_card_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -110,6 +111,23 @@ class _Details extends StatelessWidget {
     if (!cubit.isClosed) await cubit.refresh();
   }
 
+  /// Back from "وحدات المنتج": read the units, prices and stock again.
+  static Future<void> _openUnits(BuildContext context, int id) async {
+    final cubit = context.read<ProductDetailsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = context.l10n.unitsSaved;
+    final done = await context.pushNamed<bool>(
+      Routes.productUnitsName,
+      pathParameters: {'id': '$id'},
+    );
+    if (done ?? false) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(saved)));
+    }
+    if (!cubit.isClosed) await cubit.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -120,6 +138,11 @@ class _Details extends StatelessWidget {
     final canEditPhotos =
         context.watch<SessionCubit>().state.user?.can(
           Permission.editProductPhotos,
+        ) ??
+        false;
+    final canEditUnits =
+        context.watch<SessionCubit>().state.user?.can(
+          Permission.editProductUnits,
         ) ??
         false;
     final description = p.description?.trim() ?? '';
@@ -178,6 +201,17 @@ class _Details extends StatelessWidget {
           ),
         ],
         const SizedBox(height: KSpacing.s24),
+        if (canEditUnits || p.units.isNotEmpty) ...[
+          ProductUnitsCardWidget(
+            product: p,
+            currency: currency,
+            canEdit: canEditUnits,
+            onEdit: state.connected
+                ? () => unawaited(_openUnits(context, p.id))
+                : null,
+          ),
+          const SizedBox(height: KSpacing.s12),
+        ],
         ProductStockCardWidget(product: p, connected: state.connected),
         const SizedBox(height: KSpacing.s12),
         ProductCodesCardWidget(product: p, connected: state.connected),
