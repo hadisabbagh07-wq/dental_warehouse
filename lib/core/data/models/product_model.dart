@@ -56,6 +56,8 @@ final class ProductModel {
     this.firstPriceLabel,
     this.secondPriceLabel,
     this.matchedUnit,
+    this.recognitionTexts = const [],
+    this.warnings = const [],
   });
 
   factory fromJson(Map<String, Object?> json) => _$ProductModelFromJson(json);
@@ -114,6 +116,16 @@ final class ProductModel {
   /// cached: it belongs to one scan.
   @JsonKey(includeToJson: false)
   final ProductUnitModel? matchedUnit;
+
+  /// What is printed on the box, up to `RecognitionTexts.max`: only for
+  /// recognizing the product from a photo and for search. Never shown in
+  /// place of [name].
+  final List<String> recognitionTexts;
+
+  /// What the server says about a change it just saved (for example a text
+  /// another product has too). Never cached: it belongs to one answer.
+  @JsonKey(includeToJson: false, fromJson: warningsFromJson)
+  final List<String> warnings;
 
   Map<String, Object?> toJson() => _$ProductModelToJson(this);
 
@@ -249,7 +261,9 @@ final class ProductModel {
       _sameList(other.stockBreakdown, stockBreakdown) &&
       other.firstPriceLabel == firstPriceLabel &&
       other.secondPriceLabel == secondPriceLabel &&
-      other.matchedUnit == matchedUnit;
+      other.matchedUnit == matchedUnit &&
+      _sameList(other.recognitionTexts, recognitionTexts) &&
+      _sameList(other.warnings, warnings);
 
   static bool _sameList<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;
@@ -287,8 +301,24 @@ final class ProductModel {
     firstPriceLabel,
     secondPriceLabel,
     matchedUnit,
+    Object.hashAll(recognitionTexts),
+    Object.hashAll(warnings),
   ]);
 
   @override
   String toString() => 'ProductModel($id, $productCode, $name)';
 }
+
+/// `warnings[]` as Arabic texts: plain texts, or objects with a `message`.
+/// Anything else is left out, never an error: the change is already saved.
+List<String> warningsFromJson(Object? json) => [
+  if (json is List)
+    for (final row in json)
+      if (switch (row) {
+            final String text => text,
+            {'message': final String text} => text,
+            _ => '',
+          }.trim()
+          case final text when text.isNotEmpty)
+        text,
+];

@@ -3118,5 +3118,115 @@
         "type": "String"
       }
     }
+  },
+  "done": "تم",
+  "@done": {
+    "description": "Closes a sheet that has finished"
+  },
+  "boxTextTitle": "ربط نص العلبة بهذا المنتج",
+  "@boxTextTitle": {
+    "description": "After a photo: sheet title"
+  },
+  "boxTextHint": "اختر ما يميّز هذا المنتج، ويمكنك تصحيح النص. حتى {max} نصوص، وتُستخدم للتعرّف بالصورة فقط.",
+  "@boxTextHint": {
+    "description": "After a photo: what the lines are for",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "boxTextLine": "نص {number}",
+  "@boxTextLine": {
+    "description": "Label of one box text field, read by screen readers",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "boxTextLink": "ربط بالمنتج",
+  "@boxTextLink": {
+    "description": "After a photo: save the chosen lines"
+  },
+  "boxTextLater": "ليس الآن",
+  "@boxTextLater": {
+    "description": "After a photo: do not link anything"
+  },
+  "boxTextLinked": "تم ربط نص العلبة بالمنتج",
+  "@boxTextLinked": {
+    "description": "Snack bar and sheet title after linking"
+  },
+  "boxTextFullTitle": "نصوص المنتج مكتملة",
+  "@boxTextFullTitle": {
+    "description": "Linking box text: the product already has the maximum"
+  },
+  "boxTextFullHint": "لكل منتج {max} نصوص كحد أقصى. اختر ما تريد حذفه لإضافة النص الجديد.",
+  "@boxTextFullHint": {
+    "description": "Linking box text: why something must be removed",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "boxTextToRemove": "{count, plural, =0{يمكنك الحفظ الآن} =1{اختر نصاً واحداً للحذف} =2{اختر نصين للحذف} few{اختر {count} نصوص للحذف} many{اختر {count} نصاً للحذف} other{اختر {count} نص للحذف}}",
+  "@boxTextToRemove": {
+    "description": "Linking box text: how many texts must still be chosen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boxTextReplace": "حذف وربط",
+  "@boxTextReplace": {
+    "description": "Linking box text: remove the chosen texts and add the new ones"
+  },
+  "recognitionTextsSection": "نصوص العلبة",
+  "@recognitionTextsSection": {
+    "description": "Product form and details: the texts used to recognize photos"
+  },
+  "recognitionTextsHint": "أسماء أو أرقام أو رموز مطبوعة على العلبة، حتى {max}. تُستخدم للتعرّف بالصورة والبحث فقط ولا تظهر على الفاتورة.",
+  "@recognitionTextsHint": {
+    "description": "Product form: what the box texts are for",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "recognitionTextAdd": "إضافة نص",
+  "@recognitionTextAdd": {
+    "description": "Product form: one more box text field"
+  },
+  "recognitionTextRemove": "حذف النص {number}",
+  "@recognitionTextRemove": {
+    "description": "Tooltip of the button that removes a box text field",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "recognitionTextsNone": "لا توجد نصوص بعد",
+  "@recognitionTextsNone": {
+    "description": "Product details: no box texts"
+  },
+  "recognitionTextsAdd": "إضافة نصوص العلبة",
+  "@recognitionTextsAdd": {
+    "description": "Product details button when there are none"
+  },
+  "recognitionTextsEdit": "تعديل نصوص العلبة",
+  "@recognitionTextsEdit": {
+    "description": "Product details button"
+  },
+  "recognitionTextsSave": "حفظ النصوص",
+  "@recognitionTextsSave": {
+    "description": "Box texts sheet: save"
+  },
+  "recognitionTextsSaved": "تم حفظ نصوص العلبة",
+  "@recognitionTextsSaved": {
+    "description": "Snack bar and sheet title"
   }
 }

@@ -26,6 +26,7 @@ import 'package:dental_warehouse/features/products/ui/widgets/product_details_he
 import 'package:dental_warehouse/features/products/ui/widgets/product_details_skeleton_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_stock_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_units_card_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/recognition_texts_card_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/tier_price_card_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -145,6 +146,11 @@ class _Details extends StatelessWidget {
           Permission.editProductUnits,
         ) ??
         false;
+    final canEditTexts =
+        context.watch<SessionCubit>().state.user?.can(
+          Permission.editRecognitionTexts,
+        ) ??
+        false;
     final description = p.description?.trim() ?? '';
 
     return ListView(
@@ -215,6 +221,10 @@ class _Details extends StatelessWidget {
         ProductStockCardWidget(product: p, connected: state.connected),
         const SizedBox(height: KSpacing.s12),
         ProductCodesCardWidget(product: p, connected: state.connected),
+        if (canEditTexts) ...[
+          const SizedBox(height: KSpacing.s12),
+          RecognitionTextsCardWidget(product: p, connected: state.connected),
+        ],
         if (description.isNotEmpty) ...[
           const SizedBox(height: KSpacing.s12),
           InfoCard(

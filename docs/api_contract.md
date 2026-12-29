@@ -254,6 +254,13 @@ of these that is there:
   `null` = no limit. `min_prices`: the resulting lowest price for workers and
   admins, a MoneyPair or `null`. An admin's new line price is compared with
   it before it is sent; the shown minimum counts hidden decimals up.
+- `recognition_texts`: up to 5 free texts printed on the box (names, numbers,
+  codes), used only for photo recognition and the app's local search. A
+  server without the field is read as `[]`. They are cached with the product
+  and never printed.
+- `warnings[]`: with an answer to `POST /products` or `PATCH /products/{id}`,
+  what the server noticed about a saved product (another product has the same
+  text). Shown as sent, never cached.
 - `prices.cost` and `cost_missing` are sent to super admins. The app's `ProductPricesModel`
   has no cost field, so it is never read, shown or cached, for any role.
 - Inactive products (`is_active: false`) are hidden from the catalog and the
@@ -460,7 +467,7 @@ subcategory.
 | POST | `/products/{id}` (multipart, admin): `_method=PATCH`, `images[]` | `Product`; adds photos after the current ones, `422 too_many_images` past 6 |
 | PATCH | `/products/{id}/images` (admin): `{order: [every id], primary_id}` | `Product` |
 | DELETE | `/products/{id}/images/{imageId}` (admin) | `Product`; after the primary one, the next is primary |
-| PATCH | `/products/{id}` (admin): `{barcode}` or `{units: [...]}` | `Product` |
+| PATCH | `/products/{id}` (admin): `{barcode}`, `{units: [...]}` or `{recognition_texts: [...]}` | `Product` |
 | GET | `/units` | `[{id, name, is_active}]`, the units of measure; the app offers the active ones |
 | POST | `/products/{id}/stock` (admin): `{type, quantity, note}` | movement (201): `{id, product: {id, name, stock_quantity}, quantity, type, note, …}` |
 | POST | `/products/identify` (multipart) | `Identification` |
@@ -496,6 +503,7 @@ subcategory.
 | `product_code` | optional (server makes `P-00027` style when empty) |
 | `manufacturer`, `barcode`, `description` | optional |
 | `initial_stock`, `min_stock_alert` | optional integers |
+| `recognition_texts[]` | optional, up to 5 texts, sent as `recognition_texts[0]`… |
 | `images[]` | optional, up to 6 files (jpg, png, webp; 4 MB each), the main one first |
 
 `422 validation_failed` with field errors (duplicate `product_code`,
@@ -536,13 +544,18 @@ product opens on its page and joins the device cache.
   unit while there is stock is `422 base_unit_locked`: the message is shown.
   Field errors are `units.N.field`. "إضافة منتج" sends the same list as
   `units[N][field]` in the multipart body.
+- "نصوص العلبة" (admin, `PATCH /products/{id} {recognition_texts: [...]}`)
+  **replaces the whole list**; `[]` clears it. Linking text from a photo
+  reads the product first and sends its texts plus the chosen ones. More
+  than 5 is a `422` on `recognition_texts`; a text's own error is
+  `recognition_texts.N`.
 - `POST /products/{id}/stock {type: "adjustment", quantity, note}` corrects
   the stock to a counted number: `quantity` is the signed difference in the
   base unit, never 0, and `note` is the reason in Arabic (جرد, تالف, فقدان,
   تصحيح خطأ, or the admin's own text). The app reads the product just before;
   when the stock moved since the sheet opened it shows the new number and asks
   again. Never retried on its own.
-- Offline, both are disabled. A worker does not see them (server: `403`).
+- Offline, all are disabled. A worker does not see them (server: `403`).
 
 `POST /products/identify`, multipart: `image` (file) or `barcode` (text).
 

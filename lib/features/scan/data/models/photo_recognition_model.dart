@@ -36,11 +36,15 @@ final class PhotoCandidateModel {
 /// returns null.
 @immutable
 final class PhotoOutcomeModel {
-  const new({this.product, this.searchByName = false});
+  const new({this.product, this.searchByName = false, this.lines = const []});
 
   /// The product the worker confirmed.
   final ProductModel? product;
 
   /// The worker chose "بحث بالاسم".
   final bool searchByName;
+
+  /// With [searchByName]: the lines read from the photo, to link to the
+  /// product the user finds.
+  final List<String> lines;
 }

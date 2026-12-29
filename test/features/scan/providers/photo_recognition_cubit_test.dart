@@ -185,6 +185,52 @@ void main() {
     ],
   );
 
+  group('the text to link to the product', () {
+    Future<PhotoRecognitionCubit> analysed() async {
+      text.text = '3M ESPE\n--\nREF 4711';
+      server.answer = Success([_similar(9, .82), _similar(13, .33)]);
+      final cubit = build();
+      await cubit.analyse(_photo);
+      return cubit;
+    }
+
+    test('offered for a weak match only', () async {
+      final cubit = await analysed();
+      expect(cubit.linesToLink, isEmpty);
+      cubit.select(9);
+      expect(cubit.linesToLink, isEmpty);
+      cubit.select(13);
+      expect(cubit.linesToLink, ['3M ESPE', 'REF 4711']);
+    });
+
+    test('goes with "بحث بالاسم", also when nothing matched', () async {
+      final cubit = await analysed()
+        ..searchByName();
+      expect((cubit.state as PhotoRecognitionDone).outcome.lines, [
+        '3M ESPE',
+        'REF 4711',
+      ]);
+      text.text = 'ORMCO 4711';
+      server.answer = const Success([]);
+      final empty = build();
+      await empty.analyse(_photo);
+      expect(empty.state, isA<PhotoRecognitionEmpty>());
+      empty.searchByName();
+      expect((empty.state as PhotoRecognitionDone).outcome.lines, [
+        'ORMCO 4711',
+      ]);
+    });
+
+    test('another photo forgets the last one', () async {
+      final cubit = await analysed()
+        ..retake();
+      text.fail = true;
+      await cubit.analyse(_photo);
+      cubit.searchByName();
+      expect((cubit.state as PhotoRecognitionDone).outcome.lines, isEmpty);
+    });
+  });
+
   group('choosing', () {
     Future<PhotoRecognitionCubit> analysed() async {
       server.answer = Success([_similar(9, .82), _similar(13, .61)]);

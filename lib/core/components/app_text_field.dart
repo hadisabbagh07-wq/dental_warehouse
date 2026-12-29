@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 class AppTextField extends StatefulWidget {
   const new({
     required this.label,
+    this.showLabel = true,
     this.controller,
     this.focusNode,
     this.hintText,
@@ -34,6 +35,10 @@ class AppTextField extends StatefulWidget {
   });
 
   final String label;
+
+  /// False in a list of like fields under one heading: the label is then
+  /// only read by screen readers.
+  final bool showLabel;
   final TextEditingController? controller;
   final FocusNode? focusNode;
 
@@ -152,13 +157,14 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.only(bottom: KSpacing.s8),
-          child: Text(
-            widget.label,
-            style: typo.bodyStrong.copyWith(color: colors.ink),
+        if (widget.showLabel)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: KSpacing.s8),
+            child: Text(
+              widget.label,
+              style: typo.bodyStrong.copyWith(color: colors.ink),
+            ),
           ),
-        ),
         Semantics(label: widget.label, child: field),
         if (hasError)
           Padding(

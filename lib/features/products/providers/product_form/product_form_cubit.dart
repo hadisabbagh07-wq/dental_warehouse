@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/product_image_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/validated.dart';
@@ -173,6 +174,22 @@ class ProductFormCubit extends Cubit<ProductFormState> {
     );
   }
 
+  /// The texts printed on the box; they lose their error.
+  void setRecognitionTexts(List<String> texts) {
+    final s = state;
+    if (s is! ProductFormEditing || s.submitting) return;
+    emit(
+      s.copyWith(
+        values: s.values.copyWith(recognitionTexts: texts),
+        fieldErrors: {
+          for (final e in s.fieldErrors.entries)
+            if (!RecognitionTexts.isField(e.key)) e.key: e.value,
+        },
+        error: null,
+      ),
+    );
+  }
+
   /// "بدون وحدات": the product is sold in a single unit.
   void removeUnits() {
     setUnits(const UnitsDraft());
@@ -261,6 +278,7 @@ class ProductFormCubit extends Cubit<ProductFormState> {
         valid,
         images: v.photos,
         units: definitions,
+        recognitionTexts: RecognitionTexts.clean(v.recognitionTexts),
       ),
     );
     if (isClosed) return;

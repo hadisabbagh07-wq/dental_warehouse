@@ -77,6 +77,111 @@ void main() {
     expect(matchOcrText('3M Z350 XT', _catalog, max: 1), hasLength(1));
   });
 
+  group('recognition texts', () {
+    OcrCatalogEntry box(int id, List<String> texts, {String name = 'حشوة'}) =>
+        OcrCatalogEntry(
+          productId: id,
+          name: name,
+          sku: 'P-0000$id',
+          texts: texts,
+        );
+
+    test('name only: the printed name finds an Arabic-named product', () {
+      final found = matchOcrText('3M ESPE\nFiltek Universal\nEXP 2027', [
+        box(1, ['Filtek Universal']),
+        box(2, ['Septanest']),
+      ]);
+      expect(_ids(found), [1]);
+      expect(
+        confidenceOf(found.single.score),
+        isNot(RecognitionConfidence.low),
+      );
+      expect(found.single.reason, 'text');
+    });
+
+    test('number only: digits match as a code, as strongly as the SKU', () {
+      final catalog = [
+        box(1, ['12345']),
+      ];
+      expect(matchOcrText('LOT 88\n12345', catalog).single.score, .9);
+      // Another number is another product: a code forgives no slip.
+      expect(matchOcrText('12346', catalog), isEmpty);
+      expect(
+        matchOcrText('7018A3', [
+          box(1, ['7018A2']),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('a code inside a longer text forgives no slip either', () {
+      final catalog = [
+        box(1, ['Ormco 7018A2']),
+      ];
+      final right = matchOcrText('ORMCO 7018A2', catalog).single;
+      final other = matchOcrText('ORMCO 7018A3', catalog).single;
+      expect(right.score, .75);
+      expect(confidenceOf(other.score), RecognitionConfidence.low);
+    });
+
+    test('a code split by OCR, or saved with a dash, still matches', () {
+      final catalog = [
+        box(1, ['7018A2']),
+      ];
+      expect(matchOcrText('REF 7018 A2', catalog).single.score, .9);
+      expect(matchOcrText('ref 70 18-a2 lot', catalog).single.score, .9);
+      expect(
+        matchOcrText('7018A2', [
+          box(1, ['7018-A2']),
+        ]).single.score,
+        .9,
+      );
+    });
+
+    test('two products sharing a text are both offered, equally', () {
+      final found = matchOcrText('Filtek Universal', [
+        box(2, ['Filtek Universal']),
+        box(1, ['99887', 'Filtek Universal']),
+      ]);
+      expect(_ids(found), [1, 2]);
+      expect(found[0].score, found[1].score);
+    });
+
+    test('their own codes tell two products with a shared text apart', () {
+      final found = matchOcrText('Filtek Universal\n7018A2', [
+        box(1, ['Filtek Universal', '7018A1']),
+        box(2, ['Filtek Universal', '7018A2']),
+      ]);
+      expect(_ids(found), [2, 1]);
+      expect(found[0].score, greaterThan(found[1].score));
+    });
+
+    test('one text is enough: the others do not lower the score', () {
+      double score(List<String> texts) =>
+          matchOcrText('Filtek Universal', [box(1, texts)]).single.score;
+      expect(
+        score(['Septanest', 'Filtek Universal', '4711']),
+        score(['Filtek Universal']),
+      );
+    });
+
+    test('a text of short words counts when all of it is there in order', () {
+      final catalog = [
+        box(1, ['IX GP']),
+      ];
+      expect(_ids(matchOcrText('GC Fuji IX GP', catalog)), [1]);
+      expect(matchOcrText('GP', catalog), isEmpty);
+    });
+
+    test('the Latin words of the name still count', () {
+      final found = matchOcrText('Septanest', [
+        box(1, ['4711'], name: 'مخدر Septanest'),
+      ]);
+      expect(_ids(found), [1]);
+      expect(found.single.reason, 'name');
+    });
+  });
+
   test('ocrTokens folds case, Arabic forms and punctuation', () {
     expect(ocrTokens('Fuji-IX, GP/أرتيكائين'), [
       'fuji',

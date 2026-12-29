@@ -19,6 +19,7 @@ final Finder _fields = find.descendant(
 
 Future<void> _open(WidgetTester tester) async {
   await scrollToCodes(tester);
+  await scrollToStockEdit(tester);
   await tester.tap(find.text('تعديل الكمية'));
   await settle(tester);
 }
@@ -100,8 +101,19 @@ void main() {
       location: '/products/1',
       seed: [unitProduct],
     );
+    // On the card, then on the sheet above it.
+    final split = find.text('1 كرتونة و3 قطع');
+    await tester.scrollUntilVisible(
+      split,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(split, findsOneWidget);
     await _open(tester);
-    expect(find.text('1 كرتونة و3 قطع'), findsNWidgets(2));
+    expect(
+      find.descendant(of: find.byType(StockCountSheetWidget), matching: split),
+      findsOneWidget,
+    );
     expect(find.text('العدد الفعلي (قطعة)'), findsOneWidget);
   });
 

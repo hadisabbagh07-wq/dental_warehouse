@@ -15,6 +15,7 @@ import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
+import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,7 +129,9 @@ Future<SaleApp> pumpSaleApp(
       cachedIds: cachedIds,
     ),
   );
-  sl.registerSingleton<CatalogReader>(lookup);
+  sl
+    ..registerSingleton<CatalogReader>(lookup)
+    ..registerSingleton<ProductEditor>(lookup.inner);
   final sale = (
     harness: harness,
     sales: sl<SaleDraftRepo>() as FakeSalesRepo,

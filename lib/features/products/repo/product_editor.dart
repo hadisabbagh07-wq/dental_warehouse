@@ -2,7 +2,8 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 
-/// Changes a saved product (admin): its barcodes and its counted stock. A
+/// Changes a saved product (admin): its barcodes, units, recognition
+/// texts and counted stock. A
 /// worker gets `403 forbidden`; nothing is retried automatically (a stock
 /// change sent twice would count twice).
 abstract interface class ProductEditor {
@@ -28,6 +29,14 @@ abstract interface class ProductEditor {
   Future<ApiResult<ProductModel>> setUnits(
     int productId,
     List<UnitDefinition> units,
+  );
+
+  /// Replaces the whole list of recognition texts (empty: none), so the
+  /// caller reads [latest] first when it only adds. The answer's
+  /// `warnings` say what the server noticed; the texts are saved anyway.
+  Future<ApiResult<ProductModel>> setRecognitionTexts(
+    int productId,
+    List<String> texts,
   );
 
   /// Adds [difference] (negative: takes away; never 0), in the base unit,

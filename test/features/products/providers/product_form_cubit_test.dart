@@ -448,4 +448,19 @@ void main() {
       expect(spy.sent, hasLength(1));
     });
   });
+
+  test('box texts are cleaned and sent; a refused one can be fixed', () async {
+    final c = cubit();
+    await c.load();
+    fill(c);
+    c.setRecognitionTexts([for (var i = 0; i < 6; i++) 'TEXT $i']);
+    expect(c.state.isDirty, isTrue);
+    await c.submit();
+    expect(editing(c).fieldErrors, contains('recognition_texts'));
+    c.setRecognitionTexts([' Filtek  Z350 ', '', '7018A2']);
+    expect(editing(c).fieldErrors, isEmpty);
+    await c.submit();
+    expect(spy.sent.last.recognitionTexts, ['Filtek Z350', '7018A2']);
+    expect(c.state, isA<ProductFormSaved>());
+  });
 }

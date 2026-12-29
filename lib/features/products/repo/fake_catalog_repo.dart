@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/data/models/product_search_item_model.dart
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -188,6 +189,7 @@ final class FakeCatalogRepo
           _products.any((p) => p.barcode == barcode))
         'barcode': ['الباركود مستخدم من قبل.'],
       ..._unitErrors(request.units),
+      ..._textErrors(request.recognitionTexts),
     };
     if (errors.isNotEmpty || category == null) {
       return Failure(
@@ -229,11 +231,12 @@ final class FakeCatalogRepo
       minStockAlert: alert,
       isLowStock: stock > 0 && stock <= alert,
       createdAt: DateTime.now().toUtc(),
+      recognitionTexts: request.recognitionTexts,
     );
     final product = _withUnits(fresh, request.units);
     _products.add(product);
     _cachedIds?.add(id);
-    return Success(product);
+    return Success(_warned(product));
   }
 
   /// What Laravel answers a worker who changes the catalog.
@@ -410,6 +413,45 @@ final class FakeCatalogRepo
           ))
         'units.$i.barcode': ['الباركود مستخدم من قبل.'],
   };
+
+  /// Like Laravel: the whole list, at most [RecognitionTexts.max].
+  @override
+  Future<ApiResult<ProductModel>> setRecognitionTexts(
+    int productId,
+    List<String> texts,
+  ) async {
+    if (await _call() case final failure?) return Failure(failure);
+    if (_forbidden() case final failure?) return Failure(failure);
+    final index = _products.indexWhere((p) => p.id == productId);
+    if (index < 0) return const Failure(CatalogReader.notFoundError);
+    final errors = _textErrors(texts);
+    if (errors.isNotEmpty) return _invalid(errors);
+    final saved = _products[index] = _with(_products[index], {
+      RecognitionTexts.field: texts,
+    });
+    return Success(_warned(saved));
+  }
+
+  static Map<String, List<String>> _textErrors(List<String> texts) => {
+    if (texts.length > RecognitionTexts.max)
+      RecognitionTexts.field: [
+        'يمكن إضافة ${RecognitionTexts.max} نصوص كحد أقصى.',
+      ],
+  };
+
+  /// [p] as answered to the change: a text another product has too is
+  /// saved with a warning.
+  ProductModel _warned(ProductModel p) {
+    final warnings = [
+      for (final text in p.recognitionTexts)
+        for (final other in _products)
+          if (other.id != p.id &&
+              RecognitionTexts.merge(other.recognitionTexts, [text]).length ==
+                  other.recognitionTexts.length)
+            'النص «$text» موجود أيضاً على المنتج «${other.name}».',
+    ];
+    return warnings.isEmpty ? p : _with(p, {'warnings': warnings});
+  }
 
   int _unitId = 9000;
 

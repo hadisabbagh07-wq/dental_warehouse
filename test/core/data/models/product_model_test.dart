@@ -289,4 +289,35 @@ void main() {
     expect(firstMissing.startTier, PriceTier.second);
     expect(bothMissing.startTier, isNull);
   });
+
+  group('recognition_texts', () {
+    ProductModel read(Map<String, Object?> extra) =>
+        ProductModel.fromJson({...fakeCatalog.first.toJson(), ...extra});
+
+    test('kept with the product; a missing or null list is empty', () {
+      final p = read({
+        'recognition_texts': ['Filtek Z350', '7018A2'],
+      });
+      expect(p.recognitionTexts, ['Filtek Z350', '7018A2']);
+      expect(ProductModel.fromJson(p.toJson()), p);
+      expect(read({'recognition_texts': null}).recognitionTexts, isEmpty);
+      final old = fakeCatalog.first.toJson()..remove('recognition_texts');
+      expect(ProductModel.fromJson(old).recognitionTexts, isEmpty);
+      expect(p, isNot(fakeCatalog.first));
+    });
+
+    test('warnings: texts or messages, never kept, never an error', () {
+      final p = read({
+        'warnings': [
+          'النص مستخدم لمنتج آخر.',
+          {'code': 'x', 'message': 'نص قصير.'},
+          ' ',
+          7,
+        ],
+      });
+      expect(p.warnings, ['النص مستخدم لمنتج آخر.', 'نص قصير.']);
+      expect(p.toJson(), isNot(contains('warnings')));
+      expect(read({'warnings': 'x'}).warnings, isEmpty);
+    });
+  });
 }

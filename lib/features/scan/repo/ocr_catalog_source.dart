@@ -27,4 +27,5 @@ OcrCatalogEntry ocrEntryOf(ProductModel product) => OcrCatalogEntry(
   name: product.name,
   sku: product.productCode,
   brand: product.manufacturer,
+  texts: product.recognitionTexts,
 );

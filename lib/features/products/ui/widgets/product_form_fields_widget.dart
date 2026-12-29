@@ -9,6 +9,7 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/unit_text.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
@@ -17,6 +18,7 @@ import 'package:dental_warehouse/features/products/providers/product_form/produc
 import 'package:dental_warehouse/features/products/ui/widgets/product_form_units_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_photo_field_widget.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/product_prices_fields_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/recognition_texts_fields_widget.dart';
 import 'package:dental_warehouse/features/scan/data/models/scan_request_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -47,16 +49,17 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
   /// Finds the barcode field to scroll to.
   final GlobalKey _barcodeKey = GlobalKey();
 
-  bool get _barcodeTaken =>
-      widget.state.fieldErrors[ProductDraft.barcodeField]?.firstOrNull ==
-      ProductDraftError.barcodeTaken;
+  /// The save was refused because of the barcode.
+  static bool _barcodeRefused(ProductFormState before, ProductFormState now) =>
+      before is ProductFormEditing &&
+      before.submitting &&
+      now is ProductFormEditing &&
+      now.fieldErrors[ProductDraft.barcodeField]?.firstOrNull ==
+          ProductDraftError.barcodeTaken;
 
   /// The field is above the save button: a refused barcode scrolls to it,
   /// so it is clear why nothing was saved.
-  @override
-  void didUpdateWidget(ProductFormFieldsWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!_barcodeTaken || !oldWidget.state.submitting) return;
+  void _showBarcode() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final field = _barcodeKey.currentContext;
       if (field == null) return;
@@ -152,7 +155,7 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
     final subs = chosen?.main.subcategories ?? const [];
 
     // Not a lazy list: every field stays built, so a page can scroll to one.
-    return SingleChildScrollView(
+    final form = SingleChildScrollView(
       padding: const EdgeInsetsDirectional.all(KSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -255,6 +258,17 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           ),
           gap,
           ProductPhotoFieldWidget(state: s),
+          const SizedBox(height: KSpacing.s8),
+          SectionHeader(title: l10n.recognitionTextsSection),
+          RecognitionTextsFieldsWidget(
+            initial: _start.recognitionTexts,
+            enabled: idle,
+            onChanged: cubit.setRecognitionTexts,
+            errorText: switch (RecognitionTexts.errorIn(s.fieldErrors)) {
+              final error? => l10n.fieldError(error),
+              null => null,
+            },
+          ),
           gap,
           text(
             ProductDraft.descriptionField,
@@ -279,6 +293,11 @@ class _ProductFormFieldsState extends State<ProductFormFieldsWidget> {
           ),
         ],
       ),
+    );
+    return BlocListener<ProductFormCubit, ProductFormState>(
+      listenWhen: _barcodeRefused,
+      listener: (_, _) => _showBarcode(),
+      child: form,
     );
   }
 }

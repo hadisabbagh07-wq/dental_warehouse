@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/logic/business/recognition/product_recognizer.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/scan/data/models/photo_recognition_model.dart';
@@ -30,18 +31,36 @@ class PhotoRecognitionCubit extends Cubit<PhotoRecognitionState> {
   final CatalogReader _products;
   final PhotoFiles _files;
 
+  /// The lines read from the last photo.
+  List<String> _lines = const [];
+
+  /// The lines to offer for the tapped product: only when the match is weak
+  /// (a strong one already recognizes the box).
+  List<String> get linesToLink => switch (state) {
+    PhotoRecognitionResults(:final candidates, :final selected?)
+        when candidates.any(
+          (c) =>
+              c.product.id == selected &&
+              c.confidence == RecognitionConfidence.low,
+        ) =>
+      _lines,
+    _ => const [],
+  };
+
   /// The photo at [path] was taken.
   Future<void> analyse(String path) async {
     if (state is! PhotoRecognitionCamera) {
       await _files.delete(path);
       return;
     }
+    _lines = const [];
     emit(const PhotoRecognitionState.analysing());
     try {
       String? text;
       var textFailed = false;
       try {
         text = await _text.read(path);
+        _lines = RecognitionTexts.linesOf(text);
         // ML Kit errors are platform exceptions of many types.
         // ignore: avoid_catches_without_on_clauses
       } catch (_) {
@@ -122,8 +141,8 @@ class PhotoRecognitionCubit extends Cubit<PhotoRecognitionState> {
   void searchByName() {
     if (state is! PhotoRecognitionDone) {
       emit(
-        const PhotoRecognitionState.done(
-          outcome: PhotoOutcomeModel(searchByName: true),
+        PhotoRecognitionState.done(
+          outcome: PhotoOutcomeModel(searchByName: true, lines: _lines),
         ),
       );
     }

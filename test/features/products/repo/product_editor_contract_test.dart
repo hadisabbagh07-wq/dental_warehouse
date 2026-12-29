@@ -112,6 +112,21 @@ void main() {
       });
     });
 
+    test('recognition texts are a PATCH of that field only, and join the '
+        'device cache', () async {
+      final editor = impl();
+      await editor.setRecognitionTexts(2, ['Filtek Z350', '7018A2']);
+      expect(server.requests.single.method, 'PATCH');
+      expect(server.requests.single.data, {
+        'recognition_texts': ['Filtek Z350', '7018A2'],
+      });
+      final cached = cache.cachedProducts()!.products;
+      expect(cached.singleWhere((p) => p.id == 2).recognitionTexts, [
+        'Filtek Z350',
+        '7018A2',
+      ]);
+    });
+
     test('the stock change is one signed adjustment with its note', () async {
       final editor = impl();
       await editor.adjustStock(2, difference: -3, note: 'تالف');
@@ -230,10 +245,42 @@ void _contract(String name, _Harness Function() create) {
       expect((await h.editor.latest(2)).dataOrNull!.stockQuantity, before + 2);
     });
 
+    test('replaces the recognition texts; none again', () async {
+      final set = await h.editor.setRecognitionTexts(9, ['Filtek', '7018A2']);
+      expect(set.dataOrNull!.recognitionTexts, ['Filtek', '7018A2']);
+      expect(set.dataOrNull!.warnings, isEmpty);
+      expect((await h.editor.latest(9)).dataOrNull!.recognitionTexts, [
+        'Filtek',
+        '7018A2',
+      ]);
+      final none = await h.editor.setRecognitionTexts(9, const []);
+      expect(none.dataOrNull!.recognitionTexts, isEmpty);
+    });
+
+    test('a text another product has is saved with a warning, which is not '
+        'kept', () async {
+      await h.editor.setRecognitionTexts(9, ['Filtek']);
+      final set = await h.editor.setRecognitionTexts(13, ['FILTEK']);
+      expect(set.dataOrNull!.recognitionTexts, ['FILTEK']);
+      expect(set.dataOrNull!.warnings.single, contains('FILTEK'));
+      expect((await h.editor.latest(13)).dataOrNull!.warnings, isEmpty);
+    });
+
+    test('more than five texts are refused', () async {
+      final result = await h.editor.setRecognitionTexts(9, [
+        for (var i = 0; i < 6; i++) 'TEXT$i',
+      ]);
+      final error = (result as Failure<ProductModel>).error;
+      expect(error.code, ApiCodes.validationFailed);
+      expect(error.fieldErrors['recognition_texts'], isNotEmpty);
+    });
+
     test('403 for a worker; offline is a network error', () async {
       h.setAdmin(admin: false);
       final barcode = await h.editor.setBarcode(2, 'X');
       final stock = await h.editor.adjustStock(2, difference: 1, note: 'جرد');
+      final texts = await h.editor.setRecognitionTexts(2, ['X']);
+      expect((texts as Failure<ProductModel>).error.code, ApiCodes.forbidden);
       expect((barcode as Failure<ProductModel>).error.code, ApiCodes.forbidden);
       expect((stock as Failure<int>).error.code, ApiCodes.forbidden);
       h.setOffline(offline: true);

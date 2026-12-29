@@ -58,6 +58,20 @@ void main() {
     );
   });
 
+  test('search finds a recognition text; the name stays the name', () {
+    final p = ProductModel.fromJson({
+      ..._byId(63).toJson(),
+      'recognition_texts': const ['Amoxil 500', '7018A2'],
+    });
+    bool found(String text) =>
+        matchesProductsQuery(p, ProductsQueryRequest(search: text));
+    expect(found('amoxil'), isTrue);
+    expect(found('7018a2'), isTrue);
+    expect(found('أموكسيسيلين 7018'), isTrue);
+    expect(found('7018b'), isFalse);
+    expect(hitsFromCatalog([p], 'amoxil', 5).hits.single.name, p.name);
+  });
+
   test('inactive products never match', () {
     expect(
       matchesProductsQuery(_byId(68), const ProductsQueryRequest()),

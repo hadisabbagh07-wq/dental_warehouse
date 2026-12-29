@@ -48,6 +48,10 @@ enum Permission {
   /// Define the packaging units of a saved product. Admin.
   editProductUnits,
 
+  /// Set what is printed on a product's box, for recognition by photo.
+  /// Admin.
+  editRecognitionTexts,
+
   /// Correct a product's stock to a counted quantity. Admin.
   adjustStock,
 

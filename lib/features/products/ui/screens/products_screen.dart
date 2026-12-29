@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/components/app_shell/nav_clearance.dart';
+import 'package:dental_warehouse/core/components/box_text_sheet.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/currency_toggle.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -9,6 +10,7 @@ import 'package:dental_warehouse/core/components/error_state.dart';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/l10n/sale_error_text.dart';
@@ -89,6 +91,10 @@ class _CatalogViewState extends State<_CatalogView> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
 
+  /// What the last photo read, when it did not find the product: offered to
+  /// link to the product an admin then picks by name.
+  List<String> _photoLines = const [];
+
   /// A code found opens the product; "بحث بالاسم" comes back to the
   /// search field.
   Future<void> _scan() async {
@@ -96,11 +102,32 @@ class _CatalogViewState extends State<_CatalogView> {
       Routes.scanName,
       extra: const ScanRequestModel.catalog(),
     );
-    if (outcome == null || !mounted) return;
+    if (!mounted) return;
+    _photoLines = outcome?.photoLines ?? const [];
+    if (outcome == null) return;
     if (outcome.open case final product?) {
       widget.onOpen?.call(product.id);
     }
     if (outcome.searchByName) _searchFocus.requestFocus();
+  }
+
+  /// A product picked from the results of the search by name.
+  Future<void> _linkPhoto(ProductModel product) async {
+    if (_search.text.trim().isEmpty) return;
+    final lines = _photoLines;
+    _photoLines = const [];
+    await offerBoxTextLink(
+      context,
+      productId: product.id,
+      productName: product.name,
+      lines: lines,
+      known: product.recognitionTexts,
+    );
+  }
+
+  Future<void> _open(ProductModel product) async {
+    await _linkPhoto(product);
+    if (mounted) widget.onOpen?.call(product.id);
   }
 
   @override
@@ -284,7 +311,10 @@ class _CatalogViewState extends State<_CatalogView> {
                     state: s,
                     currency: currency,
                     options: options,
-                    onOpen: widget.onOpen,
+                    onOpen: widget.onOpen == null
+                        ? null
+                        : (p) => unawaited(_open(p)),
+                    onAdded: (p) => unawaited(_linkPhoto(p)),
                   ),
                 },
               ),
@@ -350,12 +380,14 @@ class _ProductList extends StatelessWidget {
     required this.currency,
     required this.options,
     required this.onOpen,
+    required this.onAdded,
   });
 
   final CatalogSuccess state;
   final Currency currency;
   final CatalogOptionsModel? options;
-  final ValueChanged<int>? onOpen;
+  final ValueChanged<ProductModel>? onOpen;
+  final ValueChanged<ProductModel> onAdded;
 
   @override
   Widget build(BuildContext context) {
@@ -435,10 +467,11 @@ class _ProductList extends StatelessWidget {
                 currency: currency,
                 // The same tint as on the details page.
                 tintIndex: p.category.id,
-                onTap: open == null ? null : () => open(p.id),
+                onTap: open == null ? null : () => open(p),
                 action: CartQuantityWidget(
                   product: p,
                   enabled: state.fromServer,
+                  onAdded: () => onAdded(p),
                 ),
                 soldOut: soldOut,
               ),
