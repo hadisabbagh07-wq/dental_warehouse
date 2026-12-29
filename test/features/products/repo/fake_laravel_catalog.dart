@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
@@ -83,6 +84,7 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
       ['products', final id] => _one(
         products.where((p) => '${p.id}' == id).firstOrNull,
       ),
+      ['units'] => _json(200, [for (final u in fakeUnits) u.toJson()]),
       ['categories'] => _json(200, [
         for (final CategoryTreeModel c in fakeCategoryTree) c.toJson(),
       ]),
@@ -164,6 +166,20 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
         description: f['description'],
         initialStock: count('initial_stock'),
         minStockAlert: count('min_stock_alert'),
+        units: [
+          for (var i = 0; f['units[$i][unit_id]'] != null; i++)
+            UnitDefinition(
+              unitId: int.parse(f['units[$i][unit_id]']!),
+              factor: int.parse(f['units[$i][factor]']!),
+              firstPrice: f['units[$i][first_price]'] == null
+                  ? null
+                  : amount('units[$i][first_price]'),
+              secondPrice: f['units[$i][second_price]'] == null
+                  ? null
+                  : amount('units[$i][second_price]'),
+              barcode: f['units[$i][barcode]'],
+            ),
+        ],
       ),
     );
     return switch (result) {
@@ -208,11 +224,31 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
     }
   }
 
+  UnitDefinition _definition(Map<String, Object?> row, int id) {
+    final currency = products.singleWhere((p) => p.id == id).priceCurrency!;
+    MoneyValue? price(String key) =>
+        row[key] == null ? null : MoneyValue.parse(row[key], currency);
+    expect(row['is_base'], row['factor'] == 1);
+    return UnitDefinition(
+      unitId: row['unit_id']! as int,
+      factor: row['factor']! as int,
+      firstPrice: price('first_price'),
+      secondPrice: price('second_price'),
+      barcode: row['barcode'] as String?,
+    );
+  }
+
   /// `PATCH /products/{id}`: `barcode`, or `units` as the whole list (v15:
   /// a unit left out is removed, a field left out stays as it is).
   Future<ApiResult<ProductModel>> _patch(int id, Map<Object?, Object?> body) {
     if (body['units'] case final List<Object?> rows) {
       final units = rows.cast<Map<String, Object?>>();
+      if (units.any((row) => row.containsKey('first_price')) ||
+          !units.any((row) => row.containsKey('barcode'))) {
+        return _writer.setUnits(id, [
+          for (final row in units) _definition(row, id),
+        ]);
+      }
       final now = products.singleWhere((p) => p.id == id).units;
       expect(
         [for (final row in units) row['unit_id']],

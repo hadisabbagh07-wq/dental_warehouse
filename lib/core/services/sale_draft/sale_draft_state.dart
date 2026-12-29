@@ -6,8 +6,8 @@ part 'sale_draft_state.freezed.dart';
 
 /// What the seller tried when the server said no: picks the message
 /// (a worker's `403` reads differently on a price edit and on a cancel).
-/// [tier]: a line switched to its other price.
-enum SaleAction { add, quantity, remove, customer, tier, price, cancel }
+/// [tier]: a line switched to its other price; [unit]: to another unit.
+enum SaleAction { add, quantity, remove, customer, tier, unit, price, cancel }
 
 /// The open sale: the server draft as it is now.
 @freezed

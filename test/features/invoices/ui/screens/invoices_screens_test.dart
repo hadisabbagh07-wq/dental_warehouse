@@ -117,6 +117,28 @@ void main() {
       expect(find.text('فاتورة مبيع جديدة'), findsOneWidget);
     });
 
+    testWidgets('an admin lists only the debts', (tester) async {
+      final reader = await pumpInvoicesApp(tester, token: adminToken);
+      await tester.tap(find.text('الديون'));
+      await settle(tester);
+      expect(find.text('مدفوعة'), findsNothing);
+      reader.empty = true;
+      await tester.tap(find.text('الديون'));
+      await settle(tester);
+      await tester.tap(find.text('الديون'));
+      await settle(tester);
+      expect(find.text('لا ديون'), findsOneWidget);
+      reader.empty = false;
+      await tester.tap(find.text('عرض كل الفواتير'));
+      await settle(tester);
+      expect(find.text('مدفوعة'), findsWidgets);
+    });
+
+    testWidgets('a worker has no debts filter', (tester) async {
+      await pumpInvoicesApp(tester);
+      expect(find.text('الديون'), findsNothing);
+    });
+
     testWidgets('offline, then retry', (tester) async {
       final reader = await pumpInvoicesApp(
         tester,

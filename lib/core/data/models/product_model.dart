@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
 import 'package:dental_warehouse/core/data/models/category_model.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
 import 'package:dental_warehouse/core/data/models/product_image_model.dart';
@@ -52,6 +53,9 @@ final class ProductModel {
     this.createdAt,
     this.units = const [],
     this.stockBreakdown = const [],
+    this.firstPriceLabel,
+    this.secondPriceLabel,
+    this.matchedUnit,
   });
 
   factory fromJson(Map<String, Object?> json) => _$ProductModelFromJson(json);
@@ -102,6 +106,15 @@ final class ProductModel {
   /// [stockQuantity] split into [units] by the server, biggest first.
   final List<StockPartModel> stockBreakdown;
 
+  /// What the server calls the two prices of this product (v15).
+  final String? firstPriceLabel;
+  final String? secondPriceLabel;
+
+  /// The unit whose barcode was read (`GET /products/barcode/{code}`). Never
+  /// cached: it belongs to one scan.
+  @JsonKey(includeToJson: false)
+  final ProductUnitModel? matchedUnit;
+
   Map<String, Object?> toJson() => _$ProductModelToJson(this);
 
   /// Checks the values the app relies on. Throws
@@ -141,6 +154,24 @@ final class ProductModel {
 
   ProductUnitModel? get baseUnit => units.where((u) => u.isBase).firstOrNull;
 
+  /// More than one unit: the seller chooses which one to sell.
+  bool get hasUnitChoice => units.length > 1;
+
+  /// The unit with this `units[].id`.
+  ProductUnitModel? unit(int? id) => units.where((u) => u.id == id).firstOrNull;
+
+  /// How many of [unit] the stock still holds.
+  int stockIn(ProductUnitModel unit) =>
+      stockQuantity <= 0 ? 0 : stockQuantity ~/ unit.factor;
+
+  /// This product as read by the barcode of its unit [id].
+  ProductModel matching(int? id) {
+    final found = unit(id);
+    return found == null
+        ? this
+        : ProductModel.fromJson({...toJson(), 'matched_unit': found.toJson()});
+  }
+
   /// The units with a barcode of their own.
   List<ProductUnitModel> get extraUnits => [
     for (final unit in units)
@@ -160,7 +191,16 @@ final class ProductModel {
 
   /// The names of this product's two prices: the server's, else
   /// `KPriceLabels`.
-  PriceNames get priceLabels => category.priceLabels;
+  PriceNames get priceLabels => priceLabelsFor(
+    key: categoryKey ?? category.key,
+    parentKey: category.parent?.key,
+    table: KPriceLabels.byMainKey,
+    own: (
+      first: firstPriceLabel ?? category.firstPriceLabel,
+      second: secondPriceLabel ?? category.secondPriceLabel,
+    ),
+    parent: category.parent?.serverPriceLabels,
+  );
 
   /// The prices shown for this product, in display order: first, second.
   List<TierPrice> get shownPrices => [
@@ -206,7 +246,10 @@ final class ProductModel {
       other.isActive == isActive &&
       other.createdAt == createdAt &&
       _sameList(other.units, units) &&
-      _sameList(other.stockBreakdown, stockBreakdown);
+      _sameList(other.stockBreakdown, stockBreakdown) &&
+      other.firstPriceLabel == firstPriceLabel &&
+      other.secondPriceLabel == secondPriceLabel &&
+      other.matchedUnit == matchedUnit;
 
   static bool _sameList<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;
@@ -241,6 +284,9 @@ final class ProductModel {
     createdAt,
     Object.hashAll(units),
     Object.hashAll(stockBreakdown),
+    firstPriceLabel,
+    secondPriceLabel,
+    matchedUnit,
   ]);
 
   @override

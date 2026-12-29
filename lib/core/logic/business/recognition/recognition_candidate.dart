@@ -20,6 +20,7 @@ final class RecognitionCandidate {
     required this.score,
     required this.source,
     this.reason,
+    this.unitId,
   });
 
   final int productId;
@@ -30,16 +31,28 @@ final class RecognitionCandidate {
   /// and tests; never shown as a number to the worker.
   final String? reason;
 
+  /// The unit whose barcode was read (`units[].id`), when one was.
+  final int? unitId;
+
+  RecognitionCandidate inUnit(int unitId) => RecognitionCandidate(
+    productId: productId,
+    score: score,
+    source: source,
+    reason: reason,
+    unitId: unitId,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is RecognitionCandidate &&
       other.productId == productId &&
       other.score == score &&
       other.source == source &&
-      other.reason == reason;
+      other.reason == reason &&
+      other.unitId == unitId;
 
   @override
-  int get hashCode => Object.hash(productId, score, source, reason);
+  int get hashCode => Object.hash(productId, score, source, reason, unitId);
 
   @override
   String toString() =>
@@ -63,11 +76,15 @@ final class RankedCandidate {
     required this.productId,
     required this.score,
     required this.sources,
+    this.unitId,
   });
 
   final int productId;
   final double score;
   final Set<RecognitionSource> sources;
+
+  /// The unit whose barcode was read, when one was.
+  final int? unitId;
 
   RecognitionConfidence get confidence => confidenceOf(score);
 
@@ -77,11 +94,12 @@ final class RankedCandidate {
       other.productId == productId &&
       other.score == score &&
       other.sources.length == sources.length &&
-      other.sources.containsAll(sources);
+      other.sources.containsAll(sources) &&
+      other.unitId == unitId;
 
   @override
   int get hashCode =>
-      Object.hash(productId, score, Object.hashAllUnordered(sources));
+      Object.hash(productId, score, Object.hashAllUnordered(sources), unitId);
 
   @override
   String toString() => 'RankedCandidate($productId, $score, $sources)';

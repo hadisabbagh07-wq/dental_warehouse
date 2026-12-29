@@ -23,12 +23,16 @@ class InvoicesFilterBarWidget extends StatelessWidget {
     required this.query,
     required this.onPickRange,
     required this.onClearRange,
+    this.onDebtsOnly,
     super.key,
   });
 
   final InvoicesListQuery query;
   final VoidCallback onPickRange;
   final VoidCallback onClearRange;
+
+  /// Turns "الديون" on or off. Null: this user does not see debts.
+  final ValueChanged<bool>? onDebtsOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +48,15 @@ class InvoicesFilterBarWidget extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (onDebtsOnly case final onDebts?) ...[
+              SelectChip(
+                label: l10n.invoicesDebtsChip,
+                selected: query.debtsOnly,
+                exclusive: false,
+                onTap: () => onDebts(!query.debtsOnly),
+              ),
+              const SizedBox(width: KSpacing.s8),
+            ],
             SelectChip(
               label: range,
               selected: query.hasRange,

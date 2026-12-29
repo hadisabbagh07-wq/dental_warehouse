@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/scan/providers/barcode_scan/barcode_scan_cubit.dart';
@@ -33,9 +34,12 @@ class ScanNoticeWidget extends StatelessWidget {
     return switch (notice) {
       null ||
       ScanNoticeUnknown() ||
-      ScanNoticeChoose() => const SizedBox.shrink(),
-      ScanNoticeAdded(:final name, :final onInvoice) => _Added(
-        text: onInvoice > 1
+      ScanNoticeChoose() ||
+      ScanNoticeChooseUnit() => const SizedBox.shrink(),
+      ScanNoticeAdded(:final name, :final onInvoice, :final unit) => _Added(
+        text: unit != null
+            ? l10n.scanAdded('$name (${l10n.quantityIn(unit, onInvoice)})')
+            : onInvoice > 1
             ? l10n.scanAddedAgain(name, onInvoice)
             : l10n.scanAdded(name),
         onUndo: onUndo,

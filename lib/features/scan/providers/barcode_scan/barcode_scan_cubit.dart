@@ -90,7 +90,7 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
       return;
     }
     emit(s.copyWith(busy: true));
-    await _put(product, ProductCode.parse(product.productCode));
+    await _add(product, ProductCode.parse(product.productCode));
   }
 
   /// The product picked for a scan the server was not sure about.
@@ -98,11 +98,20 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
     final s = state;
     if (s is! BarcodeScanScanning) return;
     if (s.notice case ScanNoticeChoose(:final scanId)) {
-      final code = ProductCode.parse(product.productCode);
-      if (scanId == null) return await _put(product, code);
-      await _change(
-        code,
-        () => _sale.confirmScan(scanId, product.id, tier: product.startTier),
+      await _add(product, ProductCode.parse(product.productCode), scanId);
+    }
+  }
+
+  /// The unit picked for a product with several.
+  Future<void> chooseUnit(ProductUnitModel unit) async {
+    final s = state;
+    if (s is! BarcodeScanScanning) return;
+    if (s.notice case ScanNoticeChooseUnit(:final product, :final scanId)) {
+      await _send(
+        product,
+        unit,
+        ProductCode.parse(product.productCode),
+        scanId,
       );
     }
   }
@@ -112,15 +121,13 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
     final s = state;
     if (s is! BarcodeScanScanning || s.busy) return;
     if (s.notice case ScanNoticeAdded(
-      :final productId,
+      :final itemId,
       :final name,
       :final quantity,
     )) {
       emit(s.copyWith(busy: true));
       await _sale.idle();
-      final line = _invoice?.items
-          .where((i) => i.productId == productId)
-          .firstOrNull;
+      final line = _invoice?.items.where((i) => i.id == itemId).firstOrNull;
       if (line != null) {
         await (line.quantity > quantity
             ? _sale.setQuantity(line.id, line.quantity - quantity)
@@ -199,8 +206,10 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
         if (!again) return _show(ScanNotice.refused(error));
         final product = await _find(code);
         if (product == null) return;
-        if (product.startTier == null) return _show(ScanNotice.refused(error));
-        await _put(product, code);
+        if (product.startTier == null && !product.hasUnitChoice) {
+          return _show(ScanNotice.refused(error));
+        }
+        await _add(product, code);
       },
       onUnchanged: () async => switch (answer) {
         final answer? => await _ask(code, answer),
@@ -234,11 +243,38 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
     return false;
   }
 
-  Future<void> _put(ProductModel product, ProductCode code) async {
-    if (!await _caughtUp(code)) return;
+  /// Adds one of [product]: in the unit whose barcode was read, or after
+  /// asking which one when it has several.
+  Future<void> _add(
+    ProductModel product,
+    ProductCode code, [
+    int? scanId,
+  ]) async {
+    final unit =
+        product.matchedUnit ??
+        (product.hasUnitChoice ? null : product.baseUnit);
+    if (unit == null && product.hasUnitChoice) {
+      return _show(
+        ScanNotice.chooseUnit(product: product, scanId: scanId),
+        busy: true,
+      );
+    }
+    await _send(product, unit, code, scanId);
+  }
+
+  Future<void> _send(
+    ProductModel product,
+    ProductUnitModel? unit,
+    ProductCode code,
+    int? scanId,
+  ) async {
+    final tier = unit == null ? product.startTier : unit.startTier;
+    if (scanId == null && !await _caughtUp(code)) return;
     await _change(
       code,
-      () => _sale.addProduct(product.id, tier: product.startTier),
+      () => scanId == null
+          ? _sale.addProduct(product.id, tier: tier, unit: unit)
+          : _sale.confirmScan(scanId, product.id, tier: tier, unit: unit),
     );
   }
 
@@ -281,7 +317,9 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
     ]);
     final candidates = [
       for (final result in loaded)
-        if (result case Success(:final data) when data.startTier != null) data,
+        if (result case Success(:final data)
+            when data.startTier != null || data.hasUnitChoice)
+          data,
     ];
     _show(
       candidates.isEmpty
@@ -310,12 +348,13 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
   }
 
   static ScanNotice? _gained(InvoiceModel before, InvoiceModel now) {
-    final had = {for (final i in before.items) i.productId: i.quantity};
+    final had = {for (final i in before.items) i.id: i.quantity};
     for (final i in now.items) {
-      final gained = i.quantity - (had[i.productId] ?? 0);
+      final gained = i.quantity - (had[i.id] ?? 0);
       if (gained > 0) {
         return ScanNotice.added(
-          productId: i.productId,
+          itemId: i.id,
+          unit: i.unitName,
           name: i.productName,
           quantity: gained,
           onInvoice: i.quantity,

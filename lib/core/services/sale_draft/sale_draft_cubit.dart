@@ -235,11 +235,19 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// Adds [quantity] of a product; a product already on the sale gets the
   /// quantity added to its line. A new line starts on [tier]; it is sent only
   /// when it is not the first price, which the server starts on.
-  Future<void> addProduct(int productId, {int quantity = 1, PriceTier? tier}) {
+  ///
+  /// [unit] is the unit sold (null: a product without units); each unit of a
+  /// product has its own line.
+  Future<void> addProduct(
+    int productId, {
+    int quantity = 1,
+    PriceTier? tier,
+    ProductUnitModel? unit,
+  }) {
     final s = state;
     if (s is SaleDraftReady) {
       for (final item in s.invoice.items) {
-        if (item.productId == productId) {
+        if (item.sells(productId, unit)) {
           return setQuantity(item.id, item.quantity + quantity);
         }
       }
@@ -252,6 +260,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
           productId,
           quantity: quantity,
           priceTier: tier == PriceTier.first ? null : tier,
+          productUnitId: unit?.id,
         ),
       ),
       productId: productId,
@@ -277,11 +286,16 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// Adds one of the product the seller picked for the scan [scanId]. A line
   /// already on the sale keeps its price. A scan handled before changes
   /// nothing: the draft is read again.
-  Future<void> confirmScan(int scanId, int productId, {PriceTier? tier}) async {
+  Future<void> confirmScan(
+    int scanId,
+    int productId, {
+    PriceTier? tier,
+    ProductUnitModel? unit,
+  }) async {
     final s = state;
     if (s is! SaleDraftReady) return;
     final line = s.invoice.items
-        .where((i) => i.productId == productId)
+        .where((i) => i.sells(productId, unit))
         .firstOrNull;
     await _change(
       SaleAction.add,
@@ -291,6 +305,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         ConfirmScanRequest(
           productId: productId,
           priceTier: line?.priceTier ?? tier ?? PriceTier.first,
+          productUnitId: unit?.id,
         ),
       ),
       productId: productId,
@@ -315,11 +330,13 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     productId: _productOf(itemId),
   );
 
-  int? _productOf(int itemId) => switch (state) {
+  InvoiceItemModel? _lineOf(int itemId) => switch (state) {
     SaleDraftReady(:final invoice) =>
-      invoice.items.where((i) => i.id == itemId).firstOrNull?.productId,
+      invoice.items.where((i) => i.id == itemId).firstOrNull,
     _ => null,
   };
+
+  int? _productOf(int itemId) => _lineOf(itemId)?.productId;
 
   /// Never changes the prices. `price_tier` is left out on purpose: the
   /// server moves every line to a tier it is sent (ADR-0008).
@@ -329,8 +346,52 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   );
 
   /// Sells one line at its other price ("طبيب" ↔ "طالب"…).
-  Future<void> setLineTier(int itemId, PriceTier tier) =>
-      _change(SaleAction.tier, (id) => _repo.changeLineTier(id, itemId, tier));
+  ///
+  /// After `unit_changed` (the unit was edited in the dashboard since the
+  /// line was added) the seller has read why; doing it again sends the unit
+  /// along, and the line takes it as it is now.
+  Future<void> setLineTier(int itemId, PriceTier tier) async {
+    final unit = _changedUnits.contains(itemId)
+        ? _lineOf(itemId)?.productUnitId
+        : null;
+    await _change(
+      SaleAction.tier,
+      (id) => _repo.changeLineTier(id, itemId, tier, productUnitId: unit),
+    );
+    if (state case SaleDraftReady(:final error)) {
+      error?.code == ApiCodes.unitChanged
+          ? _changedUnits.add(itemId)
+          : _changedUnits.remove(itemId);
+    }
+  }
+
+  /// Lines the server answered `unit_changed` for.
+  final _changedUnits = <int>{};
+
+  /// Sells one line in another unit of its product, at that unit's list
+  /// price. A unit with a line of its own is refused
+  /// (`unit_already_in_invoice`): the seller changes that line instead.
+  Future<void> setLineUnit(int itemId, ProductUnitModel unit) => _change(
+    SaleAction.unit,
+    (id) => _repo.changeLineUnit(id, itemId, unit.id),
+    productId: _productOf(itemId),
+  );
+
+  /// The product of a line as it is now, to choose another unit from. Null
+  /// when it cannot be read: the reason is shown like a refused change.
+  Future<ProductModel?> productOf(int itemId) async {
+    final s = state;
+    final productId = _productOf(itemId);
+    final catalog = _catalog;
+    if (s is! SaleDraftReady || !s.canEdit) return null;
+    if (productId == null || catalog == null) return null;
+    final seller = _seller;
+    emit(s.copyWith(busy: true, error: null, failedAction: null));
+    final result = await catalog.product(productId);
+    if (_dropped(seller)) return null;
+    _answer(result, SaleAction.unit, s);
+    return result.dataOrNull;
+  }
 
   /// What to tell the admin before [price] becomes [item]'s unit price
   /// ([priceWarning]); null sends it at once. The list price and the lowest
@@ -345,12 +406,22 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     final catalog = _catalog;
     if (tier == null || catalog == null) return null;
     return switch (await catalog.product(item.productId)) {
-      Success(:final data) => priceWarning(
-        list: data.prices.of(tier).inCurrency(price.currency),
-        min: data.minPrices.of(tier)?.inCurrency(price.currency),
-        maxPercent: data.maxDiscountPercent(tier),
-        price: price,
-      ),
+      Success(:final data) => switch (data.unit(item.productUnitId)) {
+        final unit? => priceWarning(
+          list: unit.prices.of(tier).inCurrency(price.currency),
+          min: unit.minPrices.of(tier)?.inCurrency(price.currency),
+          maxPercent: unit.maxDiscountPercent(tier),
+          price: price,
+        ),
+        // Sold in a unit the product no longer has: only the server knows.
+        null when item.unitFactor != 1 => null,
+        null => priceWarning(
+          list: data.prices.of(tier).inCurrency(price.currency),
+          min: data.minPrices.of(tier)?.inCurrency(price.currency),
+          maxPercent: data.maxDiscountPercent(tier),
+          price: price,
+        ),
+      },
       Failure() => null,
     };
   }

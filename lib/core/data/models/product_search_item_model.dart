@@ -1,4 +1,6 @@
+import 'package:dental_warehouse/core/constants/design/k_price_labels.dart';
 import 'package:dental_warehouse/core/data/models/money_pair.dart';
+import 'package:dental_warehouse/core/data/models/product_unit_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
@@ -31,6 +33,10 @@ final class ProductSearchItemModel {
     this.minPrice,
     this.isLowStock = false,
     this.isActive = true,
+    this.units = const [],
+    this.stockBreakdown = const [],
+    this.firstPriceLabel,
+    this.secondPriceLabel,
   });
 
   factory fromJson(Map<String, Object?> json) =>
@@ -62,6 +68,25 @@ final class ProductSearchItemModel {
 
   /// Inactive products are hidden from the catalog and the sale.
   final bool isActive;
+
+  /// The packaging units, the base one included; empty: a single unit.
+  final List<ProductUnitModel> units;
+
+  /// [stockQuantity] split into [units] by the server, biggest first.
+  final List<StockPartModel> stockBreakdown;
+
+  /// What the server calls the two prices of this product.
+  final String? firstPriceLabel;
+  final String? secondPriceLabel;
+
+  /// The names of this product's two prices: the server's, else by
+  /// [categoryKey].
+  PriceNames get priceLabels => priceLabelsFor(
+    key: categoryKey,
+    parentKey: null,
+    table: KPriceLabels.byMainKey,
+    own: (first: firstPriceLabel, second: secondPriceLabel),
+  );
 
   Map<String, Object?> toJson() => _$ProductSearchItemModelToJson(this);
 
@@ -96,7 +121,14 @@ final class ProductSearchItemModel {
       other.minPrice == minPrice &&
       other.stockQuantity == stockQuantity &&
       other.isLowStock == isLowStock &&
-      other.isActive == isActive;
+      other.isActive == isActive &&
+      _sameList(other.units, units) &&
+      _sameList(other.stockBreakdown, stockBreakdown) &&
+      other.firstPriceLabel == firstPriceLabel &&
+      other.secondPriceLabel == secondPriceLabel;
+
+  static bool _sameList<T>(List<T> a, List<T> b) =>
+      a.length == b.length && a.indexed.every((e) => e.$2 == b[e.$1]);
 
   @override
   int get hashCode => Object.hash(
@@ -114,6 +146,10 @@ final class ProductSearchItemModel {
     stockQuantity,
     isLowStock,
     isActive,
+    Object.hashAll(units),
+    Object.hashAll(stockBreakdown),
+    firstPriceLabel,
+    secondPriceLabel,
   );
 
   @override

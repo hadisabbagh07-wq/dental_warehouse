@@ -8,8 +8,14 @@ part 'invoices_list_state.freezed.dart';
 /// name / shop) and an optional date range ([from]..[to], whole days).
 @freezed
 abstract class InvoicesListQuery with _$InvoicesListQuery {
-  const factory({@Default('') String text, DateTime? from, DateTime? to}) =
-      _InvoicesListQuery;
+  const factory({
+    @Default('') String text,
+    DateTime? from,
+    DateTime? to,
+
+    /// Only final invoices with something still owed ("الديون").
+    @Default(false) bool debtsOnly,
+  }) = _InvoicesListQuery;
 
   const new _();
 

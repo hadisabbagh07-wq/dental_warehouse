@@ -17,10 +17,13 @@ StockLevel stockLevelOf(StockStatus status) => switch (status) {
 
 /// Coloured pill showing a [StockLevel] and, optionally, the quantity.
 class StockBadge extends StatelessWidget {
-  const new({required this.level, this.quantity, super.key});
+  const new({required this.level, this.quantity, this.amount, super.key});
 
   final StockLevel level;
   final int? quantity;
+
+  /// Shown instead of [quantity]: the stock in units ("4 علب و3 قطع").
+  final String? amount;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +49,8 @@ class StockBadge extends StatelessWidget {
         l10n.stockOut,
       ),
     };
-    final text = quantity == null ? label : '$label · $quantity';
+    final shown = amount ?? quantity;
+    final text = shown == null ? label : '$label · $shown';
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background,

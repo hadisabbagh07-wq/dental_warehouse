@@ -30,6 +30,7 @@ class ProductCard extends StatelessWidget {
     this.priceLabel,
     this.otherTier,
     this.stockQuantity,
+    this.stockAmount,
     this.image,
     this.onTap,
     this.onAdd,
@@ -66,6 +67,10 @@ class ProductCard extends StatelessWidget {
   final ({String label, Money price})? otherTier;
   final StockLevel stockLevel;
   final int? stockQuantity;
+
+  /// The stock in units ("4 علب و3 قطع"), instead of [stockQuantity]. When
+  /// [action] does not fit beside it, it goes under it.
+  final String? stockAmount;
   final int tintIndex;
   final ImageProvider? image;
   final VoidCallback? onTap;
@@ -185,7 +190,11 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  Widget get _badge => StockBadge(level: stockLevel, quantity: stockQuantity);
+  Widget get _badge => StockBadge(
+    level: stockLevel,
+    quantity: stockQuantity,
+    amount: stockAmount,
+  );
 
   Widget _withAction(Widget row) {
     final action = this.action;
@@ -195,17 +204,25 @@ class ProductCard extends StatelessWidget {
       children: [
         row,
         const SizedBox(height: KSpacing.s4),
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _badge,
+        if (stockAmount != null)
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
+            overflowSpacing: KSpacing.s4,
+            children: [_badge, action],
+          )
+        else
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _badge,
+                ),
               ),
-            ),
-            action,
-          ],
-        ),
+              action,
+            ],
+          ),
       ],
     );
   }

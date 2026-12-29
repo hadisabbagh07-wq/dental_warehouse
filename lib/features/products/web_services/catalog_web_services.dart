@@ -6,6 +6,7 @@ import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/data/models/product_search_item_model.dart';
 import 'package:dental_warehouse/features/products/data/models/product_row_model.dart';
 import 'package:dental_warehouse/features/products/data/models/stock_movement_model.dart';
+import 'package:dental_warehouse/features/products/data/models/unit_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/stock_adjustment_request.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
@@ -84,6 +85,9 @@ abstract class CatalogWebServices {
     @Path('id') int id,
     @Path('imageId') int imageId,
   );
+
+  @GET(EndPoints.units)
+  Future<BaseResponse<List<UnitModel>>> units();
 
   @GET(EndPoints.categories)
   Future<BaseResponse<List<CategoryTreeModel>>> categoryTree({

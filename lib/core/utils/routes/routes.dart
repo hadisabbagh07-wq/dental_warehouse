@@ -16,6 +16,9 @@ abstract final class Routes {
 
   /// The photos of a saved product (admin).
   static const productPhotos = '/products/:id/photos';
+
+  /// The packaging units of a saved product (admin).
+  static const productUnits = '/products/:id/units';
   static const invoices = '/invoices';
   static const customers = '/customers';
   static const customerNew = '/customers/new';
@@ -82,6 +85,7 @@ abstract final class Routes {
   static const productDetailsName = 'productDetails';
   static const productNewName = 'productNew';
   static const productPhotosName = 'productPhotos';
+  static const productUnitsName = 'productUnits';
   static const invoicesName = 'invoices';
   static const customersName = 'customers';
   static const customerNewName = 'customerNew';
@@ -123,6 +127,7 @@ abstract final class Routes {
     newPurchase: Permission.managePurchases,
     productNew: Permission.addProduct,
     productPhotos: Permission.editProductPhotos,
+    productUnits: Permission.editProductUnits,
     printerSettings: Permission.connectPrinter,
   };
 

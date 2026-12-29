@@ -45,6 +45,9 @@ enum Permission {
   /// Set or remove the barcode of a product or of one of its units. Admin.
   editProductBarcode,
 
+  /// Define the packaging units of a saved product. Admin.
+  editProductUnits,
+
   /// Correct a product's stock to a counted quantity. Admin.
   adjustStock,
 

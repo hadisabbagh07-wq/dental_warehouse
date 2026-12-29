@@ -19,6 +19,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../helpers/catalog_app.dart';
 import '../../../helpers/fake_caching_services.dart';
 import '../../../helpers/missing_prices.dart';
+import '../../../helpers/unit_products.dart';
 import '../../invoices/repo/sales_contract_test.dart' show worker;
 
 const _p1 = '6291000000013';
@@ -87,7 +88,7 @@ void main() {
           (s) => s.notice,
           'notice',
           isA<ScanNoticeAdded>()
-              .having((n) => n.productId, 'id', 1)
+              .having((n) => n.name, 'name', invoice().items.single.productName)
               .having((n) => n.onInvoice, 'onInvoice', 1),
         ),
       ],
@@ -435,6 +436,59 @@ void main() {
       verify: (_) => expect(onSale(), isEmpty),
     );
   }
+
+  group('units', () {
+    setUp(() async {
+      reader = ScriptedCatalogRepo(
+        FakeCatalogRepo(seed: [unitProduct], latency: Duration.zero),
+      );
+      server = FakeSalesRepo(
+        user: () => worker,
+        catalog: [unitProduct],
+        latency: Duration.zero,
+      );
+      await openSale();
+    });
+    List<(String?, int)> lines() => [
+      for (final i in invoice().items) (i.unitName, i.quantity),
+    ];
+
+    test('the barcode of the box adds a box; undo takes that one', () async {
+      final c = scanner();
+      addTearDown(c.close);
+      await c.onCode(unitProduct.barcode!);
+      now = now.add(const Duration(seconds: 3));
+      await c.onCode('6291000009016');
+      expect(lines(), [('قطعة', 1), ('علبة', 1)]);
+      final notice = (c.state as BarcodeScanScanning).notice;
+      expect((notice! as ScanNoticeAdded).unit, 'علبة');
+      await c.undo();
+      expect(lines(), [('قطعة', 1)]);
+    });
+
+    test('a product code asks for the unit first', () async {
+      final c = scanner();
+      addTearDown(c.close);
+      await c.onCode(unitProduct.productCode);
+      final asked = c.state as BarcodeScanScanning;
+      expect(asked.busy, isTrue);
+      expect(asked.notice, isA<ScanNoticeChooseUnit>());
+      expect(lines(), isEmpty);
+      await c.chooseUnit(unitProduct.unit(2)!);
+      expect(lines(), [('علبة', 1)]);
+      expect((c.state as BarcodeScanScanning).busy, isFalse);
+    });
+
+    test('closing the choice adds nothing', () async {
+      final c = scanner();
+      addTearDown(c.close);
+      await c.onCode(unitProduct.productCode);
+      c.resume();
+      expect((c.state as BarcodeScanScanning).busy, isFalse);
+      await c.chooseUnit(unitProduct.unit(2)!);
+      expect(lines(), isEmpty);
+    });
+  });
 
   blocTest<BarcodeScanCubit, BarcodeScanState>(
     'catalog, offline: failed with retry; retry opens once back',

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/customers_app.dart'
     show adminToken, pumpCustomersApp, settle;
+import '../../../../helpers/units_app.dart';
 
 /// "فاتورة شراء جديدة" (admin): the empty form (today, update cost on),
 /// search results, a product line (new prices named by its category), what
@@ -98,6 +99,19 @@ void main() {
       await shoot(tester, 'new_purchase_line_$theme');
     });
   }
+
+  testWidgets('a line bought by the box', (tester) async {
+    await pumpUnitsApp(tester, token: adminToken, location: '/purchases/new');
+    await type(tester, field('اسم المورّد'), 'مستودع حلب');
+    await addComposite(tester);
+    await show(tester, find.text('علبة = 10 قطع'));
+    await tap(tester, find.text('علبة = 10 قطع'));
+    await type(tester, field('الكمية (علبة)'), '4');
+    await type(tester, field('تكلفة الوحدة (علبة)'), '40');
+    await show(tester, find.text('المنتجات'), up: true);
+    await tester.ensureVisible(find.text('المنتجات'));
+    await shoot(tester, 'new_purchase_units_light');
+  });
 
   testWidgets('search results', (tester) async {
     await open(tester);

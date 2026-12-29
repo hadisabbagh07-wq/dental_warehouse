@@ -1059,10 +1059,10 @@
     "description": "Invoice details line note.",
     "placeholders": {
       "returned": {
-        "type": "int"
+        "type": "String"
       },
       "quantity": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -1087,7 +1087,7 @@
     "description": "Invoice details line: quantity before the unit price.",
     "placeholders": {
       "quantity": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -1104,10 +1104,10 @@
     "description": "Return screen line note.",
     "placeholders": {
       "sold": {
-        "type": "int"
+        "type": "String"
       },
       "returnable": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -2217,7 +2217,7 @@
     "description": "Purchase line: quantity bought",
     "placeholders": {
       "quantity": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -2226,7 +2226,7 @@
     "description": "Purchase line: stock after the purchase",
     "placeholders": {
       "stock": {
-        "type": "int"
+        "type": "String"
       }
     }
   },
@@ -2332,6 +2332,18 @@
       }
     },
     "description": "New purchase: optional new selling price"
+  },
+  "purchaseNewPriceOf": "{name} الجديد ({unit}، اختياري)",
+  "@purchaseNewPriceOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    },
+    "description": "New purchase: optional new selling price of this unit"
   },
   "purchaseRemoveLine": "حذف {name} من فاتورة الشراء",
   "@purchaseRemoveLine": {
@@ -2781,18 +2793,6 @@
       }
     }
   },
-  "stockPart": "{name}: {qty}",
-  "@stockPart": {
-    "description": "One part of the stock split into units",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "qty": {
-        "type": "int"
-      }
-    }
-  },
   "stockWillAdd": "ستزيد {count}",
   "@stockWillAdd": {
     "description": "Stock sheet: live difference",
@@ -2878,6 +2878,244 @@
     "placeholders": {
       "quantity": {
         "type": "int"
+      }
+    }
+  },
+  "unitAnd": "{first} و{rest}",
+  "@unitAnd": {
+    "description": "Joins two parts of a stock split into units: \"4 علب و3 قطع\"",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "unitQuantity": "{count} {unit}",
+  "@unitQuantity": {
+    "description": "A quantity with its unit: \"2 علبة\"",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "unitPer": "/ {unit}",
+  "@unitPer": {
+    "description": "After a price: the unit it is for",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "unitEquals": "= {pieces}",
+  "@unitEquals": {
+    "description": "What one bigger unit holds: \"= 10 قطع\"",
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "unitChooseTitle": "اختر الوحدة",
+  "@unitChooseTitle": {
+    "description": "Sheet: which unit of the product to sell"
+  },
+  "unitChange": "تغيير الوحدة ({unit})",
+  "@unitChange": {
+    "description": "Semantics of the unit button on a line or card",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "unitUse": "اعتماد الوحدة",
+  "@unitUse": {
+    "description": "Sheet: switch a line to the chosen unit"
+  },
+  "unitNotEnough": "المتوفر لا يكفي",
+  "@unitNotEnough": {
+    "description": "Unit sheet: the stock holds less than one of this unit"
+  },
+  "unitStock": "المتوفر: {stock}",
+  "@unitStock": {
+    "description": "Unit sheet: the stock split into units",
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      }
+    }
+  },
+  "stockTotalIn": "المجموع: {count}",
+  "@stockTotalIn": {
+    "description": "Product details: the stock in the base unit",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "unitsSection": "الوحدات",
+  "@unitsSection": {
+    "description": "Product details: the packaging units"
+  },
+  "unitsNone": "يُباع بوحدة واحدة.",
+  "@unitsNone": {
+    "description": "Product details: no packaging units"
+  },
+  "unitsAdd": "إضافة وحدات",
+  "@unitsAdd": {
+    "description": "Admin: define packaging units"
+  },
+  "unitsEdit": "تعديل الوحدات",
+  "@unitsEdit": {
+    "description": "Admin: change packaging units"
+  },
+  "unitsTitle": "وحدات المنتج",
+  "@unitsTitle": {
+    "description": "Screen title"
+  },
+  "unitsHint": "عرّف الوحدة الأساسية التي يُحسب بها المخزون، ثم حتى وحدتين أكبر مثل العلبة والكرتونة.",
+  "@unitsHint": {
+    "description": "Units form: what to do"
+  },
+  "unitBaseLabel": "الوحدة الأساسية",
+  "@unitBaseLabel": {
+    "description": "Units form"
+  },
+  "unitBaseHint": "سعرها وباركودها هما سعر المنتج وباركوده.",
+  "@unitBaseHint": {
+    "description": "Units form: under the base unit"
+  },
+  "unitExtraTitle": "وحدة أكبر {number}",
+  "@unitExtraTitle": {
+    "description": "Units form: heading of the first or second bigger unit",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "unitNameLabel": "الوحدة",
+  "@unitNameLabel": {
+    "description": "Units form, purchase line: which unit"
+  },
+  "unitFactorLabel": "كم {unit} فيها؟",
+  "@unitFactorLabel": {
+    "description": "Units form: how many base units one holds",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "unitFactorPlain": "كم وحدة أساسية فيها؟",
+  "@unitFactorPlain": {
+    "description": "Units form: the factor before a base unit is chosen"
+  },
+  "unitExtraAdd": "إضافة وحدة أكبر",
+  "@unitExtraAdd": {
+    "description": "Units form"
+  },
+  "unitRemove": "حذف الوحدة",
+  "@unitRemove": {
+    "description": "Units form: icon button"
+  },
+  "unitsRemoveAll": "بدون وحدات",
+  "@unitsRemoveAll": {
+    "description": "Units form: the product is sold in a single unit"
+  },
+  "unitsSave": "حفظ الوحدات",
+  "@unitsSave": {
+    "description": "Units form"
+  },
+  "unitsSaved": "تم حفظ الوحدات",
+  "@unitsSaved": {
+    "description": "Snack bar"
+  },
+  "unitsLoadError": "تعذّر تحميل الوحدات",
+  "@unitsLoadError": {
+    "description": "Units form"
+  },
+  "unitRequired": "اختر الوحدة.",
+  "@unitRequired": {
+    "description": "Units form error"
+  },
+  "unitRepeated": "هذه الوحدة مختارة من قبل.",
+  "@unitRepeated": {
+    "description": "Units form error"
+  },
+  "unitFactorInvalid": "اكتب عدداً من 2 فأكثر.",
+  "@unitFactorInvalid": {
+    "description": "Units form error"
+  },
+  "unitFactorRepeated": "وحدتان لا يمكن أن تحملا العدد نفسه.",
+  "@unitFactorRepeated": {
+    "description": "Units form error"
+  },
+  "unitBarcodeRepeated": "هذا الباركود مكتوب لوحدة أخرى.",
+  "@unitBarcodeRepeated": {
+    "description": "Units form error"
+  },
+  "unitsRemoveTitle": "إزالة وحدات المنتج؟",
+  "@unitsRemoveTitle": {
+    "description": "Units form: saving an empty list"
+  },
+  "unitsRemoveMessage": "سيُباع المنتج بوحدة واحدة، وتُحذف أسعار الوحدات الأكبر وباركوداتها.",
+  "@unitsRemoveMessage": {
+    "description": "Units form: saving an empty list"
+  },
+  "unitsRemoveConfirm": "إزالة الوحدات",
+  "@unitsRemoveConfirm": {
+    "description": "Units form: confirm an empty list"
+  },
+  "purchaseUnitCostOf": "تكلفة الوحدة ({unit})",
+  "@purchaseUnitCostOf": {
+    "description": "New purchase: the cost of one of this unit",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseLineQuantityOf": "الكمية ({unit})",
+  "@purchaseLineQuantityOf": {
+    "description": "New purchase: the quantity in this unit",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicesDebtsChip": "الديون",
+  "@invoicesDebtsChip": {
+    "description": "Invoices list: only unpaid and partly paid invoices"
+  },
+  "invoicesNoDebtsTitle": "لا ديون",
+  "@invoicesNoDebtsTitle": {
+    "description": "Invoices list: no unpaid invoice"
+  },
+  "invoicesNoDebtsMessage": "كل الفواتير هنا مدفوعة بالكامل.",
+  "@invoicesNoDebtsMessage": {
+    "description": "Invoices list: no unpaid invoice"
+  },
+  "invoicesShowAll": "عرض كل الفواتير",
+  "@invoicesShowAll": {
+    "description": "Invoices list: leave the debts filter"
+  },
+  "unitPriceOf": "{price} (اختياري)",
+  "@unitPriceOf": {
+    "description": "Units form: a unit price, empty means not set",
+    "placeholders": {
+      "price": {
+        "type": "String"
       }
     }
   }

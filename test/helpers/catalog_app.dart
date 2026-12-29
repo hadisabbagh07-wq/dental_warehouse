@@ -16,6 +16,7 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/product_editor.dart';
 import 'package:dental_warehouse/features/products/repo/product_photos_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
+import 'package:dental_warehouse/features/products/repo/units_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,6 +152,7 @@ Future<ScriptedCatalogRepo> pumpCatalogApp(
     ..registerSingleton<CatalogReader>(repo)
     // "إضافة منتج" writes to the same in-memory catalog.
     ..registerSingleton<ProductsWriter>(repo.inner)
+    ..registerSingleton<UnitsReader>(repo.inner)
     ..registerSingleton<ProductPhotosRepo>(repo.inner)
     ..registerSingleton<ProductEditor>(editor ?? repo.inner);
   setup?.call(repo);

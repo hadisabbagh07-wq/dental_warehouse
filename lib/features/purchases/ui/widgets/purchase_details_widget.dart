@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/purchases/data/models/purchase_model.dart';
@@ -149,13 +150,15 @@ class _LineItem extends StatelessWidget {
         Row(
           children: [
             Text(
-              l10n.purchaseLineQuantity(line.quantity),
+              l10n.purchaseLineQuantity(
+                l10n.quantityIn(line.unitName, line.quantity),
+              ),
               style: typo.label.copyWith(color: colors.ink),
             ),
             const Spacer(),
             if (stock != null)
               Text(
-                l10n.purchaseLineStockNow(stock),
+                l10n.purchaseLineStockNow('$stock'),
                 style: typo.label.copyWith(color: colors.muted),
               ),
           ],

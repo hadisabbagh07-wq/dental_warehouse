@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/components/info_card.dart';
 import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
@@ -44,6 +45,7 @@ class ProductStockCardWidget extends StatelessWidget {
     final canCount =
         context.watch<SessionCubit>().state.user?.can(Permission.adjustStock) ??
         false;
+    final base = product.baseUnit?.name;
     return InfoCard(
       title: l10n.stockSection,
       children: [
@@ -54,12 +56,23 @@ class ProductStockCardWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.stockQuantityPlain(product.stockQuantity),
+                    l10n.stockParts(product.stockBreakdown) ??
+                        l10n.quantityIn(base, product.stockQuantity),
                     style: typo.bodyStrong.copyWith(
                       color: colors.ink,
                       fontFeatures: tabular,
                     ),
                   ),
+                  if (product.stockBreakdown.length > 1)
+                    Text(
+                      l10n.stockTotalIn(
+                        l10n.quantityIn(base, product.stockQuantity),
+                      ),
+                      style: typo.label.copyWith(
+                        color: colors.muted,
+                        fontFeatures: tabular,
+                      ),
+                    ),
                   if (product.minStockAlert > 0)
                     Text(
                       l10n.minStockAlertLine(product.minStockAlert),

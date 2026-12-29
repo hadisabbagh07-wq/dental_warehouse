@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/data/models/product_unit_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -18,11 +19,22 @@ abstract class PurchaseFormLine with _$PurchaseFormLine {
     String? barcode,
     String? name,
     String? productCode,
+
+    /// The product's units; empty: a single unit, or a barcode the server
+    /// will look up.
+    @Default(<ProductUnitModel>[]) List<ProductUnitModel> units,
+
+    /// The unit bought (`units[].id`).
+    int? unitId,
     @Default('1') String quantity,
     @Default('') String unitCost,
     @Default('') String firstPrice,
     @Default('') String secondPrice,
   }) = _PurchaseFormLine;
+}
+
+extension PurchaseFormLineX on PurchaseFormLine {
+  ProductUnitModel? get unit => units.where((u) => u.id == unitId).firstOrNull;
 }
 
 /// What the "فاتورة شراء جديدة" fields hold, as typed. Validation turns it

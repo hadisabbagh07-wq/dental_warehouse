@@ -35,6 +35,7 @@ final class PurchaseRequest {
       for (final l in draft.lines)
         PurchaseLineRequest(
           productId: l.productId,
+          productUnitId: l.productUnitId,
           barcode: l.barcode,
           quantity: l.quantity,
           unitCost: l.unitCost,
@@ -74,6 +75,7 @@ final class PurchaseLineRequest {
     required this.quantity,
     required this.unitCost,
     this.productId,
+    this.productUnitId,
     this.barcode,
     this.firstPrice,
     this.secondPrice,
@@ -83,6 +85,9 @@ final class PurchaseLineRequest {
        );
 
   final int? productId;
+
+  /// The unit of [quantity], [unitCost] and the new prices (`units[].id`).
+  final int? productUnitId;
   final String? barcode;
   final int quantity;
 

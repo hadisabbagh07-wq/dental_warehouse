@@ -10,6 +10,7 @@ import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
@@ -141,19 +142,22 @@ class _Picker extends StatelessWidget {
       extra: const ScanRequestModel.returns(),
     );
     if (outcome?.open case final product? when !cubit.isClosed) {
-      cubit.scanned(product.id, product.name);
+      cubit.scanned(product.id, product.name, unitId: product.matchedUnit?.id);
     }
   }
 
   /// Why the scanned product cannot be returned here.
-  String? _scanMessage(AppLocalizations l10n) =>
-      switch ((state.scanned, state.scannedLine)) {
-        (null, _) => null,
-        (final scanned?, null) => l10n.returnScanNotOnInvoice(scanned.name),
-        (_, final line?) when line.returnableQuantity < 1 =>
-          l10n.returnScanAllBack(line.productName),
-        _ => null,
-      };
+  String? _scanMessage(AppLocalizations l10n) => switch ((
+    state.scanned,
+    state.scannedLine,
+  )) {
+    (null, _) => null,
+    (final scanned?, null) => l10n.returnScanNotOnInvoice(scanned.name),
+    (_, final line?) when line.returnableQuantity < 1 => l10n.returnScanAllBack(
+      l10n.itemInUnit(line.productName, line.unitName),
+    ),
+    _ => null,
+  };
 
   Future<void> _return(BuildContext context, InvoiceItemModel item) async {
     final l10n = context.l10n;
@@ -162,7 +166,7 @@ class _Picker extends StatelessWidget {
       context: context,
       title: l10n.returnItemConfirmTitle(
         state.quantityOf(item),
-        item.productName,
+        l10n.itemInUnit(item.productName, item.unitName),
       ),
       message: l10n.returnItemConfirmMessage,
       confirmLabel: l10n.returnItemAction,

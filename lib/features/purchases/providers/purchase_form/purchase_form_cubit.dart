@@ -50,18 +50,17 @@ class PurchaseFormCubit extends Cubit<PurchaseFormState> {
   void setCurrency(Currency currency) =>
       edit(PurchaseDraft.currencyField, (v) => v.copyWith(currency: currency));
 
-  /// Adds a found product as a new line (quantity 1), named by its
-  /// category's prices when the device knows the product.
+  /// Adds a found product as a new line (quantity 1), in the
+  /// base unit when it has several.
   void addProduct(ProductHit hit) => _add(
     (key) => PurchaseFormLine(
       key: key,
       productId: hit.id,
       name: hit.name,
       productCode: hit.productCode,
-      labels: switch (hit) {
-        KnownProductHit(:final product) => product.priceLabels,
-        SearchOnlyHit() => PriceLabelSet.fallback,
-      },
+      labels: hit.priceLabels,
+      units: hit.units,
+      unitId: hit.units.where((u) => u.isBase).firstOrNull?.id,
     ),
   );
 
@@ -143,6 +142,7 @@ class PurchaseFormCubit extends Cubit<PurchaseFormState> {
         for (final l in v.lines)
           PurchaseLineInput(
             productId: l.productId,
+            productUnitId: l.unitId,
             barcode: l.barcode,
             quantity: l.quantity,
             unitCost: l.unitCost,

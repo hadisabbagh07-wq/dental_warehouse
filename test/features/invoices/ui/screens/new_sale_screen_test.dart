@@ -135,7 +135,7 @@ void main() {
       await settle(tester);
       await search(tester, 'CMP-101');
       expect(app.lookup.searchTiers.last, PriceTier.first);
-      expect(find.text('سعر 1'), findsOneWidget);
+      expect(find.text('سعر 1'), findsNothing);
     });
   });
 
@@ -303,14 +303,14 @@ void main() {
   });
 
   testWidgets('search: a product the device has not cached shows its one '
-      'price under the generic name', (tester) async {
+      'price under the name the server sent', (tester) async {
     final app = await pumpSaleApp(tester, cachedIds: {});
     await tester.enterText(find.byType(EditableText).first, 'CMP-101');
     await settle(tester);
     expect(app.lookup.searches, ['CMP-101']);
     expect(app.lookup.queries, isEmpty);
-    expect(find.text('سعر 1'), findsOneWidget);
-    expect(find.text('طبيب'), findsNothing);
+    expect(find.text('طبيب'), findsOneWidget);
+    expect(find.text('سعر 1'), findsNothing);
   });
 
   testWidgets('search offline: the cached catalog answers, with the banner', (

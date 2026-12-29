@@ -65,6 +65,7 @@ final class RecognitionPipeline {
     ]);
     final failed = <RecognitionSource>{};
     final best = <int, Map<RecognitionSource, double>>{};
+    final units = <int, int>{};
     for (final (source, candidates) in answers) {
       if (candidates == null) {
         failed.add(source);
@@ -72,6 +73,7 @@ final class RecognitionPipeline {
       }
       for (final c in candidates) {
         final score = c.score.clamp(0.0, 1.0);
+        if (c.unitId case final unit?) units[c.productId] ??= unit;
         final bySource = best.putIfAbsent(c.productId, () => {});
         bySource[source] = math.max(bySource[source] ?? 0, score);
       }
@@ -89,6 +91,7 @@ final class RecognitionPipeline {
                 ),
               ),
               sources: Set.unmodifiable(bySource.keys),
+              unitId: units[id],
             ),
         ].where((c) => c.score >= minScore).toList()..sort((a, b) {
           final byScore = b.score.compareTo(a.score);

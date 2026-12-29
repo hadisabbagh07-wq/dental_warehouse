@@ -1,4 +1,8 @@
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_codes.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
@@ -83,6 +87,31 @@ void main() {
       });
     });
 
+    test('units: prices and barcodes as set, never a discount', () async {
+      final editor = impl();
+      await editor.setUnits(1, [
+        const UnitDefinition.base(1),
+        UnitDefinition(
+          unitId: 2,
+          factor: 12,
+          firstPrice: MoneyValue.parse('99.5', Currency.usd),
+        ),
+      ]);
+      expect(server.requests.single.data, {
+        'units': [
+          {'unit_id': 1, 'factor': 1, 'is_base': true},
+          {
+            'unit_id': 2,
+            'factor': 12,
+            'is_base': false,
+            'first_price': 99.5,
+            'second_price': null,
+            'barcode': null,
+          },
+        ],
+      });
+    });
+
     test('the stock change is one signed adjustment with its note', () async {
       final editor = impl();
       await editor.adjustStock(2, difference: -3, note: 'تالف');
@@ -138,7 +167,7 @@ void _contract(String name, _Harness Function() create) {
       final set = await h.editor.setBarcode(1, 'CARTON-1', unitId: 8);
       expect(
         [for (final u in set.dataOrNull!.units) (u.unitId, u.barcode)],
-        [(1, unitProduct.barcode), (2, '6291000009017'), (8, 'CARTON-1')],
+        [(1, unitProduct.barcode), (2, '6291000009016'), (8, 'CARTON-1')],
       );
       final removed = await h.editor.setBarcode(1, null, unitId: 2);
       expect(
@@ -155,8 +184,38 @@ void _contract(String name, _Harness Function() create) {
       );
     });
 
+    test('replaces the whole list of units', () async {
+      final set = await h.editor.setUnits(1, [
+        const UnitDefinition.base(1),
+        UnitDefinition(
+          unitId: 3,
+          factor: 20,
+          firstPrice: MoneyValue.parse('150', Currency.usd),
+          barcode: 'BAG-1',
+        ),
+      ]);
+      final [base, bag] = set.dataOrNull!.units;
+      expect((base.name, base.barcode), ('قطعة', unitProduct.barcode));
+      expect((bag.name, bag.factor, bag.barcode), ('كيس', 20, 'BAG-1'));
+      expect(bag.priceOf(PriceTier.first)!.usd.toDecimalString(), '150');
+      expect(bag.priceOf(PriceTier.second), isNull);
+      expect(set.dataOrNull!.stockBreakdown.map((p) => (p.name, p.qty)), [
+        ('كيس', 2),
+        ('قطعة', 3),
+      ]);
+      final none = await h.editor.setUnits(1, const []);
+      expect(none.dataOrNull!.units, isEmpty);
+    });
+
+    test('the base unit is locked while there is stock', () async {
+      final result = await h.editor.setUnits(1, [const UnitDefinition.base(5)]);
+      final error = (result as Failure<ProductModel>).error;
+      expect(error.code, ApiCodes.baseUnitLocked);
+      expect(error.message, isNotEmpty);
+    });
+
     test('a used barcode is refused with the server message', () async {
-      final result = await h.editor.setBarcode(9, '6291000009017');
+      final result = await h.editor.setBarcode(9, '6291000009016');
       final error = (result as Failure<ProductModel>).error;
       expect(error.code, ApiCodes.validationFailed);
       expect(error.fieldErrors['barcode'], isNotEmpty);

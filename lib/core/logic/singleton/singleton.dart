@@ -74,6 +74,7 @@ import 'package:dental_warehouse/features/products/providers/product_details/pro
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_photos/product_photos_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/stock_count/stock_count_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/units_edit/units_edit_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
 import 'package:dental_warehouse/features/products/repo/product_editor.dart';
@@ -83,6 +84,8 @@ import 'package:dental_warehouse/features/products/repo/product_photos_repo_impl
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer.dart';
 import 'package:dental_warehouse/features/products/repo/products_writer_impl.dart';
+import 'package:dental_warehouse/features/products/repo/units_reader.dart';
+import 'package:dental_warehouse/features/products/repo/units_reader_impl.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
 import 'package:dental_warehouse/features/purchases/providers/purchase_details/purchase_details_cubit.dart';
 import 'package:dental_warehouse/features/purchases/providers/purchase_form/purchase_form_cubit.dart';
@@ -238,6 +241,9 @@ void _registerCatalog({required bool real}) {
           sl<CatalogWebServices>(),
           ProductsCache(sl<CachingServices>()),
         ),
+      )
+      ..registerLazySingleton<UnitsReader>(
+        () => UnitsReaderImpl(sl<CatalogWebServices>()),
       )
       ..registerLazySingleton<ProductPhotosRepo>(
         () => ProductPhotosRepoImpl(
@@ -610,6 +616,14 @@ void registerCatalogCubits(GetIt sl) {
         unit: unit,
       ),
     )
+    ..registerFactoryParam<UnitsEditCubit, int, void>(
+      (id, _) => UnitsEditCubit(
+        sl<ProductEditor>(),
+        sl<UnitsReader>(),
+        sl<ProductsWriter>(),
+        id,
+      ),
+    )
     ..registerFactoryParam<StockCountCubit, ProductModel, void>(
       (product, _) => StockCountCubit(sl<ProductEditor>(), product),
     )
@@ -626,6 +640,7 @@ void registerCatalogCubits(GetIt sl) {
         sl<CatalogReader>(),
         sl<ProductsWriter>(),
         sl<PhotoPicker>(),
+        sl<UnitsReader>(),
         startCurrency: currency,
       ),
     );

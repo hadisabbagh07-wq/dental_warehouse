@@ -261,11 +261,22 @@ of these that is there:
 - Adding items to a draft lowers `stock_quantity` at once.
 - `GET /products` sends no `price` key; only a search result has one.
 - v15, a product sold in several units: `units[]` (up to 3) = `{id, unit_id,
-  name, factor, is_base, barcode, prices, min_prices, …}` and
-  `stock_breakdown[]` = `{name, qty}`, biggest unit first. `stock_quantity` is
-  always in the base unit (`factor` 1), whose barcode is the product's own.
-  The app reads only `unit_id`, `name`, `factor`, `is_base`, `barcode` and the
-  breakdown. Unit prices and selling by the box are not in the app.
+  name, factor, is_base, barcode, prices, min_prices, missing_prices,
+  first_max_discount_percent, second_max_discount_percent, sort_order}` and
+  `stock_breakdown[]` = `{name, qty}`, biggest unit first. `id` is the unit of
+  this product and is what a sale or purchase line sends as
+  `product_unit_id`; `unit_id` is the unit of measure (`GET /units`).
+  `stock_quantity` is always in the base unit (`is_base`, `factor` 1), whose
+  prices and barcode are the product's own. A product without units has
+  `units: []`.
+- The app writes a quantity as "2 علبة" and the stock as "4 علب و3 قطع", from
+  `stock_breakdown`. "نفدت الكمية" compares base units.
+- `GET /products/barcode/{code}` and `/products/identify` answer
+  `matched_unit` (one of `units[]`) when a unit's own barcode was read: the
+  sale uses that unit without asking.
+- `first_price_label` / `second_price_label` name the prices on products,
+  search results and invoice lines. The table by category key is only for an
+  answer without them.
 
 ### Search result
 
@@ -450,6 +461,7 @@ subcategory.
 | PATCH | `/products/{id}/images` (admin): `{order: [every id], primary_id}` | `Product` |
 | DELETE | `/products/{id}/images/{imageId}` (admin) | `Product`; after the primary one, the next is primary |
 | PATCH | `/products/{id}` (admin): `{barcode}` or `{units: [...]}` | `Product` |
+| GET | `/units` | `[{id, name, is_active}]`, the units of measure; the app offers the active ones |
 | POST | `/products/{id}/stock` (admin): `{type, quantity, note}` | movement (201): `{id, product: {id, name, stock_quantity}, quantity, type, note, …}` |
 | POST | `/products/identify` (multipart) | `Identification` |
 
@@ -515,7 +527,15 @@ product opens on its page and joins the device cache.
 - The barcode of another unit goes in `units`, which **replaces the whole
   list**: the app reads the product first and sends every unit as `{unit_id,
   factor, is_base}`, with `barcode` on the changed one only. A field left out
-  stays as it is. Prices and discounts are never sent.
+  stays as it is. Prices and discounts are not sent there.
+- "وحدات المنتج" (admin, `PATCH /products/{id} {units}`) defines the units:
+  the base one and up to two bigger ones as `{unit_id, factor, is_base,
+  first_price, second_price, barcode}`, prices in the product's
+  `price_currency` (`null`: not set). `units: []` removes them. An admin never
+  sends a discount (`403`). Each barcode is looked up first. Changing the base
+  unit while there is stock is `422 base_unit_locked`: the message is shown.
+  Field errors are `units.N.field`. "إضافة منتج" sends the same list as
+  `units[N][field]` in the multipart body.
 - `POST /products/{id}/stock {type: "adjustment", quantity, note}` corrects
   the stock to a counted number: `quantity` is the signed difference in the
   base unit, never 0, and `note` is the reason in Arabic (جرد, تالف, فقدان,
@@ -569,9 +589,10 @@ product opens on its page and joins the device cache.
 | Step | Method | Path | Body |
 | --- | --- | --- | --- |
 | Open | POST | `/invoices/draft` | `{customer_id?, price_tier?, notes?}` |
-| Add item | POST | `/invoices/{id}/items` | `{product_id, quantity, price_tier?}` or `{barcode, quantity, price_tier?}` |
+| Add item | POST | `/invoices/{id}/items` | `{product_id, product_unit_id?, quantity, price_tier?}` or `{barcode, quantity, price_tier?}` |
 | Change quantity | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{quantity}` |
-| Switch a line's price | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{price_tier}` |
+| Switch a line's price | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{price_tier, product_unit_id?}` |
+| Switch a line's unit | PATCH | `/invoices/draft/{id}/items/{item_id}` | `{product_unit_id}` |
 | Remove item | DELETE | `/invoices/draft/{id}/items/{item_id}` | |
 | Change customer / notes | PATCH | `/invoices/{id}` | `{customer_id?, notes?}` |
 | Price of **all** lines (the app never sends it) | PATCH | `/invoices/{id}` | `{price_tier}` |
@@ -579,13 +600,20 @@ product opens on its page and joins the device cache.
 | Finalize | POST | `/invoices/{id}/finalize` | `{payment_mode: "full"\|"debt", payment_currency, payment_method, due_date?}` |
 | Cancel a draft | POST | `/invoices/{id}/cancel` | `{reason?}` |
 | Scan into the draft | POST | `/invoices/{id}/scan` | multipart `barcode` or `image`, `quantity` |
-| Confirm a scan | POST | `/invoices/{id}/scan/{scan_id}/confirm` | `{product_id, quantity, price_tier}` |
+| Confirm a scan | POST | `/invoices/{id}/scan/{scan_id}/confirm` | `{product_id, product_unit_id?, quantity, price_tier}` |
 
 - Every step returns the whole `Invoice`; the sale screen renders it as is.
 - **Price.** The seller chooses the price of each line by hand. A new line
   starts on `first`, whoever the customer is; its switch sends `PATCH
   /invoices/draft/{id}/items/{item_id} {price_tier}` and the server
   recalculates the line and the totals. `404 not_found` for an unknown item.
+- **Unit.** `product_unit_id` is `units[].id`; without it the server takes
+  the base unit. Every unit of a product has its own line, with `unit_name`,
+  `unit_factor` and `base_quantity`. A line moves to another unit at that
+  unit's list price. `422 unit_already_in_invoice`: change the other line's
+  quantity. `422 unit_draft_only`: the invoice is final. `422 unit_changed`:
+  the unit was edited after the line was added; the message is shown, and
+  switching the price again sends `product_unit_id` with `price_tier`.
 - **Customer.** `PATCH /invoices/{id} {customer_id}` never changes a price.
   The app **never** sends `price_tier` with it: the server would move every
   line to that price.
@@ -634,7 +662,7 @@ product opens on its page and joins the device cache.
 
 | Method | Path | `data` |
 | --- | --- | --- |
-| GET | `/invoices?status=&seller_id=&customer_name=&search=&date_from=&date_to=&per_page=&page=` | `PageData<Invoice>` (no items / payments), newest first |
+| GET | `/invoices?status=&payment_status=&seller_id=&customer_name=&search=&date_from=&date_to=&per_page=&page=` | `PageData<Invoice>` (no items / payments), newest first |
 | GET | `/invoices/{id}` | `Invoice` |
 | GET | `/invoices/number/{invoice_number}` | `Invoice` (404 `not_found`) |
 
@@ -644,6 +672,7 @@ product opens on its page and joins the device cache.
   id>&per_page=100`: a seller's own open drafts, for an admin too. Rows have
   no lines, so opening one reads `GET /invoices/{id}` and makes it the
   current sale. The sale open before stays on the server until it expires.
+- "الديون" (admin) is `?status=final&payment_status=unpaid,partial`.
 - `customer_name` matches customer name and shop name; `search` also matches
   the invoice number.
 - A worker opening another worker's invoice gets `403 forbidden`: the app
@@ -745,6 +774,9 @@ product opens on its page and joins the device cache.
 - Each line has `product_id` or `barcode`, `quantity` and `unit_cost`
   (required, in `currency`); `first_price` / `second_price` are optional new
   selling prices.
+- A line of a product with units has `product_unit_id` (or the unit's own
+  barcode): `quantity`, `unit_cost` and the new prices are then for that unit.
+  `total_quantity` and the stock are in the base unit.
 - `supplier_invoice_number`, `purchased_at` (default today) and `notes` are
   optional. `update_cost_price` defaults to `true` in the app.
 - `search` matches purchase number, supplier and supplier invoice number;

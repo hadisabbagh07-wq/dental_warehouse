@@ -66,6 +66,8 @@ final class PurchaseModel {
   @SypValueConverter()
   final MoneyValue exchangeRate;
   final int itemsCount;
+
+  /// In base units.
   final int totalQuantity;
 
   final String? notes;
@@ -89,6 +91,9 @@ final class PurchaseItemModel {
     required this.quantity,
     this.productCode,
     this.barcode,
+    this.productUnitId,
+    this.unitName,
+    this.unitFactor = 1,
     this.stockQuantityNow,
   });
 
@@ -102,8 +107,18 @@ final class PurchaseItemModel {
   final String productName;
   final String? productCode;
   final String? barcode;
+
+  /// How many of the line's unit.
   final int quantity;
 
-  /// The product's stock after this purchase.
+  /// The unit bought; null for a product without units.
+  final int? productUnitId;
+  final String? unitName;
+
+  /// Base units in one of this unit.
+  @JsonKey(defaultValue: 1)
+  final int unitFactor;
+
+  /// The product's stock after this purchase, in the base unit.
   final int? stockQuantityNow;
 }

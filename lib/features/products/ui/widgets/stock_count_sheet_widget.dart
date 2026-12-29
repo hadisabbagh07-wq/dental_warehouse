@@ -9,6 +9,7 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/l10n/error_messages.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/logic/business/stock/stock_count.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
@@ -175,12 +176,9 @@ class _CurrentStock extends StatelessWidget {
             ],
           ),
         ),
-        if (state.breakdown.isNotEmpty)
+        if (l10n.stockParts(state.breakdown) case final parts?)
           Text(
-            [
-              for (final part in state.breakdown)
-                l10n.stockPart(part.name, part.qty),
-            ].join('، '),
+            parts,
             style: typo.label.copyWith(
               color: colors.muted,
               fontFeatures: tabular,

@@ -140,6 +140,18 @@ void main() {
     await golden(tester, 'invoices_list_empty', setup: (r) => r.empty = true);
   });
 
+  testWidgets('the debts of every customer', (tester) async {
+    await golden(
+      tester,
+      'invoices_debts_light',
+      token: adminToken,
+      act: () async {
+        await tester.tap(find.text('الديون'));
+        await settle(tester);
+      },
+    );
+  });
+
   testWidgets('list offline', (tester) async {
     await golden(
       tester,

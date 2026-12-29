@@ -220,8 +220,15 @@ final class InvoiceItemModel {
     required this.adjustedLineTotal,
     this.priceTier,
     this.categoryKey,
+    this.firstPriceLabel,
+    this.secondPriceLabel,
+    this.productUnitId,
+    this.unitName,
+    this.unitFactor = 1,
+    this.baseQuantity,
     this.productPriceNames,
     this.missingPrices = const {},
+    this.singleUnit = false,
     this.realUnitPrice,
     this.realLineTotal,
     this.returnedQuantity = 0,
@@ -251,8 +258,23 @@ final class InvoiceItemModel {
   /// names the line from the cached catalog.
   final String? categoryKey;
 
+  /// What the server calls this line's two prices (v15).
+  final String? firstPriceLabel;
+  final String? secondPriceLabel;
+
+  /// The unit sold (`units[].id`), its name and how many base units one of
+  /// it holds. A product without units has no id and no name, factor 1.
+  /// [quantity] and the prices are of this unit.
+  final int? productUnitId;
+  final String? unitName;
+  final int unitFactor;
+
+  /// [quantity] in the product's base unit, as the server counts it.
+  final int? baseQuantity;
+
   /// The price names of the product, when the device knows it: the repo
-  /// fills them from the cached catalog (lines carry only [categoryKey]).
+  /// fills them from the cached catalog, for an older server that sends only
+  /// [categoryKey].
   @JsonKey(includeFromJson: false, includeToJson: false)
   final PriceNames? productPriceNames;
 
@@ -260,6 +282,10 @@ final class InvoiceItemModel {
   /// the line cannot be switched to them.
   @JsonKey(includeFromJson: false, includeToJson: false)
   final Set<PriceTier> missingPrices;
+
+  /// The device knows the product has no other unit to switch to.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final bool singleUnit;
   final int returnedQuantity;
   final int returnableQuantity;
   final MoneyPair? realUnitPrice;
@@ -267,15 +293,25 @@ final class InvoiceItemModel {
   final MoneyPair? realLineTotal;
   final MoneyPair adjustedLineTotal;
 
-  /// The names of this line's two prices: the product's, else by
-  /// [categoryKey].
-  PriceNames get priceLabels =>
-      productPriceNames ??
-      priceLabelsFor(
-        key: categoryKey,
-        parentKey: null,
-        table: KPriceLabels.byMainKey,
-      );
+  /// The names of this line's two prices: the server's, the cached
+  /// product's, else by [categoryKey].
+  PriceNames get priceLabels {
+    final names = priceLabelsFor(
+      key: categoryKey,
+      parentKey: null,
+      table: KPriceLabels.byMainKey,
+      own: (first: firstPriceLabel, second: secondPriceLabel),
+    );
+    return names is ServerPriceNames ? names : productPriceNames ?? names;
+  }
+
+  /// Whether this line sells [unit] (null: the base unit) of
+  /// [productId]. The server keeps one line per unit.
+  bool sells(int productId, ProductUnitModel? unit) =>
+      this.productId == productId &&
+      (unit == null || unit.isBase
+          ? unitFactor == 1
+          : productUnitId == unit.id);
 
   /// This line with what the device knows of its [product]: the names of
   /// its prices and the missing ones. A [categoryKey] the server sent stays.
@@ -286,11 +322,19 @@ final class InvoiceItemModel {
     quantity: quantity,
     priceTier: priceTier,
     categoryKey: categoryKey ?? product.category.mainKey,
+    firstPriceLabel: firstPriceLabel,
+    secondPriceLabel: secondPriceLabel,
+    productUnitId: productUnitId,
+    unitName: unitName,
+    unitFactor: unitFactor,
+    baseQuantity: baseQuantity,
     productPriceNames: switch (product.priceLabels) {
       final ServerPriceNames names => names,
       _ => null,
     },
-    missingPrices: product.missingPrices,
+    missingPrices:
+        product.unit(productUnitId)?.missingPrices ?? product.missingPrices,
+    singleUnit: product.units.length == 1,
     returnedQuantity: returnedQuantity,
     returnableQuantity: returnableQuantity,
     realUnitPrice: realUnitPrice,

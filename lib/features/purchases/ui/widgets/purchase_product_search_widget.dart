@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/components/app_search_field.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/purchases/providers/purchase_form/purchase_form_cubit.dart';
@@ -149,7 +150,9 @@ class _HitRow extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typo;
-    final stock = l10n.purchaseLineStockNow(hit.stockQuantity);
+    final stock = l10n.purchaseLineStockNow(
+      l10n.stockParts(hit.stockBreakdown) ?? '${hit.stockQuantity}',
+    );
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: KSpacing.s8),
       child: Semantics(

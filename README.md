@@ -95,7 +95,7 @@ of it and its passwords: Android only installs an update signed with the same ke
 
 To build and install:
 
-1. Raise `version` in `pubspec.yaml` (`1.0.1+2` to `1.0.2+3`) and merge it.
+1. Raise `version` in `pubspec.yaml` (`1.0.2+3` to `1.0.3+4`) and merge it.
 2. Actions > Build release APK > Run workflow, on `main`.
 3. When the run is green, open it and download `sahli-<version>-<short sha>.apk`
    from Artifacts at the bottom. It is kept for 7 days. The repository is

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dental_warehouse/core/data/models/page_data.dart';
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
@@ -15,12 +16,18 @@ import 'package:dio/dio.dart';
 /// string, and the cost amounts Laravel sends to admins (`total`,
 /// `unit_cost`, `line_total`), which the app must never read.
 final class FakeLaravelPurchases implements HttpClientAdapter {
+  new({this.catalog});
+
   /// Who calls: an admin, or a worker (`403`).
   bool admin = true;
   bool offline = false;
   final List<RequestOptions> requests = [];
 
+  /// Null: the fake catalog.
+  final List<ProductModel>? catalog;
+
   late final FakePurchasesRepo _server = FakePurchasesRepo(
+    catalog: catalog,
     latency: Duration.zero,
     isAdmin: () => admin,
   );
@@ -80,6 +87,7 @@ final class FakeLaravelPurchases implements HttpClientAdapter {
           if (i case final Map<String, Object?> line)
             PurchaseLineRequest(
               productId: line['product_id'] as int?,
+              productUnitId: line['product_unit_id'] as int?,
               barcode: line['barcode'] as String?,
               quantity: line['quantity']! as int,
               unitCost: amount(line['unit_cost'])!,

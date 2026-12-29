@@ -61,9 +61,11 @@ class SaleReturnCubit extends Cubit<SaleReturnState> {
   );
 
   /// The scanner found a product: its line is shown first. Nothing is
-  /// returned until the admin taps "إرجاع" (plan D8).
-  void scanned(int productId, String name) =>
-      _update((s) => s.copyWith(scanned: (id: productId, name: name)));
+  /// returned until the admin taps "إرجاع" (plan D8). [unitId]: the unit
+  /// whose barcode was read, when the product has several.
+  void scanned(int productId, String name, {int? unitId}) => _update(
+    (s) => s.copyWith(scanned: (id: productId, name: name, unitId: unitId)),
+  );
 
   /// Returns the chosen quantity of the line (saved at once).
   Future<void> returnItem(int itemId) async {

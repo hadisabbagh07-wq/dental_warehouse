@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/data/models/product_unit_model.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
@@ -15,6 +16,7 @@ final class IdentificationModel {
     this.method,
     this.reason,
     this.matches = const [],
+    this.matchedUnit,
   });
 
   factory fromJson(Map<String, Object?> json) =>
@@ -26,6 +28,9 @@ final class IdentificationModel {
   final String? method;
   final String? reason;
   final List<IdentifyMatchModel> matches;
+
+  /// The unit whose barcode is on the photo; it belongs to the best match.
+  final ProductUnitModel? matchedUnit;
 
   /// At most this many candidates are shown.
   static const max = 5;
@@ -50,6 +55,9 @@ final class IdentificationModel {
         final byScore = b.score.compareTo(a.score);
         return byScore != 0 ? byScore : a.productId.compareTo(b.productId);
       });
+    if (matchedUnit?.id case final unitId? when list.isNotEmpty) {
+      list.first = list.first.inUnit(unitId);
+    }
     return List.unmodifiable(list.take(max));
   }
 }

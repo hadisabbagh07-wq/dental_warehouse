@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/unit_picker_sheet.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
+import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/core/utils/routes/routes.dart';
 import 'package:dental_warehouse/features/scan/data/models/photo_recognition_model.dart';
@@ -78,6 +80,14 @@ class _ScanViewState extends State<_ScanView> {
   Future<void> _onNotice(BuildContext context, BarcodeScanState s) async {
     final cubit = context.read<BarcodeScanCubit>();
     if (s is! BarcodeScanScanning) return;
+    if (s.notice case ScanNoticeChooseUnit(:final product)) {
+      final unit = await showUnitPicker(
+        context,
+        UnitChoice.ofProduct(product),
+        currency: context.read<CurrencyCubit>().state,
+      );
+      return unit == null ? cubit.resume() : await cubit.chooseUnit(unit);
+    }
     final open = switch (s.notice) {
       ScanNoticeUnknown(:final code) => showUnknownCodeSheet(
         context,
@@ -146,7 +156,7 @@ class _ScanViewState extends State<_ScanView> {
       child: BlocListener<BarcodeScanCubit, BarcodeScanState>(
         listenWhen: (a, b) =>
             b is BarcodeScanScanning &&
-            (b.notice is ScanNoticeUnknown || b.notice is ScanNoticeChoose) &&
+            _hasSheet(b.notice) &&
             (a is! BarcodeScanScanning || a.notice != b.notice),
         listener: (context, s) => unawaited(_onNotice(context, s)),
         child: Scaffold(
@@ -237,6 +247,12 @@ class _ScanViewState extends State<_ScanView> {
   }
 }
 
+/// Notices answered on a sheet, not in the panel.
+bool _hasSheet(ScanNotice? notice) => switch (notice) {
+  ScanNoticeUnknown() || ScanNoticeChoose() || ScanNoticeChooseUnit() => true,
+  _ => false,
+};
+
 /// Under the camera: the last notice, the sale's running count with
 /// "تم", and typing the code by hand.
 class _Panel extends StatelessWidget {
@@ -267,9 +283,7 @@ class _Panel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (state.notice case final notice?
-                  when notice is! ScanNoticeUnknown &&
-                      notice is! ScanNoticeChoose) ...[
+              if (state.notice case final notice? when !_hasSheet(notice)) ...[
                 ScanNoticeWidget(
                   notice: notice,
                   onRetry: () => cubit.retry().ignore(),

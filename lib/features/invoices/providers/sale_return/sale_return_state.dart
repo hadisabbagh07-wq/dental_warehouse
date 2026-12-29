@@ -38,7 +38,7 @@ sealed class SaleReturnState with _$SaleReturnState {
     ReturnAction? failedAction,
 
     /// The product scanned last; its line is shown first.
-    ({int id, String name})? scanned,
+    ({int id, String name, int? unitId})? scanned,
   }) = SaleReturnReady;
 
   /// Reissued: [invoice] is the new invoice (the old one is `replaced`).
@@ -55,14 +55,23 @@ extension SaleReturnReadyX on SaleReturnReady {
   int quantityOf(InvoiceItemModel item) => quantities[item.id] ?? 1;
 
   /// The scanned line first, so it is on screen; the rest as sold.
-  List<InvoiceItemModel> get lines => [
-    ...invoice.items.where((i) => i.productId == scanned?.id),
-    ...invoice.items.where((i) => i.productId != scanned?.id),
-  ];
+  List<InvoiceItemModel> get lines {
+    final found = scannedLine;
+    return [
+      ?found,
+      for (final i in invoice.items)
+        if (i.productId == scanned?.id && i.id != found?.id) i,
+      ...invoice.items.where((i) => i.productId != scanned?.id),
+    ];
+  }
 
-  /// The scanned product's line; null when it is not on this invoice.
-  InvoiceItemModel? get scannedLine =>
-      invoice.items.where((i) => i.productId == scanned?.id).firstOrNull;
+  /// The scanned product's line, the one in the scanned unit first; null
+  /// when the product is not on this invoice.
+  InvoiceItemModel? get scannedLine {
+    final found = invoice.items.where((i) => i.productId == scanned?.id);
+    return found.where((i) => i.productUnitId == scanned?.unitId).firstOrNull ??
+        found.firstOrNull;
+  }
 
   bool get canReissue => pending != null && !busy;
 

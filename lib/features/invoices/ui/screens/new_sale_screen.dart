@@ -11,6 +11,7 @@ import 'package:dental_warehouse/core/components/hero_summary_card.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/components/section_header.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/components/unit_picker_sheet.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/customer_model.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
@@ -33,6 +34,7 @@ import 'package:dental_warehouse/features/invoices/providers/sale_product_search
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/cancel_draft_dialog_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/line_unit_choice.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
@@ -290,12 +292,48 @@ class _SaleBodyState extends State<_SaleBody> {
     }
   }
 
-  void _add(ProductHit hit) {
+  /// A product with several units asks which one first.
+  Future<void> _add(ProductHit hit) async {
+    final cubit = context.read<SaleDraftCubit>();
+    var unit = hit.units.firstOrNull;
+    if (hit.units.length > 1) {
+      unit = await showUnitPicker(
+        context,
+        UnitChoice(
+          name: hit.name,
+          units: hit.units,
+          labels: hit.priceLabels,
+          available: hit.stockQuantity,
+          breakdown: hit.stockBreakdown,
+        ),
+        currency: context.read<CurrencyCubit>().state,
+      );
+      if (unit == null || !mounted) return;
+    }
     unawaited(
-      context.read<SaleDraftCubit>().addProduct(hit.id, tier: hit.startTier),
+      cubit.addProduct(
+        hit.id,
+        tier: unit == null ? hit.startTier : unit.startTier,
+        unit: unit,
+      ),
     );
     _search.clear();
     context.read<SaleProductSearchCubit>().clear();
+  }
+
+  /// The line's unit button: the product is read again, so the units, their
+  /// prices and the stock are the server's of now.
+  Future<void> _changeUnit(InvoiceItemModel item) async {
+    final cubit = context.read<SaleDraftCubit>();
+    final product = await cubit.productOf(item.id);
+    if (product == null || !mounted) return;
+    final unit = await showUnitPicker(
+      context,
+      unitChoiceOfLine(product, item),
+      currency: context.read<CurrencyCubit>().state,
+    );
+    if (unit == null || !mounted || unit.id == item.productUnitId) return;
+    await cubit.setLineUnit(item.id, unit);
   }
 
   /// An admin's new unit price. Below the lowest price the product allows
@@ -365,21 +403,22 @@ class _SaleBodyState extends State<_SaleBody> {
     const formatter = MoneyFormatter();
     const gap = SizedBox(height: KSpacing.s16);
 
-    return ListView(
-      padding: const EdgeInsetsDirectional.all(KSpacing.s16),
-      children: [
-        if (s.offline) ...[
-          StatusBanner.offline(
+    // Above the list, so a refused change is seen however far the seller
+    // scrolled.
+    final banner = s.offline
+        ? StatusBanner.offline(
             message: l10n.saleOfflineReadOnly,
             onRetry: () => unawaited(cubit.reload()),
-          ),
-          gap,
-        ] else if (s.error case final error?) ...[
-          StatusBanner(
-            message: saleErrorText(l10n, error, action: s.failedAction),
-          ),
-          gap,
-        ],
+          )
+        : switch (s.error) {
+            final error? => StatusBanner(
+              message: saleErrorText(l10n, error, action: s.failedAction),
+            ),
+            null => null,
+          };
+    final list = ListView(
+      padding: const EdgeInsetsDirectional.all(KSpacing.s16),
+      children: [
         SaleHeaderWidget(
           currency: currency,
           customer: invoice.customer,
@@ -403,7 +442,7 @@ class _SaleBodyState extends State<_SaleBody> {
           SaleSearchResultsWidget(
             state: search,
             currency: currency,
-            onAdd: _add,
+            onAdd: (hit) => unawaited(_add(hit)),
             onRetry: () =>
                 unawaited(context.read<SaleProductSearchCubit>().retry()),
           )
@@ -427,6 +466,7 @@ class _SaleBodyState extends State<_SaleBody> {
               onPrice: canEditPrices ? (p) => _setPrice(item, p) : null,
               onRemove: () => unawaited(cubit.removeItem(item.id)),
               onTier: (t) => unawaited(cubit.setLineTier(item.id, t)),
+              onUnit: () => unawaited(_changeUnit(item)),
             ),
             const SizedBox(height: KSpacing.s12),
           ],
@@ -443,6 +483,22 @@ class _SaleBodyState extends State<_SaleBody> {
             ),
           ),
         ],
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (banner != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              KSpacing.s16,
+              KSpacing.s16,
+              KSpacing.s16,
+              0,
+            ),
+            child: banner,
+          ),
+        Expanded(child: list),
       ],
     );
   }

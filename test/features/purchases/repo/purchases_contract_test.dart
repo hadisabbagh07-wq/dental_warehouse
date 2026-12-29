@@ -14,6 +14,7 @@ import 'package:dental_warehouse/features/purchases/web_services/purchases_web_s
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/dio_for.dart';
+import '../../../helpers/unit_products.dart';
 import 'fake_laravel_purchases.dart';
 
 typedef PurchasesHarness = ({
@@ -48,6 +49,38 @@ void main() {
       setAdmin: ({required admin}) => server.admin = admin,
       setOffline: ({required offline}) => server.offline = offline,
     );
+  });
+
+  test('a line sends its unit; a box barcode is a box', () async {
+    final server = FakeLaravelPurchases(catalog: [unitProduct]);
+    final repo = PurchasesRepoImpl(PurchasesWebServices(dioFor(server)));
+    PurchaseLineRequest line({int? unit, String? barcode}) =>
+        PurchaseLineRequest(
+          productId: barcode == null ? 1 : null,
+          productUnitId: unit,
+          barcode: barcode,
+          quantity: 2,
+          unitCost: MoneyValue.parse('40', Currency.usd),
+        );
+    Future<ApiResult<PurchaseModel>> create(PurchaseLineRequest line) =>
+        repo.create(
+          PurchaseRequest(
+            supplierName: 'x',
+            currency: MoneyCurrency.usd,
+            items: [line],
+          ),
+        );
+    final carton = (await create(line(unit: 3))).dataOrNull!;
+    final [sent as Map<String, Object?>] =
+        (server.requests.single.data! as Map)['items'] as List;
+    expect(sent['product_unit_id'], 3);
+    expect(carton.items.single.unitName, 'كرتونة');
+    expect(carton.totalQuantity, 80);
+    final box = (await create(line(barcode: '6291000009016'))).dataOrNull!;
+    expect(box.items.single.unitName, 'علبة');
+    expect(_err(await create(line(unit: 77))).fieldErrors.keys, [
+      'items.0.product_unit_id',
+    ]);
   });
 
   test(

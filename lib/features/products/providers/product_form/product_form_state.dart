@@ -3,8 +3,10 @@ import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/pricing/price_labels.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
+import 'package:dental_warehouse/features/products/data/models/unit_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'product_form_state.freezed.dart';
@@ -26,6 +28,9 @@ abstract class ProductFormValues with _$ProductFormValues {
     @Default('') String description,
     @Default('') String initialStock,
     @Default('') String minStockAlert,
+
+    /// The packaging units; empty: a single unit.
+    @Default(UnitsDraft()) UnitsDraft units,
 
     /// Optional photos in display order, uploaded with the product. The
     /// first is the main one.
@@ -54,6 +59,12 @@ sealed class ProductFormState with _$ProductFormState {
     /// The product that already uses the typed barcode, when the barcode's
     /// error is `ProductDraftError.barcodeTaken`.
     String? barcodeOwner,
+
+    /// The units of measure, read when "إضافة وحدات" is tapped; null until
+    /// then, and the units' fields stay hidden.
+    List<UnitModel>? unitOptions,
+    @Default(false) bool loadingUnits,
+    ApiError? unitsError,
     ApiError? error,
   }) = ProductFormEditing;
 

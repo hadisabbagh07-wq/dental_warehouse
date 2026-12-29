@@ -219,10 +219,15 @@ final class FakeSalesRepo
   @override
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request) =>
       _onDraft(id, (draft) {
+        final barcode = request.barcode?.trim();
         final product = request.productId != null
             ? _products[request.productId]
             : _products.values
-                  .where((p) => p.barcode == request.barcode?.trim())
+                  .where(
+                    (p) =>
+                        p.barcode == barcode ||
+                        p.units.any((u) => u.barcode == barcode),
+                  )
                   .firstOrNull;
         if (product == null || !product.isActive) {
           return const Failure(
@@ -239,21 +244,34 @@ final class FakeSalesRepo
             _invalid('quantity', 'الكمية يجب أن تكون 1 على الأقل.'),
           );
         }
+        final unit = switch (request) {
+          AddItemRequest(:final productUnitId?) => product.unit(productUnitId),
+          AddItemRequest(productId: null) =>
+            product.units.where((u) => u.barcode == barcode).firstOrNull ??
+                product.baseUnit,
+          _ => product.baseUnit,
+        };
+        if (request.productUnitId != null && unit == null) {
+          return Failure(_unknownUnit);
+        }
         final line = draft.items
-            .where((i) => i.productId == product.id)
+            .where((i) => i.productId == product.id && i.unit?.id == unit?.id)
             .firstOrNull;
         if (line != null) {
           return _setQuantity(draft, line, line.quantity + request.quantity);
         }
-        if (stockOf(product.id) < request.quantity) {
+        final pieces = request.quantity * (unit?.factor ?? 1);
+        if (stockOf(product.id) < pieces) {
           return Failure(_noStock(product));
         }
         final tier = request.priceTier ?? PriceTier.first;
-        if (product.missingPrices.contains(tier)) {
+        if (_lacksPrice(product, unit, tier)) {
           return Failure(_priceMissing(product, tier));
         }
-        _stock[product.id] = stockOf(product.id) - request.quantity;
-        draft.items.add(_newLine(_nextItem++, product, request.quantity, tier));
+        _stock[product.id] = stockOf(product.id) - pieces;
+        draft.items.add(
+          _newLine(_nextItem++, product, request.quantity, tier, unit),
+        );
         return Success(draft);
       });
 
@@ -319,6 +337,7 @@ final class FakeSalesRepo
             request.productId,
             quantity: request.quantity,
             priceTier: request.priceTier,
+            productUnitId: request.productUnitId,
           ),
         );
         if (added is Success) _scans[scanId] = false;
@@ -331,13 +350,15 @@ final class FakeSalesRepo
     int id,
     ProductModel product,
     int quantity,
-    PriceTier tier,
-  ) {
-    final price = product.prices.of(tier);
+    PriceTier tier, [
+    ProductUnitModel? unit,
+  ]) {
+    final price = _listPrice(product, unit, tier);
     return _Item(
       id: id,
       productId: product.id,
       productName: product.name,
+      unit: unit,
       quantity: quantity,
       tier: tier,
       categoryKey: product.category.mainKey,
@@ -351,22 +372,104 @@ final class FakeSalesRepo
   Future<ApiResult<InvoiceModel>> changeLineTier(
     int id,
     int itemId,
-    PriceTier tier,
-  ) => _onDraft(id, (draft) {
+    PriceTier tier, {
+    int? productUnitId,
+  }) => _onDraft(id, (draft) {
     final line = draft.items.where((i) => i.id == itemId).firstOrNull;
     if (line == null) return const Failure(_notFound);
     final product = _products[line.productId]!;
-    if (product.missingPrices.contains(tier)) {
+    if (changedUnits.contains(line.id)) {
+      if (productUnitId == null) {
+        return Failure(
+          _invalid(
+            'price_tier',
+            'تغيّرت وحدة المنتج «${product.name}» بعد إضافته.',
+            code: ApiCodes.unitChanged,
+          ),
+        );
+      }
+      changedUnits.remove(line.id);
+    }
+    if (_lacksPrice(product, line.unit, tier)) {
       return Failure(_priceMissing(product, tier));
     }
     // Switching drops a hand-edited price: the line takes the new list
     // price.
     line
       ..tier = tier
-      ..real = product.prices.of(tier)
+      ..real = _listPrice(product, line.unit, tier)
       ..adjusted = line.real;
     return Success(draft);
   });
+
+  /// Lines whose unit was edited in the dashboard since they were added.
+  final changedUnits = <int>{};
+
+  @override
+  Future<ApiResult<InvoiceModel>> changeLineUnit(
+    int id,
+    int itemId,
+    int productUnitId,
+  ) async {
+    if (_invoices[id] case final invoice?
+        when invoice.status != InvoiceStatus.draft) {
+      return Failure(
+        _invalid(
+          'product_unit_id',
+          'لا يمكن تغيير الوحدة إلا في مسودة.',
+          code: ApiCodes.unitDraftOnly,
+        ),
+      );
+    }
+    return await _onDraft(id, (draft) {
+      final line = draft.items.where((i) => i.id == itemId).firstOrNull;
+      if (line == null) return const Failure(_notFound);
+      final product = _products[line.productId]!;
+      final unit = product.unit(productUnitId);
+      if (unit == null) return Failure(_unknownUnit);
+      if (draft.items.any(
+        (i) => i != line && i.productId == product.id && i.unit?.id == unit.id,
+      )) {
+        return Failure(
+          _invalid(
+            'product_unit_id',
+            'المنتج «${product.name}» موجود في الفاتورة بوحدة '
+                '«${unit.name}». عدّل كمية ذلك السطر.',
+            code: ApiCodes.unitAlreadyInInvoice,
+          ),
+        );
+      }
+      final extra = line.quantity * (unit.factor - line.factor);
+      if (extra > stockOf(product.id)) return Failure(_noStock(product));
+      if (_lacksPrice(product, unit, line.tier)) {
+        return Failure(_priceMissing(product, line.tier));
+      }
+      _stock[product.id] = stockOf(product.id) - extra;
+      changedUnits.remove(line.id);
+      line
+        ..unit = unit
+        ..real = _listPrice(product, unit, line.tier)
+        ..adjusted = line.real;
+      return Success(draft);
+    });
+  }
+
+  static final ApiError _unknownUnit = _invalid(
+    'product_unit_id',
+    'الوحدة المختارة غير موجودة لهذا المنتج.',
+  );
+
+  static MoneyPair _listPrice(
+    ProductModel product,
+    ProductUnitModel? unit,
+    PriceTier tier,
+  ) => (unit?.prices ?? product.prices).of(tier);
+
+  static bool _lacksPrice(
+    ProductModel product,
+    ProductUnitModel? unit,
+    PriceTier tier,
+  ) => (unit?.missingPrices ?? product.missingPrices).contains(tier);
 
   static ApiError _priceMissing(ProductModel product, PriceTier tier) =>
       _invalid(
@@ -386,7 +489,7 @@ final class FakeSalesRepo
     if (quantity < 1) {
       return Failure(_invalid('quantity', 'الكمية يجب أن تكون 1 على الأقل.'));
     }
-    final extra = quantity - line.quantity;
+    final extra = (quantity - line.quantity) * line.factor;
     if (extra > stockOf(line.productId)) {
       return Failure(_noStock(_products[line.productId]!));
     }
@@ -411,7 +514,7 @@ final class FakeSalesRepo
       _onDraft(id, (draft) {
         final line = draft.items.where((i) => i.id == itemId).firstOrNull;
         if (line == null) return const Failure(_notFound);
-        _stock[line.productId] = stockOf(line.productId) + line.quantity;
+        _stock[line.productId] = stockOf(line.productId) + line.pieces;
         draft.items.remove(line);
         return Success(draft);
       });
@@ -448,7 +551,7 @@ final class FakeSalesRepo
         );
       }
       final product = _products[line.productId];
-      final min = product?.minPrices.of(line.tier);
+      final min = (line.unit?.minPrices ?? product?.minPrices)?.of(line.tier);
       if (product != null &&
           min != null &&
           edit.adjustedUnitPrice.isLessThan(min.inCurrency(currency))) {
@@ -517,7 +620,7 @@ final class FakeSalesRepo
       _onDraft(id, (draft) {
         cancelReasons[id] = reason;
         for (final line in draft.items) {
-          _stock[line.productId] = stockOf(line.productId) + line.quantity;
+          _stock[line.productId] = stockOf(line.productId) + line.pieces;
         }
         draft.status = InvoiceStatus.cancelled;
         return Success(draft);
@@ -544,6 +647,10 @@ final class FakeSalesRepo
               (i) =>
                   (_isAdmin || i.sellerId == _user()!.id.value) &&
                   (query.status == null || i.status == query.status) &&
+                  (query.paymentStatus == null ||
+                      query.paymentStatus!
+                          .split(',')
+                          .contains(i.paymentStatus.name)) &&
                   !(i.status == InvoiceStatus.draft && _expired(i)) &&
                   (!_isAdmin ||
                       query.sellerId == null ||
@@ -655,7 +762,7 @@ final class FakeSalesRepo
         )..also(_returns.add));
     ret.items.add((line: line, quantity: count));
     line.returned += count;
-    _stock[line.productId] = stockOf(line.productId) + count;
+    _stock[line.productId] = stockOf(line.productId) + count * line.factor;
     return Success(
       ReturnTapModel(returned: _returnModel(ret), invoice: _model(invoice)),
     );
@@ -738,6 +845,7 @@ final class FakeSalesRepo
             id: _nextItem++,
             productId: line.productId,
             productName: line.productName,
+            unit: line.unit,
             quantity: left,
             tier: line.tier,
             categoryKey: line.categoryKey,
@@ -1069,10 +1177,17 @@ final class FakeSalesRepo
                   productName: line.productName,
                   quantity: line.quantity,
                   priceTier: line.tier,
+                  productUnitId: line.unit?.id,
+                  unitName: line.unit?.name,
+                  unitFactor: line.factor,
+                  baseQuantity: line.pieces,
+                  singleUnit: _products[line.productId]?.units.length == 1,
                   categoryKey: line.categoryKey,
                   productPriceNames: line.names,
                   missingPrices:
-                      _products[line.productId]?.missingPrices ?? const {},
+                      line.unit?.missingPrices ??
+                      _products[line.productId]?.missingPrices ??
+                      const {},
                   returnedQuantity: line.returned,
                   returnableQuantity: i.status == InvoiceStatus.finalized
                       ? line.returnable
@@ -1135,6 +1250,7 @@ final class FakeSalesRepo
           invoiceItemId: line.id,
           productId: line.productId,
           productName: line.productName,
+          unitName: line.unit?.name,
           quantity: quantity,
           unitPrice: line.adjusted,
           lineTotal: _times(line.adjusted, quantity),
@@ -1165,7 +1281,7 @@ final class FakeSalesRepo
       }
     }
     int units(Iterable<_Invoice> all) =>
-        all.expand((i) => i.items).fold(0, (sum, l) => sum + l.quantity);
+        all.expand((i) => i.items).fold(0, (sum, l) => sum + l.pieces);
     MoneyPair revenue(Iterable<_Invoice> all) =>
         all.map((i) => i.adjustedTotal).fold(_zero, _plus);
     final everything = bySeller.values.expand((i) => i);
@@ -1351,6 +1467,7 @@ final class _Item {
     required this.adjusted,
     this.categoryKey,
     this.names,
+    this.unit,
   });
 
   final int id;
@@ -1358,6 +1475,9 @@ final class _Item {
   final String productName;
   final String? categoryKey;
   final PriceNames? names;
+
+  /// Null: a product without units.
+  ProductUnitModel? unit;
   int quantity;
   PriceTier tier;
 
@@ -1366,6 +1486,10 @@ final class _Item {
   MoneyPair adjusted;
 
   int get returnable => quantity - returned;
+
+  /// Base units in one of this line's unit, and in the whole line.
+  int get factor => unit?.factor ?? 1;
+  int get pieces => quantity * factor;
 }
 
 final class _PaymentEntry {

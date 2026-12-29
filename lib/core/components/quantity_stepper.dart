@@ -1,6 +1,7 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,12 +13,16 @@ class QuantityStepper extends StatelessWidget {
     required this.onChanged,
     this.min = 1,
     this.max,
+    this.unit,
     super.key,
   });
 
   final int value;
   final int min;
   final int? max;
+
+  /// The unit counted, after the number: "2 علبة".
+  final String? unit;
   final ValueChanged<int>? onChanged;
 
   @override
@@ -27,8 +32,9 @@ class QuantityStepper extends StatelessWidget {
     final change = onChanged;
     final canDecrease = change != null && value > min;
     final canIncrease = change != null && (max == null || value < max!);
+    final text = l10n.quantityIn(unit, value);
     return Semantics(
-      label: l10n.quantityValue(value),
+      label: unit == null ? l10n.quantityValue(value) : text,
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -47,7 +53,7 @@ class QuantityStepper extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: KSpacing.s32),
               child: ExcludeSemantics(
                 child: Text(
-                  '$value',
+                  text,
                   textAlign: TextAlign.center,
                   style: context.typo.price.copyWith(
                     color: change == null ? colors.muted : colors.ink,

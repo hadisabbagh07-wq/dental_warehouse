@@ -9,6 +9,7 @@ import 'package:dental_warehouse/features/invoices/repo/fake_sales_repo.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/unit_products.dart';
 import '../repo/sales_contract_test.dart' show admin, worker;
 
 /// The fake server, recording what the return screen sends.
@@ -120,6 +121,36 @@ void main() {
     expect(ready(c).scannedLine, isNull);
     expect(ready(c).lines, items);
     expect(spy.taps, isEmpty);
+  });
+
+  test('a scanned box finds the line of boxes, else the product', () async {
+    final sales = FakeSalesRepo(
+      user: () => admin,
+      catalog: [unitProduct],
+      latency: Duration.zero,
+    );
+    final id = (await sales.open(const OpenDraftRequest())).dataOrNull!.id;
+    for (final unit in [1, 2]) {
+      await sales.addItem(
+        id,
+        AddItemRequest.product(1, quantity: 1, productUnitId: unit),
+      );
+    }
+    await sales.finalize(
+      id,
+      const FinalizeRequest(
+        paymentMode: PaymentMode.full,
+        paymentCurrency: MoneyCurrency.usd,
+      ),
+    );
+    final c = SaleReturnCubit(sales, sales, id);
+    addTearDown(c.close);
+    await c.load();
+    c.scanned(1, unitProduct.name, unitId: 2);
+    expect(ready(c).scannedLine?.unitName, 'علبة');
+    expect(ready(c).lines.map((l) => l.unitName), ['علبة', 'قطعة']);
+    c.scanned(1, unitProduct.name, unitId: 3);
+    expect(ready(c).scannedLine?.unitName, 'قطعة');
   });
 
   test('the quantity starts at 1 and is always sent', () async {

@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/dio_for.dart';
 import '../../../helpers/max_discount.dart';
 import '../../../helpers/missing_prices.dart';
+import '../../../helpers/unit_products.dart';
 import 'fake_laravel_sales.dart';
 
 final worker = AppUserModel(
@@ -121,11 +122,128 @@ void main() {
       name,
       () => _harness(overHttp: overHttp, catalog: missingPriceProducts),
     );
+    runUnitsContract(
+      name,
+      () => _harness(overHttp: overHttp, catalog: [unitProduct]),
+    );
     runMinPriceContract(
       name,
       () => _harness(overHttp: overHttp, catalog: [maxDiscountProduct]),
     );
   }
+}
+
+/// Selling, switching and returning units (v15). The product: pieces (unit
+/// 1), a box of 10 (2) and a carton of 40 (3) with no second price; 43
+/// pieces in stock.
+void runUnitsContract(String name, SalesHarness Function() create) {
+  group('$name contract, units', () {
+    late SalesHarness h;
+    late int draft;
+
+    setUp(() async {
+      h = create();
+      draft = _ok(await h.sale.open(const OpenDraftRequest())).id;
+    });
+
+    Future<InvoiceModel> add(int? unit, [int quantity = 1]) async {
+      final added = await h.sale.addItem(
+        draft,
+        AddItemRequest.product(1, quantity: quantity, productUnitId: unit),
+      );
+      final InvoiceModel invoice = _ok(added);
+      return invoice;
+    }
+
+    test('without a unit: the base one; each unit has its own line', () async {
+      await add(null);
+      final invoice = await add(2, 2);
+      final [piece, box] = invoice.items;
+      expect(
+        (piece.productUnitId, piece.unitName, piece.quantity),
+        (1, 'قطعة', 1),
+      );
+      expect(
+        (box.productUnitId, box.unitName, box.unitFactor),
+        (2, 'علبة', 10),
+      );
+      expect(box.adjustedUnitPrice.usd, _usd('90'));
+      expect(box.baseQuantity, 20);
+      expect(box.sells(1, unitProduct.unit(2)), isTrue);
+      expect(box.sells(1, unitProduct.unit(1)), isFalse);
+      expect((await add(2)).items.last.quantity, 3);
+    });
+
+    test('the barcode of the box adds a box', () async {
+      final scan = _ok(await h.sale.scan(draft, '6291000009016'));
+      expect(scan.invoice.items.single.unitName, 'علبة');
+    });
+
+    test('the stock is counted in pieces', () async {
+      await add(2, 4);
+      final error = _err(
+        await h.sale.addItem(
+          draft,
+          const AddItemRequest.product(1, quantity: 1, productUnitId: 2),
+        ),
+      );
+      expect(error.code, ApiCodes.insufficientStock);
+      expect((await add(1, 3)).items, hasLength(2));
+    });
+
+    test('a line switches to another unit at its list price', () async {
+      final line = (await add(1)).items.single;
+      final switched = _ok(await h.sale.changeLineUnit(draft, line.id, 2));
+      expect(switched.items.single.unitName, 'علبة');
+      expect(switched.items.single.adjustedUnitPrice.usd, _usd('90'));
+    });
+
+    test('a unit that has its own line is refused, with the reason', () async {
+      final line = (await add(1)).items.single;
+      await add(2);
+      final error = _err(await h.sale.changeLineUnit(draft, line.id, 2));
+      expect(error.code, ApiCodes.unitAlreadyInInvoice);
+      expect(error.message, isNotEmpty);
+    });
+
+    test('a final invoice keeps its units; returned boxes come back as '
+        'boxes', () async {
+      final line = (await add(2, 2)).items.single;
+      _ok(
+        await h.sale.finalize(
+          draft,
+          const FinalizeRequest(
+            paymentMode: PaymentMode.full,
+            paymentCurrency: MoneyCurrency.usd,
+          ),
+        ),
+      );
+      final error = _err(await h.sale.changeLineUnit(draft, line.id, 1));
+      expect(error.code, ApiCodes.unitDraftOnly);
+      h.signIn(admin);
+      final done = _ok(await h.returns.returnItem(draft, line.id, quantity: 1));
+      expect(done.returned.items.single.unitName, 'علبة');
+      expect(done.returned.items.single.quantity, 1);
+    });
+
+    test('debts: final invoices with something still owed', () async {
+      h.signIn(admin);
+      final all = _ok(await h.reader.invoices(const InvoicesQueryRequest()));
+      final debts = _ok(
+        await h.reader.invoices(
+          const InvoicesQueryRequest(
+            status: InvoiceStatus.finalized,
+            paymentStatus: InvoicesQueryRequest.debts,
+          ),
+        ),
+      );
+      expect(debts.pagination.total, lessThan(all.pagination.total));
+      expect(debts.items, isNotEmpty);
+      for (final i in debts.items) {
+        expect(i.payment.due.usd.isZero, isFalse);
+      }
+    });
+  });
 }
 
 /// `POST /invoices/{id}/scan` and `/scan/{scan_id}/confirm`.

@@ -27,6 +27,7 @@ import 'package:dental_warehouse/features/invoices/ui/screens/sale_return_screen
 import 'package:dental_warehouse/features/products/ui/screens/product_details_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_form_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/product_photos_screen.dart';
+import 'package:dental_warehouse/features/products/ui/screens/product_units_screen.dart';
 import 'package:dental_warehouse/features/products/ui/screens/products_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/new_purchase_screen.dart';
 import 'package:dental_warehouse/features/purchases/ui/screens/purchase_details_screen.dart';
@@ -86,6 +87,12 @@ final class AppRouter {
           name: Routes.productPhotosName,
           builder: (context, state) =>
               ProductPhotosScreen(id: _productId(state)),
+        ),
+        GoRoute(
+          path: Routes.productUnits,
+          name: Routes.productUnitsName,
+          builder: (context, state) =>
+              ProductUnitsScreen(id: _productId(state)),
         ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) => AppShell(navigationShell: shell),

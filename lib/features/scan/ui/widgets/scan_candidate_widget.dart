@@ -3,6 +3,8 @@ import 'package:dental_warehouse/core/components/stock_badge.dart';
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/l10n/l10n.dart';
+import 'package:dental_warehouse/core/l10n/unit_text.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,6 +58,7 @@ class ScanCandidateWidget extends StatelessWidget {
                     StockBadge(
                       level: stockLevelOf(product.stockStatus),
                       quantity: product.stockQuantity,
+                      amount: context.l10n.stockParts(product.stockBreakdown),
                     ),
                   ],
                 ),

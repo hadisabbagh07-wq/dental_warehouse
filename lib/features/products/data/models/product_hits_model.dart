@@ -8,8 +8,8 @@ import 'package:meta/meta.dart';
 /// A search result has one price and no category, so when the device
 /// already has the full product (cached catalog) it is used instead:
 /// [KnownProductHit] shows both prices with the category's price names;
-/// [SearchOnlyHit] shows the one price the server sent, under the generic
-/// name ("سعر 1" / "سعر 2").
+/// [SearchOnlyHit] shows the one price the server sent, under the name the
+/// server gives it.
 @immutable
 sealed class ProductHit {
   const new();
@@ -19,6 +19,11 @@ sealed class ProductHit {
   String get productCode;
   int get stockQuantity;
   String? get imageUrl;
+
+  /// The units to choose from; empty: a single unit.
+  List<ProductUnitModel> get units;
+  List<StockPartModel> get stockBreakdown;
+  PriceNames get priceLabels;
 
   /// The price a new line starts on; null when the product cannot be sold.
   PriceTier? get startTier;
@@ -39,6 +44,12 @@ final class KnownProductHit extends ProductHit {
   int get stockQuantity => product.stockQuantity;
   @override
   String? get imageUrl => product.imageUrl;
+  @override
+  List<ProductUnitModel> get units => product.units;
+  @override
+  List<StockPartModel> get stockBreakdown => product.stockBreakdown;
+  @override
+  PriceNames get priceLabels => product.priceLabels;
   @override
   PriceTier? get startTier => product.startTier;
 
@@ -65,6 +76,12 @@ final class SearchOnlyHit extends ProductHit {
   int get stockQuantity => item.stockQuantity;
   @override
   String? get imageUrl => item.imageUrl;
+  @override
+  List<ProductUnitModel> get units => item.units;
+  @override
+  List<StockPartModel> get stockBreakdown => item.stockBreakdown;
+  @override
+  PriceNames get priceLabels => item.priceLabels;
 
   /// The server sent one price. When it is missing the other one is tried:
   /// the server refuses it when that is missing too.

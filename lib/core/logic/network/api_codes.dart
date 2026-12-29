@@ -15,6 +15,15 @@ abstract final class ApiCodes {
   /// A scan that was already confirmed.
   static const scanAlreadyHandled = 'scan_already_handled';
   static const insufficientStock = 'insufficient_stock';
+
+  /// A line's unit: only a draft's may change; the product already has a
+  /// line in that unit; the product's units were edited meanwhile.
+  static const unitDraftOnly = 'unit_draft_only';
+  static const unitAlreadyInInvoice = 'unit_already_in_invoice';
+  static const unitChanged = 'unit_changed';
+
+  /// The base unit of a product that has stock movements cannot change.
+  static const baseUnitLocked = 'base_unit_locked';
   static const belowCost = 'below_cost';
 
   /// Under the lowest price the product's maximum discount allows.

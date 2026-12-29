@@ -36,11 +36,13 @@ final class AddItemRequest {
     int this.productId, {
     required this.quantity,
     this.priceTier,
+    this.productUnitId,
   }) : barcode = null;
 
   const new barcode(String this.barcode, {required this.quantity})
     : productId = null,
-      priceTier = null;
+      priceTier = null,
+      productUnitId = null;
 
   final int? productId;
   final String? barcode;
@@ -49,24 +51,44 @@ final class AddItemRequest {
   /// The price the line starts on; left out it is the first.
   final PriceTier? priceTier;
 
+  /// `units[].id` (not `unit_id`); left out it is the base unit.
+  final int? productUnitId;
+
   Map<String, Object?> toJson() => _$AddItemRequestToJson(this);
 }
 
 /// `POST /invoices/{id}/scan/{scan_id}/confirm`: the product the seller
 /// picked. The server moves the whole line to [priceTier].
-@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
 final class ConfirmScanRequest {
   const new({
     required this.productId,
     required this.priceTier,
     this.quantity = 1,
+    this.productUnitId,
   });
 
   final int productId;
   final int quantity;
   final PriceTier priceTier;
+  final int? productUnitId;
 
   Map<String, Object?> toJson() => _$ConfirmScanRequestToJson(this);
+}
+
+/// `PATCH /invoices/draft/{id}/items/{item_id} {product_unit_id}`: sells one
+/// line in another unit, at that unit's list price.
+@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+final class LineUnitRequest {
+  const new(this.productUnitId);
+
+  final int productUnitId;
+
+  Map<String, Object?> toJson() => _$LineUnitRequestToJson(this);
 }
 
 /// `PATCH /invoices/draft/{id}/items/{item_id}`, and the `quantity` of an item
@@ -82,11 +104,18 @@ final class QuantityRequest {
 
 /// `PATCH /invoices/draft/{id}/items/{item_id} {price_tier}`: sells one
 /// line at its other price.
-@JsonSerializable(createFactory: false, fieldRename: FieldRename.snake)
+@JsonSerializable(
+  createFactory: false,
+  includeIfNull: false,
+  fieldRename: FieldRename.snake,
+)
 final class LinePriceTierRequest {
-  const new(this.priceTier);
+  const new(this.priceTier, {this.productUnitId});
 
   final PriceTier priceTier;
+
+  /// Only after `unit_changed`.
+  final int? productUnitId;
 
   Map<String, Object?> toJson() => _$LinePriceTierRequestToJson(this);
 }

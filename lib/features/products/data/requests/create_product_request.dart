@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
+import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:meta/meta.dart';
@@ -27,25 +28,30 @@ final class CreateProductRequest {
     this.initialStock,
     this.minStockAlert,
     this.images = const [],
+    this.units = const [],
   });
 
   /// The validated form (`ProductDraft.validate`).
-  factory fromDraft(ProductDraft d, {List<PickedPhoto> images = const []}) =>
-      CreateProductRequest(
-        name: d.name,
-        categoryId: d.categoryId,
-        priceCurrency: MoneyCurrency.of(d.currency),
-        costPrice: d.costPrice,
-        firstPrice: d.firstPrice,
-        secondPrice: d.secondPrice,
-        productCode: d.productCode,
-        manufacturer: d.manufacturer,
-        barcode: d.barcode,
-        description: d.description,
-        initialStock: d.initialStock,
-        minStockAlert: d.minStockAlert,
-        images: images,
-      );
+  factory fromDraft(
+    ProductDraft d, {
+    List<PickedPhoto> images = const [],
+    List<UnitDefinition> units = const [],
+  }) => CreateProductRequest(
+    name: d.name,
+    categoryId: d.categoryId,
+    priceCurrency: MoneyCurrency.of(d.currency),
+    costPrice: d.costPrice,
+    firstPrice: d.firstPrice,
+    secondPrice: d.secondPrice,
+    productCode: d.productCode,
+    manufacturer: d.manufacturer,
+    barcode: d.barcode,
+    description: d.description,
+    initialStock: d.initialStock,
+    minStockAlert: d.minStockAlert,
+    images: images,
+    units: units,
+  );
 
   final String name;
   final int categoryId;
@@ -65,6 +71,9 @@ final class CreateProductRequest {
   /// Optional product photos, the main one first (`images[]`).
   final List<PickedPhoto> images;
 
+  /// The packaging units, the base one first; empty: a single unit.
+  final List<UnitDefinition> units;
+
   /// The multipart text fields, with the exact Laravel keys. Amounts go as
   /// their exact decimal text; empty optional fields are left out.
   Map<String, String> toFields() => {
@@ -80,6 +89,14 @@ final class CreateProductRequest {
     'description': ?_text(description),
     if (initialStock case final v?) 'initial_stock': '$v',
     if (minStockAlert case final v?) 'min_stock_alert': '$v',
+    for (final (i, unit) in units.indexed) ...{
+      'units[$i][unit_id]': '${unit.unitId}',
+      'units[$i][factor]': '${unit.factor}',
+      'units[$i][is_base]': unit.isBase ? '1' : '0',
+      'units[$i][first_price]': ?unit.firstPrice?.toDecimalString(),
+      'units[$i][second_price]': ?unit.secondPrice?.toDecimalString(),
+      'units[$i][barcode]': ?unit.barcode,
+    },
   };
 
   static String? _text(String? value) {
