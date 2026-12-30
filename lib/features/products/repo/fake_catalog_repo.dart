@@ -236,7 +236,7 @@ final class FakeCatalogRepo
     final product = _withUnits(fresh, request.units);
     _products.add(product);
     _cachedIds?.add(id);
-    return Success(_warned(product));
+    return Success(product);
   }
 
   /// What Laravel answers a worker who changes the catalog.
@@ -437,6 +437,11 @@ final class FakeCatalogRepo
       RecognitionTexts.field: [
         'يمكن إضافة ${RecognitionTexts.max} نصوص كحد أقصى.',
       ],
+    for (final (i, text) in texts.indexed)
+      if (text.length < 2 || text.length > RecognitionTexts.maxLength)
+        '${RecognitionTexts.field}.$i': [
+          'يجب أن يكون النص من 2 إلى ${RecognitionTexts.maxLength} حرف.',
+        ],
   };
 
   /// [p] as answered to the change: a text another product has too is

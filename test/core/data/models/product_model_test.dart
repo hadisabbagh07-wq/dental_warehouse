@@ -310,7 +310,16 @@ void main() {
       final p = read({
         'warnings': [
           'النص مستخدم لمنتج آخر.',
-          {'code': 'x', 'message': 'نص قصير.'},
+          {
+            'code': 'recognition_text_shared',
+            'field': 'recognition_texts',
+            'text': 'Filtek Z350 XT',
+            'message': 'نص قصير.',
+            'products_count': 1,
+            'products': [
+              {'id': 1, 'name': 'بانادول', 'product_code': 'MED-001'},
+            ],
+          },
           ' ',
           7,
         ],

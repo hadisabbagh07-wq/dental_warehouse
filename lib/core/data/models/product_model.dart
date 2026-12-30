@@ -309,7 +309,7 @@ final class ProductModel {
   String toString() => 'ProductModel($id, $productCode, $name)';
 }
 
-/// `warnings[]` as Arabic texts: plain texts, or objects with a `message`.
+/// `warnings[]` as Arabic texts: the `message` of each (or a plain text).
 /// Anything else is left out, never an error: the change is already saved.
 List<String> warningsFromJson(Object? json) => [
   if (json is List)

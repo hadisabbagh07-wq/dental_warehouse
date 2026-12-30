@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "نصوص العلبة": up to 5 texts printed on the box, one field each.
@@ -86,6 +87,11 @@ class _RecognitionTextsFieldsState extends State<RecognitionTextsFieldsWidget> {
                     showLabel: false,
                     controller: row,
                     ltr: true,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        RecognitionTexts.maxLength,
+                      ),
+                    ],
                     autofocus: row == _added,
                     enabled: widget.enabled,
                     onChanged: (_) => _changed(),

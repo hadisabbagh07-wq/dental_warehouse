@@ -275,6 +275,16 @@ void _contract(String name, _Harness Function() create) {
       expect(error.fieldErrors['recognition_texts'], isNotEmpty);
     });
 
+    test('a text shorter than 2 or longer than 100 is refused by its '
+        'number', () async {
+      for (final bad in ['X', 'X' * 101]) {
+        final result = await h.editor.setRecognitionTexts(9, ['Filtek', bad]);
+        final error = (result as Failure<ProductModel>).error;
+        expect(error.fieldErrors['recognition_texts.1'], isNotEmpty);
+      }
+      expect((await h.editor.latest(9)).dataOrNull!.recognitionTexts, isEmpty);
+    });
+
     test('403 for a worker; offline is a network error', () async {
       h.setAdmin(admin: false);
       final barcode = await h.editor.setBarcode(2, 'X');

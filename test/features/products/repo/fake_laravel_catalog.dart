@@ -325,7 +325,16 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
 
   Map<String, Object?> _product(ProductModel p) {
     final json = jsonDecode(jsonEncode(p.toJson())) as Map<String, Object?>;
-    if (p.warnings.isNotEmpty) json['warnings'] = p.warnings;
+    if (p.warnings.isNotEmpty) {
+      json['warnings'] = [
+        for (final text in p.warnings)
+          {
+            'code': 'recognition_text_shared',
+            'field': 'recognition_texts',
+            'message': text,
+          },
+      ];
+    }
     if (cost) {
       (json['prices']! as Map<String, Object?>)['cost'] = {
         'usd': 0.5,

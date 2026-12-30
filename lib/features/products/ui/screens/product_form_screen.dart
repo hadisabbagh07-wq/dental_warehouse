@@ -33,20 +33,10 @@ class ProductFormScreen extends StatelessWidget {
     },
     child: BlocListener<ProductFormCubit, ProductFormState>(
       listenWhen: (_, s) => s is ProductFormSaved,
-      listener: (context, s) {
-        final product = (s as ProductFormSaved).product;
-        // Saved, but the server noticed something (a box text that
-        // another product has too).
-        if (product.warnings.isNotEmpty) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(product.warnings.join('\n'))));
-        }
-        context.goNamed(
-          Routes.productDetailsName,
-          pathParameters: {'id': '${product.id}'},
-        );
-      },
+      listener: (context, s) => context.goNamed(
+        Routes.productDetailsName,
+        pathParameters: {'id': '${(s as ProductFormSaved).product.id}'},
+      ),
       child: const _FormView(),
     ),
   );

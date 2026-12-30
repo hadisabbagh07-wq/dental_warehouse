@@ -16,7 +16,22 @@ void main() {
     });
   });
 
+  test('" | " separates texts in the Excel file, so none keeps it', () {
+    expect(RecognitionTexts.clean(['REF | 7018', '| Filtek |', 'A|B', '|']), [
+      'REF 7018',
+      'Filtek',
+      'A|B',
+    ]);
+  });
+
   group('RecognitionTexts.linesOf', () {
+    test('a line longer than the server takes is cut', () {
+      final line = RecognitionTexts.linesOf('AB ' * 60).single;
+      expect(line.length, lessThanOrEqualTo(RecognitionTexts.maxLength));
+      expect(line, startsWith('AB AB'));
+      expect(line, endsWith('AB'));
+    });
+
     test('the lines read from the photo, as printed', () {
       expect(
         RecognitionTexts.linesOf('3M  ESPE\n\nFiltek Z350 XT\r\nREF 7018A2'),

@@ -196,14 +196,20 @@ void main() {
       expect(saved.recognitionTexts, ['A1', 'C3', 'D4', 'E5']);
     });
 
-    testWidgets("the server's warning is shown after saving", (tester) async {
-      final repo = await openProductForm(tester);
-      await repo.inner.setRecognitionTexts(1, ['Filtek']);
+    testWidgets('a refused text says why, and stays typed', (tester) async {
+      await openProductForm(tester);
       await fillDentalProduct(tester);
-      await type(tester, 1, 'Filtek');
+      await type(tester, 1, 'X');
       await tapInForm(tester, find.widgetWithText(AppButton, _save));
-      expect(find.byType(ProductDetailsScreen), findsOneWidget);
-      expect(find.textContaining('«Filtek»'), findsOneWidget);
+      expect(find.byType(ProductFormScreen), findsOneWidget);
+      expect(find.textContaining('من 2 إلى 100'), findsOneWidget);
+      expect(tester.widget<TextField>(field(1)).controller!.text, 'X');
+    });
+
+    testWidgets('a field takes 100 characters at most', (tester) async {
+      await openProductForm(tester);
+      await type(tester, 1, 'X' * 120);
+      expect(tester.widget<TextField>(field(1)).controller!.text, 'X' * 100);
     });
   });
 

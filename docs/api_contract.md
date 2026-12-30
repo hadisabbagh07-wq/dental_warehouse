@@ -254,13 +254,15 @@ of these that is there:
   `null` = no limit. `min_prices`: the resulting lowest price for workers and
   admins, a MoneyPair or `null`. An admin's new line price is compared with
   it before it is sent; the shown minimum counts hidden decimals up.
-- `recognition_texts`: up to 5 free texts printed on the box (names, numbers,
-  codes), used only for photo recognition and the app's local search. A
-  server without the field is read as `[]`. They are cached with the product
-  and never printed.
-- `warnings[]`: with an answer to `POST /products` or `PATCH /products/{id}`,
-  what the server noticed about a saved product (another product has the same
-  text). Shown as sent, never cached.
+- `recognition_texts` (v16): up to 5 texts printed on the box (names, numbers,
+  codes), used only for photo recognition and search. Always a list, `[]`
+  when there are none; a server without the field is read as `[]`. Cached
+  with the product, never on an invoice or a receipt.
+- `warnings[]` (v16): only in the answer to `PATCH /products/{id}`, for a
+  text another active product has too: `{code: "recognition_text_shared",
+  field, text, message, products_count, products[]}`. The change is saved
+  anyway. The app shows each `message` as sent and never caches it. `POST
+  /products` sends none.
 - `prices.cost` and `cost_missing` are sent to super admins. The app's `ProductPricesModel`
   has no cost field, so it is never read, shown or cached, for any role.
 - Inactive products (`is_active: false`) are hidden from the catalog and the
@@ -547,8 +549,9 @@ product opens on its page and joins the device cache.
 - "نصوص العلبة" (admin, `PATCH /products/{id} {recognition_texts: [...]}`)
   **replaces the whole list**; `[]` clears it. Linking text from a photo
   reads the product first and sends its texts plus the chosen ones. More
-  than 5 is a `422` on `recognition_texts`; a text's own error is
-  `recognition_texts.N`.
+  than 5 is a `422` on `recognition_texts`; a text's own error (2 to 100
+  characters, no " | ") is `recognition_texts.N`. The app limits the fields
+  to 100 and drops a "|" between spaces.
 - `POST /products/{id}/stock {type: "adjustment", quantity, note}` corrects
   the stock to a counted number: `quantity` is the signed difference in the
   base unit, never 0, and `note` is the reason in Arabic (جرد, تالف, فقدان,

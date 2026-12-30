@@ -15,6 +15,7 @@ import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/box_text/box_text_cubit.dart';
 import 'package:dental_warehouse/core/services/session/session_cubit.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -214,6 +215,9 @@ class _LineRowState extends State<_LineRow> {
             showLabel: false,
             controller: _text,
             ltr: true,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(RecognitionTexts.maxLength),
+            ],
             enabled: widget.enabled,
             onChanged: widget.onEdit,
           ),

@@ -109,11 +109,11 @@ void main() {
     );
     await scrollToCodes(tester);
     await _tap(tester, find.text('إضافة نصوص العلبة'));
-    await tester.enterText(_field, 'X' * 300);
+    await tester.enterText(_field, 'X' * 100);
     await settle(tester);
     await _tap(tester, find.text('حفظ النصوص'));
     expect(find.text('النص طويل جداً'), findsOneWidget);
-    expect(tester.widget<TextField>(_field).controller!.text, 'X' * 300);
+    expect(tester.widget<TextField>(_field).controller!.text, 'X' * 100);
   });
 
   testWidgets('offline: the button is off', (tester) async {
