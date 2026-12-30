@@ -159,6 +159,60 @@ void main() {
     });
   });
 
+  group('box texts', () {
+    final add = find.widgetWithText(AppButton, 'إضافة نص');
+    Finder field(int n) => find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is AppTextField && w.label == 'نص $n',
+      ),
+      matching: find.byType(TextField),
+    );
+
+    Future<void> type(WidgetTester tester, int n, String text) async {
+      await tapInForm(tester, add);
+      await tester.enterText(field(n), text);
+      await settle(tester);
+    }
+
+    testWidgets('up to five; one is removed; saved with the product', (
+      tester,
+    ) async {
+      final repo = await openProductForm(tester);
+      await fillDentalProduct(tester);
+      for (final (i, text) in ['A1', 'B2', 'C3', 'D4', 'E5'].indexed) {
+        await type(tester, i + 1, text);
+      }
+      expect(add, findsNothing);
+      await tapInForm(tester, find.byTooltip('حذف النص 2'));
+      expect(tester.widget<TextField>(field(2)).controller!.text, 'C3');
+      expect(add, findsOneWidget);
+      expect(
+        tester.widget<TextField>(field(1)).textDirection,
+        TextDirection.ltr,
+      );
+      await tapInForm(tester, find.widgetWithText(AppButton, _save));
+      expect(find.byType(ProductDetailsScreen), findsOneWidget);
+      final saved = (await repo.inner.byCode('NEW-001')).dataOrNull!;
+      expect(saved.recognitionTexts, ['A1', 'C3', 'D4', 'E5']);
+    });
+
+    testWidgets('a refused text says why, and stays typed', (tester) async {
+      await openProductForm(tester);
+      await fillDentalProduct(tester);
+      await type(tester, 1, 'X');
+      await tapInForm(tester, find.widgetWithText(AppButton, _save));
+      expect(find.byType(ProductFormScreen), findsOneWidget);
+      expect(find.textContaining('من 2 إلى 100'), findsOneWidget);
+      expect(tester.widget<TextField>(field(1)).controller!.text, 'X');
+    });
+
+    testWidgets('a field takes 100 characters at most', (tester) async {
+      await openProductForm(tester);
+      await type(tester, 1, 'X' * 120);
+      expect(tester.widget<TextField>(field(1)).controller!.text, 'X' * 100);
+    });
+  });
+
   group('photos', () {
     final add = find.widgetWithText(AppButton, 'إضافة صورة');
     final tiles = find.byType(ProductPhotoTileWidget);
@@ -193,6 +247,8 @@ void main() {
       await choose(tester, numberedPhotos.take(3).toList());
       expect(shown(tester), numberedPhotos.take(3));
       expect(find.text('الرئيسية'), findsOneWidget);
+      // At the end, where no field is cut by the edge of the screen.
+      await showInForm(tester, find.widgetWithText(AppButton, _save));
       await tester.expectAccessible();
       await menu(tester, 1, 'حذف الصورة');
       expect(shown(tester), numberedPhotos.skip(1).take(2));

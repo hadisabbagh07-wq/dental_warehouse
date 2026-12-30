@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dental_warehouse/core/components/app_bottom_sheet.dart';
 import 'package:dental_warehouse/core/components/app_button.dart';
 import 'package:dental_warehouse/core/components/app_search_field.dart';
+import 'package:dental_warehouse/core/components/box_text_sheet.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/confirm_dialog.dart';
 import 'package:dental_warehouse/core/components/empty_state.dart';
@@ -273,6 +274,10 @@ class _SaleBodyState extends State<_SaleBody> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
 
+  /// What the last photo read, when it did not find the product: offered to
+  /// link to the product an admin then picks by name.
+  List<String> _photoLines = const [];
+
   @override
   void dispose() {
     _search.dispose();
@@ -287,7 +292,9 @@ class _SaleBodyState extends State<_SaleBody> {
       Routes.scanName,
       extra: const ScanRequestModel.sale(),
     );
-    if ((outcome?.searchByName ?? false) && mounted) {
+    if (!mounted) return;
+    _photoLines = outcome?.photoLines ?? const [];
+    if (outcome?.searchByName ?? false) {
       _searchFocus.requestFocus();
     }
   }
@@ -319,6 +326,14 @@ class _SaleBodyState extends State<_SaleBody> {
     );
     _search.clear();
     context.read<SaleProductSearchCubit>().clear();
+    final lines = _photoLines;
+    _photoLines = const [];
+    await offerBoxTextLink(
+      context,
+      productId: hit.id,
+      productName: hit.name,
+      lines: lines,
+    );
   }
 
   /// The line's unit button: the product is read again, so the units, their

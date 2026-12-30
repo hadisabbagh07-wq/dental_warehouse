@@ -126,8 +126,8 @@ class _ScanViewState extends State<_ScanView> {
       extra: cubit.request,
     );
     if (!mounted) return;
-    if (outcome?.searchByName ?? false) {
-      cubit.searchByName();
+    if (outcome != null && outcome.searchByName) {
+      cubit.searchByName(photoLines: outcome.lines);
       return;
     }
     await _control.resume();

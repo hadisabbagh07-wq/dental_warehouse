@@ -15,7 +15,7 @@ import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/fake_catalog_repo.dart';
 import 'package:dental_warehouse/features/products/repo/products_search.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_test/flutter_test.dart' show expect;
+import 'package:flutter_test/flutter_test.dart' show expect, hasLength;
 
 /// A stand-in for the Laravel catalog endpoints (docs/api_contract.md):
 /// the envelope, the query string, `/products/barcode/{code}`, and
@@ -166,6 +166,10 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
         description: f['description'],
         initialStock: count('initial_stock'),
         minStockAlert: count('min_stock_alert'),
+        recognitionTexts: [
+          for (var i = 0; f['recognition_texts[$i]'] != null; i++)
+            f['recognition_texts[$i]']!,
+        ],
         units: [
           for (var i = 0; f['units[$i][unit_id]'] != null; i++)
             UnitDefinition(
@@ -214,7 +218,9 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
     };
     switch (result) {
       case Success(:final data):
-        products[products.indexWhere((p) => p.id == id)] = data;
+        // The warnings belong to this answer, not to the product.
+        products[products.indexWhere((p) => p.id == id)] =
+            ProductModel.fromJson(data.toJson());
         return _json(200, _product(data));
       case Failure(:final error):
         return _json(error.statusCode ?? 500, {
@@ -260,6 +266,10 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
         changed['barcode'] as String?,
         unitId: changed['unit_id']! as int,
       );
+    }
+    if (body['recognition_texts'] case final List<Object?> texts) {
+      expect(body, hasLength(1));
+      return _writer.setRecognitionTexts(id, texts.cast<String>());
     }
     return _writer.setBarcode(id, body['barcode'] as String?);
   }
@@ -315,6 +325,16 @@ final class FakeLaravelCatalog implements HttpClientAdapter {
 
   Map<String, Object?> _product(ProductModel p) {
     final json = jsonDecode(jsonEncode(p.toJson())) as Map<String, Object?>;
+    if (p.warnings.isNotEmpty) {
+      json['warnings'] = [
+        for (final text in p.warnings)
+          {
+            'code': 'recognition_text_shared',
+            'field': 'recognition_texts',
+            'message': text,
+          },
+      ];
+    }
     if (cost) {
       (json['prices']! as Map<String, Object?>)['cost'] = {
         'usd': 0.5,
@@ -359,5 +379,6 @@ extension ProductModelActive on ProductModel {
     minStockAlert: p.minStockAlert,
     isLowStock: p.isLowStock,
     createdAt: p.createdAt,
+    recognitionTexts: p.recognitionTexts,
   );
 }

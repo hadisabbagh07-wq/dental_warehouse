@@ -214,6 +214,7 @@ void main() {
       textScale: 1.3,
       seed: [unitProduct],
       act: (_) async {
+        await scrollToStockEdit(tester);
         await tap(tester, 'تعديل الكمية');
         await type(tester, '37');
       },

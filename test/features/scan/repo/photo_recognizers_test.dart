@@ -1,3 +1,4 @@
+import 'package:dental_warehouse/core/data/models/product_model.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/product_recognizer.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_candidate.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -146,6 +147,13 @@ void main() {
       await cache.saveProducts(fakeCatalog.take(3));
       final entries = await CachedOcrCatalog(cache).entries();
       expect(entries.map((e) => e.productId), [1, 2, 3]);
+      await cache.saveProducts([
+        ProductModel.fromJson({
+          ...fakeCatalog.first.toJson(),
+          'recognition_texts': const ['7018A2'],
+        }),
+      ]);
+      expect((await CachedOcrCatalog(cache).entries()).first.texts, ['7018A2']);
       expect(entries.first.brand, '3M');
     });
   });

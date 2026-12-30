@@ -21,10 +21,18 @@ import 'package:material_ui/material_ui.dart';
 /// A product with several units: "+" asks which one, and the stepper counts
 /// that unit; the button beside it picks another, which gets its own line.
 class CartQuantityWidget extends StatefulWidget {
-  const new({required this.product, required this.enabled, super.key});
+  const new({
+    required this.product,
+    required this.enabled,
+    this.onAdded,
+    super.key,
+  });
 
   final ProductModel product;
   final bool enabled;
+
+  /// "+" put the product on the invoice.
+  final VoidCallback? onAdded;
 
   @override
   State<CartQuantityWidget> createState() => _CartQuantityWidgetState();
@@ -45,7 +53,8 @@ class _CartQuantityWidgetState extends State<CartQuantityWidget> {
     if (unit == null || !mounted) return;
     setState(() => _picked = unit.id);
     if (cubit.state.quantityOf(product.id, unit) > 0) return;
-    await cubit.setQuantity(product, 1, unit: unit);
+    unawaited(cubit.setQuantity(product, 1, unit: unit));
+    widget.onAdded?.call();
   }
 
   @override
@@ -82,7 +91,10 @@ class _CartQuantityWidgetState extends State<CartQuantityWidget> {
           false => null,
           true when out => context.read<CatalogCartCubit>().tellSoldOut,
           true when choice => () => unawaited(_pick(from: null)),
-          true => () => change(1),
+          true => () {
+            change(1);
+            widget.onAdded?.call();
+          },
         },
       );
     }

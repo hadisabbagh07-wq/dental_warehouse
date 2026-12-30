@@ -32,6 +32,7 @@ void main() {
         Permission.addProduct,
         Permission.editProductPhotos,
         Permission.editProductBarcode,
+        Permission.editRecognitionTexts,
         Permission.adjustStock,
         Permission.managePurchases,
         Permission.viewAllInvoices,

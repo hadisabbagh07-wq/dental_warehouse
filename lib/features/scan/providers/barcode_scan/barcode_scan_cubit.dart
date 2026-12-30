@@ -145,17 +145,25 @@ class BarcodeScanCubit extends Cubit<BarcodeScanState> {
   /// A sheet was closed: scan again.
   void resume() => _show(null);
 
-  /// "بحث بالاسم": close the scanner.
-  void searchByName() => _finish(searchByName: true);
+  /// "بحث بالاسم": close the scanner. [photoLines]: what was read from a
+  /// photo that did not recognize the product.
+  void searchByName({List<String> photoLines = const []}) =>
+      _finish(searchByName: true, photoLines: photoLines);
 
   /// "تم", close or back.
   void finish() => _finish();
 
-  void _finish({bool searchByName = false}) {
+  void _finish({
+    bool searchByName = false,
+    List<String> photoLines = const [],
+  }) {
     if (isClosed || state is! BarcodeScanScanning) return;
     emit(
       BarcodeScanState.done(
-        outcome: ScanOutcomeModel(searchByName: searchByName),
+        outcome: ScanOutcomeModel(
+          searchByName: searchByName,
+          photoLines: photoLines,
+        ),
       ),
     );
   }

@@ -32,6 +32,9 @@ abstract class ProductFormValues with _$ProductFormValues {
     /// The packaging units; empty: a single unit.
     @Default(UnitsDraft()) UnitsDraft units,
 
+    /// What is printed on the box, as typed.
+    @Default(<String>[]) List<String> recognitionTexts,
+
     /// Optional photos in display order, uploaded with the product. The
     /// first is the main one.
     @Default(<PickedPhoto>[]) List<PickedPhoto> photos,

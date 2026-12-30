@@ -9,9 +9,9 @@ import 'package:dental_warehouse/features/products/data/requests/products_query_
 /// cache use it; Laravel applies the same rules (docs/api_contract.md).
 ///
 /// Inactive products never match. `search` matches every word in the name,
-/// product code and manufacturer (Arabic folded), or the barcode (exact or
-/// prefix; its units' barcodes too). `category_id` of a main category
-/// includes its subcategories.
+/// product code, manufacturer and recognition texts (Arabic folded), or
+/// the barcode (exact or prefix; its units' barcodes too). `category_id` of
+/// a main category includes its subcategories.
 /// `manufacturer` is exact (case ignored). `low_stock` keeps products the
 /// server marks low, and products that are out.
 bool matchesProductsQuery(ProductModel p, ProductsQueryRequest q) {
@@ -31,7 +31,7 @@ bool matchesProductsQuery(ProductModel p, ProductsQueryRequest q) {
   if (p.barcode case final code? when code.startsWith(text)) return true;
   if (p.units.any((u) => u.barcode?.startsWith(text) ?? false)) return true;
   return matchesSearch(
-    '${p.name} ${p.productCode} ${p.manufacturer ?? ''}',
+    [p.name, p.productCode, ?p.manufacturer, ...p.recognitionTexts].join(' '),
     text,
   );
 }

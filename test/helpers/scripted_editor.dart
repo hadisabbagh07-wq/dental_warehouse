@@ -28,6 +28,12 @@ final class RefusingEditor implements ProductEditor {
   ) async => Failure(error);
 
   @override
+  Future<ApiResult<ProductModel>> setRecognitionTexts(
+    int productId,
+    List<String> texts,
+  ) async => Failure(error);
+
+  @override
   Future<ApiResult<int>> adjustStock(
     int productId, {
     required int difference,

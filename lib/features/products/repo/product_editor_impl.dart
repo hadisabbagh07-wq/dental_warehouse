@@ -1,5 +1,6 @@
 import 'package:dental_warehouse/core/data/models/base_response.dart';
 import 'package:dental_warehouse/core/data/models/product_model.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/logic/network/api_call.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
@@ -78,6 +79,12 @@ final class ProductEditorImpl implements ProductEditor {
       ],
     }),
   );
+
+  @override
+  Future<ApiResult<ProductModel>> setRecognitionTexts(
+    int productId,
+    List<String> texts,
+  ) => _product(() => _api.update(productId, {RecognitionTexts.field: texts}));
 
   @override
   Future<ApiResult<int>> adjustStock(

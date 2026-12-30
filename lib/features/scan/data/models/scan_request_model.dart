@@ -40,7 +40,12 @@ final class ScanRequestModel {
 /// null.
 @immutable
 final class ScanOutcomeModel {
-  const new({this.open, this.code, this.searchByName = false});
+  const new({
+    this.open,
+    this.code,
+    this.searchByName = false,
+    this.photoLines = const [],
+  });
 
   /// Catalog and returns: the product that was found.
   final ProductModel? open;
@@ -50,6 +55,9 @@ final class ScanOutcomeModel {
 
   /// The worker chose "بحث بالاسم": focus the screen's search field.
   final bool searchByName;
+
+  /// With [searchByName] after a photo: the lines read from it.
+  final List<String> photoLines;
 
   bool get isEmpty => open == null && code == null && !searchByName;
 }

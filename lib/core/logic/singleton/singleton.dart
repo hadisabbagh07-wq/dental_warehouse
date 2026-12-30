@@ -9,6 +9,7 @@ import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/permissions/permission.dart';
 import 'package:dental_warehouse/core/logic/business/recognition/recognition_pipeline.dart';
 import 'package:dental_warehouse/core/logic/interceptors/interceptor.dart';
+import 'package:dental_warehouse/core/services/box_text/box_text_cubit.dart';
 import 'package:dental_warehouse/core/services/camera_permission/camera_permission_service.dart';
 import 'package:dental_warehouse/core/services/connection/connection_service.dart';
 import 'package:dental_warehouse/core/services/connection/device_connection.dart';
@@ -73,6 +74,7 @@ import 'package:dental_warehouse/features/products/providers/filter_count/filter
 import 'package:dental_warehouse/features/products/providers/product_details/product_details_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_form/product_form_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/product_photos/product_photos_cubit.dart';
+import 'package:dental_warehouse/features/products/providers/recognition_texts/recognition_texts_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/stock_count/stock_count_cubit.dart';
 import 'package:dental_warehouse/features/products/providers/units_edit/units_edit_cubit.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_reader.dart';
@@ -623,6 +625,12 @@ void registerCatalogCubits(GetIt sl) {
         sl<ProductsWriter>(),
         id,
       ),
+    )
+    ..registerFactoryParam<RecognitionTextsCubit, ProductModel, void>(
+      (product, _) => RecognitionTextsCubit(sl<ProductEditor>(), product),
+    )
+    ..registerFactoryParam<BoxTextCubit, int, List<String>>(
+      (productId, lines) => BoxTextCubit(sl<ProductEditor>(), productId, lines),
     )
     ..registerFactoryParam<StockCountCubit, ProductModel, void>(
       (product, _) => StockCountCubit(sl<ProductEditor>(), product),

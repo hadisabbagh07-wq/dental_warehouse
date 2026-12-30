@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/box_text_sheet.dart';
 import 'package:dental_warehouse/core/components/centered_scroll.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/components/state_layout.dart';
@@ -271,6 +272,23 @@ class _Results extends StatelessWidget {
   final PhotoRecognitionResults state;
   final ScanPurpose purpose;
 
+  /// After a weak match an admin may first link the box's text to the
+  /// product, so the next photo is sure.
+  Future<void> _confirm(BuildContext context) async {
+    final cubit = context.read<PhotoRecognitionCubit>();
+    final product = state.candidates
+        .firstWhere((c) => c.product.id == state.selected)
+        .product;
+    await offerBoxTextLink(
+      context,
+      productId: product.id,
+      productName: product.name,
+      lines: cubit.linesToLink,
+      known: product.recognitionTexts,
+    );
+    if (!cubit.isClosed) cubit.confirm();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -326,7 +344,9 @@ class _Results extends StatelessWidget {
               label: purpose == ScanPurpose.sale
                   ? l10n.photoAddToSale
                   : l10n.photoOpenProduct,
-              onPressed: state.selected == null ? null : cubit.confirm,
+              onPressed: state.selected == null
+                  ? null
+                  : () => unawaited(_confirm(context)),
               expand: true,
             ),
             const SizedBox(height: KSpacing.s8),

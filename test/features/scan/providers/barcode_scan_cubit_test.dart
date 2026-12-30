@@ -358,15 +358,13 @@ void main() {
       build: scanner,
       act: (c) async {
         await c.onCode(_p1);
-        c.searchByName();
+        c.searchByName(photoLines: ['Filtek']);
       },
       skip: 2,
       expect: () => [
-        isA<BarcodeScanDone>().having(
-          (s) => s.outcome.searchByName,
-          'searchByName',
-          isTrue,
-        ),
+        isA<BarcodeScanDone>()
+            .having((s) => s.outcome.searchByName, 'searchByName', isTrue)
+            .having((s) => s.outcome.photoLines, 'lines', ['Filtek']),
       ],
       verify: (_) => expect(onSale(), {1: 1}),
     );

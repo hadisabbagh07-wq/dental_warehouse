@@ -13,12 +13,16 @@ final class OcrCatalogEntry {
     required this.name,
     required this.sku,
     this.brand,
+    this.texts = const [],
   });
 
   final int productId;
   final String name;
   final String sku;
   final String? brand;
+
+  /// What is printed on the box (`recognition_texts`).
+  final List<String> texts;
 }
 
 /// Scores the catalog against text read from a box (`OcrRecognizer`).
@@ -32,6 +36,12 @@ final class OcrCatalogEntry {
 ///   brand is found too. A name needs at least one telling word (4+
 ///   letters, or 3+ with a digit) so `IX GP` alone matches nothing, and a
 ///   brand alone is never a match;
+/// * each of the product's recognition texts is scored on its own and only
+///   the best one counts, so one text found on the box is enough. A text of
+///   digits or codes only (`7018A2`, `12345`) is matched like the SKU. Any
+///   other is scored like the name, forgives no slip in a word with a
+///   digit, and counts in full when all of it is printed in order
+///   (`IX GP`);
 /// * one OCR slip is forgiven in words of 5+ letters.
 ///
 /// Returns at most [max] candidates scoring [minScore] or more, best
@@ -57,15 +67,34 @@ List<RecognitionCandidate> matchOcrText(
   for (final entry in catalog) {
     final sku = _compact(entry.sku);
     final skuHit = sku.length >= 3 && joined.contains(sku);
-    final name = _nameScore(entry, tokenSet);
-    final score = math.max(skuHit ? skuScore : 0.0, name);
+    final name = _nameScore(entry.name, entry.brand, tokenSet);
+    final text = entry.texts.fold<double>(
+      0,
+      (best, t) => math.max(
+        best,
+        _isCode(t)
+            ? (_printed(t, joined, min: 3) ? skuScore : 0.0)
+            : _nameScore(
+                t,
+                entry.brand,
+                tokenSet,
+                whole: _printed(t, joined, min: 4),
+                exactCodes: true,
+              ),
+      ),
+    );
+    final score = math.max(skuHit ? skuScore : 0.0, math.max(name, text));
     if (score >= minScore) {
       found.add(
         RecognitionCandidate(
           productId: entry.productId,
           score: (score * 1000).round() / 1000,
           source: RecognitionSource.ocr,
-          reason: skuHit ? 'sku' : 'name',
+          reason: skuHit
+              ? 'sku'
+              : text > name
+              ? 'text'
+              : 'name',
         ),
       );
     }
@@ -110,39 +139,58 @@ bool withinOneEdit(String a, String b) {
 final RegExp _separators = RegExp('[^a-z0-9\u0621-\u064A]+');
 final RegExp _latin = RegExp(r'^[a-z0-9]+$');
 final RegExp _hasDigit = RegExp(r'\d');
+final RegExp _spaces = RegExp(r'\s+');
 
 String _compact(String text) => ocrTokens(text).join();
 
-double _nameScore(OcrCatalogEntry entry, Set<String> tokens) {
-  final words = ocrTokens(entry.name)
+/// Digits and codes only: every word of [text] has a digit.
+bool _isCode(String text) {
+  final words = normalizeArabic(text).split(_spaces);
+  return words.every(_hasDigit.hasMatch);
+}
+
+/// Whether all of [text], at least [min] characters, is in [joined].
+bool _printed(String text, Set<String> joined, {required int min}) {
+  final compact = _compact(text);
+  return compact.length >= min && joined.contains(compact);
+}
+
+/// How much of [name] is on the box. [whole]: all of it was found.
+double _nameScore(
+  String name,
+  String? brand,
+  Set<String> tokens, {
+  bool whole = false,
+  bool exactCodes = false,
+}) {
+  final words = ocrTokens(name)
       .where((w) => w.length >= 2 && _latin.hasMatch(w))
       .toSet();
-  if (words.isEmpty) return 0;
+  if (words.isEmpty && !whole) return 0;
   var total = 0;
   var matched = 0;
   var telling = false;
   for (final w in words) {
     final weight = math.min(w.length, 6);
     total += weight;
-    if (_found(w, tokens)) {
+    if (_found(w, tokens, exact: exactCodes && _hasDigit.hasMatch(w))) {
       matched += weight;
       if (w.length >= 4 || (w.length >= 3 && _hasDigit.hasMatch(w))) {
         telling = true;
       }
     }
   }
-  if (!telling) return 0;
-  final brand = entry.brand;
+  if (!telling && !whole) return 0;
   final brandWords = brand == null
       ? const <String>[]
       : ocrTokens(brand).where(_latin.hasMatch).toList();
   final brandHit =
       brandWords.isNotEmpty && brandWords.every((w) => _found(w, tokens));
-  return .75 * matched / total + (brandHit ? .15 : 0);
+  return .75 * (whole ? 1 : matched / total) + (brandHit ? .15 : 0);
 }
 
-bool _found(String word, Set<String> tokens) {
+bool _found(String word, Set<String> tokens, {bool exact = false}) {
   if (tokens.contains(word)) return true;
-  if (word.length < 5) return false;
+  if (exact || word.length < 5) return false;
   return tokens.any((t) => withinOneEdit(word, t));
 }

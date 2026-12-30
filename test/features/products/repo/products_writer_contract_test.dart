@@ -38,6 +38,7 @@ CreateProductRequest _request({
   int categoryId = 1,
   MoneyCurrency currency = MoneyCurrency.usd,
   List<PickedPhoto> images = const [],
+  List<String> recognitionTexts = const [],
 }) => CreateProductRequest(
   name: 'كومبوزيت تجريبي A2',
   categoryId: categoryId,
@@ -51,6 +52,7 @@ CreateProductRequest _request({
   initialStock: 40,
   minStockAlert: 5,
   images: images,
+  recognitionTexts: recognitionTexts,
 );
 
 void main() {
@@ -104,6 +106,26 @@ void main() {
       server.requests.single.headers['content-type'],
       contains('multipart/form-data'),
     );
+  });
+
+  test('ProductsWriterImpl sends the recognition texts one by one', () async {
+    final server = FakeLaravelCatalog();
+    final writer = ProductsWriterImpl(
+      CatalogWebServices(dioFor(server)),
+      ProductsCache(FakeCachingServices()),
+    );
+    final saved = await writer.create(
+      _request(recognitionTexts: ['Filtek Z350', '7018A2']),
+    );
+    expect(
+      server.createdFields,
+      containsPair('recognition_texts[0]', 'Filtek Z350'),
+    );
+    expect(
+      server.createdFields,
+      containsPair('recognition_texts[1]', '7018A2'),
+    );
+    expect(saved.dataOrNull!.recognitionTexts, ['Filtek Z350', '7018A2']);
   });
 
   test('ProductsWriterImpl sends every photo in order as "images[]"; no '

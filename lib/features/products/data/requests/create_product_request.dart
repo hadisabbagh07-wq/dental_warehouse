@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
+import 'package:dental_warehouse/core/logic/business/recognition/recognition_texts.dart';
 import 'package:dental_warehouse/core/logic/business/validation/product_draft.dart';
 import 'package:dental_warehouse/core/logic/business/validation/units_draft.dart';
 import 'package:dental_warehouse/core/services/photo/photo_picker.dart';
@@ -29,6 +30,7 @@ final class CreateProductRequest {
     this.minStockAlert,
     this.images = const [],
     this.units = const [],
+    this.recognitionTexts = const [],
   });
 
   /// The validated form (`ProductDraft.validate`).
@@ -36,6 +38,7 @@ final class CreateProductRequest {
     ProductDraft d, {
     List<PickedPhoto> images = const [],
     List<UnitDefinition> units = const [],
+    List<String> recognitionTexts = const [],
   }) => CreateProductRequest(
     name: d.name,
     categoryId: d.categoryId,
@@ -51,6 +54,7 @@ final class CreateProductRequest {
     minStockAlert: d.minStockAlert,
     images: images,
     units: units,
+    recognitionTexts: recognitionTexts,
   );
 
   final String name;
@@ -73,6 +77,9 @@ final class CreateProductRequest {
 
   /// The packaging units, the base one first; empty: a single unit.
   final List<UnitDefinition> units;
+
+  /// What is printed on the box, for recognizing the product by photo.
+  final List<String> recognitionTexts;
 
   /// The multipart text fields, with the exact Laravel keys. Amounts go as
   /// their exact decimal text; empty optional fields are left out.
@@ -97,6 +104,8 @@ final class CreateProductRequest {
       'units[$i][second_price]': ?unit.secondPrice?.toDecimalString(),
       'units[$i][barcode]': ?unit.barcode,
     },
+    for (final (i, text) in recognitionTexts.indexed)
+      '${RecognitionTexts.field}[$i]': text,
   };
 
   static String? _text(String? value) {
