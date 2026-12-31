@@ -682,6 +682,54 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(error.code, ApiCodes.invoiceEmpty);
       });
 
+      group('the unfinished sale of a seller', () {
+        Future<InvoiceModel?> mine() async {
+          final found = await h.sale.openDraft(worker.id.value);
+          return _ok<InvoiceModel?>(found);
+        }
+
+        test('none', () async {
+          expect(await mine(), isNull);
+        });
+
+        test('with its lines, until it expires', () async {
+          final draft = await draftWith();
+          final found = await mine();
+          expect(found?.id, draft.id);
+          expect(found?.items, hasLength(1));
+          h.wait(const Duration(minutes: 120));
+          expect(await mine(), isNull);
+        });
+
+        test('not once cancelled or final', () async {
+          final draft = await draftWith();
+          _ok(await h.sale.cancel(draft.id));
+          await finalInvoice();
+          expect(await mine(), isNull);
+        });
+
+        test('one with products before a newer empty one', () async {
+          final draft = await draftWith();
+          h.wait(const Duration(minutes: 1));
+          _ok(await h.sale.open(const OpenDraftRequest()));
+          expect((await mine())?.id, draft.id);
+        });
+
+        test("an admin gets their own, not a worker's", () async {
+          await draftWith();
+          h.signIn(admin);
+          expect(_ok(await h.sale.openDraft(admin.id.value)), isNull);
+        });
+
+        test('offline', () async {
+          h.setOffline(offline: true);
+          expect(
+            _err(await h.sale.openDraft(worker.id.value)).type,
+            ApiErrorType.network,
+          );
+        });
+      });
+
       test('the kept draft id reads the draft back', () async {
         final draft = await draftWith();
         expect(_ok(await h.sale.draft(draft.id)).items, hasLength(1));
@@ -721,33 +769,24 @@ void runSalesContract(String name, SalesHarness Function() create) {
         expect(drafts.items, isEmpty);
       });
 
-      test('open drafts: own ones, without lines, until they expire', () async {
-        Future<List<int>> drafts({int? seller}) async {
-          final page = _ok(
-            await h.reader.invoices(
-              InvoicesQueryRequest(
-                status: InvoiceStatus.draft,
-                sellerId: seller,
-              ),
-            ),
-          );
-          expect(page.items.every((i) => i.isDraft && i.items.isEmpty), isTrue);
-          return [for (final i in page.items) i.id];
-        }
-
-        final theirs = _ok(await h.sale.open(const OpenDraftRequest()));
-        await h.sale.addItem(
-          theirs.id,
-          const AddItemRequest.product(_p1, quantity: 1),
+      test('an open draft and a cancelled one are not invoices', () async {
+        const query = InvoicesQueryRequest();
+        final before = _ok(await h.reader.invoices(query));
+        await draftWith();
+        final cancelled = await draftWith();
+        _ok(await h.sale.cancel(cancelled.id));
+        final after = _ok(await h.reader.invoices(query));
+        expect(after.items.map((i) => i.id), before.items.map((i) => i.id));
+        expect(after.pagination.total, before.pagination.total);
+        final onlyCancelled = _ok(
+          await h.reader.invoices(
+            const InvoicesQueryRequest(status: InvoiceStatus.cancelled),
+          ),
         );
-        // A worker gets their own whatever seller is asked for.
-        expect(await drafts(seller: admin.id.value), [theirs.id]);
-        h.signIn(admin);
-        final own = _ok(await h.sale.open(const OpenDraftRequest()));
-        expect(await drafts(), unorderedEquals([own.id, theirs.id]));
-        expect(await drafts(seller: admin.id.value), [own.id]);
-        h.wait(const Duration(minutes: 120));
-        expect(await drafts(), isEmpty);
+        expect(
+          onlyCancelled.items.map((i) => i.id),
+          isNot(contains(cancelled.id)),
+        );
       });
 
       test("another worker's invoice is 403", () async {

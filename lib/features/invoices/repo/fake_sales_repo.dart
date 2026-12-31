@@ -217,6 +217,25 @@ final class FakeSalesRepo
   Future<ApiResult<InvoiceModel>> draft(int id) => invoice(id);
 
   @override
+  Future<ApiResult<InvoiceModel?>> openDraft(int sellerId) async {
+    if (await _call() case final failure?) return Failure(failure);
+    final drafts =
+        _invoices.values
+            .where(
+              (i) =>
+                  i.status == InvoiceStatus.draft &&
+                  !_expired(i) &&
+                  i.sellerId == (_isAdmin ? sellerId : _user()!.id.value),
+            )
+            .toList()
+          ..sort((a, b) => b.id.compareTo(a.id));
+    final found =
+        drafts.where((d) => d.items.isNotEmpty).firstOrNull ??
+        drafts.firstOrNull;
+    return Success(found == null ? null : _model(found));
+  }
+
+  @override
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request) =>
       _onDraft(id, (draft) {
         final barcode = request.barcode?.trim();
@@ -647,6 +666,10 @@ final class FakeSalesRepo
               (i) =>
                   (_isAdmin || i.sellerId == _user()!.id.value) &&
                   (query.status == null || i.status == query.status) &&
+                  // Only final invoices are invoices; a draft is listed when
+                  // drafts are asked for.
+                  (i.finalizedAt != null ||
+                      query.status == InvoiceStatus.draft) &&
                   (query.paymentStatus == null ||
                       query.paymentStatus!
                           .split(',')

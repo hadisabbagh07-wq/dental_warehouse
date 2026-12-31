@@ -36,6 +36,7 @@ import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dar
 import 'package:dental_warehouse/features/invoices/ui/widgets/cancel_draft_dialog_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/line_unit_choice.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/open_sale_choice_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_header_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/sale_line_widget.dart';
@@ -49,8 +50,13 @@ import 'package:material_ui/material_ui.dart';
 /// Opened by the "+" action: the sale as a server draft. Every change is
 /// sent to the server and the screen shows the draft it answers with; the
 /// device keeps only the draft id, so a restart reopens the same sale.
+///
+/// A sale left unfinished is offered first ([OpenSaleChoiceWidget]).
+/// [resume] opens it at once: the seller tapped that sale itself.
 class NewSaleScreen extends StatelessWidget {
-  const new({super.key});
+  const new({this.resume = false, super.key});
+
+  final bool resume;
 
   @override
   Widget build(BuildContext context) {
@@ -65,13 +71,15 @@ class NewSaleScreen extends StatelessWidget {
           create: (_) => sl<SaleCheckoutCubit>(param1: MoneyCurrency.of(shown)),
         ),
       ],
-      child: const _SaleView(),
+      child: _SaleView(resume: resume),
     );
   }
 }
 
 class _SaleView extends StatefulWidget {
-  const new();
+  const new({required this.resume});
+
+  final bool resume;
 
   @override
   State<_SaleView> createState() => _SaleViewState();
@@ -79,6 +87,10 @@ class _SaleView extends StatefulWidget {
 
 class _SaleViewState extends State<_SaleView> {
   bool _finished = false;
+
+  /// The seller is in the sale: they continued the open one, or it was empty
+  /// when it was shown.
+  late bool _entered = widget.resume;
 
   /// What the screen last showed: it stays while the receipt slides in,
   /// after the draft is done.
@@ -180,6 +192,7 @@ class _SaleViewState extends State<_SaleView> {
     final live = context.watch<SaleDraftCubit>().state;
     final state = _finished ? _shown ?? live : live;
     _shown = state;
+    if (state is SaleDraftReady && state.invoice.items.isEmpty) _entered = true;
     final body = switch (state) {
       SaleDraftNone() || SaleDraftStarting() => const Padding(
         padding: EdgeInsetsDirectional.all(KSpacing.s16),
@@ -197,13 +210,18 @@ class _SaleViewState extends State<_SaleView> {
       SaleDraftFailure(:final error)
           when error.type == ApiErrorType.network ||
               error.type == ApiErrorType.timeout =>
-        CenteredScroll(child: ErrorState.offline(onRetry: cubit.start)),
+        CenteredScroll(child: ErrorState.offline(onRetry: cubit.open)),
       SaleDraftFailure() => CenteredScroll(
         child: ErrorState(
           title: l10n.saleOpenErrorTitle,
           message: l10n.saleOpenErrorMessage,
-          onRetry: cubit.start,
+          onRetry: cubit.open,
         ),
+      ),
+      final SaleDraftReady s when !_entered => _OpenSale(
+        state: s,
+        onContinue: () => setState(() => _entered = true),
+        onCancel: () => unawaited(_confirmStartNew()),
       ),
       final SaleDraftReady s => _SaleBody(
         state: s,
@@ -211,7 +229,7 @@ class _SaleViewState extends State<_SaleView> {
       ),
     };
     final ready = switch (state) {
-      final SaleDraftReady s => s,
+      final SaleDraftReady s when _entered => s,
       _ => null,
     };
     return Scaffold(
@@ -256,6 +274,53 @@ class _SaleViewState extends State<_SaleView> {
             ),
     );
   }
+}
+
+/// Why the last change was refused, or that the sale is read-only.
+Widget? _bannerOf(BuildContext context, SaleDraftReady s) {
+  final l10n = context.l10n;
+  if (s.offline) {
+    return StatusBanner.offline(
+      message: l10n.saleOfflineReadOnly,
+      onRetry: () => unawaited(context.read<SaleDraftCubit>().reload()),
+    );
+  }
+  return switch (s.error) {
+    final error? => StatusBanner(
+      message: saleErrorText(l10n, error, action: s.failedAction),
+    ),
+    null => null,
+  };
+}
+
+/// The unfinished sale, to continue or to cancel.
+class _OpenSale extends StatelessWidget {
+  const new({
+    required this.state,
+    required this.onContinue,
+    required this.onCancel,
+  });
+
+  final SaleDraftReady state;
+  final VoidCallback onContinue;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsetsDirectional.all(KSpacing.s16),
+    children: [
+      if (_bannerOf(context, state) case final banner?) ...[
+        banner,
+        const SizedBox(height: KSpacing.s16),
+      ],
+      OpenSaleChoiceWidget(
+        sale: state.invoice,
+        currency: context.watch<CurrencyCubit>().state,
+        onContinue: state.busy ? null : onContinue,
+        onCancel: state.canEdit ? onCancel : null,
+      ),
+    ],
+  );
 }
 
 class _SaleBody extends StatefulWidget {
@@ -420,17 +485,7 @@ class _SaleBodyState extends State<_SaleBody> {
 
     // Above the list, so a refused change is seen however far the seller
     // scrolled.
-    final banner = s.offline
-        ? StatusBanner.offline(
-            message: l10n.saleOfflineReadOnly,
-            onRetry: () => unawaited(cubit.reload()),
-          )
-        : switch (s.error) {
-            final error? => StatusBanner(
-              message: saleErrorText(l10n, error, action: s.failedAction),
-            ),
-            null => null,
-          };
+    final banner = _bannerOf(context, s);
     final list = ListView(
       padding: const EdgeInsetsDirectional.all(KSpacing.s16),
       children: [

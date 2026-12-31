@@ -55,6 +55,33 @@ final class SalesRepoImpl
   Future<ApiResult<InvoiceModel>> draft(int id) => invoice(id);
 
   @override
+  Future<ApiResult<InvoiceModel?>> openDraft(int sellerId) async {
+    // The most the server sends at once: drafts live for 120 minutes, so one
+    // seller never has more.
+    final listed = await invoices(
+      InvoicesQueryRequest(
+        status: InvoiceStatus.draft,
+        sellerId: sellerId,
+        perPage: 100,
+      ),
+    );
+    if (listed case Failure(:final error)) return Failure(error);
+    final drafts = listed.dataOrNull!.items;
+    final found =
+        drafts.where((d) => !d.totals.adjusted.syp.isZero).firstOrNull ??
+        drafts.firstOrNull;
+    if (found == null) return const Success(null);
+    // List rows have no lines.
+    return switch (await draft(found.id)) {
+      Success(:final data) => Success(data.isDraft ? data : null),
+      // It ended in between.
+      Failure(:final error) when error.type == ApiErrorType.notFound =>
+        const Success(null),
+      Failure(:final error) => Failure(error),
+    };
+  }
+
+  @override
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request) =>
       _invoice(() => _api.addItem(id, request.toJson()));
 

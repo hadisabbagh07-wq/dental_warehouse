@@ -5,7 +5,6 @@ import 'package:dental_warehouse/core/app.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/core/logic/singleton/singleton.dart';
 import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
-import 'package:dental_warehouse/core/services/sale_draft/sale_draft_cubit.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/invoices_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,7 +14,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
 import '../../../../../helpers/invoices_app.dart';
-import '../../../../../helpers/open_drafts.dart';
 import '../../../../../helpers/print_fakes.dart';
 
 /// Invoices list and invoice details on the Laravel invoices, for each
@@ -159,43 +157,6 @@ void main() {
       setup: (r) => r.failure = const ApiError(ApiErrorType.network),
     );
   });
-
-  for (final (theme, dark) in [('light', false), ('dark', true)]) {
-    testWidgets('open drafts $theme', (tester) async {
-      final reader = await pumpInvoicesApp(tester, dark: dark);
-      final (older, _) = await seedDrafts(reader.inner);
-      await sl<SaleDraftCubit>().switchTo(older);
-      await tester.tap(find.text('المسودات'));
-      await settle(tester);
-      expect(tester.takeException(), isNull);
-      await expectLater(
-        find.byType(App),
-        matchesGoldenFile('open_drafts_$theme.png'),
-      );
-    });
-  }
-
-  testWidgets('open drafts empty', (tester) async {
-    await golden(
-      tester,
-      'open_drafts_empty_light',
-      location: '/invoices/drafts',
-    );
-  });
-
-  for (final (name, type) in [
-    ('offline', ApiErrorType.network),
-    ('error', ApiErrorType.server),
-  ]) {
-    testWidgets('open drafts $name', (tester) async {
-      await golden(
-        tester,
-        'open_drafts_${name}_light',
-        location: '/invoices/drafts',
-        setup: (r) => r.failure = ApiError(type),
-      );
-    });
-  }
 
   // Another worker's partly paid sale, as an Admin sees it.
   testWidgets('details partial admin light', (tester) async {

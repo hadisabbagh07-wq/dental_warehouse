@@ -2504,25 +2504,21 @@
   "@cancelReasonOptional": {
     "description": "Cancel-draft dialog: optional reason field"
   },
-  "draftsTitle": "المسودات",
-  "@draftsTitle": {
-    "description": "Open drafts list: title, and the action on the invoices tab"
+  "openSaleTitle": "لديك فاتورة مفتوحة",
+  "@openSaleTitle": {
+    "description": "New sale: the seller left a sale unfinished"
   },
-  "draftsEmptyTitle": "لا توجد مسودات",
-  "@draftsEmptyTitle": {
-    "description": "Open drafts list: empty"
+  "openSaleMessage": "تابعها حتى تحفظها، أو ألغِها لتبدأ فاتورة جديدة.",
+  "@openSaleMessage": {
+    "description": "New sale: what to do with the unfinished sale"
   },
-  "draftsEmptyMessage": "الفاتورة التي تبدأها ولا تحفظها تبقى هنا حتى تنتهي صلاحيتها.",
-  "@draftsEmptyMessage": {
-    "description": "Open drafts list: what will appear here"
+  "openSaleContinue": "متابعة الفاتورة المفتوحة",
+  "@openSaleContinue": {
+    "description": "New sale: opens the unfinished sale"
   },
-  "draftsLoadError": "تعذّر تحميل المسودات",
-  "@draftsLoadError": {
-    "description": "Open drafts list: error title"
-  },
-  "draftCurrent": "الحالية",
-  "@draftCurrent": {
-    "description": "Open drafts list: the sale open now on this device"
+  "openSaleCancel": "إلغاؤها",
+  "@openSaleCancel": {
+    "description": "New sale: cancels the unfinished sale"
   },
   "priceNotSet": "غير محدد",
   "@priceNotSet": {
