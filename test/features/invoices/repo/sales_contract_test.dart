@@ -789,6 +789,39 @@ void runSalesContract(String name, SalesHarness Function() create) {
         );
       });
 
+      test('a number comes with finalize, without gaps (v17)', () async {
+        final last = await finalInvoice();
+        final cancelled = await draftWith();
+        expect(cancelled.invoiceNumber, 'DRAFT-${cancelled.id}');
+        _ok(await h.sale.cancel(cancelled.id));
+        final next = await finalInvoice();
+        int count(InvoiceModel i) => int.parse(i.invoiceNumber.split('-').last);
+        expect(next.invoiceNumber, startsWith('INV-'));
+        expect(count(next), count(last) + 1);
+      });
+
+      test('a draft is not found by its number (v17)', () async {
+        final draft = await draftWith();
+        expect(
+          _err(await h.reader.byNumber(draft.invoiceNumber)).code,
+          ApiCodes.notFound,
+        );
+      });
+
+      test('everyone lists only their own drafts (v17)', () async {
+        await draftWith();
+        h.signIn(admin);
+        final drafts = _ok(
+          await h.reader.invoices(
+            InvoicesQueryRequest(
+              status: InvoiceStatus.draft,
+              sellerId: worker.id.value,
+            ),
+          ),
+        );
+        expect(drafts.items, isEmpty);
+      });
+
       test("another worker's invoice is 403", () async {
         h.signIn(admin);
         final others = _ok(
