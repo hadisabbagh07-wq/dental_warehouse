@@ -247,7 +247,7 @@ void main() {
       find.byType(App),
       matchesGoldenFile('reprint_copies_light.png'),
     );
-    await tester.tap(find.text('نسخة واحدة'));
+    await tester.tap(find.text('طباعة'));
     await settle(tester);
     expect(tester.takeException(), isNull);
     await expectLater(

@@ -47,10 +47,7 @@ Future<void> _open(
 }
 
 /// "إعادة الطباعة", then how many copies.
-Future<void> _reprint(
-  WidgetTester tester, [
-  String copies = 'نسخة واحدة',
-]) async {
+Future<void> _reprint(WidgetTester tester, [String copies = 'طباعة']) async {
   await _tap(tester, _button('إعادة الطباعة'));
   await _tap(tester, _button(copies));
 }
@@ -76,11 +73,11 @@ void main() {
     });
   }
 
-  testWidgets('"نسختان" prints the same invoice twice, no drawer', (
+  testWidgets('"طباعة نسختين" prints the same invoice twice, no drawer', (
     tester,
   ) async {
     await _open(tester, 502);
-    await _reprint(tester, 'نسختان');
+    await _reprint(tester, 'طباعة نسختين');
     expect(_printer.jobs, hasLength(2));
     for (final job in _printer.jobs.cast<InvoicePrintJob>()) {
       expect(job.invoice.id, 502);
@@ -104,7 +101,7 @@ void main() {
       PrintDone(),
       PrintFailed(PrintFailure.coverOpen),
     ]);
-    await _reprint(tester, 'نسختان');
+    await _reprint(tester, 'طباعة نسختين');
     expect(
       find.text(
         'طُبعت نسخة واحدة فقط. غطاء الطابعة مفتوح. أغلقه ثم أعد المحاولة.',

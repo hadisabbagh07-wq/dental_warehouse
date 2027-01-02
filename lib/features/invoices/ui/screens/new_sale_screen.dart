@@ -116,7 +116,7 @@ class _SaleViewState extends State<_SaleView> {
       await _showReceipt((
         invoice: saved,
         currency: checkout.state.receiptCurrency,
-        copies: checkout.state.printChoice.copies,
+        copies: checkout.state.copies,
         isReprint: false,
       ));
     } else if (checkout.state.error?.code == ApiCodes.draftNotFound) {

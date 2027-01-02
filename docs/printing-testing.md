@@ -46,14 +46,14 @@ nothing may show "الطابعة لا تستجيب", or no error at all.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Sell five things in cash, leave "بيع في المستودع", then "حفظ مدفوعة كاملة وطباعة" | The receipt opens and prints by itself, once. It is about 11 cm long, with the invoice number and no QR code |
+| 1 | Sell five things in cash, then "حفظ وطباعة" | The receipt opens and prints by itself, once. It is about 11 cm long, with the invoice number and no QR code |
 | 2 | "إعادة الطباعة" on that receipt | One more copy |
-| 3 | Sell again, choose "حفظ فقط", then "حفظ مدفوعة كاملة" | Nothing prints until "طباعة" |
-| 4 | Pull the cable out, then "حفظ مدفوعة كاملة وطباعة" | "الفاتورة محفوظة. الطابعة غير موصولة…" Plug it in, then "إعادة المحاولة": it prints, and there is still one invoice in the list |
-| 5 | الفواتير ← any invoice ← "إعادة الطباعة" ← "نسخة واحدة", then again with "نسختان" | The same receipt, once and then twice |
+| 3 | Sell again, with "حفظ فقط" | Nothing prints until "طباعة" |
+| 4 | Pull the cable out, then "حفظ وطباعة" | "الفاتورة محفوظة. الطابعة غير موصولة…" Plug it in, then "إعادة المحاولة": it prints, and there is still one invoice in the list |
+| 5 | الفواتير ← any invoice ← "إعادة الطباعة" ← "طباعة", then again with "طباعة نسختين" | The same receipt, once and then twice |
 | 6 | As an admin, "تسديد دين" on a debt | The payment receipt prints: customer, amount, what is left, no payment method |
 | 7 | With the cash drawer on, repeat rows 1, 2 and 5 | The drawer opens on row 1 only |
-| 8 | Sell in cash, choose "توصيل", then "حفظ مدفوعة وطباعة نسختين" | Two identical receipts, each cut. The drawer opens once |
+| 8 | Sell in cash, with "حفظ وطباعة نسختين" | Two identical receipts, each cut. The drawer opens once |
 | 9 | The same, but open the cover as soon as the first receipt is cut | "الفاتورة محفوظة. طُبعت نسخة واحدة فقط…" with "طباعة النسخة الثانية". Close the cover and tap it: one receipt, and one invoice in the list |
 
 ## 4. Is the small text readable?

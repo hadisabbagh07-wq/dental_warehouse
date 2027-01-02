@@ -35,7 +35,7 @@ final class ReceiptBranding {
   static const shop = ReceiptBranding(
     name: 'ساحلي للخدمات الطبية',
     showMark: true,
-    tagline: 'تجهيزات طبية ولوازم أطباء أسنان ومخابر',
+    tagline: 'تجهيزات طبية',
     phone: '0982629908',
     registrations: ['الرقم الضريبي 104010572377', 'سجل تجاري 88913'],
     address: 'دمشق - جرمانا - بلدية قديمة - خلف المحكمة',

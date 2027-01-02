@@ -797,19 +797,6 @@
   "@customerRequiredForDebt": {
     "description": "Sale payment / receipt: Choose a customer to carry the debt."
   },
-  "confirmCreditSale": "{copies, plural, =0{حفظ كدين} =2{حفظ كدين وطباعة نسختين} other{حفظ كدين وطباعة}}",
-  "@confirmCreditSale": {
-    "placeholders": {
-      "copies": {
-        "type": "int"
-      }
-    },
-    "description": "Sale payment / receipt: Save as credit and print"
-  },
-  "confirmPartialSale": "حفظ بدفعة جزئية وطباعة",
-  "@confirmPartialSale": {
-    "description": "Sale payment / receipt: Save with part payment and print"
-  },
   "lineNowOutOfStock": "الكمية أكثر من المتوفر الآن",
   "@lineNowOutOfStock": {
     "description": "Sale payment / receipt: More than is in stock now"
@@ -939,29 +926,13 @@
   "@reprintReceipt": {
     "description": "Invoice details and receipt: print the receipt again"
   },
+  "saveAndPrintTwo": "حفظ وطباعة نسختين",
+  "@saveAndPrintTwo": {
+    "description": "Sale payment: save the invoice and print two copies"
+  },
   "saveOnly": "حفظ فقط",
   "@saveOnly": {
     "description": "Sale payment: save the invoice without printing it"
-  },
-  "printChoiceWarehouse": "بيع في المستودع",
-  "@printChoiceWarehouse": {
-    "description": "Sale payment: print one copy"
-  },
-  "printChoiceDelivery": "توصيل",
-  "@printChoiceDelivery": {
-    "description": "Sale payment: print two copies, one goes with the goods"
-  },
-  "copiesNone": "بدون طباعة",
-  "@copiesNone": {
-    "description": "Sale payment: nothing prints"
-  },
-  "copiesOne": "نسخة واحدة",
-  "@copiesOne": {
-    "description": "One copy of the receipt"
-  },
-  "copiesTwo": "نسختان",
-  "@copiesTwo": {
-    "description": "Two copies of the receipt"
   },
   "printedOneCopyOnly": "طُبعت نسخة واحدة فقط. {reason}",
   "@printedOneCopyOnly": {
@@ -1522,15 +1493,6 @@
   "dueDateClear": "إزالة التاريخ",
   "@dueDateClear": {
     "description": "Finalize: clears the due date"
-  },
-  "confirmFullSale": "{copies, plural, =0{حفظ مدفوعة كاملة} =2{حفظ مدفوعة وطباعة نسختين} other{حفظ مدفوعة كاملة وطباعة}}",
-  "@confirmFullSale": {
-    "placeholders": {
-      "copies": {
-        "type": "int"
-      }
-    },
-    "description": "Finalize button, full payment"
   },
   "receiptBeforeDiscount": "قبل الخصم {amount}",
   "@receiptBeforeDiscount": {

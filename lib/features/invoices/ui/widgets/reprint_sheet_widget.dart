@@ -22,14 +22,14 @@ class ReprintSheetWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
-            label: l10n.copiesOne,
+            label: l10n.printReceipt(1),
             icon: Icons.print_outlined,
             expand: true,
             onPressed: () => Navigator.pop(context, 1),
           ),
           const SizedBox(height: KSpacing.s8),
           AppButton(
-            label: l10n.copiesTwo,
+            label: l10n.printReceipt(2),
             icon: Icons.print_outlined,
             variant: AppButtonVariant.secondary,
             expand: true,

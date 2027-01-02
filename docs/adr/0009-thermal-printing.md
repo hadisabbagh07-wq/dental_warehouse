@@ -69,9 +69,8 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
 12. **Short receipts** (Saleh, 2027-01-02): no QR code, a return uses the
    printed invoice number. Receipts have their own text and spacing
    (`KReceipt`), about 15% smaller than the app's.
-13. **Copies** (Saleh, 2027-01-02): a sale prints one copy ("بيع في المستودع",
-   the default), two ("توصيل") or none ("حفظ فقط"); a reprint asks for one or
-   two. Two copies are two jobs of the same image, one after the other; only
+13. **Copies** (Saleh, 2027-01-02): a sale prints one copy ("حفظ وطباعة"), two
+   ("حفظ وطباعة نسختين") or none ("حفظ فقط"); a reprint asks for one or two. Two copies are two jobs of the same image, one after the other; only
    the first may open the drawer. When the second fails, only that one is
    printed again. The sale is finalized once, before any printing.
 
