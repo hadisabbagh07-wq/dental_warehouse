@@ -8,25 +8,15 @@ import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_page_widge
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Why a receipt opened.
-enum ReceiptReason {
-  /// "حفظ وطباعة": prints by itself.
-  savedAndPrint,
-
-  /// "حفظ فقط": prints when asked.
-  savedOnly,
-
-  /// "إعادة الطباعة" from the invoice: prints by itself, and never opens
-  /// the cash drawer.
-  reprint,
-}
-
 /// What opens the receipt: the final invoice, the currency its amounts
-/// print in, and why.
+/// print in, how many copies print by themselves (0 after "حفظ فقط"), and
+/// whether it is "إعادة الطباعة" from the invoice, which never opens the
+/// cash drawer.
 typedef SaleReceipt = ({
   InvoiceModel invoice,
   Currency currency,
-  ReceiptReason reason,
+  int copies,
+  bool isReprint,
 });
 
 /// The receipt of an invoice, right after the sale or again later.
@@ -46,18 +36,17 @@ class ReceiptScreen extends StatelessWidget {
     if (r == null) {
       return ReceiptMissingWidget(title: l10n.receiptTitle, onDone: done);
     }
-    final isReprint = r.reason == ReceiptReason.reprint;
     return ReceiptPageWidget(
       title: l10n.receiptTitle,
       job: InvoicePrintJob(
         invoice: r.invoice,
         currency: r.currency,
-        isReprint: isReprint,
+        isReprint: r.isReprint,
       ),
-      printNow: r.reason != ReceiptReason.savedOnly,
-      failedText: isReprint ? null : l10n.printFailedInvoiceSaved,
+      copies: r.copies,
+      failedText: r.isReprint ? null : l10n.printFailedInvoiceSaved,
       onDone: done,
-      onNewInvoice: isReprint
+      onNewInvoice: r.isReprint
           ? null
           : () => context.pushReplacementNamed(Routes.newSaleName),
     );

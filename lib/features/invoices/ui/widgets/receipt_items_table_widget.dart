@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/constants/design/k_receipt.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/logic/business/stock/unit_words.dart';
@@ -28,18 +28,18 @@ class ReceiptItemsTableWidget extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     const formatter = MoneyFormatter();
-    final text = context.typo.label.copyWith(
+    final text = KReceipt.small.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final head = context.typo.label.copyWith(
+    final head = KReceipt.small.copyWith(
       color: colors.surface,
       fontWeight: FontWeight.w700,
     );
 
     Widget cell(Widget child) => Padding(
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: KSpacing.s4,
-        vertical: KSpacing.s4,
+        horizontal: KReceipt.gap,
+        vertical: KReceipt.cell,
       ),
       child: child,
     );

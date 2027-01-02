@@ -797,14 +797,6 @@
   "@customerRequiredForDebt": {
     "description": "Sale payment / receipt: Choose a customer to carry the debt."
   },
-  "confirmCreditSale": "حفظ كدين وطباعة",
-  "@confirmCreditSale": {
-    "description": "Sale payment / receipt: Save as credit and print"
-  },
-  "confirmPartialSale": "حفظ بدفعة جزئية وطباعة",
-  "@confirmPartialSale": {
-    "description": "Sale payment / receipt: Save with part payment and print"
-  },
   "lineNowOutOfStock": "الكمية أكثر من المتوفر الآن",
   "@lineNowOutOfStock": {
     "description": "Sale payment / receipt: More than is in stock now"
@@ -921,17 +913,39 @@
   "@receiptTestMessage": {
     "description": "Printer test page: what to look for"
   },
-  "printReceipt": "طباعة",
+  "printReceipt": "{copies, plural, =2{طباعة نسختين} other{طباعة}}",
   "@printReceipt": {
+    "placeholders": {
+      "copies": {
+        "type": "int"
+      }
+    },
     "description": "Sale payment / receipt: Print"
   },
   "reprintReceipt": "إعادة الطباعة",
   "@reprintReceipt": {
     "description": "Invoice details and receipt: print the receipt again"
   },
+  "saveAndPrintTwo": "حفظ وطباعة نسختين",
+  "@saveAndPrintTwo": {
+    "description": "Sale payment: save the invoice and print two copies"
+  },
   "saveOnly": "حفظ فقط",
   "@saveOnly": {
     "description": "Sale payment: save the invoice without printing it"
+  },
+  "printedOneCopyOnly": "طُبعت نسخة واحدة فقط. {reason}",
+  "@printedOneCopyOnly": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: the second of two copies failed, and why"
+  },
+  "printSecondCopy": "طباعة النسخة الثانية",
+  "@printSecondCopy": {
+    "description": "Receipt: print the second copy, which failed"
   },
   "receiptSent": "أُرسل الإيصال إلى الطابعة",
   "@receiptSent": {
@@ -1479,10 +1493,6 @@
   "dueDateClear": "إزالة التاريخ",
   "@dueDateClear": {
     "description": "Finalize: clears the due date"
-  },
-  "confirmFullSale": "حفظ مدفوعة كاملة وطباعة",
-  "@confirmFullSale": {
-    "description": "Finalize button, full payment"
   },
   "receiptBeforeDiscount": "قبل الخصم {amount}",
   "@receiptBeforeDiscount": {

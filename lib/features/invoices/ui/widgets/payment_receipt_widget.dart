@@ -1,8 +1,7 @@
-import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/constants/design/k_receipt.dart';
 import 'package:dental_warehouse/core/constants/design/receipt_branding.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
-import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/receipt_parts_widget.dart';
@@ -66,14 +65,14 @@ class PaymentReceiptWidget extends StatelessWidget {
         ),
         if (message != null)
           Padding(
-            padding: const EdgeInsetsDirectional.only(top: KSpacing.s8),
+            padding: const EdgeInsetsDirectional.only(top: KReceipt.gap),
             child: Text(
               message,
               textAlign: TextAlign.center,
-              style: context.typo.bodyStrong,
+              style: KReceipt.strong,
             ),
           ),
-        ReceiptFooter(branding: branding, qrData: number),
+        ReceiptFooter(branding: branding),
       ],
     );
   }

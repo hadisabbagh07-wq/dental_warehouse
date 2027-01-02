@@ -155,6 +155,9 @@ final class FakeSalesRepo
   /// The reason each draft was cancelled with, for the tests.
   final cancelReasons = <int, String?>{};
 
+  /// How often [finalize] was sent, for tests: a print never sends it.
+  int finalizeCalls = 0;
+
   bool get _isAdmin => _user()?.role != Role.worker;
 
   /// The invoice, or why the user can't have it.
@@ -595,49 +598,51 @@ final class FakeSalesRepo
   });
 
   @override
-  Future<ApiResult<InvoiceModel>> finalize(int id, FinalizeRequest request) =>
-      _onDraft(id, (draft) {
-        if (draft.items.isEmpty) {
-          return Failure(
-            _invalid(
-              'items',
-              'أضف منتجاً واحداً على الأقل.',
-              code: ApiCodes.invoiceEmpty,
-            ),
-          );
-        }
-        if (request.paymentMode != PaymentMode.full && draft.customer == null) {
-          return Failure(
-            _invalid(
-              'customer_id',
-              'البيع بالدين يحتاج زبوناً.',
-              code: ApiCodes.customerRequired,
-            ),
-          );
-        }
-        final paid = switch (request.paymentMode) {
-          PaymentMode.full => draft.adjustedTotal,
-          PaymentMode.debt => _zero,
-        };
-        draft
-          ..status = InvoiceStatus.finalized
-          ..sequence = _nextNumber++
-          ..finalizedAt = _now()
-          ..dueDate = request.dueDate
-          ..paid = paid;
-        if (!paid.usd.isZero) {
-          draft.payments.add(
-            _PaymentEntry(
-              id: _nextPayment++,
-              amount: paid,
-              currency: request.paymentCurrency,
-              method: request.paymentMethod,
-              paidAt: _now(),
-            ),
-          );
-        }
-        return Success(draft);
-      });
+  Future<ApiResult<InvoiceModel>> finalize(int id, FinalizeRequest request) {
+    finalizeCalls++;
+    return _onDraft(id, (draft) {
+      if (draft.items.isEmpty) {
+        return Failure(
+          _invalid(
+            'items',
+            'أضف منتجاً واحداً على الأقل.',
+            code: ApiCodes.invoiceEmpty,
+          ),
+        );
+      }
+      if (request.paymentMode != PaymentMode.full && draft.customer == null) {
+        return Failure(
+          _invalid(
+            'customer_id',
+            'البيع بالدين يحتاج زبوناً.',
+            code: ApiCodes.customerRequired,
+          ),
+        );
+      }
+      final paid = switch (request.paymentMode) {
+        PaymentMode.full => draft.adjustedTotal,
+        PaymentMode.debt => _zero,
+      };
+      draft
+        ..status = InvoiceStatus.finalized
+        ..sequence = _nextNumber++
+        ..finalizedAt = _now()
+        ..dueDate = request.dueDate
+        ..paid = paid;
+      if (!paid.usd.isZero) {
+        draft.payments.add(
+          _PaymentEntry(
+            id: _nextPayment++,
+            amount: paid,
+            currency: request.paymentCurrency,
+            method: request.paymentMethod,
+            paidAt: _now(),
+          ),
+        );
+      }
+      return Success(draft);
+    });
+  }
 
   @override
   Future<ApiResult<InvoiceModel>> cancel(int id, {String? reason}) =>

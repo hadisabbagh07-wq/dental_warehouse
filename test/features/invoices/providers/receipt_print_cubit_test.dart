@@ -29,6 +29,8 @@ void main() {
       store.save(const PrinterSettings(usb: counterPrinter));
 
   ReceiptPrintCubit build() => ReceiptPrintCubit(store, printer, pdf, sale);
+  ReceiptPrintCubit buildTwo() =>
+      ReceiptPrintCubit(store, printer, pdf, sale, copies: 2);
 
   test('knows whether this device has a printer', () async {
     expect(build().state.printerSet, isFalse);
@@ -110,6 +112,117 @@ void main() {
       await cubit.close();
       printer.gate!.complete();
       await expectLater(printing, completes);
+    });
+  });
+
+  group('two copies', () {
+    const printing = ReceiptPrintState(
+      printerSet: true,
+      copies: 2,
+      printing: true,
+    );
+    const secondLeft = ReceiptPrintState(
+      printerSet: true,
+      secondCopyLeft: true,
+      printed: noPaper,
+    );
+
+    blocTest<ReceiptPrintCubit, ReceiptPrintState>(
+      'print one after the other; only the first opens the drawer',
+      setUp: connect,
+      build: buildTwo,
+      act: (cubit) => cubit.print(),
+      expect: () => const [
+        printing,
+        ReceiptPrintState(printerSet: true, printed: PrintDone()),
+      ],
+      verify: (_) =>
+          expect(printer.jobs.map((j) => j.tookCash), [isTrue, isFalse]),
+    );
+
+    test('the second waits until the first is done', () async {
+      await connect();
+      final cubit = buildTwo();
+      addTearDown(cubit.close);
+      printer.gate = Completer();
+      final done = cubit.print();
+      await Future<void>.delayed(Duration.zero);
+      expect(printer.jobs, hasLength(1));
+      printer.gate!.complete();
+      await done;
+      expect(printer.jobs, hasLength(2));
+    });
+
+    blocTest<ReceiptPrintCubit, ReceiptPrintState>(
+      'the first fails: the second is not tried, and a retry prints both',
+      setUp: () async {
+        await connect();
+        printer.next.add(noPaper);
+      },
+      build: buildTwo,
+      act: (cubit) async {
+        await cubit.print();
+        expect(printer.jobs, hasLength(1));
+        await cubit.print();
+      },
+      expect: () => const [
+        printing,
+        ReceiptPrintState(printerSet: true, copies: 2, printed: noPaper),
+        printing,
+        ReceiptPrintState(printerSet: true, printed: PrintDone()),
+      ],
+      verify: (_) => expect(printer.jobs.map((j) => j.tookCash), [
+        isTrue,
+        isTrue,
+        isFalse,
+      ]),
+    );
+
+    blocTest<ReceiptPrintCubit, ReceiptPrintState>(
+      'the second fails, twice: only the second is printed again',
+      setUp: () async {
+        await connect();
+        printer.next.addAll(const [PrintDone(), noPaper, noPaper]);
+      },
+      build: buildTwo,
+      act: (cubit) async {
+        await cubit.print();
+        await cubit.print();
+        await cubit.print();
+      },
+      expect: () => const [
+        printing,
+        secondLeft,
+        ReceiptPrintState(
+          printerSet: true,
+          secondCopyLeft: true,
+          printing: true,
+        ),
+        secondLeft,
+        ReceiptPrintState(
+          printerSet: true,
+          secondCopyLeft: true,
+          printing: true,
+        ),
+        ReceiptPrintState(printerSet: true, printed: PrintDone()),
+      ],
+      verify: (_) => expect(printer.jobs.map((j) => j.tookCash), [
+        isTrue,
+        isFalse,
+        isFalse,
+        isFalse,
+      ]),
+    );
+
+    test('leaving after the first still prints the second', () async {
+      await connect();
+      final cubit = buildTwo();
+      printer.gate = Completer();
+      final printing = cubit.print();
+      await cubit.close();
+      printer.gate!.complete();
+      await printing;
+      expect(printer.jobs, hasLength(2));
     });
   });
 

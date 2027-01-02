@@ -56,7 +56,8 @@ class ReceiptActionsWidget extends StatelessWidget {
             if (state.printerSet)
               AppButton(
                 label: switch (state.printed) {
-                  null => l10n.printReceipt,
+                  _ when state.secondCopyLeft => l10n.printSecondCopy,
+                  null => l10n.printReceipt(state.copies),
                   PrintFailed() => l10n.retry,
                   PrintDone() => l10n.reprintReceipt,
                 },

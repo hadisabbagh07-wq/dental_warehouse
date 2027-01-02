@@ -38,9 +38,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Products tab: search, main-category chips, filter sheet (subcategory,
-/// manufacturer, low stock), SYP/USD toggle and the catalog list. Each
-/// card shows the prices of the product's price group; never a cost.
+/// Products tab: search, main-category chips with the chosen one's
+/// subcategories under them, filter sheet (category, manufacturer, low
+/// stock), SYP/USD toggle and the catalog list. Each card shows the prices
+/// of the product's price group; never a cost.
 class ProductsScreen extends StatelessWidget {
   const new({super.key, this.onOpen});
 
@@ -212,6 +213,8 @@ class _CatalogViewState extends State<_CatalogView> {
       CatalogFiltersSuccess(:final options) => options,
       _ => null,
     };
+    final subcategories =
+        options?.subcategoriesOf(query.mainCategoryId) ?? const [];
 
     final canAdd =
         context.watch<SessionCubit>().state.user?.can(Permission.addProduct) ??
@@ -272,6 +275,16 @@ class _CatalogViewState extends State<_CatalogView> {
               selected: query.mainCategoryId,
               onSelected: (id) => unawaited(_cubit.selectCategory(id)),
             ),
+            if (subcategories.isNotEmpty) ...[
+              const SizedBox(height: KSpacing.s8),
+              CategoryChipsBarWidget(
+                // Another main category starts its row from "الكل".
+                key: ValueKey(query.mainCategoryId),
+                categories: subcategories,
+                selected: query.subcategoryId,
+                onSelected: (id) => unawaited(_cubit.selectSubcategory(id)),
+              ),
+            ],
             const SizedBox(height: KSpacing.s12),
           ],
           Expanded(

@@ -257,6 +257,22 @@ void main() {
     );
   });
 
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('a subcategory in the second chips row $theme', (tester) async {
+      await golden(
+        tester,
+        'catalog_subcategory_$theme',
+        dark: dark,
+        act: () async {
+          await tester.tap(find.text('صيدلية'));
+          await settle(tester);
+          await tester.tap(find.text('مضادات حيوية'));
+          await settle(tester);
+        },
+      );
+    });
+  }
+
   testWidgets('loading', (tester) async {
     final gate = Completer<void>();
     addTearDown(gate.complete);

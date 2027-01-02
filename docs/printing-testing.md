@@ -29,7 +29,7 @@ Counter phone: Xiaomi Redmi Note 11 Pro, Android 13, MIUI 14.0.3.
 |---|---|---|
 | 1 | Install the app and sign in. Turn the printer on and plug it in | Android asks to open the app for the printer. Tick "always", then OK |
 | 2 | الإعدادات ← الطابعة | The printer is listed as "موصولة". Tap it |
-| 3 | "طباعة صفحة تجربة" | Clear Arabic, joined letters, straight borders, 188,500 ل.س, one cut at the end. The QR code scans |
+| 3 | "طباعة صفحة تجربة" | Clear Arabic, joined letters, straight borders, 188,500, one cut at the end. The smallest text (tagline, tax number, address, amount in words) reads easily at arm's length |
 | 4 | Look at both edges of the paper | Nothing is cut off. If it is, try "58 مم" and note it |
 | 5 | Pull the cable out, then print | "الطابعة غير موصولة" with "إعادة المحاولة" |
 | 6 | Plug it in again, then "إعادة المحاولة" | It prints. Note whether Android asked again |
@@ -46,13 +46,23 @@ nothing may show "الطابعة لا تستجيب", or no error at all.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Sell something in cash, then "حفظ مدفوعة كاملة وطباعة" | The receipt opens and prints by itself, once |
-| 2 | "إعادة الطباعة" on that receipt | A second copy |
-| 3 | Sell again with "حفظ فقط" | Nothing prints until "طباعة" |
+| 1 | Sell five things in cash, then "حفظ وطباعة" | The receipt opens and prints by itself, once. It is about 11 cm long, with the invoice number and no QR code |
+| 2 | "إعادة الطباعة" on that receipt | One more copy |
+| 3 | Sell again, with "حفظ فقط" | Nothing prints until "طباعة" |
 | 4 | Pull the cable out, then "حفظ وطباعة" | "الفاتورة محفوظة. الطابعة غير موصولة…" Plug it in, then "إعادة المحاولة": it prints, and there is still one invoice in the list |
-| 5 | الفواتير ← any invoice ← "إعادة الطباعة" | The same receipt |
+| 5 | الفواتير ← any invoice ← "إعادة الطباعة" ← "طباعة", then again with "طباعة نسختين" | The same receipt, once and then twice |
 | 6 | As an admin, "تسديد دين" on a debt | The payment receipt prints: customer, amount, what is left, no payment method |
 | 7 | With the cash drawer on, repeat rows 1, 2 and 5 | The drawer opens on row 1 only |
+| 8 | Sell in cash, with "حفظ وطباعة نسختين" | Two identical receipts, each cut. The drawer opens once |
+| 9 | The same, but open the cover as soon as the first receipt is cut | "الفاتورة محفوظة. طُبعت نسخة واحدة فقط…" with "طباعة النسخة الثانية". Close the cover and tap it: one receipt, and one invoice in the list |
+
+## 4. Is the small text readable?
+
+Receipt text is about 15% smaller than before. The smallest (the address, the
+table, the amount in words) is 12 points: letters up to 2.7 mm on an 80 mm
+roll and 2.25 mm on 58 mm. Print a sale with long product names and a return,
+and read them where receipts are used. If a word is hard to read, the sizes are
+in one file: `lib/core/constants/design/k_receipt.dart`.
 
 ## If something is wrong
 

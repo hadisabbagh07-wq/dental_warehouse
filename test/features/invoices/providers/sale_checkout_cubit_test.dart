@@ -35,6 +35,7 @@ void main() {
     expect(saved.isDraft, isFalse);
     expect(saved.id, sale.id);
     expect(saved.payment.due.syp.isZero, isTrue);
+    expect(saved.payments.single.method, PaymentMethod.cash);
     expect(cubit.state.saving, isFalse);
   });
 
@@ -61,11 +62,10 @@ void main() {
     expect(saved.payment.dueDate, isNull);
   });
 
-  test('debt in USD with a due date; the method is sent', () async {
+  test('debt in USD with a due date', () async {
     final sale = await draft(customer: 2);
     final cubit = SaleCheckoutCubit(server, currency: MoneyCurrency.usd)
       ..setMode(PaymentMode.debt)
-      ..setMethod(PaymentMethod.bankTransfer)
       ..setDueDate(DateTime(2027, 1, 15));
     await cubit.save(sale);
     final saved = cubit.state.saved!;
@@ -83,6 +83,18 @@ void main() {
       ..setCurrency(MoneyCurrency.syp)
       ..setMode(PaymentMode.debt);
     expect(cubit.state.receiptCurrency, Currency.usd);
+  });
+
+  test('remembers how many copies to print, one unless told', () async {
+    final sale = await draft();
+    final one = SaleCheckoutCubit(server);
+    await one.save(sale);
+    expect(one.state.copies, 1);
+    final other = await draft();
+    final two = SaleCheckoutCubit(server);
+    await two.save(other, copies: 2);
+    expect(two.state.copies, 2);
+    expect(two.state.saved, isNotNull);
   });
 
   test('a refused finalize keeps the sheet open with the error', () async {

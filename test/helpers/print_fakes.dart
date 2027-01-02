@@ -18,10 +18,11 @@ const counterPrinter = UsbPrinterId(
   name: 'USB Printing Support',
 );
 
-/// Prints nothing and remembers what it was asked. Answers [result]; while
-/// [gate] is set, every print waits for it.
+/// Prints nothing and remembers what it was asked. Answers [next] one by
+/// one, then [result]; while [gate] is set, every print waits for it.
 final class FakePrinter implements InvoicePrinter {
   final List<PrintJob> jobs = [];
+  final List<PrintResult> next = [];
   PrintResult result = const PrintDone();
   Completer<void>? gate;
 
@@ -29,7 +30,7 @@ final class FakePrinter implements InvoicePrinter {
   Future<PrintResult> print(PrintJob job) async {
     jobs.add(job);
     if (gate case final g?) await g.future;
-    return result;
+    return next.isEmpty ? result : next.removeAt(0);
   }
 }
 

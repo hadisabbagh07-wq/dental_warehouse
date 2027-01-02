@@ -35,10 +35,15 @@ class CatalogCubit extends Cubit<CatalogState> {
   }
 
   /// The chips row: one main category, or all with null ("الكل"). A
-  /// subcategory chosen in the sheet is dropped.
+  /// chosen subcategory is dropped.
   Future<void> selectCategory(int? mainId) => _search(
     state.query.copyWith(mainCategoryId: mainId, subcategoryId: null, page: 1),
   );
+
+  /// The second chips row: one subcategory of the chosen main category, or
+  /// all of them with null ("الكل").
+  Future<void> selectSubcategory(int? id) =>
+      _search(state.query.copyWith(subcategoryId: id, page: 1));
 
   /// The filter sheet's result: its filters replace the current ones; the
   /// search text stays.

@@ -24,10 +24,10 @@ import 'package:dental_warehouse/features/invoices/providers/invoice_details/inv
 import 'package:dental_warehouse/features/invoices/providers/invoice_details/invoice_details_state.dart';
 import 'package:dental_warehouse/features/invoices/providers/payment_status/payment_status_state.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/payment_receipt_screen.dart';
-import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_amounts_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_badges_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/invoice_lines_card_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/reprint_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/return_pending_card_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/return_settled_card_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -186,19 +186,24 @@ class _Details extends StatelessWidget {
     if (changed ?? false) unawaited(cubit.refresh());
   }
 
-  /// Opens the receipt of [invoice], which prints again.
-  static void _reprint(BuildContext context, InvoiceModel invoice) {
+  /// Asks for one or two copies, then opens the receipt of [invoice],
+  /// which prints them.
+  static Future<void> _reprint(
+    BuildContext context,
+    InvoiceModel invoice,
+  ) async {
+    final copies = await showReprintSheet(context);
+    if (copies == null || !context.mounted) return;
     final receipt = (
       invoice: invoice,
       currency: invoice.receiptCurrency,
-      reason: ReceiptReason.reprint,
+      copies: copies,
+      isReprint: true,
     );
-    unawaited(
-      context.pushNamed<Object?>(
-        Routes.saleReceiptName,
-        pathParameters: {'id': '${invoice.id}'},
-        extra: receipt,
-      ),
+    await context.pushNamed<Object?>(
+      Routes.saleReceiptName,
+      pathParameters: {'id': '${invoice.id}'},
+      extra: receipt,
     );
   }
 
@@ -237,7 +242,7 @@ class _Details extends StatelessWidget {
             icon: Icons.print_outlined,
             variant: AppButtonVariant.secondary,
             expand: true,
-            onPressed: () => _reprint(context, i),
+            onPressed: () => unawaited(_reprint(context, i)),
           )
         : null;
 

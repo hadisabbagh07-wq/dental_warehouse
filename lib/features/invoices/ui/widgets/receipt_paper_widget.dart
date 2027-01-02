@@ -1,4 +1,5 @@
 import 'package:dental_warehouse/core/constants/design/k_radii.dart';
+import 'package:dental_warehouse/core/constants/design/k_receipt.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
 import 'package:dental_warehouse/core/theme/theme.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
@@ -22,7 +23,10 @@ class ReceiptPaperWidget extends StatelessWidget {
     child: Builder(
       builder: (context) => Container(
         width: framed ? KSpacing.receiptWidth : null,
-        padding: const EdgeInsetsDirectional.all(KSpacing.s8),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: KReceipt.side,
+          vertical: KReceipt.gap,
+        ),
         decoration: BoxDecoration(
           color: context.colors.surface,
           borderRadius: framed ? KRadii.cardAll : null,
@@ -34,7 +38,10 @@ class ReceiptPaperWidget extends StatelessWidget {
                 border: Border.all(color: context.colors.border),
               )
             : null,
-        child: DefaultTextStyle(style: context.typo.body, child: child),
+        child: DefaultTextStyle(
+          style: KReceipt.body.copyWith(color: context.colors.ink),
+          child: child,
+        ),
       ),
     ),
   );
