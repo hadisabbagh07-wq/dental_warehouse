@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:dental_warehouse/core/components/app_button.dart';
+import 'package:dental_warehouse/core/components/choice_chips.dart';
 import 'package:dental_warehouse/core/components/loading_skeleton.dart';
 import 'package:dental_warehouse/core/components/product_card.dart';
 import 'package:dental_warehouse/core/components/scan_button.dart';
 import 'package:dental_warehouse/core/components/status_banner.dart';
+import 'package:dental_warehouse/core/data/models/category_tree_model.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
 import 'package:dental_warehouse/core/services/currency/currency_cubit.dart';
 import 'package:dental_warehouse/features/products/ui/widgets/catalog_filter_sheet_widget.dart';
+import 'package:dental_warehouse/features/products/ui/widgets/category_chips_bar_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -139,6 +142,78 @@ void main() {
     expect(repo.queries.last.categoryId, isNull);
   });
 
+  final rows = find.byType(CategoryChipsBarWidget);
+
+  Finder chip(Finder row, String label) => find.descendant(
+    of: row,
+    matching: find.widgetWithText(SelectChip, label),
+  );
+
+  bool chosen(WidgetTester tester, Finder row, String label) =>
+      tester.widget<SelectChip>(chip(row, label)).selected;
+
+  testWidgets('a main category shows its subcategories in a second row', (
+    tester,
+  ) async {
+    final repo = await pumpCatalogApp(tester);
+    expect(rows, findsOneWidget, reason: '"الكل" has no subcategories');
+
+    await tester.tap(chip(rows, 'صيدلية'));
+    await settle(tester);
+    expect(rows, findsNWidgets(2));
+    expect(chosen(tester, rows.last, 'الكل'), isTrue);
+
+    await tester.tap(chip(rows.last, 'مضادات حيوية'));
+    await settle(tester);
+    expect(repo.queries.last.categoryId, 202);
+    expect(chosen(tester, rows.first, 'صيدلية'), isTrue);
+    expect(chosen(tester, rows.last, 'مضادات حيوية'), isTrue);
+    expect(chosen(tester, rows.last, 'الكل'), isFalse);
+    await tester.expectAccessible();
+
+    await tester.drag(rows.last, const Offset(-600, 0));
+    await settle(tester);
+    await tester.tap(chip(rows.last, 'الكل'));
+    await settle(tester);
+    expect(repo.queries.last.categoryId, 200);
+
+    await tester.tap(chip(rows.first, 'الكل'));
+    await settle(tester);
+    expect(rows, findsOneWidget);
+    expect(repo.queries.last.categoryId, isNull);
+  });
+
+  testWidgets('another main category starts its row at "الكل"', (tester) async {
+    final repo = await pumpCatalogApp(tester);
+    await tester.tap(chip(rows, 'مستلزمات طب الأسنان'));
+    await settle(tester);
+    await tester.drag(rows.last, const Offset(600, 0));
+    await settle(tester);
+    await tester.tap(chip(rows.last, 'أجهزة صغيرة'));
+    await settle(tester);
+    expect(repo.queries.last.categoryId, 8);
+
+    await tester.tap(chip(rows.first, 'صيدلية'));
+    await settle(tester);
+    expect(repo.queries.last.categoryId, 200);
+    expect(chosen(tester, rows.last, 'الكل'), isTrue);
+    expect(chip(rows.last, 'الكل').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('no second row for a main category without subcategories', (
+    tester,
+  ) async {
+    await pumpCatalogApp(
+      tester,
+      setup: (r) => r.tree = const [
+        CategoryTreeModel(id: 200, name: 'مختبرات', type: .category),
+      ],
+    );
+    await tester.tap(chip(rows, 'مختبرات'));
+    await settle(tester);
+    expect(chosen(tester, rows, 'مختبرات'), isTrue);
+  });
+
   Future<void> tapInSheet(WidgetTester tester, String label) async {
     final target = find.descendant(
       of: find.byType(CatalogFilterSheetWidget),
@@ -174,6 +249,33 @@ void main() {
     expect(repo.queries.last.manufacturer, 'Hayat Pharma');
     expect(find.text('2'), findsOneWidget, reason: 'badge');
     expect(find.bySemanticsLabel(RegExp('2 فلاتر مفعّلة')), findsOneWidget);
+  });
+
+  testWidgets('the filter sheet and the chip rows show the same choice', (
+    tester,
+  ) async {
+    await pumpCatalogApp(tester);
+    await tester.tap(chip(rows, 'صيدلية'));
+    await settle(tester);
+    await tester.tap(chip(rows.last, 'مضادات حيوية'));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('الفلاتر'));
+    await settle(tester);
+    final sheet = find.byType(CatalogFilterSheetWidget);
+    expect(chosen(tester, sheet, 'صيدلية'), isTrue);
+    expect(chosen(tester, sheet, 'مضادات حيوية'), isTrue);
+
+    await tapInSheet(tester, 'عناية بالفم');
+    await tester.tap(find.textContaining(RegExp('^عرض')));
+    await settle(tester);
+    expect(chosen(tester, rows.last, 'عناية بالفم'), isTrue);
+    expect(chosen(tester, rows.last, 'مضادات حيوية'), isFalse);
+    expect(
+      chip(rows.last, 'عناية بالفم').hitTestable(),
+      findsOneWidget,
+      reason: 'the row scrolls to the choice made in the sheet',
+    );
   });
 
   testWidgets('low stock includes products that are out', (tester) async {

@@ -40,6 +40,9 @@ final class ScriptedCatalogRepo implements CatalogReader {
   /// [byCode] answer them with no stock.
   final Set<int> soldOut = {};
 
+  /// The category tree, when not the fake catalog's.
+  List<CategoryTreeModel>? tree;
+
   /// Products each page says it could not read.
   int unreadable = 0;
 
@@ -113,8 +116,12 @@ final class ScriptedCatalogRepo implements CatalogReader {
       _run(() async => _withStock(await inner.byCode(code)));
 
   @override
-  Future<ApiResult<List<CategoryTreeModel>>> categories() =>
-      _run(inner.categories);
+  Future<ApiResult<List<CategoryTreeModel>>> categories() => _run(
+    () async => switch (tree) {
+      final tree? => Success(tree),
+      null => await inner.categories(),
+    },
+  );
 
   @override
   Future<List<String>> manufacturers() => inner.manufacturers();
