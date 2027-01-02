@@ -5,6 +5,7 @@ import 'package:dental_warehouse/core/logic/network/api_result.dart';
 import 'package:dental_warehouse/features/products/data/models/product_hits_model.dart';
 import 'package:dental_warehouse/features/products/data/requests/products_query_request.dart';
 import 'package:dental_warehouse/features/products/repo/catalog_repo_impl.dart';
+import 'package:dental_warehouse/features/products/repo/fake_catalog.dart';
 import 'package:dental_warehouse/features/products/repo/products_cache.dart';
 import 'package:dental_warehouse/features/products/web_services/catalog_web_services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -244,7 +245,14 @@ void main() {
       ApiErrorType.network,
       reason: 'a product never seen is not invented',
     );
-    expect((await repo.categories()).dataOrNull, hasLength(2));
+    final tree = (await repo.categories()).dataOrNull!;
+    expect(tree, fakeCategoryTree, reason: 'with the subcategories');
+    final antibiotics = await repo.products(
+      const ProductsQueryRequest(categoryId: 202),
+    );
+    expect(antibiotics.dataOrNull!.items.map((p) => p.category.id).toSet(), {
+      202,
+    }, reason: 'a subcategory filters the cached catalog');
     expect(await repo.manufacturers(), contains('Unipharma'));
   });
 
