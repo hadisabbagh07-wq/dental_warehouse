@@ -241,6 +241,8 @@ void main() {
       test('the answer was lost (${type.name}) but the scan arrived: retry '
           'does not add it twice', () async {
         final repo = _MockSaleRepo();
+        when(() => repo.openDraft(any()))
+            .thenAnswer((_) async => const Success(null));
         when(() => repo.open(any())).thenAnswer(
           (i) => server.open(i.positionalArguments.single as OpenDraftRequest),
         );
@@ -315,6 +317,8 @@ void main() {
 
     test('a pick without a scan id is added as a tapped product', () async {
       final repo = _MockSaleRepo();
+      when(() => repo.openDraft(any()))
+          .thenAnswer((_) async => const Success(null));
       when(() => repo.open(any())).thenAnswer(
         (i) => server.open(i.positionalArguments.single as OpenDraftRequest),
       );

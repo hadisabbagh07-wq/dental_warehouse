@@ -72,7 +72,9 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     emit(const SaleDraftState.none());
   }
 
-  /// The sale screen opened: reads the draft shown again, or opens one.
+  /// The sale screen opened: reads the draft shown again, or the one kept on
+  /// this device, or finds the one this seller left open on the server (from
+  /// another phone), or opens a new one.
   /// An expired sale waits for "فاتورة جديدة" ([start]).
   Future<void> open() async => switch (state) {
     SaleDraftReady(busy: true) => null,
@@ -80,7 +82,7 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     SaleDraftExpired() => null,
     SaleDraftNone() ||
     SaleDraftStarting() ||
-    SaleDraftFailure() => await start(),
+    SaleDraftFailure() => await _startOne(find: true),
   };
 
   /// Shows the draft kept on this device, if there is one. Never opens a
@@ -126,7 +128,9 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
   /// (or the kept one is already finalized). A kept draft the server no
   /// longer has ends in [SaleDraftExpired]; calling this again opens a new
   /// one.
-  Future<void> start() async {
+  Future<void> start() => _startOne(find: false);
+
+  Future<void> _startOne({required bool find}) async {
     if (_starting case final running?) {
       final creating = _creating;
       await running;
@@ -135,19 +139,19 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
         return;
       }
     }
-    await _run(create: true);
+    await _run(create: true, find: find);
   }
 
-  Future<void> _run({required bool create}) {
+  Future<void> _run({required bool create, bool find = false}) {
     _creating = create;
-    final opening = _start(create: create);
+    final opening = _start(create: create, find: find);
     _starting = opening;
     return opening.whenComplete(() {
       if (identical(_starting, opening)) _starting = null;
     });
   }
 
-  Future<void> _start({required bool create}) async {
+  Future<void> _start({required bool create, required bool find}) async {
     final userId = _userId;
     if (userId == null) return;
     final seller = _seller;
@@ -166,6 +170,20 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
           await _ids.clear(userId);
           if (_dropped(seller)) return;
           if (_isGone(kept)) return emit(const SaleDraftState.expired());
+      }
+    }
+    if (find) {
+      final open = await _repo.openDraft(userId);
+      if (_dropped(seller)) return;
+      switch (open) {
+        case Success(:final data?):
+          await _ids.save(userId, data.id);
+          if (!_dropped(seller)) emit(SaleDraftState.ready(invoice: data));
+          return;
+        case Failure(:final error) when error.isOffline:
+          return emit(SaleDraftState.failure(error));
+        // Selling goes on when only the search failed.
+        case Success() || Failure():
       }
     }
     if (create) return await _openNew();
@@ -199,38 +217,6 @@ class SaleDraftCubit extends Cubit<SaleDraftState> {
     }
     _answer(result, SaleAction.add, s.copyWith(soldOut: const {}));
   }
-
-  /// Makes the open draft [id] the current sale, from the drafts list. It is
-  /// read first: when that fails the current sale stays, and the answer
-  /// says why (`draft_not_found` when it is no longer a draft). The sale
-  /// open before stays on the server until it expires.
-  Future<ApiError?> switchTo(int id) async {
-    await idle();
-    if (state case SaleDraftReady(:final invoice) when invoice.id == id) {
-      return null;
-    }
-    final seller = _seller;
-    final result = await _repo.draft(id);
-    // A change sent meanwhile belongs to the sale open before.
-    await idle();
-    final userId = _userId;
-    if (_dropped(seller) || userId == null) return null;
-    switch (result) {
-      case Success(:final data) when data.isDraft:
-        emit(SaleDraftState.ready(invoice: data));
-        await _ids.save(userId, id);
-        return null;
-      case Success():
-        return _gone;
-      case Failure(:final error):
-        return _isGone(result) ? _gone : error;
-    }
-  }
-
-  static const _gone = ApiError(
-    ApiErrorType.notFound,
-    code: ApiCodes.draftNotFound,
-  );
 
   /// Adds [quantity] of a product; a product already on the sale gets the
   /// quantity added to its line. A new line starts on [tier]; it is sent only

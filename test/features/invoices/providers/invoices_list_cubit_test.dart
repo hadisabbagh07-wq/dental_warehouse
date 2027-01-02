@@ -53,6 +53,39 @@ final class _Reader implements InvoiceReader {
   }
 }
 
+/// A server that answers with [pages] as they are.
+final class _Pages implements InvoiceReader {
+  new(this.pages);
+
+  final List<List<InvoiceModel>> pages;
+
+  @override
+  Future<ApiResult<PageData<InvoiceModel>>> invoices(
+    InvoicesQueryRequest query,
+  ) async => Success(
+    PageData(
+      items: pages[query.page - 1],
+      pagination: Pagination(
+        currentPage: query.page,
+        lastPage: pages.length,
+        perPage: query.perPage,
+        total: 0,
+      ),
+    ),
+  );
+
+  @override
+  Future<ApiResult<InvoiceModel>> invoice(int id) => throw UnimplementedError();
+
+  @override
+  Future<ApiResult<InvoiceModel>> byNumber(String invoiceNumber) async =>
+      Success(
+        pages
+            .expand((p) => p)
+            .firstWhere((i) => i.invoiceNumber == invoiceNumber),
+      );
+}
+
 void main() {
   final now = DateTime.utc(2026, 12, 9, 10, 15);
 
@@ -213,6 +246,87 @@ void main() {
     await c.loadMore();
     expect(ids(c.state), hasLength(6));
     expect((c.state as InvoicesListSuccess).staleError, isNull);
+  });
+
+  group('drafts are not invoices, whatever the server lists', () {
+    InvoiceModel row(int id, String status, {bool finalized = false}) =>
+        InvoiceModel.fromJson({
+          'id': id,
+          'invoice_number': 'INV-202612-00$id',
+          'status': status,
+          'exchange_rate': 133,
+          'totals': const {
+            'adjusted': {'usd': 1, 'syp': 130},
+          },
+          'payment': const {
+            'status': 'unpaid',
+            'paid': {'usd': 0, 'syp': 0},
+            'due': {'usd': 1, 'syp': 130},
+          },
+          'returns': const {
+            'window_days': 30,
+            'returned': {'usd': 0, 'syp': 0},
+          },
+          'reissue': const <String, Object?>{},
+          'finalized_at': finalized ? '2026-12-09T09:00:00+00:00' : null,
+        });
+    final draft = row(603, 'draft');
+    final cancelledDraft = row(602, 'cancelled');
+    final cancelledInvoice = row(601, 'cancelled', finalized: true);
+    final sold = row(600, 'final', finalized: true);
+
+    InvoicesListCubit listing(List<List<InvoiceModel>> pages) {
+      final c = InvoicesListCubit(_Pages(pages), debounce: Duration.zero);
+      addTearDown(c.close);
+      return c;
+    }
+
+    test('a draft and a cancelled draft are left out; a cancelled '
+        'invoice stays', () async {
+      final c = listing([
+        [draft, cancelledDraft, cancelledInvoice, sold],
+      ]);
+      await c.load();
+      expect(ids(c.state), [601, 600]);
+    });
+
+    test('a page of drafts only: the next page is read', () async {
+      final c = listing([
+        [draft, cancelledDraft],
+        [sold],
+      ]);
+      await c.load();
+      expect(ids(c.state), [600]);
+      expect((c.state as InvoicesListSuccess).hasMore, isFalse);
+    });
+
+    test('nothing but drafts: empty', () async {
+      final c = listing([
+        [draft],
+        [cancelledDraft],
+      ]);
+      await c.load();
+      expect(c.state, isA<InvoicesListEmpty>());
+    });
+
+    test('the next pages leave them out too', () async {
+      final c = listing([
+        [sold],
+        [cancelledDraft, cancelledInvoice],
+      ]);
+      await c.load();
+      await c.loadMore();
+      expect(ids(c.state), [600, 601]);
+    });
+
+    test("a draft's number finds nothing", () async {
+      final c = listing([
+        [draft],
+      ])..textChanged('INV-202612-00603');
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state, isA<InvoicesListEmpty>());
+    });
   });
 
   test('"الديون" asks for unpaid final invoices, and off again', () async {

@@ -63,6 +63,8 @@ void main() {
 
     test('two openings at once open one draft', () async {
       final repo = _MockSaleRepo();
+      when(() => repo.openDraft(any()))
+          .thenAnswer((_) async => const Success(null));
       when(() => repo.open(any())).thenAnswer(
         (_) => server.open(const OpenDraftRequest(priceTier: PriceTier.first)),
       );
@@ -106,6 +108,14 @@ void main() {
       final cubit = shared();
       await cubit.open();
       final id = ready(cubit).invoice.id;
+      await cubit.addProduct(1);
+      await server.finalize(
+        id,
+        const FinalizeRequest(
+          paymentMode: PaymentMode.full,
+          paymentCurrency: MoneyCurrency.usd,
+        ),
+      );
       await cubit.finished();
       expect(cubit.state, const SaleDraftState.none());
       expect(ids.read(user.id.value), isNull);
@@ -589,86 +599,87 @@ void main() {
     });
   });
 
-  group('switchTo', () {
-    Future<int> other() async =>
-        (await server.open(const OpenDraftRequest())).dataOrNull!.id;
+  group('an unfinished sale the device does not know', () {
+    Future<int> left({int products = 1}) async {
+      final id = (await server.open(const OpenDraftRequest())).dataOrNull!.id;
+      for (var p = 1; p <= products; p++) {
+        await server.addItem(id, AddItemRequest.product(p, quantity: 1));
+      }
+      return id;
+    }
 
-    test('the draft becomes the current sale and is kept', () async {
+    test('opening the sale shows it with its lines and keeps its id', () async {
+      final id = await left(products: 2);
       final cubit = build();
-      await cubit.start();
-      final before = ready(cubit).invoice.id;
-      final id = await other();
-      expect(await cubit.switchTo(id), isNull);
+      await cubit.open();
       expect(ready(cubit).invoice.id, id);
+      expect(ready(cubit).invoice.items, hasLength(2));
       expect(ids.read(user.id.value), id);
-      // The sale open before is still open on the server.
-      expect((await server.draft(before)).dataOrNull?.isDraft, isTrue);
     });
 
-    test('works with no sale open', () async {
-      final cubit = build();
-      final id = await other();
-      expect(await cubit.switchTo(id), isNull);
-      expect(ready(cubit).invoice.id, id);
-    });
-
-    test('a failed read keeps the current sale', () async {
+    test('the draft kept on the device comes first', () async {
       final cubit = build();
       await cubit.start();
-      final before = cubit.state;
-      final id = await other();
-      server.offline = true;
-      expect((await cubit.switchTo(id))?.type, ApiErrorType.network);
-      expect(cubit.state, before);
-      expect(ids.read(user.id.value), ready(cubit).invoice.id);
+      final kept = ready(cubit).invoice.id;
+      await left();
+      await cubit.open();
+      expect(ready(cubit).invoice.id, kept);
     });
 
-    test('a cancelled or finalized one is gone', () async {
+    test("another seller's sale is never opened", () async {
+      final theirs = await left();
+      user = admin;
       final cubit = build();
-      await cubit.start();
-      final before = cubit.state;
-      final cancelled = await other();
-      await server.cancel(cancelled);
-      expect((await cubit.switchTo(cancelled))?.code, ApiCodes.draftNotFound);
-      final sold = await other();
-      await server.addItem(sold, const AddItemRequest.product(1, quantity: 1));
-      await server.finalize(
-        sold,
-        const FinalizeRequest(
-          paymentMode: PaymentMode.full,
-          paymentCurrency: MoneyCurrency.usd,
-        ),
-      );
-      expect((await cubit.switchTo(sold))?.code, ApiCodes.draftNotFound);
-      expect(cubit.state, before);
-    });
-
-    test('waits for a change on its way to the sale open before', () async {
-      final cubit = build();
-      await cubit.start();
-      final before = ready(cubit).invoice.id;
-      final id = await other();
-      final adding = cubit.addProduct(1);
-      await cubit.switchTo(id);
-      await adding;
-      expect(ready(cubit).invoice.id, id);
+      await cubit.open();
+      expect(ready(cubit).invoice.id, isNot(theirs));
       expect(ready(cubit).invoice.items, isEmpty);
-      expect((await server.draft(before)).dataOrNull?.items, hasLength(1));
+    });
+
+    test('the first product from the catalog does not join it', () async {
+      final id = await left();
+      final cubit = build();
+      await cubit.start();
+      expect(ready(cubit).invoice.id, isNot(id));
+    });
+
+    test('offline while looking: the failure, and no new draft', () async {
+      final id = await left();
+      server.offline = true;
+      final cubit = build();
+      await cubit.open();
+      expect(cubit.state, isA<SaleDraftFailure>());
+      server.offline = false;
+      await cubit.open();
+      expect(ready(cubit).invoice.id, id);
+    });
+
+    test('the server cannot answer the search: a new sale opens', () async {
+      final repo = _MockSaleRepo();
+      when(() => repo.openDraft(any())).thenAnswer(
+        (_) async =>
+            const Failure(ApiError(ApiErrorType.server, statusCode: 500)),
+      );
+      when(() => repo.open(any())).thenAnswer(
+        (_) => server.open(const OpenDraftRequest(priceTier: PriceTier.first)),
+      );
+      final cubit = SaleDraftCubit(repo, ids, userId: user.id.value);
+      await cubit.open();
+      expect(ready(cubit).invoice.items, isEmpty);
     });
 
     test('an answer for the seller who signed out is dropped', () async {
       final sellers = StreamController<int?>.broadcast(sync: true);
       addTearDown(sellers.close);
+      await left();
       final cubit = SaleDraftCubit(
         server,
         ids,
         userId: user.id.value,
         sellers: sellers.stream,
       );
-      final id = await other();
-      final switching = cubit.switchTo(id);
+      final opening = cubit.open();
       sellers.add(null);
-      await switching;
+      await opening;
       expect(cubit.state, const SaleDraftState.none());
       expect(ids.read(user.id.value), isNull);
     });

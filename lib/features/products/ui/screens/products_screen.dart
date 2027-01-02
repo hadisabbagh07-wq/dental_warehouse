@@ -379,7 +379,10 @@ class _WithCartBar extends StatelessWidget {
               total: invoice.totals.adjusted.inCurrency(
                 context.watch<CurrencyCubit>().state,
               ),
-              onOpen: () => context.pushNamed(Routes.newSaleName),
+              onOpen: () => context.pushNamed(
+                Routes.newSaleName,
+                queryParameters: {Routes.resumeSale: 'true'},
+              ),
             ),
           ),
       ],

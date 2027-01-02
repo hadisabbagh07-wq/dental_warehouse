@@ -90,6 +90,10 @@ final class FakeSalesRepo
   final _invoices = <int, _Invoice>{};
   final _returns = <_Return>[];
   var _nextInvoice = 503;
+
+  /// The next invoice number: given when an invoice is final, so a cancelled
+  /// draft leaves no gap (v17).
+  var _nextNumber = 503;
   var _nextItem = 5000;
   var _nextReturn = 1;
   var _nextPayment = 1;
@@ -218,6 +222,25 @@ final class FakeSalesRepo
 
   @override
   Future<ApiResult<InvoiceModel>> draft(int id) => invoice(id);
+
+  @override
+  Future<ApiResult<InvoiceModel?>> openDraft(int sellerId) async {
+    if (await _call() case final failure?) return Failure(failure);
+    final drafts =
+        _invoices.values
+            .where(
+              (i) =>
+                  i.status == InvoiceStatus.draft &&
+                  !_expired(i) &&
+                  i.sellerId == (_isAdmin ? sellerId : _user()!.id.value),
+            )
+            .toList()
+          ..sort((a, b) => b.id.compareTo(a.id));
+    final found =
+        drafts.where((d) => d.items.isNotEmpty).firstOrNull ??
+        drafts.firstOrNull;
+    return Success(found == null ? null : _model(found));
+  }
 
   @override
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request) =>
@@ -602,6 +625,7 @@ final class FakeSalesRepo
       };
       draft
         ..status = InvoiceStatus.finalized
+        ..sequence = _nextNumber++
         ..finalizedAt = _now()
         ..dueDate = request.dueDate
         ..paid = paid;
@@ -650,14 +674,21 @@ final class FakeSalesRepo
         _invoices.values
             .where(
               (i) =>
-                  (_isAdmin || i.sellerId == _user()!.id.value) &&
+                  // Drafts: everyone sees only their own, an admin too (v17).
+                  (i.sellerId == _user()!.id.value ||
+                      _isAdmin && query.status != InvoiceStatus.draft) &&
                   (query.status == null || i.status == query.status) &&
+                  // Only final invoices are invoices; a draft is listed when
+                  // drafts are asked for.
+                  (i.finalizedAt != null ||
+                      query.status == InvoiceStatus.draft) &&
                   (query.paymentStatus == null ||
                       query.paymentStatus!
                           .split(',')
                           .contains(i.paymentStatus.name)) &&
                   !(i.status == InvoiceStatus.draft && _expired(i)) &&
                   (!_isAdmin ||
+                      query.status == InvoiceStatus.draft ||
                       query.sellerId == null ||
                       i.sellerId == query.sellerId) &&
                   (has(i.customer?.name, query.customerName) ||
@@ -707,7 +738,9 @@ final class FakeSalesRepo
   Future<ApiResult<InvoiceModel>> byNumber(String invoiceNumber) async {
     if (await _call() case final failure?) return Failure(failure);
     final wanted = invoiceNumber.trim().toUpperCase();
-    final found = _invoices.values.where((i) => i.number == wanted).firstOrNull;
+    final found = _invoices.values
+        .where((i) => i.finalizedAt != null && i.number == wanted)
+        .firstOrNull;
     if (found == null) return const Failure(_notFound);
     return switch (_visible(found.id)) {
       Success(:final data) => Success(_model(data)),
@@ -864,6 +897,7 @@ final class FakeSalesRepo
     final newDue = _minus(oldDue, debtReduced);
     fresh
       ..status = InvoiceStatus.finalized
+      ..sequence = _nextNumber++
       ..finalizedAt = old.finalizedAt
       ..dueDate = old.dueDate
       ..paid = _minus(fresh.adjustedTotal, newDue)
@@ -1342,6 +1376,7 @@ final class FakeSalesRepo
       )..items.add(line);
       invoice
         ..status = InvoiceStatus.finalized
+        ..sequence = invoice.id
         ..finalizedAt = at
         ..paid = switch (n) {
           0 => invoice.adjustedTotal,
@@ -1378,6 +1413,7 @@ final class FakeSalesRepo
             )
             ..items.add(_newLine(itemId++, p, quantity, PriceTier.first))
             ..status = InvoiceStatus.finalized
+            ..sequence = id
             ..finalizedAt = at
             ..dueDate = dueIn == null ? null : _now().add(dueIn);
       return _invoices[id] = invoice;
@@ -1541,7 +1577,14 @@ final class _Invoice {
   final items = <_Item>[];
   final payments = <_PaymentEntry>[];
 
-  String get number => 'INV-202612-${id.toString().padLeft(5, '0')}';
+  /// Null until it is final.
+  int? sequence;
+
+  /// A draft has only a temporary name (v17).
+  String get number => switch (sequence) {
+    null => 'DRAFT-$id',
+    final n => 'INV-202612-${n.toString().padLeft(5, '0')}',
+  };
 
   InvoiceRefModel get ref => InvoiceRefModel(id: id, invoiceNumber: number);
 

@@ -27,6 +27,10 @@ abstract interface class SaleDraftRepo {
   /// The draft kept on the device (by its id), as the server has it now.
   Future<ApiResult<InvoiceModel>> draft(int id);
 
+  /// The sale [sellerId] left unfinished, with its lines; null when there is
+  /// none. One with products comes before an empty one, then the newest.
+  Future<ApiResult<InvoiceModel?>> openDraft(int sellerId);
+
   Future<ApiResult<InvoiceModel>> addItem(int id, AddItemRequest request);
 
   /// Adds one of the product with this [barcode] (`POST /invoices/{id}/scan`).

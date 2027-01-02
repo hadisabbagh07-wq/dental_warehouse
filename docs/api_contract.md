@@ -268,6 +268,9 @@ of these that is there:
 - Inactive products (`is_active: false`) are hidden from the catalog and the
   sale.
 - Adding items to a draft lowers `stock_quantity` at once.
+  `reserved_quantity` (v17) is what open drafts hold, in the base unit; what is
+  on the shelf is the two added together. The app does not read it yet. Drafts
+  write no stock movement: `finalize` writes one `sale` per line.
 - `GET /products` sends no `price` key; only a search result has one.
 - v15, a product sold in several units: `units[]` (up to 3) = `{id, unit_id,
   name, factor, is_base, barcode, prices, min_prices, missing_prices,
@@ -368,7 +371,10 @@ object, only `category_key`.
   `null`.
 - `returns.deadline` is `null` and `is_window_open` `false` on a draft.
 - List items (`GET /invoices`) have the same keys **without** `items` and
-  `payments`. `?status=draft` lists only drafts that have not expired.
+  `payments`.
+- `invoice_number` (v17) is given at `finalize`, in order and without gaps.
+  Until then it is `DRAFT-{id}`, a temporary name: never printed or kept. An
+  invoice's number is not its `id`.
 
 ### Return
 
@@ -665,8 +671,8 @@ product opens on its page and joins the device cache.
   `below_cost`, `below_min_price`, `invoice_empty`, `draft_not_found`, `customer_required`, `invoice_edit_forbidden`.
 - The device stores only the draft id (Hive, per user). Offline: the sale is
   read-only.
-- Every seller can cancel their own open draft ("فاتورة جديدة", reason
-  optional), never a final invoice. The app does not offer cancelling another
+- Every seller can cancel their own open draft ("فاتورة جديدة" in the sale,
+  "إلغاؤها" on the offer to continue it; reason optional), never a final invoice. The app does not offer cancelling another
   seller's draft.
 - The sale shows `expires_at` in local time ("تنتهي 14:05"). After `404
   draft_not_found` it says "انتهت صلاحية هذه الفاتورة" and opens a new draft
@@ -684,10 +690,18 @@ product opens on its page and joins the device cache.
 
 - Workers get only their own invoices (any `seller_id` is ignored). Admins
   get all, or one seller's with `seller_id`.
-- "المسودات" (`/invoices/drafts` in the app) is `?status=draft&seller_id=<own
-  id>&per_page=100`: a seller's own open drafts, for an admin too. Rows have
-  no lines, so opening one reads `GET /invoices/{id}` and makes it the
-  current sale. The sale open before stays on the server until it expires.
+- **Drafts are not invoices** (v17, ADR-0010). The list, its total, search and
+  `/invoices/number/{n}` know only what was final once; `status=cancelled` is
+  final invoices cancelled later. The app also leaves out `status: draft`, and
+  `cancelled` with `finalized_at: null`, itself.
+- `?status=draft` is the signed-in user's own open drafts, whatever their role;
+  `seller_id` changes nothing there.
+- A cancelled or expired draft is deleted after 7 days; `GET /invoices/{id}` is
+  then 404.
+- The new-sale screen looks for the sale the seller left open when the device
+  keeps none: `?status=draft&seller_id=<own id>&per_page=100`, for an admin
+  too (`seller_id` is for a server older than v17). Rows have no lines, so the one found is read with `GET
+  /invoices/{id}`.
 - "الديون" (admin) is `?status=final&payment_status=unpaid,partial`.
 - `customer_name` matches customer name and shop name; `search` also matches
   the invoice number.

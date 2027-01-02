@@ -84,6 +84,14 @@ final class InvoiceModel {
 
   bool get isDraft => status == InvoiceStatus.draft;
 
+  /// Whether it was ever saved. A draft is not an invoice, nor is one that
+  /// was cancelled before it was final; a cancelled final invoice is.
+  bool get isInvoice => switch (status) {
+    InvoiceStatus.draft => false,
+    InvoiceStatus.cancelled => finalizedAt != null,
+    _ => true,
+  };
+
   /// Whether it has a receipt: not a draft, and not a cancelled invoice.
   bool get hasReceipt =>
       status == InvoiceStatus.finalized || status == InvoiceStatus.replaced;

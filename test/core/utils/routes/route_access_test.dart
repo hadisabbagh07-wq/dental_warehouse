@@ -105,10 +105,6 @@ void main() {
       Routes.permissionFor('/invoices/new'),
       Permission.createSalesInvoice,
     );
-    expect(
-      Routes.permissionFor('/invoices/drafts'),
-      Permission.createSalesInvoice,
-    );
   });
 
   test('a :param segment matches any one segment', () {

@@ -79,7 +79,8 @@ final List<ProductModel> priceNameProducts = List.unmodifiable([
 
 /// Pumps the app signed in with [token] and opens the new sale over the
 /// Home tab, like the "+" does. [setup] runs before the screen loads (to
-/// keep a draft id on the device, or to take the server offline).
+/// keep a draft id on the device, or to take the server offline);
+/// [signedIn] once the seller is in, before the sale opens.
 /// [cachedIds]: the products the device has cached for the type-ahead
 /// (null: all of them, a device that has opened the catalog).
 Future<SaleApp> pumpSaleApp(
@@ -88,6 +89,7 @@ Future<SaleApp> pumpSaleApp(
   bool dark = false,
   double textScale = 1,
   FutureOr<void> Function(SaleApp app)? setup,
+  Future<void> Function(SaleApp app)? signedIn,
   List<ProductModel> extraProducts = const [],
   Set<int>? cachedIds,
 }) async {
@@ -141,6 +143,7 @@ Future<SaleApp> pumpSaleApp(
   await setup?.call(sale);
   await tester.pumpWidget(app);
   await settle(tester);
+  await signedIn?.call(sale);
   unawaited(appRouter(tester).push<Object?>('/invoices/new'));
   await settle(tester);
   return sale;

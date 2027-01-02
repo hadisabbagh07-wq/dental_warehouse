@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:dental_warehouse/core/data/models/page_data.dart';
 import 'package:dental_warehouse/core/logic/business/invoice/invoice_number.dart';
 import 'package:dental_warehouse/core/logic/network/api_result.dart';
-import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/requests/invoices_query_request.dart';
 import 'package:dental_warehouse/features/invoices/providers/invoices_list/invoices_list_state.dart';
 import 'package:dental_warehouse/features/invoices/repo/sales_repo.dart';
@@ -87,7 +88,7 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
     if (invoiceNumberIn(query.text) case final number?) {
       return await _byNumber(query, number, request);
     }
-    final result = await _reader.invoices(_queryFor(query, 1));
+    final result = await _read(query, 1);
     if (isClosed || request != _request) return;
     final current = state;
     switch (result) {
@@ -110,6 +111,26 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
     }
   }
 
+  /// One page without drafts and cancelled drafts, which are not invoices.
+  /// A page that held nothing else makes way for the next one.
+  Future<ApiResult<PageData<InvoiceModel>>> _read(
+    InvoicesListQuery query,
+    int page,
+  ) async {
+    final result = await _reader.invoices(_queryFor(query, page));
+    if (result case Success(:final data)) {
+      final rows = [
+        for (final i in data.items)
+          if (i.isInvoice) i,
+      ];
+      if (rows.isEmpty && data.items.isNotEmpty && data.pagination.hasMore) {
+        return await _read(query, page + 1);
+      }
+      return Success(PageData(items: rows, pagination: data.pagination));
+    }
+    return result;
+  }
+
   Future<void> _byNumber(
     InvoicesListQuery query,
     String number,
@@ -118,6 +139,9 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
     final result = await _reader.byNumber(number);
     if (isClosed || request != _request) return;
     emit(switch (result) {
+      Success(:final data) when !data.isInvoice => InvoicesListState.empty(
+        query: query,
+      ),
       Success(:final data) => InvoicesListState.success(
         invoices: [data],
         query: query,
@@ -155,9 +179,7 @@ class InvoicesListCubit extends Cubit<InvoicesListState> {
     }
     final request = ++_request;
     emit(current.copyWith(loadingMore: true, staleError: null));
-    final result = await _reader.invoices(
-      _queryFor(current.query, current.page + 1),
-    );
+    final result = await _read(current.query, current.page + 1);
     if (isClosed || request != _request) return;
     switch (result) {
       case Success(:final data):

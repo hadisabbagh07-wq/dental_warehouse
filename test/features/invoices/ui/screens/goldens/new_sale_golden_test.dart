@@ -13,6 +13,7 @@ import '../../../../../helpers/customers_app.dart'
     show adminToken, settle, workerToken;
 import '../../../../../helpers/max_discount.dart';
 import '../../../../../helpers/missing_prices.dart';
+import '../../../../../helpers/open_sale.dart';
 import '../../../../../helpers/sale_app.dart';
 
 /// The sale on the server draft for each role, light and dark, plus every
@@ -75,6 +76,23 @@ void main() {
         await shoot(tester, 'sale_lines_${role}_$theme');
       });
     }
+  }
+
+  // The seller left a sale unfinished: it is offered before a new one.
+  for (final (name, dark, textScale) in [
+    ('light', false, 1.0),
+    ('dark', true, 1.0),
+    ('light_text130', false, 1.3),
+  ]) {
+    testWidgets('sale: an open one is offered $name', (tester) async {
+      await pumpSaleApp(
+        tester,
+        dark: dark,
+        textScale: textScale,
+        signedIn: (app) async => await leaveSaleOpen(app.sales),
+      );
+      await shoot(tester, 'sale_open_choice_$name');
+    });
   }
 
   // Each line has its own switch, named by its category: labs, dental,
