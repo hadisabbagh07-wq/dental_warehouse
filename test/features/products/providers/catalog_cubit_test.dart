@@ -170,6 +170,87 @@ void main() {
     expect(cubit.state.query, const CatalogSearchModel(text: 'مضمضة'));
   });
 
+  group('subcategory chips', () {
+    const inPharmacy = CatalogSearchModel(
+      text: 'ملغ',
+      mainCategoryId: fakePharmacyCategoryId,
+    );
+    final antibiotics = inPharmacy.copyWith(subcategoryId: 202);
+    CatalogState shown(CatalogSearchModel query) =>
+        CatalogState.success(products: const [], query: query, hasMore: false);
+
+    blocTest<CatalogCubit, CatalogState>(
+      'a subcategory narrows its main category and keeps the text',
+      build: () => CatalogCubit(_fake()),
+      seed: () => shown(inPharmacy.copyWith(page: 3)),
+      act: (c) => c.selectSubcategory(202),
+      expect: () => [
+        CatalogState.loading(query: antibiotics),
+        isA<CatalogSuccess>()
+            .having((s) => s.query, 'query', antibiotics)
+            .having(
+              (s) => s.products.map((p) => p.category.id).toSet(),
+              'subcategories',
+              {202},
+            ),
+      ],
+    );
+
+    blocTest<CatalogCubit, CatalogState>(
+      '"الكل" clears the subcategory and keeps the main category',
+      build: () => CatalogCubit(_fake()),
+      seed: () => shown(antibiotics),
+      act: (c) => c.selectSubcategory(null),
+      expect: () => [
+        const CatalogState.loading(query: inPharmacy),
+        isA<CatalogSuccess>()
+            .having((s) => s.query, 'query', inPharmacy)
+            .having(
+              (s) => s.products.map((p) => p.category.id).toSet(),
+              'subcategories',
+              hasLength(greaterThan(1)),
+            ),
+      ],
+    );
+
+    for (final (name, mainId) in [
+      ('another main category', fakeDentalCategoryId),
+      ('all main categories', null),
+    ]) {
+      blocTest<CatalogCubit, CatalogState>(
+        '$name clears the subcategory',
+        build: () => CatalogCubit(_fake()),
+        seed: () => shown(antibiotics),
+        act: (c) => c.selectCategory(mainId),
+        expect: () {
+          final query = CatalogSearchModel(text: 'ملغ', mainCategoryId: mainId);
+          return [
+            CatalogState.loading(query: query),
+            isA<CatalogState>().having((s) => s.query, 'query', query),
+          ];
+        },
+      );
+    }
+
+    blocTest<CatalogCubit, CatalogState>(
+      'the filter sheet and the chips change the same query',
+      build: () => CatalogCubit(_fake()),
+      seed: () => shown(inPharmacy),
+      act: (c) async {
+        await c.applyFilters(antibiotics.copyWith(lowStock: true));
+        await c.selectSubcategory(null);
+      },
+      skip: 2,
+      expect: () {
+        final query = inPharmacy.copyWith(lowStock: true);
+        return [
+          CatalogState.loading(query: query),
+          isA<CatalogState>().having((s) => s.query, 'query', query),
+        ];
+      },
+    );
+  });
+
   group('pages without a product to show', () {
     late _MockReader reader;
     ProductsPageModel at(int page, List<int> ids, {int unreadable = 0}) =>
