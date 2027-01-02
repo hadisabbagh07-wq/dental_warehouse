@@ -85,6 +85,21 @@ void main() {
     expect(cubit.state.receiptCurrency, Currency.usd);
   });
 
+  test('a sale in the warehouse is the default: one copy', () {
+    final cubit = SaleCheckoutCubit(server);
+    expect(cubit.state.printChoice, PrintChoice.warehouse);
+    expect(
+      [for (final choice in PrintChoice.values) (choice, choice.copies)],
+      [
+        (PrintChoice.warehouse, 1),
+        (PrintChoice.delivery, 2),
+        (PrintChoice.saveOnly, 0),
+      ],
+    );
+    cubit.setPrintChoice(PrintChoice.delivery);
+    expect(cubit.state.printChoice, PrintChoice.delivery);
+  });
+
   test('a refused finalize keeps the sheet open with the error', () async {
     final sale = await draft(customer: 2);
     server.failure = const ApiError(

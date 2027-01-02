@@ -17,6 +17,7 @@ import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dar
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/providers/sale_checkout/sale_checkout_cubit.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_customer_row_widget.dart';
+import 'package:dental_warehouse/features/invoices/ui/widgets/print_choice_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,9 +25,9 @@ import 'package:material_ui/material_ui.dart';
 /// Opened by "حفظ وطباعة": finalizes the server draft. The total is the
 /// server's, in the payment currency; the seller picks "مدفوعة" or "دين"
 /// (no partial payment: a later payment is "تسديد دين"), the currency and
-/// method, and for a debt an optional due date. Choosing "دين" on a
-/// walk-in sale opens the customer picker at once. Closes itself once the
-/// server finalized the sale.
+/// method, for a debt an optional due date, and what prints. Choosing "دين"
+/// on a walk-in sale opens the customer picker at once. Closes itself once
+/// the server finalized the sale.
 class PaymentSheetWidget extends StatefulWidget {
   const new({
     required this.onChooseCustomer,
@@ -102,25 +103,22 @@ class _PaymentSheetWidgetState extends State<PaymentSheetWidget> {
     return AppBottomSheet(
       title: l10n.paymentSheetTitle,
       actions: [
-        AppButton(
-          label: switch (s.mode) {
-            PaymentMode.full => l10n.confirmFullSale,
-            PaymentMode.debt => l10n.confirmCreditSale,
-          },
-          icon: Icons.print_outlined,
-          expand: true,
-          isLoading: s.saving && s.printAfter,
-          onPressed: canSave ? () => unawaited(checkout.save(invoice)) : null,
+        // Pinned, so the seller sees it without scrolling.
+        PrintChoiceWidget(
+          selected: s.printChoice,
+          onChanged: idle ? checkout.setPrintChoice : null,
         ),
         AppButton(
-          label: l10n.saveOnly,
-          icon: Icons.check_rounded,
-          variant: AppButtonVariant.secondary,
+          label: switch (s.mode) {
+            PaymentMode.full => l10n.confirmFullSale(s.printChoice.copies),
+            PaymentMode.debt => l10n.confirmCreditSale(s.printChoice.copies),
+          },
+          icon: s.printChoice == PrintChoice.saveOnly
+              ? Icons.check_rounded
+              : Icons.print_outlined,
           expand: true,
-          isLoading: s.saving && !s.printAfter,
-          onPressed: canSave
-              ? () => unawaited(checkout.save(invoice, print: false))
-              : null,
+          isLoading: s.saving,
+          onPressed: canSave ? () => unawaited(checkout.save(invoice)) : null,
         ),
       ],
       child: Column(

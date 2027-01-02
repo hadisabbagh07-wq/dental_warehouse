@@ -26,7 +26,7 @@ final class ReceiptBranding {
   final List<String> registrations;
   final String address;
 
-  /// Above the QR code.
+  /// Above [signature].
   final String returnPolicy;
 
   /// The last line.

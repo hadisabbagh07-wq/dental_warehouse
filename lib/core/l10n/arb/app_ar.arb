@@ -797,8 +797,13 @@
   "@customerRequiredForDebt": {
     "description": "Sale payment / receipt: Choose a customer to carry the debt."
   },
-  "confirmCreditSale": "حفظ كدين وطباعة",
+  "confirmCreditSale": "{copies, plural, =0{حفظ كدين} =2{حفظ كدين وطباعة نسختين} other{حفظ كدين وطباعة}}",
   "@confirmCreditSale": {
+    "placeholders": {
+      "copies": {
+        "type": "int"
+      }
+    },
     "description": "Sale payment / receipt: Save as credit and print"
   },
   "confirmPartialSale": "حفظ بدفعة جزئية وطباعة",
@@ -921,8 +926,13 @@
   "@receiptTestMessage": {
     "description": "Printer test page: what to look for"
   },
-  "printReceipt": "طباعة",
+  "printReceipt": "{copies, plural, =2{طباعة نسختين} other{طباعة}}",
   "@printReceipt": {
+    "placeholders": {
+      "copies": {
+        "type": "int"
+      }
+    },
     "description": "Sale payment / receipt: Print"
   },
   "reprintReceipt": "إعادة الطباعة",
@@ -932,6 +942,39 @@
   "saveOnly": "حفظ فقط",
   "@saveOnly": {
     "description": "Sale payment: save the invoice without printing it"
+  },
+  "printChoiceWarehouse": "بيع في المستودع",
+  "@printChoiceWarehouse": {
+    "description": "Sale payment: print one copy"
+  },
+  "printChoiceDelivery": "توصيل",
+  "@printChoiceDelivery": {
+    "description": "Sale payment: print two copies, one goes with the goods"
+  },
+  "copiesNone": "بدون طباعة",
+  "@copiesNone": {
+    "description": "Sale payment: nothing prints"
+  },
+  "copiesOne": "نسخة واحدة",
+  "@copiesOne": {
+    "description": "One copy of the receipt"
+  },
+  "copiesTwo": "نسختان",
+  "@copiesTwo": {
+    "description": "Two copies of the receipt"
+  },
+  "printedOneCopyOnly": "طُبعت نسخة واحدة فقط. {reason}",
+  "@printedOneCopyOnly": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    },
+    "description": "Receipt: the second of two copies failed, and why"
+  },
+  "printSecondCopy": "طباعة النسخة الثانية",
+  "@printSecondCopy": {
+    "description": "Receipt: print the second copy, which failed"
   },
   "receiptSent": "أُرسل الإيصال إلى الطابعة",
   "@receiptSent": {
@@ -1480,8 +1523,13 @@
   "@dueDateClear": {
     "description": "Finalize: clears the due date"
   },
-  "confirmFullSale": "حفظ مدفوعة كاملة وطباعة",
+  "confirmFullSale": "{copies, plural, =0{حفظ مدفوعة كاملة} =2{حفظ مدفوعة وطباعة نسختين} other{حفظ مدفوعة كاملة وطباعة}}",
   "@confirmFullSale": {
+    "placeholders": {
+      "copies": {
+        "type": "int"
+      }
+    },
     "description": "Finalize button, full payment"
   },
   "receiptBeforeDiscount": "قبل الخصم {amount}",

@@ -5,6 +5,22 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'sale_checkout_state.freezed.dart';
 
+/// What prints once the sale is saved (Saleh, 2027-01-02).
+enum PrintChoice {
+  /// "بيع في المستودع".
+  warehouse(1),
+
+  /// "توصيل": one copy goes with the goods, one stays.
+  delivery(2),
+
+  /// "حفظ فقط": the receipt opens and prints only when asked.
+  saveOnly(0);
+
+  new(this.copies);
+
+  final int copies;
+}
+
 /// The finalize sheet: how the sale is paid. The server computes what is
 /// paid and what stays as debt; the app only sends what was chosen.
 @freezed
@@ -18,8 +34,7 @@ abstract class SaleCheckoutState with _$SaleCheckoutState {
     DateTime? dueDate,
     @Default(false) bool saving,
 
-    /// "حفظ وطباعة" was tapped, not "حفظ فقط".
-    @Default(true) bool printAfter,
+    @Default(PrintChoice.warehouse) PrintChoice printChoice,
 
     /// The finalized invoice, once the server accepted it.
     InvoiceModel? saved,

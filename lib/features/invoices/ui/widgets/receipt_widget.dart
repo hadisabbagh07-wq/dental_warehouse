@@ -73,7 +73,7 @@ class ReceiptWidget extends StatelessWidget {
             ],
           ],
         ),
-        ReceiptFooter(branding: branding, qrData: i.invoiceNumber),
+        ReceiptFooter(branding: branding),
       ],
     );
   }

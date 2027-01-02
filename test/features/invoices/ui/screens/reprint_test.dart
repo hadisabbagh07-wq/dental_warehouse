@@ -46,6 +46,15 @@ Future<void> _open(
   }
 }
 
+/// "إعادة الطباعة", then how many copies.
+Future<void> _reprint(
+  WidgetTester tester, [
+  String copies = 'نسخة واحدة',
+]) async {
+  await _tap(tester, _button('إعادة الطباعة'));
+  await _tap(tester, _button(copies));
+}
+
 /// "إعادة الطباعة" from an invoice, and the receipt of a debt payment.
 void main() {
   for (final (role, token, id) in [
@@ -54,7 +63,7 @@ void main() {
   ]) {
     testWidgets('$role: prints again, without the cash drawer', (tester) async {
       await _open(tester, id, token: token);
-      await _tap(tester, _button('إعادة الطباعة'));
+      await _reprint(tester);
       expect(find.byType(ReceiptScreen), findsOneWidget);
       final job = _printer.jobs.single as InvoicePrintJob;
       expect(job.invoice.id, id);
@@ -67,9 +76,49 @@ void main() {
     });
   }
 
+  testWidgets('"نسختان" prints the same invoice twice, no drawer', (
+    tester,
+  ) async {
+    await _open(tester, 502);
+    await _reprint(tester, 'نسختان');
+    expect(_printer.jobs, hasLength(2));
+    for (final job in _printer.jobs.cast<InvoicePrintJob>()) {
+      expect(job.invoice.id, 502);
+      expect(job.tookCash, isFalse);
+    }
+  });
+
+  testWidgets('closing the question prints nothing', (tester) async {
+    await _open(tester, 502);
+    await _tap(tester, _button('إعادة الطباعة'));
+    await _tap(tester, find.byTooltip('إغلاق'));
+    expect(find.byType(ReceiptScreen), findsNothing);
+    expect(_printer.jobs, isEmpty);
+  });
+
+  testWidgets('a reprint whose second copy fails offers only that one', (
+    tester,
+  ) async {
+    await _open(tester, 502);
+    _printer.next.addAll(const [
+      PrintDone(),
+      PrintFailed(PrintFailure.coverOpen),
+    ]);
+    await _reprint(tester, 'نسختان');
+    expect(
+      find.text(
+        'طُبعت نسخة واحدة فقط. غطاء الطابعة مفتوح. أغلقه ثم أعد المحاولة.',
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, _button('طباعة النسخة الثانية'));
+    expect(_printer.jobs, hasLength(3));
+    expect(find.textContaining('طُبعت نسخة واحدة فقط'), findsNothing);
+  });
+
   testWidgets('an invoice with a debt left prints in dollars', (tester) async {
     await _open(tester, 498);
-    await _tap(tester, _button('إعادة الطباعة'));
+    await _reprint(tester);
     expect((_printer.jobs.single as InvoicePrintJob).currency, Currency.usd);
     expect(find.text('الباقي'), findsOneWidget);
   });
@@ -78,7 +127,7 @@ void main() {
     tester,
   ) async {
     await _open(tester, 494);
-    await _tap(tester, _button('إعادة الطباعة'));
+    await _reprint(tester);
     expect(find.text('الباقي'), findsNothing);
     expect(find.textContaining('استُبدلت بالفاتورة'), findsOneWidget);
   });
@@ -90,7 +139,7 @@ void main() {
 
   testWidgets('no printer: the receipt offers to set it up', (tester) async {
     await _open(tester, 502, printerSet: false);
-    await _tap(tester, _button('إعادة الطباعة'));
+    await _reprint(tester);
     expect(_printer.jobs, isEmpty);
     expect(_button('إعداد الطابعة'), findsOneWidget);
     expect(_button('مشاركة PDF'), findsOneWidget);
@@ -99,7 +148,7 @@ void main() {
   testWidgets('a reprint that fails says why, and tries again', (tester) async {
     await _open(tester, 502);
     _printer.result = const PrintFailed(PrintFailure.coverOpen);
-    await _tap(tester, _button('إعادة الطباعة'));
+    await _reprint(tester);
     expect(
       find.text('غطاء الطابعة مفتوح. أغلقه ثم أعد المحاولة.'),
       findsOneWidget,

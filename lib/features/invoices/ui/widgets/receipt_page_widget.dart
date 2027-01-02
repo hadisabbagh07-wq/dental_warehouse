@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:dental_warehouse/core/components/status_banner.dart';
 import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
@@ -15,7 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A receipt as it prints, with "طباعة" and "مشاركة PDF" under it. With
-/// [printNow] and a printer on this device, it prints as it opens. A print
+/// [copies] and a printer on this device, it prints as it opens. A print
 /// that fails says why and, with [failedText], that the invoice or the
 /// payment is saved all the same.
 class ReceiptPageWidget extends StatelessWidget {
@@ -23,7 +24,7 @@ class ReceiptPageWidget extends StatelessWidget {
     required this.title,
     required this.job,
     required this.onDone,
-    this.printNow = false,
+    this.copies = 0,
     this.failedText,
     this.onNewInvoice,
     super.key,
@@ -31,7 +32,9 @@ class ReceiptPageWidget extends StatelessWidget {
 
   final String title;
   final PrintJob job;
-  final bool printNow;
+
+  /// How many copies print as the page opens; 0 waits for "طباعة".
+  final int copies;
   final String Function(String reason)? failedText;
   final VoidCallback onDone;
 
@@ -41,8 +44,8 @@ class ReceiptPageWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) {
-      final cubit = sl<ReceiptPrintCubit>(param1: job);
-      if (printNow) unawaited(cubit.print());
+      final cubit = sl<ReceiptPrintCubit>(param1: job, param2: max(copies, 1));
+      if (copies > 0) unawaited(cubit.print());
       return cubit;
     },
     child: BlocConsumer<ReceiptPrintCubit, ReceiptPrintState>(
@@ -69,7 +72,13 @@ class ReceiptPageWidget extends StatelessWidget {
               gap,
             ],
             if (state.printed case PrintFailed(:final failure)) ...[
-              StatusBanner(message: _failed(printFailureText(l10n, failure))),
+              StatusBanner(
+                message: _failed(
+                  state.secondCopyLeft
+                      ? l10n.printedOneCopyOnly(printFailureText(l10n, failure))
+                      : printFailureText(l10n, failure),
+                ),
+              ),
               gap,
             ],
             if (state.shareFailed) ...[

@@ -1,4 +1,4 @@
-import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/constants/design/k_receipt.dart';
 import 'package:dental_warehouse/core/logic/business/money/amount_in_words.dart';
 import 'package:dental_warehouse/core/logic/business/money/money_value.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
@@ -23,16 +23,18 @@ class ReceiptTotalsBoxWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final typo = context.typo;
       final line = BorderSide(color: context.colors.ink);
       final beside = constraints.maxWidth >= _besideFrom;
 
       final words = Padding(
-        padding: const EdgeInsetsDirectional.all(KSpacing.s8),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: KReceipt.side,
+          vertical: KReceipt.cell,
+        ),
         child: Text(
           amountInWords(inWords),
           textAlign: beside ? TextAlign.start : TextAlign.center,
-          style: typo.label.copyWith(fontWeight: FontWeight.w700),
+          style: KReceipt.small.copyWith(fontWeight: FontWeight.w700),
         ),
       );
       final amounts = Column(
@@ -85,20 +87,19 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typo = context.typo;
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: KSpacing.s8,
-        vertical: KSpacing.s4,
+        horizontal: KReceipt.side,
+        vertical: KReceipt.cell,
       ),
       child: Row(
         children: [
-          Text(row.label, style: row.strong ? typo.title : typo.bodyStrong),
-          const SizedBox(width: KSpacing.s8),
+          Text(row.label, style: row.strong ? KReceipt.title : KReceipt.strong),
+          const SizedBox(width: KReceipt.side),
           Expanded(
             child: ReceiptFitText(
               const MoneyFormatter().formatFigures(row.amount),
-              style: (row.strong ? typo.headline : typo.bodyStrong).copyWith(
+              style: (row.strong ? KReceipt.number : KReceipt.strong).copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
               ltr: true,

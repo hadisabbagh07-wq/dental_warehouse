@@ -26,16 +26,19 @@ class SaleCheckoutCubit extends Cubit<SaleCheckoutState> {
   void setMethod(PaymentMethod method) =>
       emit(state.copyWith(method: method, error: null));
 
+  void setPrintChoice(PrintChoice choice) =>
+      emit(state.copyWith(printChoice: choice));
+
   void dismissError() => emit(state.copyWith(error: null));
 
   void setDueDate(DateTime? date) => emit(state.copyWith(dueDate: date));
 
   /// Finalizes [draft] once. Ignored while a finalize runs, after success,
-  /// or when the choice is incomplete. [print] is false for "حفظ فقط": the
-  /// receipt then opens without printing.
-  Future<void> save(InvoiceModel draft, {bool print = true}) async {
+  /// or when the choice is incomplete. Printing comes after it and never
+  /// sends it again.
+  Future<void> save(InvoiceModel draft) async {
     if (!state.canSave(draft)) return;
-    emit(state.copyWith(saving: true, printAfter: print, error: null));
+    emit(state.copyWith(saving: true, error: null));
     final s = state;
     final result = await _repo.finalize(
       draft.id,

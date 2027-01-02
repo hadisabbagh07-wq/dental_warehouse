@@ -256,6 +256,21 @@ void main() {
       });
     }
 
+    testWidgets('"توصيل", then the printer is set up: it still prints two', (
+      tester,
+    ) async {
+      final app = await openSheet(tester);
+      await tap(tester, find.text('توصيل'));
+      await tap(tester, _button('حفظ مدفوعة وطباعة نسختين'));
+      app.harness.usb.plugged.add(counterPrinter);
+      await tap(tester, _button('إعداد الطابعة'));
+      await tap(tester, find.text('USB Printing Support'));
+      appRouter(tester).pop();
+      await settle(tester);
+      await tap(tester, _button('طباعة نسختين'));
+      expect(app.harness.printer.jobs, hasLength(2));
+    });
+
     testWidgets('a PDF that could not be shared: says so, with a retry', (
       tester,
     ) async {
@@ -285,28 +300,92 @@ void main() {
       return app;
     }
 
-    testWidgets('"حفظ وطباعة" saves, then prints once', (tester) async {
+    testWidgets('"بيع في المستودع" is chosen: one copy', (tester) async {
       final app = await sheet(tester);
       await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
       final job = app.harness.printer.jobs.single as InvoicePrintJob;
       expect(job.tookCash, isTrue);
       expect(job.invoice.isDraft, isFalse);
       expect(find.text('أُرسل الإيصال إلى الطابعة'), findsOneWidget);
-      // A second copy is one tap away.
+      // Another copy is one tap away.
       await tap(tester, _button('إعادة الطباعة'));
+      expect(app.harness.printer.jobs, hasLength(2));
       expect(app.harness.printer.jobs.last.tookCash, isFalse);
+    });
+
+    testWidgets('"توصيل": two copies of the same invoice, saved once', (
+      tester,
+    ) async {
+      final app = await sheet(tester);
+      await tap(tester, find.text('توصيل'));
+      await tap(tester, _button('حفظ مدفوعة وطباعة نسختين'));
+      final jobs = app.harness.printer.jobs.cast<InvoicePrintJob>();
+      expect(jobs, hasLength(2));
+      expect(jobs.last.invoice, same(jobs.first.invoice));
+      expect(jobs.last.currency, jobs.first.currency);
+      expect(jobs.map((j) => j.tookCash), [isTrue, isFalse]);
+      expect(app.sales.finalizeCalls, 1);
+    });
+
+    testWidgets('"توصيل" with a debt', (tester) async {
+      final app = await openSheet(tester, customer: 2);
+      await app.harness.printerStore.save(
+        const PrinterSettings(usb: counterPrinter),
+      );
+      await tap(tester, find.text('دين'));
+      await tap(tester, find.text('توصيل'));
+      await tap(tester, _button('حفظ كدين وطباعة نسختين'));
+      expect(app.harness.printer.jobs, hasLength(2));
     });
 
     testWidgets('"حفظ فقط" saves and prints nothing until asked', (
       tester,
     ) async {
       final app = await sheet(tester);
-      await tap(tester, _button('حفظ فقط'));
+      await tap(tester, find.text('حفظ فقط'));
+      await tap(tester, _button('حفظ مدفوعة كاملة'));
       expect(find.byType(ReceiptScreen), findsOneWidget);
       expect(app.drafts.read(workerId.value), isNull);
       expect(app.harness.printer.jobs, isEmpty);
       await tap(tester, _button('طباعة'));
       expect(app.harness.printer.jobs, hasLength(1));
+    });
+
+    testWidgets('the second copy fails: says so, prints only that one again, '
+        'and never saves the sale again', (tester) async {
+      final app = await sheet(tester);
+      app.harness.printer.next.addAll(const [
+        PrintDone(),
+        PrintFailed(PrintFailure.outOfPaper),
+      ]);
+      await tap(tester, find.text('توصيل'));
+      await tap(tester, _button('حفظ مدفوعة وطباعة نسختين'));
+      expect(
+        find.text(
+          'الفاتورة محفوظة. طُبعت نسخة واحدة فقط. '
+          'انتهى ورق الطابعة. ضع لفة جديدة ثم أعد المحاولة.',
+        ),
+        findsOneWidget,
+      );
+      expect(_button('إعادة المحاولة'), findsNothing);
+      await tap(tester, _button('طباعة النسخة الثانية'));
+      expect(app.harness.printer.jobs, hasLength(3));
+      expect(find.textContaining('طُبعت نسخة واحدة فقط'), findsNothing);
+      expect(_button('طباعة النسخة الثانية'), findsNothing);
+      expect(app.sales.finalizeCalls, 1);
+    });
+
+    testWidgets('the first copy fails: a retry prints both', (tester) async {
+      final app = await sheet(tester);
+      app.harness.printer.next.add(
+        const PrintFailed(PrintFailure.printerNotFound),
+      );
+      await tap(tester, find.text('توصيل'));
+      await tap(tester, _button('حفظ مدفوعة وطباعة نسختين'));
+      expect(app.harness.printer.jobs, hasLength(1));
+      await tap(tester, _button('إعادة المحاولة'));
+      expect(app.harness.printer.jobs, hasLength(3));
+      expect(app.sales.finalizeCalls, 1);
     });
 
     testWidgets('a failed print: the invoice is saved, why it failed, try '

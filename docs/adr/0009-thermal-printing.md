@@ -40,8 +40,8 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    for this device" when the cable goes in; when it did not, the app asks
    before printing. The printer is remembered by vendor and product id.
 5. **Network** uses `Socket` from `dart:io`, port 9100.
-6. **Packages to add with the PRs that use them:** `qr` 3.0.3 (`pdf` does not
-   accept version 4), `pdf` 3.14.0 and `printing` 6.0.0. None imports
+6. **Packages to add with the PRs that use them:** `qr` 3.0.3 (removed on
+   2027-01-02 with the QR code), `pdf` 3.14.0 and `printing` 6.0.0. None imports
    `package:flutter/material.dart`.
 7. **Cash drawer:** off by default. When on, it opens only when cash was just
    taken, never on a reprint.
@@ -66,6 +66,14 @@ message for each failure. CLAUDE.md named `print_bluetooth_thermal` and
    reprint is in USD while a debt is left, else in the currency it was paid
    in. A replaced invoice prints no remaining debt: its balance moved to the
    new invoice. A print that fails never touches what is saved.
+12. **Short receipts** (Saleh, 2027-01-02): no QR code, a return uses the
+   printed invoice number. Receipts have their own text and spacing
+   (`KReceipt`), about 15% smaller than the app's.
+13. **Copies** (Saleh, 2027-01-02): a sale prints one copy ("بيع في المستودع",
+   the default), two ("توصيل") or none ("حفظ فقط"); a reprint asks for one or
+   two. Two copies are two jobs of the same image, one after the other; only
+   the first may open the drawer. When the second fails, only that one is
+   printed again. The sale is finalized once, before any printing.
 
 ## Consequences
 

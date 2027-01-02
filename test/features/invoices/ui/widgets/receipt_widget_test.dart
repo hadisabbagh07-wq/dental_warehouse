@@ -1,6 +1,7 @@
-import 'package:dental_warehouse/core/components/qr_code_view.dart';
+import 'package:dental_warehouse/core/constants/design/k_receipt.dart';
 import 'package:dental_warehouse/core/constants/design/receipt_branding.dart';
 import 'package:dental_warehouse/core/logic/business/money/currency.dart';
+import 'package:dental_warehouse/core/theme/app_typography.dart';
 import 'package:dental_warehouse/core/theme/theme_context.dart';
 import 'package:dental_warehouse/features/invoices/data/models/invoice_model.dart';
 import 'package:dental_warehouse/features/invoices/data/models/payment_model.dart';
@@ -47,8 +48,24 @@ void main() {
     ),
   );
 
-  String qr(WidgetTester tester) =>
-      tester.widget<QrCodeView>(find.byType(QrCodeView)).data;
+  test('the receipt text is about 15% smaller than the app text', () {
+    final app = AppTypography.withColors(
+      ink: Colors.black,
+      muted: Colors.black,
+    );
+    for (final (paper, screen) in [
+      (KReceipt.name, app.display),
+      (KReceipt.number, app.headline),
+      (KReceipt.title, app.title),
+      (KReceipt.body, app.body),
+      (KReceipt.strong, app.bodyStrong),
+      (KReceipt.small, app.label),
+    ]) {
+      expect(paper.fontSize! / screen.fontSize!, closeTo(0.85, 0.05));
+      // 12 points are 21.6 dots, 2.7 mm, on the 80 mm roll.
+      expect(paper.fontSize, greaterThanOrEqualTo(12));
+    }
+  });
 
   group('sale receipt', () {
     testWidgets('prints the shop from ReceiptBranding', (tester) async {
@@ -89,7 +106,6 @@ void main() {
       expect(find.text('السيد: د. ياسر عبد الله'), findsOneWidget);
       expect(find.text('التاريخ: \u206610-12-2026\u2069'), findsOneWidget);
       expect(find.text('01:30'), findsOneWidget);
-      expect(qr(tester), 'INV-202612-00013');
     });
 
     testWidgets('a sale without a customer says زبون عابر', (tester) async {
@@ -138,7 +154,7 @@ void main() {
       await pumpSale(tester, saleOf([(name, 1, 1588000, 1194000)]));
       final text = find.text(name);
       expect(tester.widget<Text>(text).maxLines, isNull);
-      expect(tester.getSize(text).height, greaterThan(40));
+      expect(tester.getSize(text).height, greaterThan(30));
       expect(tester.getSize(text).width, greaterThan(80));
     });
 
@@ -226,7 +242,7 @@ void main() {
       expect(find.text(r'$5.00'), findsOneWidget);
       expect(find.text(r'$18.69'), findsOneWidget);
       expect(find.text('فقط خمسة دولارات أمريكية لا غير'), findsOneWidget);
-      expect(qr(tester), 'INV-202612-00013');
+      expect(find.text('INV-202612-00013'), findsOneWidget);
     });
 
     testWidgets('never shows how it was paid', (tester) async {

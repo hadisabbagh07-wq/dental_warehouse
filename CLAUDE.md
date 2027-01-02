@@ -47,7 +47,7 @@ Business rules:
 - Purchases (admin): `POST/GET /purchases`, `GET /purchases/{id}`; lines by product id or barcode, quantity, unit cost, optional new first/second price, all for the line's unit (`product_unit_id`); `update_cost_price` on by default.
 - Customer fields: name, shop name, phone, address, notes. No credit limit.
 - ~800 products; lookup by barcode or product code (`/products/barcode/{code}`), type-ahead `/products/search` (online, 300 ms debounce, cached catalog offline), or by photo (`/products/identify`).
-- 80 mm thermal printer (ESC/POS), chosen per device: USB (OTG cable, the counter's XP-Q838L), Bluetooth SPP, network (port 9100), or a shared PDF when there is none (ADR-0009). Every seller chooses the printer and prints a test page ("الطابعة", `connectPrinter`); only an admin changes the paper width and the cash drawer (`managePrinter`), a worker sees them read-only with "يغيّرها المدير". With none set, the receipt opens the printer setup or shares the PDF. "حفظ وطباعة" and a debt payment print as the receipt opens, "حفظ فقط" does not, and "إعادة الطباعة" is on every final or replaced invoice the user can see. A failed print never changes the invoice: "الفاتورة محفوظة" with the reason, "إعادة المحاولة" and "مشاركة PDF". Arabic is printed by **rendering the receipt widget to an image** and printing the bitmap.
+- 80 mm thermal printer (ESC/POS), chosen per device: USB (OTG cable, the counter's XP-Q838L), Bluetooth SPP, network (port 9100), or a shared PDF when there is none (ADR-0009). Every seller chooses the printer and prints a test page ("الطابعة", `connectPrinter`); only an admin changes the paper width and the cash drawer (`managePrinter`), a worker sees them read-only with "يغيّرها المدير". With none set, the receipt opens the printer setup or shares the PDF. The payment sheet chooses what prints as the receipt opens: "بيع في المستودع" (1 copy, default), "توصيل" (2 identical copies, two jobs) or "حفظ فقط" (none); a debt payment prints one. "إعادة الطباعة" is on every final or replaced invoice the user can see and asks "نسخة واحدة" / "نسختان". When only the second copy fails: "طُبعت نسخة واحدة فقط" with "طباعة النسخة الثانية"; the sale is never sent again. Receipts have no QR code and their own small type scale (`KReceipt`). A failed print never changes the invoice: "الفاتورة محفوظة" with the reason, "إعادة المحاولة" and "مشاركة PDF". Arabic is printed by **rendering the receipt widget to an image** and printing the bitmap.
 
 The server is the authority for permissions. Hiding UI is never the security control.
 
@@ -64,7 +64,7 @@ Verify every package on pub.dev (latest stable, maintained, null-safe) before ad
 - Navigation: `go_router` (no `Navigator.push`)
 - Utils: `connectivity_plus`, `path_provider`. Layout proportions come from our own `core/utils/responsive.dart` (see §6); `responsive_sizer` is not used (unmaintained since March 2024, ADR-0004).
 - UI: `material_ui` (Flutter's decoupled Material package), `meta`
-- Camera/scan/print (later phases): `mobile_scanner`, `camera`, `image_picker` (product photo, ADR-0007), `google_mlkit_text_recognition`, `qr` 3.x, `pdf` + `printing` (PDF fallback) — for each, check whether it still imports `package:flutter/material.dart` and apply the official compatibility bridge if needed (check.sh enforces this). Printing uses our own `EscPosEncoder`, a small Android channel (USB, Bluetooth SPP) and `dart:io` `Socket`, no printer package (ADR-0009).
+- Camera/scan/print (later phases): `mobile_scanner`, `camera`, `image_picker` (product photo, ADR-0007), `google_mlkit_text_recognition`, `pdf` + `printing` (PDF fallback) — for each, check whether it still imports `package:flutter/material.dart` and apply the official compatibility bridge if needed (check.sh enforces this). Printing uses our own `EscPosEncoder`, a small Android channel (USB, Bluetooth SPP) and `dart:io` `Socket`, no printer package (ADR-0009).
 - i18n: `flutter_localizations` + `intl`, ARB files, Arabic default
 - Dev: `build_runner`, `retrofit_generator`, `json_serializable`, `freezed`, `bloc_test`, `mocktail`; keep the current strict lint config (stricter than `flutter_lints`).
 
@@ -81,7 +81,7 @@ lib/
 ├── core/
 │   ├── components/                 # shared reusable widgets (the design-system components)
 │   ├── constants/
-│   │   ├── design/                 # k_colors.dart, k_spacing.dart, k_radii.dart, k_shadows.dart, k_fonts.dart, k_keys.dart, k_strings.dart, k_price_labels.dart (main category key → price label pair)
+│   │   ├── design/                 # k_colors.dart, k_spacing.dart, k_radii.dart, k_shadows.dart, k_fonts.dart, k_keys.dart, k_strings.dart, k_receipt.dart, k_price_labels.dart (main category key → price label pair)
 │   │   └── server/
 │   │       ├── end_points.dart     # host (from --dart-define) + every path as static const String
 │   │       ├── request_configuration.dart  # single Dio instance + retry()

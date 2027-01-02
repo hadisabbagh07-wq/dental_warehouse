@@ -42,7 +42,7 @@ class PaymentReceiptScreen extends StatelessWidget {
         invoice: r.invoice,
         customerName: r.customerName,
       ),
-      printNow: true,
+      copies: 1,
       failedText: l10n.printFailedPaymentSaved,
       onDone: done,
     );

@@ -55,8 +55,14 @@ void main() {
     bool dark = false,
     int? customer,
     bool lowerFirstPrice = false,
+    double textScale = 1,
   }) async {
-    final app = await pumpSaleApp(tester, token: token, dark: dark);
+    final app = await pumpSaleApp(
+      tester,
+      token: token,
+      dark: dark,
+      textScale: textScale,
+    );
     await seedSale(tester, items: [(1, 2), (11, 3)], customer: customer);
     if (lowerFirstPrice) {
       await tester.tap(find.byIcon(Icons.edit_outlined).first);
@@ -114,8 +120,37 @@ void main() {
     await app.harness.printerStore.save(
       const PrinterSettings(usb: counterPrinter),
     );
-    await tap(tester, button('حفظ فقط'));
+    await tap(tester, find.text('حفظ فقط'));
+    await tap(tester, button('حفظ مدفوعة كاملة'));
     await shoot(tester, 'receipt_saved_only_light');
+  });
+
+  for (final (theme, dark) in [('light', false), ('dark', true)]) {
+    testWidgets('two copies, for a delivery $theme', (tester) async {
+      await openSheet(tester, dark: dark);
+      await tap(tester, find.text('توصيل'));
+      await shoot(tester, 'payment_delivery_$theme');
+    });
+  }
+
+  testWidgets('two copies, large text', (tester) async {
+    await openSheet(tester, textScale: 1.3);
+    await tap(tester, find.text('توصيل'));
+    await shoot(tester, 'payment_delivery_light_text130');
+  });
+
+  testWidgets('the second copy failed', (tester) async {
+    final app = await openSheet(tester);
+    await app.harness.printerStore.save(
+      const PrinterSettings(usb: counterPrinter),
+    );
+    app.harness.printer.next.addAll(const [
+      PrintDone(),
+      PrintFailed(PrintFailure.outOfPaper),
+    ]);
+    await tap(tester, find.text('توصيل'));
+    await tap(tester, button('حفظ مدفوعة وطباعة نسختين'));
+    await shoot(tester, 'receipt_second_copy_failed_light');
   });
 
   testWidgets('receipt with a lowered price, totals', (tester) async {
