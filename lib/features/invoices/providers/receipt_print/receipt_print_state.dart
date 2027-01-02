@@ -10,6 +10,12 @@ abstract class ReceiptPrintState with _$ReceiptPrintState {
     /// A printer is chosen on this device.
     required bool printerSet,
 
+    /// How many copies the next print makes.
+    @Default(1) int copies,
+
+    /// Two copies were asked for and only the first one printed.
+    @Default(false) bool secondCopyLeft,
+
     /// The receipt is on its way to the printer.
     @Default(false) bool printing,
 

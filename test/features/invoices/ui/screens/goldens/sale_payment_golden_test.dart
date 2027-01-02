@@ -30,6 +30,12 @@ void main() {
 
   Finder button(String label) => find.widgetWithText(AppButton, label);
 
+  /// The sale under the sheet has a "حفظ وطباعة" too.
+  Finder save(String label) => find.descendant(
+    of: find.byType(PaymentSheetWidget),
+    matching: button(label),
+  );
+
   /// Scrolls the receipt to its totals (the end of the receipt card).
   Future<void> scrollToEnd(WidgetTester tester) async {
     await tester.scrollUntilVisible(
@@ -55,8 +61,14 @@ void main() {
     bool dark = false,
     int? customer,
     bool lowerFirstPrice = false,
+    double textScale = 1,
   }) async {
-    final app = await pumpSaleApp(tester, token: token, dark: dark);
+    final app = await pumpSaleApp(
+      tester,
+      token: token,
+      dark: dark,
+      textScale: textScale,
+    );
     await seedSale(tester, items: [(1, 2), (11, 3)], customer: customer);
     if (lowerFirstPrice) {
       await tester.tap(find.byIcon(Icons.edit_outlined).first);
@@ -82,7 +94,7 @@ void main() {
       testWidgets('receipt $role $theme', (tester) async {
         await openSheet(tester, token: token, dark: dark, customer: 2);
         await tap(tester, find.text('دين'));
-        await tap(tester, button('حفظ كدين وطباعة'));
+        await tap(tester, save('حفظ وطباعة'));
         await shoot(tester, 'receipt_${role}_$theme');
       });
     }
@@ -93,7 +105,7 @@ void main() {
     await app.harness.printerStore.save(
       const PrinterSettings(usb: counterPrinter),
     );
-    await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, save('حفظ وطباعة'));
     await shoot(tester, 'receipt_printer_set_light');
   });
 
@@ -104,7 +116,7 @@ void main() {
         const PrinterSettings(usb: counterPrinter),
       );
       app.harness.printer.result = const PrintFailed(PrintFailure.outOfPaper);
-      await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
+      await tap(tester, save('حفظ وطباعة'));
       await shoot(tester, 'receipt_print_failed_$theme');
     });
   }
@@ -114,8 +126,26 @@ void main() {
     await app.harness.printerStore.save(
       const PrinterSettings(usb: counterPrinter),
     );
-    await tap(tester, button('حفظ فقط'));
+    await tap(tester, save('حفظ فقط'));
     await shoot(tester, 'receipt_saved_only_light');
+  });
+
+  testWidgets('payment, large text', (tester) async {
+    await openSheet(tester, textScale: 1.3);
+    await shoot(tester, 'payment_full_light_text130');
+  });
+
+  testWidgets('the second copy failed', (tester) async {
+    final app = await openSheet(tester);
+    await app.harness.printerStore.save(
+      const PrinterSettings(usb: counterPrinter),
+    );
+    app.harness.printer.next.addAll(const [
+      PrintDone(),
+      PrintFailed(PrintFailure.outOfPaper),
+    ]);
+    await tap(tester, save('حفظ وطباعة نسختين'));
+    await shoot(tester, 'receipt_second_copy_failed_light');
   });
 
   testWidgets('receipt with a lowered price, totals', (tester) async {
@@ -125,7 +155,7 @@ void main() {
       customer: 2,
       lowerFirstPrice: true,
     );
-    await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, save('حفظ وطباعة'));
     await scrollToEnd(tester);
     await shoot(tester, 'receipt_totals_admin_light');
   });
@@ -160,16 +190,15 @@ void main() {
   testWidgets('debt receipt prints in USD (debts are in USD)', (tester) async {
     await openSheet(tester, customer: 2);
     await tap(tester, find.text('دين'));
-    await tap(tester, button('حفظ كدين وطباعة'));
+    await tap(tester, save('حفظ وطباعة'));
     await scrollToEnd(tester);
     // "الباقي" right after "المدفوع": the server's remaining, in USD.
     await shoot(tester, 'receipt_debt_light');
   });
 
-  testWidgets('paid in USD by bank transfer', (tester) async {
+  testWidgets('paid in USD', (tester) async {
     await openSheet(tester);
     await tap(tester, find.text('دولار').last);
-    await tap(tester, find.text('تحويل بنكي'));
     await shoot(tester, 'payment_usd_light');
   });
 
@@ -182,7 +211,7 @@ void main() {
   testWidgets('finalize offline, dark', (tester) async {
     final app = await openSheet(tester, dark: true);
     app.sales.offline = true;
-    await tap(tester, button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, save('حفظ وطباعة'));
     await shoot(tester, 'payment_error_offline_dark');
   });
 

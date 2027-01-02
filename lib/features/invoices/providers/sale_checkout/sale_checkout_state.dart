@@ -12,14 +12,14 @@ abstract class SaleCheckoutState with _$SaleCheckoutState {
   const factory({
     @Default(PaymentMode.full) PaymentMode mode,
     @Default(MoneyCurrency.syp) MoneyCurrency currency,
-    @Default(PaymentMethod.cash) PaymentMethod method,
 
     /// When the debt is due (debt only), optional.
     DateTime? dueDate,
     @Default(false) bool saving,
 
-    /// "حفظ وطباعة" was tapped, not "حفظ فقط".
-    @Default(true) bool printAfter,
+    /// How many copies print once the sale is saved: 1 "حفظ وطباعة", 2
+    /// "حفظ وطباعة نسختين", 0 "حفظ فقط".
+    @Default(1) int copies,
 
     /// The finalized invoice, once the server accepted it.
     InvoiceModel? saved,

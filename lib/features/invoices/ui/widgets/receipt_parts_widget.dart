@@ -1,6 +1,5 @@
-import 'package:dental_warehouse/core/components/qr_code_view.dart';
 import 'package:dental_warehouse/core/components/sahli_mark.dart';
-import 'package:dental_warehouse/core/constants/design/k_spacing.dart';
+import 'package:dental_warehouse/core/constants/design/k_receipt.dart';
 import 'package:dental_warehouse/core/constants/design/receipt_branding.dart';
 import 'package:dental_warehouse/core/l10n/l10n.dart';
 import 'package:dental_warehouse/core/logic/business/invoice/damascus_time.dart';
@@ -46,26 +45,22 @@ class ReceiptHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typo = context.typo;
     final b = branding;
     Widget small(String text) =>
-        Text(text, textAlign: TextAlign.center, style: typo.label);
+        Text(text, textAlign: TextAlign.center, style: KReceipt.small);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (b.showMark) ...[
           Center(
-            child: SahliMark(
-              height: KSpacing.receiptMark,
-              color: context.colors.ink,
-            ),
+            child: SahliMark(height: KReceipt.mark, color: context.colors.ink),
           ),
-          const SizedBox(height: KSpacing.s8),
+          const SizedBox(height: KReceipt.gap),
         ],
-        ReceiptFitText(b.name, style: typo.display),
+        ReceiptFitText(b.name, style: KReceipt.name),
         if (b.tagline.isNotEmpty) small(b.tagline),
         if (b.phone.isNotEmpty)
-          ReceiptFitText(b.phone, style: typo.headline, ltr: true),
+          ReceiptFitText(b.phone, style: KReceipt.title, ltr: true),
         if (b.registrations.isNotEmpty)
           // A narrow roll breaks between two numbers, never inside one.
           small(
@@ -107,7 +102,6 @@ class ReceiptInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final typo = context.typo;
     final when = switch (at) {
       final at? => damascusTime(at),
       null => null,
@@ -118,32 +112,32 @@ class ReceiptInfo extends StatelessWidget {
         const ReceiptDashedLine(),
         Row(
           children: [
-            Text(title, style: typo.title),
-            const SizedBox(width: KSpacing.s8),
+            Text(title, style: KReceipt.title),
+            const SizedBox(width: KReceipt.side),
             if (number case final number?)
               Expanded(
                 child: ReceiptFitText(
                   number,
-                  style: typo.headline,
+                  style: KReceipt.number,
                   ltr: true,
                   alignment: AlignmentDirectional.centerEnd,
                 ),
               ),
           ],
         ),
-        if (subtitle case final text?) Text(text, style: typo.bodyStrong),
+        if (subtitle case final text?) Text(text, style: KReceipt.strong),
         if (customer case final name?)
-          Text(l10n.receiptCustomer(name), style: typo.bodyStrong),
+          Text(l10n.receiptCustomer(name), style: KReceipt.strong),
         if (when != null)
           Wrap(
-            spacing: KSpacing.s16,
+            spacing: 2 * KReceipt.side,
             children: [
-              Text(l10n.receiptDate(_date.format(when)), style: typo.body),
-              Text(_time.format(when), style: typo.body),
+              Text(l10n.receiptDate(_date.format(when)), style: KReceipt.body),
+              Text(_time.format(when), style: KReceipt.body),
             ],
           ),
         if (note case final note? when note.trim().isNotEmpty)
-          Text(l10n.receiptNote(note.trim()), style: typo.body),
+          Text(l10n.receiptNote(note.trim()), style: KReceipt.body),
         const ReceiptDashedLine(),
       ],
     );
@@ -156,7 +150,7 @@ class ReceiptDashedLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.symmetric(vertical: KSpacing.s8),
+    padding: const EdgeInsetsDirectional.symmetric(vertical: KReceipt.gap),
     child: CustomPaint(
       size: const Size(double.infinity, 1),
       painter: _DashPainter(context.colors.ink),
@@ -169,11 +163,13 @@ class _DashPainter extends CustomPainter {
 
   final Color color;
 
+  static const double _dash = 4;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
-    for (var x = 0.0; x < size.width; x += KSpacing.s8) {
-      final end = (x + KSpacing.s4).clamp(0, size.width).toDouble();
+    for (var x = 0.0; x < size.width; x += 2 * _dash) {
+      final end = (x + _dash).clamp(0, size.width).toDouble();
       canvas.drawRect(Rect.fromLTRB(x, 0, end, size.height), paint);
     }
   }
@@ -182,17 +178,15 @@ class _DashPainter extends CustomPainter {
   bool shouldRepaint(_DashPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// The end of every receipt: the return policy, a QR code of [qrData] (the
-/// invoice number) and the shop's signature.
+/// The end of every receipt: the return policy and the shop's signature.
+/// There is no QR code: a return finds the invoice by its printed number.
 class ReceiptFooter extends StatelessWidget {
-  const new({required this.branding, this.qrData, super.key});
+  const new({required this.branding, super.key});
 
   final ReceiptBranding branding;
-  final String? qrData;
 
   @override
   Widget build(BuildContext context) {
-    final typo = context.typo;
     return Column(
       children: [
         const ReceiptDashedLine(),
@@ -200,12 +194,10 @@ class ReceiptFooter extends StatelessWidget {
           Text(
             branding.returnPolicy,
             textAlign: TextAlign.center,
-            style: typo.bodyStrong,
+            style: KReceipt.strong,
           ),
-        if (qrData case final data?)
-          QrCodeView(data: data, size: KSpacing.receiptQr),
         if (branding.signature.isNotEmpty)
-          Text(branding.signature, style: typo.title),
+          Text(branding.signature, style: KReceipt.title),
       ],
     );
   }

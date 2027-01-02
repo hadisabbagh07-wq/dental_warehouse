@@ -33,7 +33,6 @@ dependencies:
   pdf: ^3.14.0
   permission_handler: ^13.1.1
   printing: ^6.0.0
-  qr: ^3.0.3
   retrofit: ^4.10.0
 dev_dependencies:
   bloc_test: ^10.0.2

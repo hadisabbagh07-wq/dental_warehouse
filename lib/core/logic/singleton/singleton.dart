@@ -481,12 +481,13 @@ void registerInvoiceCubits(
   DateTime Function() clock = DateTime.now,
 }) {
   sl
-    ..registerFactoryParam<ReceiptPrintCubit, PrintJob, void>(
-      (job, _) => ReceiptPrintCubit(
+    ..registerFactoryParam<ReceiptPrintCubit, PrintJob, int>(
+      (job, copies) => ReceiptPrintCubit(
         sl<PrinterSettingsStore>(),
         sl<InvoicePrinter>(),
         sl<InvoicePrinter>(instanceName: PdfSharePrinter.instanceName),
         job,
+        copies: copies,
       ),
     )
     ..registerFactory<InvoicesListCubit>(

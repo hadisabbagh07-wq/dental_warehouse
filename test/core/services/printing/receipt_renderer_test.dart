@@ -78,6 +78,22 @@ void main() {
     }
   });
 
+  testWidgets('the second copy is the same image', (tester) async {
+    final first = await render(tester, sale);
+    final second = await render(tester, sale.asReprint());
+    expect(second.map((i) => i.bytes), first.map((i) => i.bytes));
+  });
+
+  testWidgets('a five-line sale fits on 12 cm of paper', (tester) async {
+    final images = await render(
+      tester,
+      InvoicePrintJob(invoice: normalSale(), currency: Currency.syp),
+    );
+    // 8 dots per mm.
+    expect(height(images), lessThan(12 * 80));
+    expect(images.first.width, 576);
+  });
+
   testWidgets("the phone's text size and theme change nothing", (tester) async {
     final before = await render(tester, sale);
     tester.platformDispatcher

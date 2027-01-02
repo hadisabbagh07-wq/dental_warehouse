@@ -4,6 +4,7 @@ import 'package:dental_warehouse/core/services/printing/print_job.dart';
 import 'package:dental_warehouse/core/services/printing/print_result.dart';
 import 'package:dental_warehouse/core/services/printing/printer_settings.dart';
 import 'package:dental_warehouse/features/customers/repo/fake_customers.dart';
+import 'package:dental_warehouse/features/invoices/data/models/invoice_enums.dart';
 import 'package:dental_warehouse/features/invoices/ui/screens/receipt_screen.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/customer_picker_sheet_widget.dart';
 import 'package:dental_warehouse/features/invoices/ui/widgets/payment_sheet_widget.dart';
@@ -16,6 +17,12 @@ import '../../../../helpers/print_fakes.dart';
 import '../../../../helpers/sale_app.dart';
 
 Finder _button(String label) => find.widgetWithText(AppButton, label);
+
+/// A button of the payment sheet: the sale under it has "حفظ وطباعة" too.
+Finder _save(String label) => find.descendant(
+  of: find.byType(PaymentSheetWidget),
+  matching: _button(label),
+);
 
 void main() {
   /// A sale of 2 × product 1 and 1 × product 2 ([customer] by id), then
@@ -41,7 +48,7 @@ void main() {
   }
 
   bool enabled(WidgetTester tester, String label) =>
-      tester.widget<AppButton>(_button(label)).onPressed != null;
+      tester.widget<AppButton>(_save(label)).onPressed != null;
 
   testWidgets('full payment: the server total, then the receipt', (
     tester,
@@ -49,7 +56,7 @@ void main() {
     final app = await openSheet(tester);
     // Walk-in, first price: 2 × 5,990 + 5,990 = 17,970 SYP.
     expect(find.textContaining('17,970', findRichText: true), findsWidgets);
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, _save('حفظ وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.text('مبيعات'), findsOneWidget);
     expect(find.text('الباقي'), findsNothing);
@@ -61,7 +68,7 @@ void main() {
       'says so', (tester) async {
     final app = await openSheet(tester);
     await app.sales.cancel(app.drafts.read(workerId.value)!);
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, _save('حفظ وطباعة'));
     expect(find.byType(PaymentSheetWidget), findsNothing);
     expect(find.byType(ReceiptScreen), findsNothing);
     expect(find.text('انتهت صلاحية هذه الفاتورة'), findsOneWidget);
@@ -104,8 +111,8 @@ void main() {
     );
     await tap(tester, find.text('د. ليلى حداد'));
     expect(find.text('اختر زبوناً ليُسجَّل الدين عليه.'), findsNothing);
-    expect(enabled(tester, 'حفظ كدين وطباعة'), isTrue);
-    await tap(tester, _button('حفظ كدين وطباعة'));
+    expect(enabled(tester, 'حفظ وطباعة'), isTrue);
+    await tap(tester, _save('حفظ وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.text('الباقي'), findsOneWidget);
     // The debt prints in USD (server amount).
@@ -124,7 +131,7 @@ void main() {
     await openSheet(tester, customer: 2);
     await tap(tester, find.text('دين'));
     expect(find.text('تاريخ الاستحقاق (اختياري)'), findsOneWidget);
-    await tap(tester, _button('حفظ كدين وطباعة'));
+    await tap(tester, _save('حفظ وطباعة'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     expect(find.text('الباقي'), findsOneWidget);
   });
@@ -135,7 +142,7 @@ void main() {
     await openSheet(tester);
     await tap(tester, find.text('دولار').last);
     expect(find.textContaining(r'$135.00', findRichText: true), findsWidgets);
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, _save('حفظ وطباعة'));
     expect(find.textContaining(r'$135.00'), findsWidgets);
   });
 
@@ -147,16 +154,32 @@ void main() {
     Navigator.of(tester.element(find.byType(CustomerPickerSheetWidget))).pop();
     await settle(tester);
     expect(find.text('اختر زبوناً ليُسجَّل الدين عليه.'), findsOneWidget);
-    expect(enabled(tester, 'حفظ كدين وطباعة'), isFalse);
+    expect(enabled(tester, 'حفظ وطباعة'), isFalse);
   });
 
-  testWidgets('cash, card or bank transfer', (tester) async {
+  testWidgets('no payment method to choose: the sale is paid in cash', (
+    tester,
+  ) async {
+    final app = await openSheet(tester);
+    final id = app.drafts.read(workerId.value)!;
+    for (final text in ['وسيلة الدفع', 'نقداً', 'بطاقة', 'تحويل بنكي']) {
+      expect(find.text(text), findsNothing);
+    }
+    expect(_button('اختيار زبون'), findsOneWidget);
+    await tap(tester, _save('حفظ وطباعة'));
+    final sold = (await app.sales.invoice(id)).dataOrNull!;
+    expect(sold.payments.single.method, PaymentMethod.cash);
+  });
+
+  testWidgets('three full-width buttons, one under the other', (tester) async {
     await openSheet(tester);
-    expect(find.text('نقداً'), findsOneWidget);
-    expect(find.text('تحويل بنكي'), findsOneWidget);
-    await tap(tester, find.text('بطاقة'));
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
-    expect(find.byType(ReceiptScreen), findsOneWidget);
+    final boxes = [
+      for (final label in ['حفظ وطباعة', 'حفظ وطباعة نسختين', 'حفظ فقط'])
+        tester.getRect(_save(label)),
+    ];
+    expect(boxes[0].bottom, lessThan(boxes[1].top));
+    expect(boxes[1].bottom, lessThan(boxes[2].top));
+    expect(boxes.map((b) => b.width).toSet(), hasLength(1));
   });
 
   testWidgets('offline: the message; nothing is sent again by itself', (
@@ -164,7 +187,7 @@ void main() {
   ) async {
     final app = await openSheet(tester);
     app.sales.offline = true;
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, _save('حفظ وطباعة'));
     expect(
       find.text('لا يوجد اتصال بالإنترنت. تحقّق من الشبكة ثم حاول مرة أخرى.'),
       findsOneWidget,
@@ -186,7 +209,7 @@ void main() {
       await tester.tap(find.text('اعتماد السعر'));
       await settle(tester);
       await tap(tester, _button('حفظ وطباعة'));
-      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      await tap(tester, _save('حفظ وطباعة'));
       // Admins get no list prices, so nothing "before the discount".
       expect(find.textContaining('قبل الخصم'), findsNothing);
       expect(find.textContaining('12,000', findRichText: true), findsWidgets);
@@ -198,7 +221,7 @@ void main() {
     tester,
   ) async {
     final app = await openSheet(tester);
-    await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+    await tap(tester, _save('حفظ وطباعة'));
     await tap(tester, _button('فاتورة جديدة'));
     expect(find.text('الفاتورة فارغة'), findsOneWidget);
     expect(app.drafts.read(workerId.value), isNotNull);
@@ -221,7 +244,7 @@ void main() {
       }
       await seedSale(tester, items: [(1, 1)]);
       await tap(tester, _button('حفظ وطباعة'));
-      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      await tap(tester, _save('حفظ وطباعة'));
       return app;
     }
 
@@ -256,6 +279,21 @@ void main() {
       });
     }
 
+    testWidgets(
+      '"حفظ وطباعة نسختين", then the printer is set up: it still prints two',
+      (tester) async {
+        final app = await openSheet(tester);
+        await tap(tester, _save('حفظ وطباعة نسختين'));
+        app.harness.usb.plugged.add(counterPrinter);
+        await tap(tester, _button('إعداد الطابعة'));
+        await tap(tester, find.text('USB Printing Support'));
+        appRouter(tester).pop();
+        await settle(tester);
+        await tap(tester, _button('طباعة نسختين'));
+        expect(app.harness.printer.jobs, hasLength(2));
+      },
+    );
+
     testWidgets('a PDF that could not be shared: says so, with a retry', (
       tester,
     ) async {
@@ -285,23 +323,48 @@ void main() {
       return app;
     }
 
-    testWidgets('"حفظ وطباعة" saves, then prints once', (tester) async {
+    testWidgets('"حفظ وطباعة": one copy', (tester) async {
       final app = await sheet(tester);
-      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      await tap(tester, _save('حفظ وطباعة'));
       final job = app.harness.printer.jobs.single as InvoicePrintJob;
       expect(job.tookCash, isTrue);
       expect(job.invoice.isDraft, isFalse);
       expect(find.text('أُرسل الإيصال إلى الطابعة'), findsOneWidget);
-      // A second copy is one tap away.
+      // Another copy is one tap away.
       await tap(tester, _button('إعادة الطباعة'));
+      expect(app.harness.printer.jobs, hasLength(2));
       expect(app.harness.printer.jobs.last.tookCash, isFalse);
+    });
+
+    testWidgets(
+      '"حفظ وطباعة نسختين": two copies of the same invoice, saved once',
+      (tester) async {
+        final app = await sheet(tester);
+        await tap(tester, _save('حفظ وطباعة نسختين'));
+        final jobs = app.harness.printer.jobs.cast<InvoicePrintJob>();
+        expect(jobs, hasLength(2));
+        expect(jobs.last.invoice, same(jobs.first.invoice));
+        expect(jobs.last.currency, jobs.first.currency);
+        expect(jobs.map((j) => j.tookCash), [isTrue, isFalse]);
+        expect(app.sales.finalizeCalls, 1);
+      },
+    );
+
+    testWidgets('"حفظ وطباعة نسختين" with a debt', (tester) async {
+      final app = await openSheet(tester, customer: 2);
+      await app.harness.printerStore.save(
+        const PrinterSettings(usb: counterPrinter),
+      );
+      await tap(tester, find.text('دين'));
+      await tap(tester, _save('حفظ وطباعة نسختين'));
+      expect(app.harness.printer.jobs, hasLength(2));
     });
 
     testWidgets('"حفظ فقط" saves and prints nothing until asked', (
       tester,
     ) async {
       final app = await sheet(tester);
-      await tap(tester, _button('حفظ فقط'));
+      await tap(tester, _save('حفظ فقط'));
       expect(find.byType(ReceiptScreen), findsOneWidget);
       expect(app.drafts.read(workerId.value), isNull);
       expect(app.harness.printer.jobs, isEmpty);
@@ -309,11 +372,46 @@ void main() {
       expect(app.harness.printer.jobs, hasLength(1));
     });
 
+    testWidgets('the second copy fails: says so, prints only that one again, '
+        'and never saves the sale again', (tester) async {
+      final app = await sheet(tester);
+      app.harness.printer.next.addAll(const [
+        PrintDone(),
+        PrintFailed(PrintFailure.outOfPaper),
+      ]);
+      await tap(tester, _save('حفظ وطباعة نسختين'));
+      expect(
+        find.text(
+          'الفاتورة محفوظة. طُبعت نسخة واحدة فقط. '
+          'انتهى ورق الطابعة. ضع لفة جديدة ثم أعد المحاولة.',
+        ),
+        findsOneWidget,
+      );
+      expect(_button('إعادة المحاولة'), findsNothing);
+      await tap(tester, _button('طباعة النسخة الثانية'));
+      expect(app.harness.printer.jobs, hasLength(3));
+      expect(find.textContaining('طُبعت نسخة واحدة فقط'), findsNothing);
+      expect(_button('طباعة النسخة الثانية'), findsNothing);
+      expect(app.sales.finalizeCalls, 1);
+    });
+
+    testWidgets('the first copy fails: a retry prints both', (tester) async {
+      final app = await sheet(tester);
+      app.harness.printer.next.add(
+        const PrintFailed(PrintFailure.printerNotFound),
+      );
+      await tap(tester, _save('حفظ وطباعة نسختين'));
+      expect(app.harness.printer.jobs, hasLength(1));
+      await tap(tester, _button('إعادة المحاولة'));
+      expect(app.harness.printer.jobs, hasLength(3));
+      expect(app.sales.finalizeCalls, 1);
+    });
+
     testWidgets('a failed print: the invoice is saved, why it failed, try '
         'again or share; nothing is sold twice', (tester) async {
       final app = await sheet(tester);
       app.harness.printer.result = const PrintFailed(PrintFailure.outOfPaper);
-      await tap(tester, _button('حفظ مدفوعة كاملة وطباعة'));
+      await tap(tester, _save('حفظ وطباعة'));
       expect(
         find.text(
           'الفاتورة محفوظة. انتهى ورق الطابعة. ضع لفة جديدة ثم أعد المحاولة.',

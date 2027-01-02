@@ -243,6 +243,12 @@ void main() {
     );
     await tester.tap(find.text('إعادة الطباعة'));
     await settle(tester);
+    await expectLater(
+      find.byType(App),
+      matchesGoldenFile('reprint_copies_light.png'),
+    );
+    await tester.tap(find.text('طباعة'));
+    await settle(tester);
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byType(App),
